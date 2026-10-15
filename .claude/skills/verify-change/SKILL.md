@@ -28,6 +28,7 @@ Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại;
    | G5 | Phạm vi nhà máy mặc định từ chối | Test API cho user bị khóa, user không có nhà máy, nhà máy ngoài phạm vi |
    | G6 | Không thêm chức năng ngoài phạm vi | Đối chiếu đặc tả mục 2.3 (không JRP, không gom chuyến) |
    | G7 | Một kiểu báo lỗi | `npm test` grep `RAISERROR` trong `database/` = 0; SP dùng `THROW 50400/50401/50403/50404/50409`; Exception Filter đổi sang HTTP (test `http-exception.filter.test.ts`) |
+   | G2a | Bảng chỉ thêm dòng (`sys_Audit_Log`, `fact_Demand_Override`) không bị sửa, xóa | `npm test` (`sqlGuards.test.ts`): không SP, seed, migration nào UPDATE / DELETE / TRUNCATE / MERGE 2 bảng này; login ứng dụng chỉ có EXECUTE |
    | G8 | Test DB không ghi thẳng | Test CSDL dùng `withRollback` (`server/tests/db/dbSandbox.ts`); không có script `node` ghi DB |
    | G9 | "Hôm nay" theo `APP_TIMEZONE` | Chỉ `common/time/today.ts` gọi thời gian hệ thống để lấy ngày; SP nhận ngày làm tham số |
    | G10 | Không dùng hàm chỉ có ở SQL Server 2022 | `npm test` (`sqlGuards.test.ts`) grep `GREATEST`, `LEAST`, `DATETRUNC`, `GENERATE_SERIES`, `IS [NOT] DISTINCT FROM`, `JSON_OBJECT`, `JSON_ARRAY`, `DATE_BUCKET`, `STRING_SPLIT(…, …, 1)`, `APPROX_PERCENTILE`, `WINDOW`; DB đặt `COMPATIBILITY_LEVEL = 150` |

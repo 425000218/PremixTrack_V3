@@ -99,3 +99,39 @@ describe('stored procedure (database/procedures/)', () => {
     }
   });
 });
+
+// Bảng CHỈ THÊM DÒNG: nhật ký thao tác (GV-09) và nhu cầu sửa tay (BR-05a, DM-24). Login ứng dụng chỉ có EXECUTE nên
+// đường duy nhất để sửa, xóa là qua SP; test này chặn SP, seed, migration UPDATE / DELETE / TRUNCATE / MERGE các bảng đó.
+export const APPEND_ONLY_TABLES = ['sys_Audit_Log', 'fact_Demand_Override'] as const;
+
+/** Câu lệnh bắt đầu một lệnh mới (không gồm SET, SELECT, WITH, FROM vì chúng có thể là một phần của UPDATE / DELETE). */
+const STATEMENT_START = /\b(?:INSERT|UPDATE|DELETE|MERGE|TRUNCATE|IF|WHILE|BEGIN|END|COMMIT|ROLLBACK|EXEC|EXECUTE|DECLARE|RETURN|THROW|PRINT|CREATE|ALTER|GO)\b/gi;
+
+/** Các lệnh UPDATE / DELETE / TRUNCATE / MERGE có nhắc tới `table` (kể cả dạng bí danh `UPDATE a … FROM dbo.<table> a`). */
+export function writeStatementsTouching(sql: string, table: string): string[] {
+  const text = code(sql);
+  const starts = [...text.matchAll(STATEMENT_START)].map((m) => m.index ?? 0);
+  const hits: string[] = [];
+  starts.forEach((start, i) => {
+    const stmt = text.slice(start, starts[i + 1] ?? text.length).replace(/;[\s\S]*$/, '');
+    if (/^(?:UPDATE|DELETE|TRUNCATE|MERGE)\b/i.test(stmt) && new RegExp(`\\b${table}\\b`, 'i').test(stmt)) hits.push(stmt.trim());
+  });
+  return hits;
+}
+
+describe('bảng chỉ thêm dòng (sys_Audit_Log, fact_Demand_Override)', () => {
+  it('nhận ra sửa, xóa trực tiếp và qua bí danh; không bắt nhầm INSERT nhật ký sau UPDATE bảng khác', () => {
+    expect(writeStatementsTouching('UPDATE dbo.sys_Audit_Log SET Result = 1', 'sys_Audit_Log')).toHaveLength(1);
+    expect(writeStatementsTouching('DELETE FROM dbo.fact_Demand_Override WHERE OverrideID = @Id', 'fact_Demand_Override')).toHaveLength(1);
+    expect(writeStatementsTouching('UPDATE a SET a.Detail = N\'x\' FROM dbo.sys_Audit_Log a WHERE a.AuditID = 1', 'sys_Audit_Log')).toHaveLength(1);
+    expect(writeStatementsTouching('TRUNCATE TABLE sys_Audit_Log', 'sys_Audit_Log')).toHaveLength(1);
+    const legit = `UPDATE dbo.fact_Inventory_Block SET ReleasedBy = @UserID WHERE BlockID = @BlockID
+      INSERT INTO dbo.sys_Audit_Log (UserID, Action, Result) VALUES (@UserID, N'block.release', N'SUCCESS')`;
+    expect(writeStatementsTouching(legit, 'sys_Audit_Log')).toEqual([]);
+  });
+
+  it.each(files.map((f) => [rel(f), f]))('%s: không UPDATE / DELETE / TRUNCATE / MERGE bảng chỉ thêm dòng', (_r, f) => {
+    const sql = readFileSync(f, 'utf8');
+    for (const table of APPEND_ONLY_TABLES) expect(writeStatementsTouching(sql, table), table).toEqual([]);
+  });
+});

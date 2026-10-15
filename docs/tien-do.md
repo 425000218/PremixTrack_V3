@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 15/10/2026 · Nhánh `dev`, bước 0 đã commit (commit đầu tiên của repo, xem `git log`), chưa có remote · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 16/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
@@ -63,7 +63,7 @@ Cập nhật: 15/10/2026 · Nhánh `dev`, bước 0 đã commit (commit đầu t
 |---|---|
 | `server/`: `npm run build` | PASS |
 | `server/`: `npx tsc --noEmit` (src + tests) | PASS |
-| `server/`: `npm test` | **PASS — 26 file, 353 test.** Trong đó 263 test từ 19 file chép của FE (domain + `today` + `architecture`). Phần còn lại là test khung và test tĩnh SQL: Exception Filter, phân trang + ValidationPipe, cấu hình, tên SP, e2e health, `schemaBaseline` (G2), `sqlGuards` (G1/G3/G7/G10) |
+| `server/`: `npm test` | **PASS — 26 file, 358 test** (16/10/2026, sau khi thêm chốt chặn bảng chỉ thêm dòng; 15/10: 353). Trong đó 263 test từ 19 file chép của FE (domain + `today` + `architecture`). Phần còn lại là test khung và test tĩnh SQL: Exception Filter, phân trang + ValidationPipe, cấu hình, tên SP, e2e health, `schemaBaseline` (G2), `sqlGuards` (G1/G3/G7/G10, bảng chỉ thêm dòng `sys_Audit_Log`, `fact_Demand_Override`) |
 | `server/`: `npm run test:db` | `NOT_RUN`: 2 file / 9 test báo `skipped` vì chưa có DB `PremixTrack_V3` và chưa có `server/.env` |
 | `server/`: `npm run lint` (oxlint) | PASS, có 2 cảnh báo `no-new-array` trong `position/domain/suggestDeliveries.ts` chép từ FE (giữ nguyên, G4) |
 | `client/`: `npm run build` | PASS |
@@ -89,7 +89,7 @@ Cập nhật: 15/10/2026 · Nhánh `dev`, bước 0 đã commit (commit đầu t
 - Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Chưa cài: `@nestjs/jwt`, `bcryptjs`, `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
 
 ## 4. Việc chờ chủ dự án
-1. ~~Review, commit bước 0~~ (xong 15/10/2026). Tự tạo repo GitHub riêng tư rồi thêm remote, push nhánh `dev`.
+1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
-3. Trả lời Q-001 (số CHECK, UNIQUE của baseline) và Q-002 (health đọc metadata) trong `docs/open-questions.md`.
+3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05, R1 (`xlsx`).
