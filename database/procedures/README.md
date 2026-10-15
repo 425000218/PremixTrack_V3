@@ -45,4 +45,14 @@ END;
 GO
 ```
 
-Bước 0 chưa có procedure nghiệp vụ. Procedure đầu tiên được viết ở bước 1 (F01a: `usp_Auth_GetUserForLogin`, `usp_Auth_GetCurrentUser`).
+## Danh sách
+
+| Module | Procedure | Việc | Bước |
+|---|---|---|---|
+| audit | `usp_Audit_Write` | Thêm một dòng `sys_Audit_Log` | 1 |
+| auth | `usp_Auth_GetUserForLogin` | UserID, hash, IsActive theo tên đăng nhập (để so mật khẩu) | 1 |
+| auth | `usp_Auth_GetCurrentUser` | Người dùng + vai trò + phạm vi + nhà máy + quyền, gọi mỗi request (A6) | 1 |
+| auth | `usp_Auth_ChangePassword` | Ghi hash mới + nhật ký trong một transaction | 1 |
+| auth | `usp_Auth_CreateInitialAdmin` | Tạo ADMIN đầu tiên (CLI), khóa chống tạo trùng | 1 |
+
+Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy theo tên đường dẫn, nên `audit/` chạy trước `auth/`. SQL Server cho phép tạo SP gọi SP chưa có (chỉ báo cảnh báo), nhưng giữ thứ tự này để không có cảnh báo.

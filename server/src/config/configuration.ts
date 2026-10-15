@@ -17,11 +17,45 @@ export interface DatabaseConfig {
   connectTimeoutMs: number;
 }
 
+export interface AuthConfig {
+  /** JWT_SECRET (≥ 32 ký tự). null = chưa đặt: máy dev/test sinh khóa ngẫu nhiên mỗi lần chạy; production từ chối khởi động. */
+  jwtSecret: string | null;
+  /** JWT_EXPIRES_IN (vd 8h, 30m, 3600) đổi ra giây; mặc định 8 giờ (chủ dự án chốt 16/10/2026). */
+  tokenTtlSeconds: number;
+}
+
 export interface AppConfig {
   port: number;
   nodeEnv: string;
   timeZone: string;
   database: DatabaseConfig;
+  auth: AuthConfig;
+}
+
+/** Độ dài tối thiểu của JWT_SECRET (HS256 cần khóa ít nhất 256 bit). */
+export const MIN_JWT_SECRET_LENGTH = 32;
+export const DEFAULT_JWT_EXPIRES_IN = '8h';
+
+const DURATION_UNIT_SECONDS: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86400 };
+
+/** "8h" → 28800, "30m" → 1800, "3600" (không đơn vị = giây) → 3600. Sai dạng hoặc ≤ 0 → null. */
+export function parseDurationSeconds(raw: string): number | null {
+  const m = /^(\d+)\s*([smhd]?)$/i.exec(raw.trim());
+  if (!m) return null;
+  const seconds = Number(m[1]) * DURATION_UNIT_SECONDS[(m[2] || 's').toLowerCase()];
+  return seconds > 0 ? seconds : null;
+}
+
+function authOf(env: Env, nodeEnv: string): AuthConfig {
+  const secret = env.JWT_SECRET ?? '';
+  if (secret === '' && nodeEnv === 'production') throw new Error('Thiếu JWT_SECRET (bắt buộc khi NODE_ENV=production)');
+  if (secret !== '' && secret.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(`JWT_SECRET phải có ít nhất ${MIN_JWT_SECRET_LENGTH} ký tự`);
+  }
+  const expiresIn = env.JWT_EXPIRES_IN?.trim() || DEFAULT_JWT_EXPIRES_IN;
+  const tokenTtlSeconds = parseDurationSeconds(expiresIn);
+  if (tokenTtlSeconds === null) throw new Error(`JWT_EXPIRES_IN không hợp lệ: ${expiresIn} (ví dụ 8h, 30m, 3600)`);
+  return { jwtSecret: secret === '' ? null : secret, tokenTtlSeconds };
 }
 
 type Env = Record<string, string | undefined>;
@@ -55,10 +89,13 @@ export function loadConfig(env: Env): AppConfig {
   const user = env.DB_USER?.trim() ?? '';
   const password = env.DB_PASSWORD ?? '';
 
+  const nodeEnv = env.NODE_ENV?.trim() || 'development';
+
   return {
     port: intOf(env, 'PORT', 3000),
-    nodeEnv: env.NODE_ENV?.trim() || 'development',
+    nodeEnv,
     timeZone,
+    auth: authOf(env, nodeEnv),
     database: {
       configured: host !== '' && user !== '' && password !== '',
       host,

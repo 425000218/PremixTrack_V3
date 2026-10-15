@@ -4,12 +4,19 @@ Cập nhật: 16/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `42500
 
 ## 1. Đang ở đâu
 
-**Bước 0 (khung dự án): xong phần code, chờ chủ dự án review và tạo CSDL.** Bước kế tiếp: bước 1 F01a (đăng nhập, xem mình, đổi mật khẩu), làm ở phiên mới.
+**Bước 1 (F01a): xong phần code, chưa commit.** Còn chờ chủ dự án:
+
+- duyệt và chạy SP lên CSDL;
+- tạo ADMIN đầu tiên;
+- chạy `test:db` (mục 3b).
+
+Bước kế tiếp là bước 2 F01b (quản lý tài khoản và audit log), làm ở phiên mới.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
-| 1 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
+| 2 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -85,11 +92,94 @@ Cập nhật: 16/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `42500
 ### Ghi chú cho các bước sau
 - Có 13 file domain không có test domain riêng, vì ở FE chúng được kiểm qua test service hoặc parser (sẽ viết lại theo NestJS ở bước của module đó): `auth/permissions`, `dashboard/summarizeByLevel`, `demand-override/overrideRules`, `import/{dailySet,forecast,poReceipt,qualityChecks,rowIssue,transfer}`, `master-data/{catalogRules,systemConfigRules,thresholdRules}`, `position/demandOverride`.
 - `systemConfigRules.ts` của FE mới kiểm 12 tham số. 4 tham số BR-37 → BR-40 sẽ thêm ở bước 12, kèm test tính tay.
-- Swagger `/api/docs` đang mở cho mọi người. Bước F01 sẽ giới hạn bằng quyền `api-docs.view`.
-- Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Chưa cài: `@nestjs/jwt`, `bcryptjs`, `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
+- Swagger `/api/docs` vẫn mở cho mọi người: Bearer chỉ trong bộ nhớ nên không giới hạn được bằng `api-docs.view` khi mở thẳng trang (Q-005).
+- Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Đã cài ở bước 1: `@nestjs/jwt`, `bcryptjs`. Chưa cài: `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
+
+## 3b. Kết quả bước 1 — F01a (16/10/2026)
+
+Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK-B01-plan.md`.
+
+### Quyết định chủ dự án chốt trong phiên
+| Quyết định | Nội dung |
+|---|---|
+| Lưu token ở client | Chỉ trong bộ nhớ. Không dùng localStorage, sessionStorage hay cookie. F5 là phải đăng nhập lại |
+| Hạn token | `JWT_EXPIRES_IN` trong `.env`, mặc định `8h`, để đổi về sau không cần sửa code |
+| Đổi mật khẩu | Thu hồi mọi token phát trước lúc đổi (kể cả máy khác), trả token mới cho phiên hiện tại |
+
+### Đã làm
+- **SP** (5 file):
+  - `database/procedures/audit/usp_Audit_Write.sql`: chỉ INSERT.
+  - `database/procedures/auth/usp_Auth_GetUserForLogin.sql`: là SP duy nhất trả hash, và hash chỉ dùng trong server.
+  - `usp_Auth_GetCurrentUser`: người dùng + vai trò + phạm vi + nhà máy + quyền trong một lần gọi, không có hash.
+  - `usp_Auth_ChangePassword`: nhận hash, ghi kèm nhật ký trong một transaction.
+  - `usp_Auth_CreateInitialAdmin`: dùng `UPDLOCK, HOLDLOCK` để không tạo hai ADMIN.
+  - Tất cả có TRY/CATCH và chỉ THROW 504xx.
+- **Server, module `modules/auth/` theo 3 lớp:**
+  - Controller + DTO.
+  - Guard toàn cục mặc định từ chối; route công khai phải gắn `@Public()`. Kiểm 401 trước, 403 sau.
+  - 5 service.
+  - Domain mới `loginThrottle.ts`: 5 lần sai / 15 phút / IP, có test đáp án tính tay.
+  - `ports.ts`, repository gọi SP.
+  - Hạ tầng: bcrypt 12 vòng, JWT HS256 cố định khi ký và khi kiểm, payload chỉ có `sub` và `jti`, kho thu hồi trong bộ nhớ.
+- **Dùng chung:**
+  - `common/audit/` (cổng `AuditWriter` + `usp_Audit_Write`).
+  - `TooManyRequestsError` → 429 kèm `Retry-After`.
+  - `common/http/swagger.ts` (mô tả gói phản hồi).
+  - `config/config.module.ts`.
+  - Cấu hình `JWT_SECRET`, `JWT_EXPIRES_IN`.
+- **API:**
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/auth/me`
+  - `POST /api/v1/auth/change-password`
+  - `POST /api/v1/auth/logout`
+- **CLI:** `npm run create-admin` (hỏi mật khẩu không hiện chữ, nhập 2 lần).
+- **Client:**
+  - Trang đăng nhập; trang "Tài khoản của tôi" gọi `/auth/me`; hộp đổi mật khẩu; đăng xuất.
+  - API trả 401 → về trang đăng nhập kèm thông báo. 403 → chỉ báo lỗi, không chuyển trang.
+- **Thư viện mới:** `@nestjs/jwt` 12.0.3, `bcryptjs` 3.0.3. Cả hai đều có trong danh sách công nghệ.
+
+### Kiểm tra đã chạy (16/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 32 file, 482 test. Tất cả là unit, test tĩnh trên file và e2e với repository giả; không test nào chạm SQL Server** (trước bước 1 có 358 test) |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` chép từ FE |
+| `client/`: `npm run build` | PASS |
+| e2e `tests/e2e/auth.e2e.test.ts` (30 test) | **Chạy qua HTTP thật.** Controller, DTO, Guard, Service, bcrypt, JWT, Exception Filter là code thật. **Repository tài khoản và nhật ký là bản giả trong bộ nhớ.** Người dùng giả của 4 vai trò lấy quyền từ fixture `tests/fixtures/seedRoles.ts`. Fixture này khớp với **file** `database/seed/02_sys_Role.sql`: đã có test tĩnh đọc file seed và so. Tức là kiểm được logic phân quyền theo ma trận seed, **chưa** kiểm SP `usp_Auth_GetCurrentUser` trên DB. PASS các ca: (1) sai mật khẩu, tên không có, tài khoản khóa → cùng một thông báo 401; (2) 400 khi dữ liệu sai; (3) 401 khi không token, token rác, hết hạn, HS512, `alg: none`, sai khóa; (4) 403 khi thiếu quyền (qua `ProbeController`, chỉ có trong file test); (5) A6; (6) đăng xuất → 401; (7) đổi mật khẩu sai → 400, đúng → token cũ 401, token mới 200; (8) lần sai thứ 6 → 429 kèm `Retry-After`; (9) `X-Forwarded-For` giả không né được 429; (10) log và nhật ký không chứa mật khẩu, token, hash; (11) Swagger có 4 endpoint `/auth`; (12) ứng dụng thật không có route `/probe` |
+| Test tĩnh `tests/unit/clientTokenStorage.test.ts` | PASS: `client/src` không dùng localStorage, sessionStorage, `document.cookie`, IndexedDB, Cache Storage. Dùng thay cho kiểm bằng trình duyệt tự động, vì Playwright chưa có trong danh sách công nghệ |
+| Thử "đột biến" code, mỗi lần một chỗ rồi khôi phục: (1) bỏ `algorithms: ['HS256']`; (2) tắt chặn 429; (3) `console.log` mật khẩu; (4) ghi mật khẩu qua `Logger` của Nest; (5) thêm `sessionStorage` vào client | Mỗi đột biến đều làm test liên quan báo FAIL, đúng như mong đợi. Code đã khôi phục |
+| CLI không có DB: thiếu tham số; nhập mật khẩu qua ống dẫn | In cách dùng (mã 2); báo "Chưa cấu hình kết nối CSDL (server/.env)" (mã 1) |
+| Trình duyệt, kiểm tay một lần: client 5173 → server 3000, chưa có DB | Trang đăng nhập hiện ra. Bấm đăng nhập khi form trống thì báo lỗi ngay ở giao diện. Gửi đăng nhập thì nhận 500 với thông báo chung (vì không có DB), không lộ chi tiết. Storage và cookie trống. Hai điểm này nay đã có test tự động ở hai dòng trên |
+
+### Chốt chặn G1–G10 (bước 1)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (quét `.sql`). Quét `sys.sql_modules` trên DB: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | PASS: SP chỉ INSERT vào `sys_Audit_Log` (`sqlGuards`) |
+| G3 | PASS: SP chỉ trả dữ liệu thô |
+| G4 | PASS: không sửa domain chép từ FE; domain mới `loginThrottle.ts` có test đáp án tính tay |
+| G5 | PASS: Guard toàn cục mặc định từ chối; tài khoản khóa, phạm vi nhà máy lạ → 401 (unit, e2e với repository giả) |
+| G6 | PASS: không thêm chức năng ngoài đặc tả |
+| G7 | PASS: chỉ THROW 50400/50401/50409; 429 có gói lỗi chuẩn |
+| G8 | Phần tĩnh PASS: test DB mới dùng `withRollback`, không có script ghi thẳng. Phần chạy thật: `NOT_RUN` (test đã viết, chờ DB) |
+| G9 | Không áp dụng: không có ngày nghiệp vụ |
+| G10 | PASS trên file (chỉ dùng `STRING_AGG … WITHIN GROUP`, có từ SQL Server 2017). Kiểm compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- Chạy 5 SP lên SQL Server (`run-sql.ps1 -Step procedures -Execute`), tạo ADMIN đầu tiên: chờ chủ dự án duyệt (lệnh ở `docs/operations/local-development.md` mục 4). **5 SP chưa được SQL Server kiểm cú pháp lần nào.**
+- `npm run test:db`: 3 file / 21 test báo `skipped` vì chưa có DB và `server/.env`. Trong đó `tests/db/auth.db.test.ts` (12 test) kiểm cột trả về của từng SP, quyền của 4 vai trò, nhật ký cùng transaction, THROW 50400/50401/50409, và login ứng dụng không đọc được `sys_User`.
+- Đăng nhập thật trên giao diện bằng tài khoản trong CSDL.
+
+### Giới hạn đã biết
+- Danh sách token thu hồi (đăng xuất, đổi mật khẩu) và bộ đếm lần sai nằm trong bộ nhớ: khởi động lại server là mất. Token đã đăng xuất dùng lại được tới hết hạn 8h.
+- Khi chưa có DB, đăng nhập trả 500 với thông báo chung. Health vẫn báo `NOT_RUN` đúng.
+- `/api/docs` chưa giới hạn quyền `api-docs.view` (Q-005). IP sau reverse proxy chưa xử lý (Q-006).
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
 3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
-4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05, R1 (`xlsx`).
+4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
+5. Bước 1: review code, rồi duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4). Commit khi đã review xong.
+6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).

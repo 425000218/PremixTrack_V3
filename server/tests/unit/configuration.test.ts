@@ -25,3 +25,30 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ DB_ENCRYPT: 'co' })).toThrow(/DB_ENCRYPT/);
   });
 });
+
+describe('loadConfig: JWT (bước 1)', () => {
+  it('mặc định: chưa có khóa (máy dev sinh khóa tạm), hạn 8h = 28 800 giây', () => {
+    expect(loadConfig({}).auth).toEqual({ jwtSecret: null, tokenTtlSeconds: 28_800 });
+  });
+
+  it.each([
+    ['8h', 28_800],
+    ['30m', 1_800],
+    ['90s', 90],
+    ['3600', 3_600],
+    ['1d', 86_400],
+  ])('JWT_EXPIRES_IN=%s → %i giây', (raw, seconds) => {
+    expect(loadConfig({ JWT_EXPIRES_IN: raw }).auth.tokenTtlSeconds).toBe(seconds);
+  });
+
+  it('từ chối hạn sai dạng hoặc bằng 0', () => {
+    for (const raw of ['8 giờ', '-1h', '0', '1.5h', 'h']) expect(() => loadConfig({ JWT_EXPIRES_IN: raw }), raw).toThrow(/JWT_EXPIRES_IN/);
+  });
+
+  it('khóa ngắn hơn 32 ký tự bị từ chối; production bắt buộc có khóa', () => {
+    expect(() => loadConfig({ JWT_SECRET: 'ngan' })).toThrow(/JWT_SECRET/);
+    expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/JWT_SECRET/);
+    const secret = 'x'.repeat(32);
+    expect(loadConfig({ NODE_ENV: 'production', JWT_SECRET: secret }).auth.jwtSecret).toBe(secret);
+  });
+});

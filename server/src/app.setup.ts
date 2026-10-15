@@ -18,7 +18,8 @@ export function configureApp(app: INestApplication): INestApplication {
   app.useGlobalInterceptors(new ResponseEnvelopeInterceptor()); // GV-07
   app.useGlobalFilters(new HttpExceptionFilter()); // GV-07, G7
 
-  // Swagger sinh từ code (GV-12). Bước F01 sẽ giới hạn trang này cho quyền api-docs.view.
+  // Swagger sinh từ code (GV-12). Trang /api/docs chưa giới hạn quyền api-docs.view: trình duyệt mở thẳng trang không
+  // gửi được Bearer (Q-005). Gọi thử API trên trang vẫn phải bấm Authorize và theo quyền của từng API.
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()

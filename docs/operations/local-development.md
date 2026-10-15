@@ -57,3 +57,33 @@ Mọi lệnh đều có dạng `sqlcmd -C -b -I -f 65001 -d <db> -i <file>`:
 File schema tự dừng nếu DB đã có bảng. File seed chạy lại được.
 
 Sau khi tạo xong: điền `server/.env` (`DB_USER = PT_APP_LOGIN`), chạy `npm run dev:server`, mở `/api/v1/health` và kiểm `database.status = UP`, `compatibilityLevel = 150`. Sau đó chạy `npm run test:db`.
+
+## 4. Bước 1 (F01a): stored procedure, JWT, tài khoản ADMIN đầu tiên
+
+Chủ dự án duyệt rồi mới chạy. Biến `SQLCMD*` đặt như mục 3:
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước: 5 file audit/ rồi auth/
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute   # tạo hoặc cập nhật SP (CREATE OR ALTER, chạy lại được)
+```
+
+Thêm vào `server/.env` (không commit):
+
+- `JWT_SECRET`: chuỗi ngẫu nhiên dài ít nhất 32 ký tự. Tạo bằng `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`. Để trống thì máy dev dùng khóa tạm, và khởi động lại server là phải đăng nhập lại. Khi `NODE_ENV=production` thì bắt buộc phải có.
+- `JWT_EXPIRES_IN`: thời hạn token, ví dụ `8h` (mặc định) hoặc `30m`.
+
+Tạo tài khoản ADMIN đầu tiên. Lệnh này chỉ chạy được khi chưa có ADMIN nào đang hoạt động. Mật khẩu được hỏi tại chỗ, không hiện chữ và phải nhập 2 lần; mật khẩu không nằm trong lệnh, file hay log:
+
+```powershell
+cd server
+npm run build
+npm run create-admin -- --username <tên> --full-name "<họ tên>"
+```
+
+Kiểm tra sau khi tạo:
+
+1. `npm run test:db`.
+2. `npm run dev:server` và `npm run dev:client`, rồi mở `http://localhost:5173` và đăng nhập.
+3. Thử đổi mật khẩu, sau đó đăng xuất.
+
+Lưu ý: giao diện chỉ giữ token trong bộ nhớ, nên F5 là phải đăng nhập lại. Đây là hành vi đúng, không phải lỗi.

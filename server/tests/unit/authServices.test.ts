@@ -1,0 +1,251 @@
+// Lớp Service của F01a với repository, hasher, token, audit giả (đặc tả E.0: test service bằng repository giả).
+import { beforeEach, describe, expect, it } from 'vitest';
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../src/common/errors.js';
+import { InMemoryLoginAttemptStore, InMemoryTokenRevocationStore } from '../../src/modules/auth/infrastructure/in-memory-stores.js';
+import type { IssuedToken, TokenService, VerifiedToken } from '../../src/modules/auth/ports.js';
+import { AuthenticateRequestService, LOGIN_REQUIRED, SESSION_INVALID } from '../../src/modules/auth/services/authenticate-request.service.js';
+import { ChangePasswordService, WRONG_CURRENT_PASSWORD } from '../../src/modules/auth/services/change-password.service.js';
+import { CreateInitialAdminService } from '../../src/modules/auth/services/create-initial-admin.service.js';
+import { LOGIN_FAILED, LOGIN_THROTTLED, LoginService } from '../../src/modules/auth/services/login.service.js';
+import { LogoutService } from '../../src/modules/auth/services/logout.service.js';
+import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
+import { FakeAuthUserRepository, FakeClock, FakeHasher, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
+
+const T0 = Date.UTC(2026, 9, 16, 1, 0, 0);
+const IP = '192.0.2.1';
+
+/** Token giả: "t<n>" ↔ thông tin đã phát; iat theo đồng hồ giả (hoặc giây sau mốc issuedAfterMs như JwtTokenService). */
+class FakeTokens implements TokenService {
+  private n = 0;
+  readonly issued = new Map<string, VerifiedToken>();
+
+  constructor(private readonly clock: FakeClock) {}
+
+  issue(userId: number, issuedAfterMs?: number): IssuedToken {
+    const token = `t${++this.n}`;
+    const iatSec = issuedAfterMs === undefined ? Math.floor(this.clock.nowMs / 1000) : Math.floor(issuedAfterMs / 1000) + 1;
+    this.issued.set(token, { userId, tokenId: `jti-${this.n}`, issuedAtMs: iatSec * 1000, expiresAtMs: (iatSec + 28_800) * 1000 });
+    return { token, expiresInSeconds: 28_800 };
+  }
+
+  verify(token: string): VerifiedToken {
+    const v = this.issued.get(token);
+    if (!v || v.expiresAtMs <= this.clock.nowMs) throw new UnauthorizedError(SESSION_INVALID);
+    return v;
+  }
+}
+
+function setup() {
+  const clock = new FakeClock(T0);
+  const hasher = new FakeHasher();
+  const users = new FakeAuthUserRepository([
+    fakeUser(1, 'admin', 'ADMIN', 'h:matkhau-admin'),
+    fakeUser(2, 'nhamay', 'FACTORY', 'h:matkhau-nm', [3, 1]),
+    { ...fakeUser(3, 'bikhoa', 'VIEWER', 'h:matkhau-khoa'), user: { ...fakeUser(3, 'bikhoa', 'VIEWER', '').user, isActive: false } },
+  ]);
+  const tokens = new FakeTokens(clock);
+  const revoked = new InMemoryTokenRevocationStore();
+  const attempts = new InMemoryLoginAttemptStore();
+  const audit = new RecordingAuditWriter();
+  const appClock = clock.asAppClock();
+  return {
+    clock,
+    hasher,
+    users,
+    tokens,
+    revoked,
+    attempts,
+    audit,
+    login: new LoginService(users, hasher, tokens, attempts, audit, appClock),
+    authenticate: new AuthenticateRequestService(tokens, revoked, users, appClock),
+    changePassword: new ChangePasswordService(users, hasher, tokens, revoked, audit, appClock),
+    logout: new LogoutService(tokens, revoked),
+    createAdmin: new CreateInitialAdminService(users, hasher),
+  };
+}
+
+describe('LoginService', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+  });
+
+  it('đúng tên, mật khẩu → token + người dùng có quyền; không có hash; ghi nhật ký SUCCESS', async () => {
+    const r = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    expect(r).toMatchObject({ accessToken: 't1', tokenType: 'Bearer', expiresIn: 28_800 });
+    expect(r.user.permissions).toEqual([...PERMISSIONS]);
+    expect(JSON.stringify(r)).not.toMatch(/passwordHash|h:matkhau/);
+    expect(s.audit.entries).toEqual([expect.objectContaining({ userId: 1, action: 'auth.login', result: 'SUCCESS', ipAddress: IP })]);
+  });
+
+  it.each([
+    ['sai mật khẩu', 'admin', 'sai-roi', 1, 'Sai mật khẩu'],
+    ['tên không tồn tại', 'khongco', 'matkhau-admin', null, 'Tên đăng nhập không tồn tại'],
+    ['tài khoản bị khóa (mật khẩu đúng)', 'bikhoa', 'matkhau-khoa', 3, 'Tài khoản đang bị khóa'],
+  ])('%s → 401 cùng một thông báo chung, ghi nhật ký FAILURE', async (_case, username, password, userId, detail) => {
+    const err = await s.login.execute({ username, password, ipAddress: IP }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnauthorizedError);
+    expect((err as Error).message).toBe(LOGIN_FAILED);
+    expect(s.audit.entries).toEqual([expect.objectContaining({ userId, username, action: 'auth.login', result: 'FAILURE', detail })]);
+    expect(s.tokens.issued.size).toBe(0);
+  });
+
+  it('tên không tồn tại vẫn so bcrypt với hash giả (thời gian phản hồi tương đương)', async () => {
+    await s.login.execute({ username: 'khongco', password: 'x', ipAddress: IP }).catch(() => undefined);
+    expect(s.hasher.verifyCalls).toHaveLength(1);
+    expect(s.hasher.verifyCalls[0].hash).toMatch(/^\$2b\$12\$/);
+  });
+
+  it('lần sai thứ 6 trong 15 phút → 429 kể cả mật khẩu đúng, không gọi CSDL, không ghi nhật ký', async () => {
+    for (let i = 0; i < 5; i++) {
+      s.clock.advance(60_000);
+      await expect(s.login.execute({ username: 'admin', password: 'sai', ipAddress: IP })).rejects.toBeInstanceOf(UnauthorizedError);
+    }
+    const audited = s.audit.entries.length;
+    const err = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TooManyRequestsError);
+    expect((err as TooManyRequestsError).message).toBe(LOGIN_THROTTLED);
+    // lần sai đầu ở T0 + 1 phút, bây giờ T0 + 5 phút → còn 11 phút = 660 giây
+    expect((err as TooManyRequestsError).retryAfterSeconds).toBe(660);
+    expect(s.hasher.verifyCalls).toHaveLength(5);
+    expect(s.audit.entries).toHaveLength(audited);
+  });
+
+  it('IP khác không bị chặn; hết 15 phút thì IP cũ đăng nhập lại được', async () => {
+    for (let i = 0; i < 5; i++) await s.login.execute({ username: 'admin', password: 'sai', ipAddress: IP }).catch(() => undefined);
+    await expect(s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: '192.0.2.2' })).resolves.toBeDefined();
+    s.clock.advance(15 * 60_000);
+    await expect(s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP })).resolves.toBeDefined();
+  });
+
+  it('đăng nhập đúng không tính là lần sai', async () => {
+    for (let i = 0; i < 10; i++) await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    expect(s.attempts.failures(IP, s.clock.nowMs)).toEqual([]);
+  });
+});
+
+describe('AuthenticateRequestService (Guard gọi mỗi request)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+  });
+
+  it('không có token → 401 "Yêu cầu đăng nhập"; token lạ → 401', async () => {
+    await expect(s.authenticate.execute(null)).rejects.toThrow(LOGIN_REQUIRED);
+    await expect(s.authenticate.execute('khong-phai-token')).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('đọc lại người dùng từ CSDL mỗi request: đổi quyền, khóa tài khoản có hiệu lực ngay (A6)', async () => {
+    const { accessToken } = await s.login.execute({ username: 'nhamay', password: 'matkhau-nm', ipAddress: IP });
+    const before = s.users.sessionReads;
+    const first = await s.authenticate.execute(accessToken);
+    expect(first.user).toMatchObject({ userId: 2, factoryScope: 'ASSIGNED', factoryIds: [3, 1] });
+    s.users.users.get(2)!.user.permissions = [];
+    expect((await s.authenticate.execute(accessToken)).user.permissions).toEqual([]);
+    s.users.users.get(2)!.user.isActive = false;
+    await expect(s.authenticate.execute(accessToken)).rejects.toThrow(SESSION_INVALID);
+    expect(s.users.sessionReads - before).toBe(3);
+  });
+
+  it('tài khoản đã bị xóa → 401', async () => {
+    const { accessToken } = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    s.users.users.delete(1);
+    await expect(s.authenticate.execute(accessToken)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it('token hết hạn → 401', async () => {
+    const { accessToken } = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    s.clock.advance(28_800 * 1000);
+    await expect(s.authenticate.execute(accessToken)).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe('LogoutService', () => {
+  it('thu hồi token đang dùng → request sau 401; token khác của cùng người vẫn dùng được', async () => {
+    const s = setup();
+    const a = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    const b = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
+    s.logout.execute(a.accessToken);
+    await expect(s.authenticate.execute(a.accessToken)).rejects.toThrow(SESSION_INVALID);
+    await expect(s.authenticate.execute(b.accessToken)).resolves.toBeDefined();
+  });
+
+  it('không có token hoặc token hỏng: không lỗi', () => {
+    const s = setup();
+    expect(() => s.logout.execute(null)).not.toThrow();
+    expect(() => s.logout.execute('hong')).not.toThrow();
+  });
+});
+
+describe('ChangePasswordService', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+  });
+
+  async function session(username = 'admin', password = 'matkhau-admin') {
+    const r = await s.login.execute({ username, password, ipAddress: IP });
+    return { token: r.accessToken, user: r.user };
+  }
+
+  it('mật khẩu hiện tại sai → 400, hash giữ nguyên, ghi nhật ký FAILURE, token cũ vẫn dùng được (AC-01.06)', async () => {
+    const { token, user } = await session();
+    const err = await s.changePassword
+      .execute({ user, currentPassword: 'sai', newPassword: 'matkhau-moi-1', ipAddress: IP })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).message).toBe(WRONG_CURRENT_PASSWORD);
+    expect(s.users.users.get(1)!.passwordHash).toBe('h:matkhau-admin');
+    expect(s.users.passwordChanges).toEqual([]);
+    expect(s.audit.entries.at(-1)).toMatchObject({ action: 'auth.change-password', result: 'FAILURE' });
+    await expect(s.authenticate.execute(token)).resolves.toBeDefined();
+  });
+
+  it('mật khẩu mới < 8 ký tự → 400, không đọc CSDL', async () => {
+    const { user } = await session();
+    await expect(s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: '1234567', ipAddress: IP })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    expect(s.users.passwordChanges).toEqual([]);
+  });
+
+  it('đúng → lưu HASH mới (không lưu mật khẩu thô); mọi token cũ 401; token mới dùng được (plan D10)', async () => {
+    const { token, user } = await session();
+    const other = await session(); // phiên ở máy khác
+    s.clock.advance(1500);
+    const r = await s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: 'matkhau-moi-1', ipAddress: IP });
+    expect(s.users.passwordChanges).toEqual([{ userId: 1, passwordHash: 'h:matkhau-moi-1', ipAddress: IP }]);
+    expect(r).toMatchObject({ tokenType: 'Bearer', expiresIn: 28_800 });
+    await expect(s.authenticate.execute(token)).rejects.toThrow(SESSION_INVALID);
+    await expect(s.authenticate.execute(other.token)).rejects.toThrow(SESSION_INVALID);
+    await expect(s.authenticate.execute(r.accessToken)).resolves.toMatchObject({ user: { userId: 1 } });
+  });
+
+  it('token phát trong cùng giây với lúc đổi mật khẩu cũng bị thu hồi (iat chỉ có độ phân giải giây)', async () => {
+    s.clock.nowMs = T0 + 400; // phát lúc giây T0, ms 400
+    const { token, user } = await session();
+    s.clock.nowMs = T0 + 900; // đổi mật khẩu cùng giây
+    const r = await s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: 'matkhau-moi-1', ipAddress: IP });
+    await expect(s.authenticate.execute(token)).rejects.toThrow(SESSION_INVALID);
+    await expect(s.authenticate.execute(r.accessToken)).resolves.toBeDefined();
+  });
+});
+
+describe('CreateInitialAdminService', () => {
+  it('đúng → gọi repository với hash, không có mật khẩu thô', async () => {
+    const s = setup();
+    const r = await s.createAdmin.execute({ username: ' quantri ', fullName: ' Quản trị ', email: '', password: 'matkhau-dau-tien' });
+    expect(r).toEqual({ userId: 101, username: 'quantri' });
+    expect(s.users.created).toEqual([{ username: 'quantri', fullName: 'Quản trị', email: null, passwordHash: 'h:matkhau-dau-tien' }]);
+  });
+
+  it('tên sai mẫu, họ tên rỗng, email sai, mật khẩu < 8 → 400 kèm từng trường, không ghi', async () => {
+    const s = setup();
+    const err = (await s.createAdmin
+      .execute({ username: 'a b', fullName: ' ', email: 'khong-co-a-cong', password: 'ngan' })
+      .catch((e: unknown) => e)) as ValidationError;
+    expect(err).toBeInstanceOf(ValidationError);
+    expect(err.details.map((d) => d.field).sort()).toEqual(['email', 'fullName', 'password', 'username']);
+    expect(s.users.created).toEqual([]);
+  });
+});

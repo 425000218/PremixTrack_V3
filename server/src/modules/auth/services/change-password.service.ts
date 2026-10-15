@@ -1,0 +1,78 @@
+// Use case: người dùng đổi mật khẩu của mình (đặc tả 5.1, AC-01.06; FE ChangePasswordService).
+// Mật khẩu mới ≥ 8 ký tự (domain/userRules.ts). Mật khẩu cũ sai → 400, hash giữ nguyên, ghi nhật ký FAILURE.
+// Đúng → usp_Auth_ChangePassword ghi hash mới + nhật ký SUCCESS trong một transaction. Chỉ lưu hash (BR-29).
+// Sau đó thu hồi MỌI token của người dùng phát tới lúc này (kể cả ở máy khác) và trả token mới cho phiên hiện tại
+// (chủ dự án chốt 16/10/2026, plan D10).
+import { Inject, Injectable } from '@nestjs/common';
+import { AUDIT_WRITER, type AuditWriter } from '../../../common/audit/audit-writer.js';
+import { UnauthorizedError, ValidationError } from '../../../common/errors.js';
+import { AppClock } from '../../../common/time/app-clock.js';
+import { checkPassword } from '../domain/userRules.js';
+import {
+  AUTH_USER_REPOSITORY,
+  PASSWORD_HASHER,
+  TOKEN_REVOCATION_STORE,
+  TOKEN_SERVICE,
+  type AuthUserRepository,
+  type PasswordHasher,
+  type SessionUser,
+  type TokenRevocationStore,
+  type TokenService,
+} from '../ports.js';
+import { SESSION_INVALID } from './authenticate-request.service.js';
+
+export interface ChangePasswordInput {
+  user: SessionUser;
+  currentPassword: string;
+  newPassword: string;
+  ipAddress: string;
+}
+
+export interface ChangePasswordResult {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresIn: number;
+}
+
+export const WRONG_CURRENT_PASSWORD = 'Mật khẩu hiện tại không đúng';
+
+@Injectable()
+export class ChangePasswordService {
+  constructor(
+    @Inject(AUTH_USER_REPOSITORY) private readonly users: AuthUserRepository,
+    @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
+    @Inject(TOKEN_SERVICE) private readonly tokens: TokenService,
+    @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
+    @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
+    @Inject(AppClock) private readonly clock: AppClock,
+  ) {}
+
+  async execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+    const details = checkPassword(input.newPassword, 'newPassword');
+    if (details.length > 0) throw new ValidationError('Dữ liệu đổi mật khẩu không hợp lệ', details);
+
+    const credentials = await this.users.findCredentials(input.user.username);
+    if (!credentials || credentials.userId !== input.user.userId || !credentials.isActive) {
+      throw new UnauthorizedError(SESSION_INVALID);
+    }
+    if (!(await this.hasher.verify(input.currentPassword, credentials.passwordHash))) {
+      await this.audit.write({
+        userId: input.user.userId,
+        username: input.user.username,
+        action: 'auth.change-password',
+        entityType: 'sys_User',
+        entityKey: String(input.user.userId),
+        result: 'FAILURE',
+        detail: 'Sai mật khẩu hiện tại',
+        ipAddress: input.ipAddress,
+      });
+      throw new ValidationError(WRONG_CURRENT_PASSWORD, [{ field: 'currentPassword', message: WRONG_CURRENT_PASSWORD }]);
+    }
+    await this.users.changePassword(input.user.userId, await this.hasher.hash(input.newPassword), input.ipAddress);
+
+    const changedAtMs = this.clock.now().getTime();
+    this.revoked.revokeUserTokensUpTo(input.user.userId, changedAtMs);
+    const issued = this.tokens.issue(input.user.userId, changedAtMs);
+    return { accessToken: issued.token, tokenType: 'Bearer', expiresIn: issued.expiresInSeconds };
+  }
+}

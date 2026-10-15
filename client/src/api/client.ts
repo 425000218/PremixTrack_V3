@@ -1,5 +1,8 @@
 // Lớp gọi API dùng chung: mọi API nằm dưới /api/v1 và trả { success, message, data, meta } hoặc
-// { success: false, error: { code, message, details } } (GV-07). Bước F01 sẽ thêm token và xử lý 401 ở đây.
+// { success: false, error: { code, message, details } } (GV-07).
+// Token JWT Bearer chỉ giữ trong BỘ NHỚ của trang (biến dưới đây; chủ dự án chốt 16/10/2026, đặc tả mục 11):
+// không localStorage, không sessionStorage, không cookie. F5 hoặc tab mới → chưa có token → về trang đăng nhập.
+// 401 ở API cần đăng nhập → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
 
 export interface PageMeta {
   page: number;
@@ -34,12 +37,58 @@ export class ApiError extends Error {
 
 export const API_BASE = '/api/v1';
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {
-  const res = await fetch(`${API_BASE}${path}`, { headers: { Accept: 'application/json' }, signal });
+let accessToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
+export function hasAccessToken(): boolean {
+  return accessToken !== null;
+}
+
+/** AuthProvider đăng ký hàm chạy khi phiên hết hiệu lực (401). */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+interface RequestOptions {
+  body?: unknown;
+  signal?: AbortSignal;
+  /** false: 401 là kết quả bình thường của chính request này (đăng nhập sai), không đá về trang đăng nhập. */
+  sessionRequired?: boolean;
+}
+
+export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    });
+  } catch (err) {
+    if (options.signal?.aborted) throw err;
+    throw new ApiError(0, 'NETWORK_ERROR', 'Không gọi được server');
+  }
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
   if (!res.ok || !body || body.success !== true) {
     const err = body && body.success === false ? body.error : undefined;
+    if (res.status === 401 && options.sessionRequired !== false) {
+      accessToken = null;
+      onUnauthorized?.();
+    }
     throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? `Không gọi được API (HTTP ${res.status})`, err?.details);
   }
   return body;
+}
+
+export function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {
+  return apiRequest<T>('GET', path, { signal });
 }

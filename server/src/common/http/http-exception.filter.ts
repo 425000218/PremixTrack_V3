@@ -10,6 +10,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  TooManyRequestsError,
   UnauthorizedError,
   ValidationError,
   type ErrorDetail,
@@ -21,6 +22,8 @@ export interface MappedError {
   body: ApiFailure;
   /** true = lỗi ngoài dự kiến, ghi log kèm stack. */
   unexpected: boolean;
+  /** Header thêm vào phản hồi (Retry-After của 429). */
+  headers?: Record<string, string>;
 }
 
 /** Số lỗi THROW trong stored procedure → mã HTTP và mã lỗi (G7). */
@@ -51,6 +54,7 @@ function appErrorStatus(err: AppError): number {
   if (err instanceof ForbiddenError) return HttpStatus.FORBIDDEN;
   if (err instanceof NotFoundError) return HttpStatus.NOT_FOUND;
   if (err instanceof ConflictError) return HttpStatus.CONFLICT;
+  if (err instanceof TooManyRequestsError) return HttpStatus.TOO_MANY_REQUESTS;
   return HttpStatus.INTERNAL_SERVER_ERROR;
 }
 
@@ -70,7 +74,9 @@ function failure(status: number, code: string, message: string, details: ErrorDe
 export function mapException(exception: unknown): MappedError {
   if (exception instanceof AppError) {
     const status = appErrorStatus(exception);
-    return failure(status, exception.code, exception.message, exception.details, status >= 500);
+    const mapped = failure(status, exception.code, exception.message, exception.details, status >= 500);
+    if (exception instanceof TooManyRequestsError) mapped.headers = { 'Retry-After': String(exception.retryAfterSeconds) };
+    return mapped;
   }
 
   const sqlNumber = sqlErrorNumber(exception);
@@ -107,6 +113,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (mapped.unexpected) {
       this.logger.error(exception instanceof Error ? (exception.stack ?? exception.message) : String(exception));
     }
+    for (const [name, value] of Object.entries(mapped.headers ?? {})) res.setHeader(name, value);
     res.status(mapped.status).json(mapped.body);
   }
 }

@@ -41,3 +41,16 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   readonly code = 'CONFLICT';
 }
+
+/** Bị chặn tạm vì thử quá nhiều lần (đăng nhập sai 5 lần / 15 phút / IP) → 429. Bản 3 thêm (bước 1). */
+export class TooManyRequestsError extends AppError {
+  readonly code = 'TOO_MANY_REQUESTS';
+
+  constructor(
+    message: string,
+    /** Số giây nên chờ trước khi thử lại (header Retry-After). */
+    readonly retryAfterSeconds: number,
+  ) {
+    super(message);
+  }
+}

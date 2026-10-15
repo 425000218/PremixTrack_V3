@@ -1,117 +1,107 @@
-// Trang khung của bước 0: gọi GET /api/v1/health để chứng minh client ↔ server ↔ (CSDL) thông nhau.
-// Các màn hình nghiệp vụ chép từ bản FE theo từng bước sau.
-import { useCallback, useEffect, useState } from 'react';
-import { apiGet, ApiError } from './api/client';
+// Khung giao diện bước 1 (F01a): chưa đăng nhập → trang đăng nhập; đã đăng nhập → thông tin của mình (GET /auth/me),
+// đổi mật khẩu, đăng xuất, trạng thái hệ thống. Các màn hình nghiệp vụ thêm ở các bước sau.
+import { useEffect, useState } from 'react';
+import { ApiError } from './api/client';
+import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { ChangePasswordDialog } from './auth/ChangePasswordDialog';
+import { LoginPage } from './auth/LoginPage';
+import { HealthCard, Row } from './health/HealthCard';
 
-interface HealthReport {
-  status: 'UP' | 'DEGRADED';
-  serverTimeUtc: string;
-  timeZone: string;
-  today: string;
-  database: {
-    status: 'UP' | 'DOWN' | 'NOT_RUN';
-    name: string;
-    compatibilityLevel?: number;
-    compatibilityOk?: boolean;
-    responseTimeMs?: number;
-    reason?: string;
-  };
-}
+type Message = { kind: 'ok' | 'error'; text: string };
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'ok'; message: string; report: HealthReport }
-  | { kind: 'error'; message: string };
+function HomePage() {
+  const { user, logout, refresh } = useAuth();
+  const [dialog, setDialog] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
 
-const BADGE: Record<string, string> = {
-  UP: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
-  DEGRADED: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  DOWN: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-  NOT_RUN: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-};
+  // Đọc lại người dùng từ server khi mở trang (quyền, vai trò có thể vừa đổi — A6). 401 do AuthProvider xử lý.
+  useEffect(() => {
+    refresh().catch((err: unknown) => {
+      if (err instanceof ApiError && err.status !== 401) setMessage({ kind: 'error', text: err.message });
+    });
+  }, [refresh]);
 
-function Badge({ value }: { value: string }) {
-  return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${BADGE[value] ?? BADGE.NOT_RUN}`}>{value}</span>;
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  if (!user) return null;
   return (
-    <div className="flex justify-between gap-4 border-b border-slate-200 py-2 text-sm last:border-0 dark:border-slate-800">
-      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="text-right font-medium">{children}</dd>
-    </div>
+    <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">PremixTrack</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {user.fullName} · {user.roleName}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setDialog(true)}
+            className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            Đổi mật khẩu
+          </button>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="rounded bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </header>
+
+      {message && (
+        <p
+          role={message.kind === 'error' ? 'alert' : 'status'}
+          className={`rounded px-3 py-2 text-sm ${
+            message.kind === 'ok'
+              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
+              : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+          }`}
+        >
+          {message.text}
+        </p>
+      )}
+
+      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="mb-3 font-semibold">Tài khoản của tôi</h2>
+        <dl>
+          <Row label="Tên đăng nhập">{user.username}</Row>
+          <Row label="Email">{user.email ?? '—'}</Row>
+          <Row label="Vai trò">
+            {user.roleName} ({user.role})
+          </Row>
+          <Row label="Phạm vi nhà máy">
+            {user.factoryScope === 'ALL' ? 'Mọi nhà máy' : `Nhà máy được gán: ${user.factoryIds.join(', ') || 'chưa có'}`}
+          </Row>
+          <Row label="Số quyền">{user.permissions.length}</Row>
+          <Row label="Múi giờ">{user.timeZone}</Row>
+        </dl>
+      </section>
+
+      <HealthCard />
+
+      {dialog && (
+        <ChangePasswordDialog
+          onClose={() => setDialog(false)}
+          onDone={(text) => {
+            setDialog(false);
+            setMessage({ kind: 'ok', text });
+          }}
+        />
+      )}
+    </main>
   );
 }
 
+function Shell() {
+  const { user } = useAuth();
+  return user ? <HomePage /> : <LoginPage />;
+}
+
 export function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' });
-
-  const load = useCallback((signal?: AbortSignal) => {
-    setState({ kind: 'loading' });
-    apiGet<HealthReport>('/health', signal)
-      .then((res) => setState({ kind: 'ok', message: res.message, report: res.data }))
-      .catch((err: unknown) => {
-        if (signal?.aborted) return;
-        setState({ kind: 'error', message: err instanceof ApiError ? err.message : 'Không gọi được server' });
-      });
-  }, []);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    load(ctrl.signal);
-    return () => ctrl.abort();
-  }, [load]);
-
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-12">
-      <header>
-        <h1 className="text-2xl font-bold">PremixTrack</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Theo dõi tồn kho, đặt hàng nguyên liệu premix · bản 3 (khung)</p>
-      </header>
-
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Trạng thái hệ thống</h2>
-          <button
-            type="button"
-            onClick={() => load()}
-            className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            Kiểm tra lại
-          </button>
-        </div>
-
-        {state.kind === 'loading' && <p className="text-sm text-slate-500">Đang kiểm tra…</p>}
-
-        {state.kind === 'error' && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {state.message}
-          </p>
-        )}
-
-        {state.kind === 'ok' && (
-          <>
-            <p className="mb-2 text-sm">{state.message}</p>
-            <dl>
-              <Row label="Ứng dụng">
-                <Badge value={state.report.status} />
-              </Row>
-              <Row label="Hôm nay">
-                {state.report.today.split('-').reverse().join('/')} ({state.report.timeZone})
-              </Row>
-              <Row label={`CSDL ${state.report.database.name}`}>
-                <Badge value={state.report.database.status} />
-              </Row>
-              {state.report.database.reason && <Row label="Lý do">{state.report.database.reason}</Row>}
-              {state.report.database.compatibilityLevel !== undefined && (
-                <Row label="Mức tương thích">
-                  {state.report.database.compatibilityLevel} {state.report.database.compatibilityOk ? '✓' : '(cần 150)'}
-                </Row>
-              )}
-            </dl>
-          </>
-        )}
-      </section>
-    </main>
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   );
 }

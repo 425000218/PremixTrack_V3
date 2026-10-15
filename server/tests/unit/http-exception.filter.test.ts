@@ -1,7 +1,7 @@
 // Exception Filter (GV-07, G7): lỗi nghiệp vụ, THROW 504xx của SP, HttpException, lỗi lạ → mã HTTP + gói lỗi chuẩn.
 import { HttpException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from '../../src/common/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError, ValidationError } from '../../src/common/errors.js';
 import { mapException, sqlErrorNumber } from '../../src/common/http/http-exception.filter.js';
 
 /** Giả lỗi RequestError của driver mssql khi SP chạy THROW <number>. */
@@ -65,5 +65,15 @@ describe('mapException', () => {
     const m = mapException(new TypeError('Cannot read properties of undefined'));
     expect(m).toMatchObject({ status: 500, unexpected: true, body: { success: false, error: { code: 'INTERNAL_ERROR' } } });
     expect(m.body.error.message).not.toContain('undefined');
+  });
+});
+
+describe('mapException: 429 (bước 1)', () => {
+  it('TooManyRequestsError → 429, mã TOO_MANY_REQUESTS, header Retry-After', () => {
+    const m = mapException(new TooManyRequestsError('chặn tạm', 660));
+    expect(m.status).toBe(429);
+    expect(m.body.error.code).toBe('TOO_MANY_REQUESTS');
+    expect(m.headers).toEqual({ 'Retry-After': '660' });
+    expect(m.unexpected).toBe(false);
   });
 });
