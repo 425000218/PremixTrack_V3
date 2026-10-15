@@ -4,7 +4,7 @@ Cập nhật: 16/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `42500
 
 ## 1. Đang ở đâu
 
-**Bước 1 (F01a): xong phần code, chưa commit.** Còn chờ chủ dự án:
+**Bước 1 (F01a): xong phần code, đã commit `e15b98f` và push lên `origin/dev` (16/10/2026).** Còn chờ chủ dự án:
 
 - duyệt và chạy SP lên CSDL;
 - tạo ADMIN đầu tiên;
@@ -181,5 +181,5 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK
 2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
 3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
-5. Bước 1: review code, rồi duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4). Commit khi đã review xong.
+5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
 6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
