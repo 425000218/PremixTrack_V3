@@ -1,0 +1,35 @@
+# Bí mật, cấu hình máy
+.env
+.env.*
+!.env.example
+*.local
+
+# Phụ thuộc, bản build
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Dữ liệu thật, file nguồn ERP, bản sao lưu CSDL (không commit dữ liệu thật — .agent/rules.md)
+data/
+storage/
+uploads/
+INPUT/
+*.bak
+*.bacpac
+*.mdf
+*.ldf
+Week*Logistic constraints*.xlsx
+# File tạm, file khóa của Excel/Office
+~$*
+
+# Log, rác của công cụ
+*.log
+logs/
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json

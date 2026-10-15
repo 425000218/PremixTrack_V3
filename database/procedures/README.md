@@ -1,0 +1,47 @@
+# Stored procedure (GV-03)
+
+Mọi thao tác dữ liệu của ứng dụng đi qua stored procedure. Login ứng dụng chỉ có quyền `EXECUTE` trên schema `dbo` (`database/scripts/01_create_app_login.sql`).
+
+## Quy ước
+
+- Tên `dbo.usp_<Module>_<HànhĐộng>`: chủ dự án chốt C4 ngày 15/10/2026, không dùng `sp_`. Ví dụ `usp_Block_Create`, `usp_Position_LoadSnapshot`. `ProcedureService` từ chối tên sai mẫu.
+- Mỗi procedure một file: `database/procedures/<module>/usp_<Module>_<HànhĐộng>.sql`. Kiểu bảng cho TVP đặt ở `database/procedures/_types/` (chạy trước).
+- Dùng `CREATE OR ALTER PROCEDURE`, `SET NOCOUNT ON; SET XACT_ABORT ON;`.
+- `BEGIN TRY … END TRY BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; THROW; END CATCH`. Thao tác nhiều bước phải bọc trong `BEGIN TRAN … COMMIT`.
+- Lỗi nghiệp vụ chỉ báo bằng `THROW 50400 | 50401 | 50403 | 50404 | 50409, N'<thông báo cho người dùng>', 1;`. Không dùng `RAISERROR` (G7). Exception Filter đổi các mã này sang HTTP 400/401/403/404/409.
+- Chỉ đọc, ghi dữ liệu thô. Công thức nằm ở `server/src/modules/*/domain/`, không có `/ 30`, `* 30`, `ISNULL(LeadTimeDays, 7)` (G3).
+- "Hôm nay" do ứng dụng truyền vào qua tham số `@Today DATE` (G9). Không dùng `GETDATE()` để lấy ngày nghiệp vụ.
+- Chỗ đọc rồi ghi (kiểm tổng rồi chèn, cấp mã) dùng khóa `WITH (UPDLOCK, HOLDLOCK)` trong transaction.
+- Không dùng hàm chỉ có ở SQL Server 2022 (G10). Test `server/tests/unit/sqlGuards.test.ts` quét thư mục này.
+- Chạy bằng `database/scripts/run-sql.ps1 -Step procedures`, script này luôn dùng `sqlcmd -f 65001`.
+
+## Mẫu
+
+```sql
+CREATE OR ALTER PROCEDURE dbo.usp_Module_Action
+    @SomeID INT,
+    @Today  DATE,
+    @UserID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.SomeTable WITH (UPDLOCK, HOLDLOCK) WHERE SomeID = @SomeID)
+            THROW 50404, N'Không tìm thấy bản ghi', 1;
+
+        -- ghi dữ liệu thô …
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+```
+
+Bước 0 chưa có procedure nghiệp vụ. Procedure đầu tiên được viết ở bước 1 (F01a: `usp_Auth_GetUserForLogin`, `usp_Auth_GetCurrentUser`).

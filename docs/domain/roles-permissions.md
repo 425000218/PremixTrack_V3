@@ -1,0 +1,73 @@
+# Vai trò và quyền
+
+Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, **vai trò và quyền của vai trò nằm ở CSDL** (`sys_Role`, `sys_Role_Permission`). ADMIN tạo, sửa, xóa vai trò và tick quyền (màn hình Phân quyền, TASK-040). Bảng dưới là **dữ liệu khởi tạo**: quyền thật đang chạy xem bằng `GET /roles` hoặc màn hình Phân quyền.
+
+## 1. Vai trò
+
+| Vai trò khởi tạo | Ai | Phạm vi nhà máy | Trạng thái |
+|---|---|---|---|
+| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: luôn đủ mọi quyền (tính trong code), không sửa quyền, không xóa | `ALL` | CONFIRMED |
+| PLANNER | Người lập kế hoạch, mua hàng nội bộ | `ALL` | CONFIRMED |
+| FACTORY | Người dùng tại nhà máy | `ASSIGNED` (chỉ nhà máy trong `sys_User_Factory`) | CONFIRMED |
+| VIEWER | Người chỉ xem (ban quản lý) | `ALL` | CONFIRMED |
+
+- Một người một vai trò (`sys_User.RoleCode`, khóa ngoại tới `sys_Role`).
+- Mã vai trò là khóa, **không đổi được** (A2): chữ hoa không dấu, số, `_`, bắt đầu bằng chữ, 2–30 ký tự. Tên, mô tả, phạm vi, quyền sửa được.
+- **Phạm vi nhà máy là thuộc tính của vai trò** (A3): `ALL` thấy mọi nhà máy; `ASSIGNED` chỉ thấy nhà máy được gán, tài khoản phải có ít nhất một nhà máy.
+- Vai trò còn người dùng thì không xóa được (409 kèm số người).
+
+## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
+
+27 mã, 9 nhóm. Cột vai trò là dữ liệu khởi tạo (script DM-27). ADMIN luôn đủ.
+
+| Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
+|---|---|---|:-:|:-:|:-:|:-:|
+| Tổng quan | `dashboard.view` | màn hình, `GET /dashboard/summary` | ✓ | ✓ | ✓ | ✓ |
+| Vị thế | `position.view` | `GET /position`, `/position/detail`, `GET /demand-overrides*` | ✓ | ✓ | ✓ (NM gán) | ✓ |
+| Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) | ✓ | ✓ | | |
+| Nạp dữ liệu | `import.view` | lịch sử nạp, cảnh báo của lần nạp | ✓ | ✓ | | |
+| Nạp dữ liệu | `import.run` | nạp file (web, CLI) | ✓ | ✓ | | |
+| Danh mục | `catalog.view` | màn hình Danh mục (API tra cứu vẫn mở, A5) | ✓ | ✓ | ✓ | ✓ |
+| Danh mục | `material.edit` | sửa thuộc tính NL | ✓ | | | |
+| Danh mục | `supplier.edit` | sửa lead time NCC | ✓ | | | |
+| Danh mục | `factory-material.edit` | bật, tắt theo dõi cặp NM–NL | ✓ | | | |
+| Danh mục | `threshold.edit` | ghi đè ngưỡng theo cặp | ✓ | ✓ | | |
+| Danh mục | `system-config.edit` | sửa `cfg_System` | ✓ | | | |
+| Tồn bị khóa | `block.view` | màn hình, `GET /blocks` | ✓ | ✓ | ✓ (NM gán) | ✓ |
+| Tồn bị khóa | `block.create` | Khóa hàng | ✓ | ✓ | ✓ (NM gán) | |
+| Tồn bị khóa | `block.release` | Mở khóa | ✓ | ✓ | ✓ (NM gán) | |
+| Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
+| Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) | ✓ | ✓ | | |
+| Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
+| Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ | | |
+| Đề nghị mua | `purchase-request.status` | đổi trạng thái | ✓ | ✓ | | |
+| Đề nghị mua | `purchase-request.export` | xuất Excel | ✓ | ✓ | | |
+| Người dùng, phân quyền | `user.view` | màn hình Tài khoản, `GET /users` | ✓ | | | |
+| Người dùng, phân quyền | `user.create` | tạo tài khoản | ✓ | | | |
+| Người dùng, phân quyền | `user.update` | sửa, gán vai trò, nhà máy, khóa, đặt lại mật khẩu (Q-052) | ✓ | | | |
+| Người dùng, phân quyền | `user.delete` | xóa tài khoản chưa có dữ liệu | ✓ | | | |
+| Người dùng, phân quyền | `role.view` | màn hình Phân quyền, `GET /roles`, `GET /permissions` | ✓ | | | |
+| Người dùng, phân quyền | `role.manage` | tạo, sửa, xóa vai trò | ✓ | | | |
+| Hệ thống | `api-docs.view` | `/api/docs/` (gọi thử vẫn theo quyền của từng API) | ✓ | | | |
+
+Không có mã (mọi người đã đăng nhập): đổi mật khẩu của mình; tra cứu dùng chung `GET /factories`, `/materials`, `/suppliers`, `/factory-materials`, `/config/system`, `/config/thresholds` (A5) và `GET /position/snapshot-dates` (ô chọn ngày của Tổng quan, Tồn bị khóa, Đề nghị mua, Vị thế); mọi dữ liệu vẫn lọc theo phạm vi nhà máy.
+Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã quyền).
+
+## 3. Quy tắc áp dụng
+- Quyền kiểm ở **server** cho mọi API; giao diện chỉ ẩn hoặc vô hiệu nút, menu. `CONFIRMED` (HO 9, M03 "phân quyền theo vai trò và theo nhà máy")
+- Đổi quyền, vai trò, nhà máy, khóa tài khoản có hiệu lực ở **request kế tiếp**, không cần đăng nhập lại (A6). `CONFIRMED`
+- Mọi API yêu cầu đăng nhập, trừ đăng nhập, đăng xuất, kiểm tra sức khỏe. `PROPOSED`
+- Gọi API với nhà máy ngoài phạm vi → bị từ chối; API danh sách tự lọc theo phạm vi. `PROPOSED`
+- Không có tự đăng ký; Admin tạo tài khoản. `CONFIRMED` (D4, 12/10/2026)
+- Xóa tài khoản chỉ khi **chưa có dữ liệu**; đã có (nạp file, khóa tồn, kế hoạch, đề nghị, sửa tay, cấu hình, vai trò) → từ chối, dùng khóa (`IsActive = 0`). `CONFIRMED` (D3, 12/10/2026)
+- Không tự khóa, tự hạ quyền ADMIN, tự đổi vai trò, tự xóa chính mình; đặt lại mật khẩu của mình dùng "Đổi mật khẩu". `CONFIRMED`
+- **A7** (chủ dự án chốt 13/10/2026): chỉ tài khoản vai trò ADMIN được gán vai trò ADMIN, hoặc sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa tài khoản ADMIN. Vai trò khác có quyền `user.*` không tự nâng quyền được. `CONFIRMED`
+- Không có khách (không đăng nhập). `PROPOSED`
+
+## 4. Cách code dùng quyền (TASK-038, TASK-039)
+- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `resolvePermissions` — ADMIN đủ danh mục). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
+- Quyền của người dùng: `requireAuth` đọc người dùng + vai trò + quyền trong một truy vấn mỗi request (`MssqlUserRepository.findProfile`), gắn `AuthUser { role, factoryScope, factoryIds, permissions }`.
+- Route: `requirePermission('<mã>')` sau `requireAuth`; service, CLI kiểm lại bằng `hasPermission(user, '<mã>')`. Phạm vi nhà máy: `canAccessFactory`, `factoryScope`, `requireFactoryScope` theo `user.factoryScope`.
+- Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.
+- `/auth/login`, `/auth/me` trả `role`, `roleName`, `factoryScope`, `permissions`; giao diện kiểm `can(user, '<mã>')`, menu và trang theo `TAB_PERMISSION` (`src/features/auth/permissions.ts`).
+- Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì ADMIN tick ở màn hình Phân quyền (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).

@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+/* Sáng/tối theo máy (đặc tả mục 9); nút đổi tay và lưu ở trình duyệt làm ở bước giao diện khung. */
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+}

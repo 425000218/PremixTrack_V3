@@ -1,0 +1,384 @@
+{
+  "source": "DB dev (dữ liệu ảo), ngày chốt 2026-10-10, tầng 2: E = C+1, H = C+28; expected tính tay độc lập (TASK-035 PT-7)",
+  "cases": [
+    {
+      "pair": "HG·3302060",
+      "input": {
+        "snapshotDate": "2026-10-10",
+        "earliestDate": "2026-10-11",
+        "horizonDate": "2026-11-07",
+        "dailyKg": 514.7,
+        "availableKg": 5382,
+        "scheduled": [],
+        "safetyDays": 7,
+        "unit": {
+          "unitKg": 3625,
+          "source": "DEFAULT_DAYS",
+          "days": 7
+        },
+        "purchaseOrders": [
+          {
+            "poNumber": "HG/PO/000015082",
+            "remainingKg": 4825,
+            "createdDate": "2026-09-30",
+            "supplierId": 34,
+            "supplierCode": "VF00001"
+          },
+          {
+            "poNumber": "HG/PO/000015087",
+            "remainingKg": 16000,
+            "createdDate": "2026-10-15",
+            "supplierId": 34,
+            "supplierCode": "VF00001"
+          }
+        ],
+        "deliveryPlans": []
+      },
+      "expected": {
+        "deliveries": [
+          {
+            "date": "2026-10-13",
+            "kg": 3625,
+            "milestoneDate": "2026-10-13",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "HG/PO/000015082",
+                "supplierCode": "VF00001",
+                "kg": 3625
+              }
+            ]
+          },
+          {
+            "date": "2026-10-20",
+            "kg": 3625,
+            "milestoneDate": "2026-10-20",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "HG/PO/000015082",
+                "supplierCode": "VF00001",
+                "kg": 1200
+              },
+              {
+                "poNumber": "HG/PO/000015087",
+                "supplierCode": "VF00001",
+                "kg": 2425
+              }
+            ]
+          },
+          {
+            "date": "2026-10-27",
+            "kg": 3625,
+            "milestoneDate": "2026-10-27",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "HG/PO/000015087",
+                "supplierCode": "VF00001",
+                "kg": 3625
+              }
+            ]
+          },
+          {
+            "date": "2026-11-03",
+            "kg": 3625,
+            "milestoneDate": "2026-11-03",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "HG/PO/000015087",
+                "supplierCode": "VF00001",
+                "kg": 3625
+              }
+            ]
+          }
+        ],
+        "shortage": null
+      }
+    },
+    {
+      "pair": "BD1·3302060",
+      "input": {
+        "snapshotDate": "2026-10-10",
+        "earliestDate": "2026-10-11",
+        "horizonDate": "2026-11-07",
+        "dailyKg": 403.65,
+        "availableKg": 0,
+        "scheduled": [],
+        "safetyDays": 7,
+        "unit": {
+          "unitKg": 2850,
+          "source": "DEFAULT_DAYS",
+          "days": 7
+        },
+        "purchaseOrders": [
+          {
+            "poNumber": "BD1/PO/000013250",
+            "remainingKg": 11500,
+            "createdDate": "2026-09-10",
+            "supplierId": 30,
+            "supplierCode": "VL00002"
+          }
+        ],
+        "deliveryPlans": []
+      },
+      "expected": {
+        "deliveries": [
+          {
+            "date": "2026-10-12",
+            "kg": 5700,
+            "milestoneDate": "2026-10-10",
+            "late": true,
+            "k": 2,
+            "lines": [
+              {
+                "poNumber": "BD1/PO/000013250",
+                "supplierCode": "VL00002",
+                "kg": 5700
+              }
+            ]
+          },
+          {
+            "date": "2026-10-17",
+            "kg": 2850,
+            "milestoneDate": "2026-10-17",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD1/PO/000013250",
+                "supplierCode": "VL00002",
+                "kg": 2850
+              }
+            ]
+          },
+          {
+            "date": "2026-10-24",
+            "kg": 2850,
+            "milestoneDate": "2026-10-24",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD1/PO/000013250",
+                "supplierCode": "VL00002",
+                "kg": 2850
+              }
+            ]
+          },
+          {
+            "date": "2026-10-31",
+            "kg": 100,
+            "milestoneDate": "2026-10-31",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD1/PO/000013250",
+                "supplierCode": "VL00002",
+                "kg": 100
+              }
+            ]
+          }
+        ],
+        "shortage": {
+          "fromDate": "2026-10-31",
+          "kg": 2627.75
+        }
+      }
+    },
+    {
+      "pair": "DN·2300401",
+      "input": {
+        "snapshotDate": "2026-10-10",
+        "earliestDate": "2026-10-11",
+        "horizonDate": "2026-11-07",
+        "dailyKg": 2632.3571428571427,
+        "availableKg": 29011,
+        "scheduled": [],
+        "safetyDays": 7,
+        "unit": {
+          "unitKg": 30000,
+          "source": "BULK_DEFAULT",
+          "days": null
+        },
+        "purchaseOrders": [
+          {
+            "poNumber": "DN/PO/000003195",
+            "remainingKg": 80000,
+            "createdDate": "2026-10-13",
+            "supplierId": 42,
+            "supplierCode": "VL00010"
+          }
+        ],
+        "deliveryPlans": []
+      },
+      "expected": {
+        "deliveries": [
+          {
+            "date": "2026-10-14",
+            "kg": 30000,
+            "milestoneDate": "2026-10-14",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "DN/PO/000003195",
+                "supplierCode": "VL00010",
+                "kg": 30000
+              }
+            ]
+          },
+          {
+            "date": "2026-10-24",
+            "kg": 30000,
+            "milestoneDate": "2026-10-25",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "DN/PO/000003195",
+                "supplierCode": "VL00010",
+                "kg": 30000
+              }
+            ]
+          },
+          {
+            "date": "2026-11-05",
+            "kg": 20000,
+            "milestoneDate": "2026-11-05",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "DN/PO/000003195",
+                "supplierCode": "VL00010",
+                "kg": 20000
+              }
+            ]
+          }
+        ],
+        "shortage": null
+      }
+    },
+    {
+      "pair": "BD·3300150",
+      "input": {
+        "snapshotDate": "2026-10-10",
+        "earliestDate": "2026-10-11",
+        "horizonDate": "2026-11-07",
+        "dailyKg": 36.785714285714285,
+        "availableKg": 0,
+        "scheduled": [],
+        "safetyDays": 7,
+        "unit": {
+          "unitKg": 260,
+          "source": "DEFAULT_DAYS",
+          "days": 7
+        },
+        "purchaseOrders": [
+          {
+            "poNumber": "BD/PO/000014240",
+            "remainingKg": 1000,
+            "createdDate": "2026-10-04",
+            "supplierId": 34,
+            "supplierCode": "VF00001"
+          },
+          {
+            "poNumber": "BD/PO/000014245",
+            "remainingKg": 1000,
+            "createdDate": "2026-10-27",
+            "supplierId": 34,
+            "supplierCode": "VF00001"
+          }
+        ],
+        "deliveryPlans": []
+      },
+      "expected": {
+        "deliveries": [
+          {
+            "date": "2026-10-12",
+            "kg": 520,
+            "milestoneDate": "2026-10-10",
+            "late": true,
+            "k": 2,
+            "lines": [
+              {
+                "poNumber": "BD/PO/000014240",
+                "supplierCode": "VF00001",
+                "kg": 520
+              }
+            ]
+          },
+          {
+            "date": "2026-10-17",
+            "kg": 260,
+            "milestoneDate": "2026-10-17",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD/PO/000014240",
+                "supplierCode": "VF00001",
+                "kg": 260
+              }
+            ]
+          },
+          {
+            "date": "2026-10-24",
+            "kg": 260,
+            "milestoneDate": "2026-10-24",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD/PO/000014240",
+                "supplierCode": "VF00001",
+                "kg": 220
+              },
+              {
+                "poNumber": "BD/PO/000014245",
+                "supplierCode": "VF00001",
+                "kg": 40
+              }
+            ]
+          },
+          {
+            "date": "2026-10-31",
+            "kg": 260,
+            "milestoneDate": "2026-10-31",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD/PO/000014245",
+                "supplierCode": "VF00001",
+                "kg": 260
+              }
+            ]
+          },
+          {
+            "date": "2026-11-07",
+            "kg": 260,
+            "milestoneDate": "2026-11-07",
+            "late": false,
+            "k": 1,
+            "lines": [
+              {
+                "poNumber": "BD/PO/000014245",
+                "supplierCode": "VF00001",
+                "kg": 260
+              }
+            ]
+          }
+        ],
+        "shortage": null
+      }
+    }
+  ]
+}

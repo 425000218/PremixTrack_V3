@@ -1,0 +1,338 @@
+erDiagram
+    %% CHU GIAI: moi cot UK mang cung nhan (UK1) thuoc MOT khoa duy nhat GOP.
+    %% Vi du fact_Inventory_SOH: UK1 = (SnapshotDate, FactoryID, MaterialID).
+    %% PK, FK, UK chi la ky hieu; rang buoc day du nam trong file SQL.
+    %% Moi luong kg la DECIMAL(18,0) - so nguyen (DM-18).
+    %% Ban V2: 20 bang, 47 khoa ngoai (TASK-001).
+    %% Ban 3 (PremixTrack_V3, 15/10/2026): 24 bang, 53 khoa ngoai. Them sys_Audit_Log, cfg_System 4 cot BR-37 -> BR-40,
+    %% dim_Factory_Material.IsActive (Phu luc A.4, A.11, A.12). Dong bo voi database/schema/PremixTrack_V3_Schema.sql.
+
+    %% ===== DANH MUC (nap tu Master Data) =====
+    dim_Factory {
+        INT FactoryID PK
+        NVARCHAR FactoryCode UK "Ma nha may"
+        NVARCHAR WarehouseCode UK "Org codes, mot nha may mot kho"
+        NVARCHAR FactoryName
+        NVARCHAR Region "SOUTH / NORTH / CENTRAL"
+        NVARCHAR PlantType "Feed / Aqua"
+        BIT IsActive
+    }
+    dim_Material {
+        INT MaterialID PK
+        NVARCHAR MaterialCode UK "Item code"
+        NVARCHAR MaterialName
+        NVARCHAR Category "Vitamin, Enzyme..."
+        NVARCHAR MaterialGroup "Premix / Ngoai premix"
+        NVARCHAR PackingSpec "Quy cach"
+        DECIMAL BagKg "NULL = hang xa"
+        NVARCHAR ItemType
+        NVARCHAR PIC "thuoc tinh rieng web"
+        TINYINT DisplayDecimals "chi de hien thi"
+        BIT IsActive
+    }
+    dim_Supplier {
+        INT SupplierID PK
+        NVARCHAR SupplierCode UK "Vendor account"
+        NVARCHAR SupplierName
+        NVARCHAR VendorGroup "LOC_* / FOR_*"
+        NVARCHAR Country
+        NVARCHAR SupplierType "LOCAL / IMPORT, suy tu VendorGroup"
+        SMALLINT LeadTimeDays "thuoc tinh rieng web"
+        BIT IsActive
+    }
+    dim_Factory_Material {
+        INT FactoryID PK, FK
+        INT MaterialID PK, FK
+        BIT IsTracked "web bat/tat theo doi"
+        BIT IsActive "ngung dung theo Master (BR-31a, ban 3)"
+    }
+    dim_Material_Substitution {
+        INT SubstitutionID PK
+        INT PrimaryMaterialID FK, UK "UK1"
+        INT AltMaterialID FK, UK "UK1"
+        DECIMAL SubstitutionRatio "co the lon hon 1"
+        TINYINT PriorityOrder
+        BIT IsActive
+    }
+
+    %% ===== HE THONG =====
+    sys_Role {
+        NVARCHAR RoleCode PK "ADMIN, PLANNER... ma khong doi"
+        NVARCHAR RoleName UK
+        NVARCHAR Description
+        NVARCHAR FactoryScope "ALL / ASSIGNED"
+        BIT IsSystem "ADMIN"
+        INT UpdatedBy FK
+    }
+    sys_Role_Permission {
+        NVARCHAR RoleCode PK, FK
+        NVARCHAR PermissionCode PK "danh muc ma quyen o code"
+    }
+    sys_User {
+        INT UserID PK
+        NVARCHAR Username UK
+        NVARCHAR PasswordHash "chi luu hash"
+        NVARCHAR FullName
+        NVARCHAR RoleCode FK
+        BIT IsActive
+    }
+    sys_User_Factory {
+        INT UserID PK, FK
+        INT FactoryID PK, FK
+    }
+    sys_Import_Batch {
+        INT BatchID PK
+        NVARCHAR BatchType "MASTER / ONHAND / MOVEMENT / PO_PENDING / POR / TRANSFER / FORECAST"
+        DATE SnapshotDate "ngay chot C = D-1"
+        DATE CutoffDate "ngay cut-off D"
+        DATE PeriodMonth "ngay dau thang, bat buoc voi FORECAST"
+        NVARCHAR FileName
+        NVARCHAR FileChecksum "SHA-256"
+        INT TotalRows
+        INT ValidRows
+        INT ErrorRows
+        INT ImportedBy FK
+    }
+    sys_Data_Quality_Issue {
+        BIGINT IssueID PK
+        INT BatchID FK
+        NVARCHAR RuleCode
+        NVARCHAR Severity "INFO / WARNING / ERROR"
+        INT FactoryID FK "co the NULL"
+        INT MaterialID FK "co the NULL"
+        NVARCHAR Detail
+    }
+
+    sys_Audit_Log {
+        BIGINT AuditID PK
+        DATETIME2 OccurredAt "UTC"
+        INT UserID FK "NULL khi dang nhap sai ten"
+        NVARCHAR Username
+        NVARCHAR Action "auth.login, user.create..."
+        NVARCHAR EntityType
+        NVARCHAR EntityKey
+        NVARCHAR Result "SUCCESS / FAILURE"
+        NVARCHAR Detail "khong ghi mat khau, token"
+        NVARCHAR IpAddress
+    }
+
+    %% ===== CAU HINH =====
+    cfg_System {
+        TINYINT ConfigID PK "luon = 1, chi co MOT dong"
+        SMALLINT StandardMonthDays "28"
+        DECIMAL CriticalDays "7"
+        DECIMAL WarningDays "15"
+        DECIMAL OverstockDays "75"
+        DECIMAL OverstockDaysLowUsage "90"
+        DECIMAL LowUsageKgPerMonth "1000"
+        TINYINT MinActiveDays "cho xac nhan"
+        TINYINT ActualWindowDays "cho xac nhan"
+        TINYINT PoLateMonths "3, nguong PO tre han nhan (thang)"
+        NVARCHAR PoAgeReference "SNAPSHOT / TODAY"
+        DECIMAL DeliveryDays "7, N chung ngay tieu hao moi lan giao, DM-26"
+        DECIMAL BulkDeliveryKg "30000, hang xa moi lan giao"
+        SMALLINT UnusedStockDays "60, BR-37 (ban 3)"
+        DECIMAL ReorderCoverDays "20, BR-38 (ban 3)"
+        DECIMAL UsageDeviationPct "30 %, BR-39 (ban 3)"
+        SMALLINT StaleDataDays "2, BR-40 (ban 3)"
+        INT UpdatedBy FK
+        DATETIME2 UpdatedAt
+    }
+    cfg_Stock_Threshold {
+        INT ThresholdID PK
+        INT FactoryID FK, UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        DECIMAL WarningDays "ghi de"
+        DECIMAL OverstockDays "ghi de"
+        DECIMAL SafetyDays "so ngay an toan, DM-23"
+        DECIMAL DeliveryDays "N rieng, DM-26"
+        DECIMAL DeliveryQtyKg "dinh muc mot chuyen, DM-26"
+        INT UpdatedBy FK
+        DATETIME2 UpdatedAt
+    }
+
+    %% ===== NAP THEO NGAY CHOT: On Hand, Movement, PO Pending; Forecast =====
+    fact_Inventory_SOH {
+        BIGINT SohID PK
+        DATE SnapshotDate UK "UK1"
+        INT FactoryID FK, UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        DECIMAL SohQtyKg "chi dong RAW"
+        INT BatchID FK
+    }
+    fact_Demand_Forecast {
+        BIGINT ForecastID PK
+        DATE PeriodMonth UK "UK1"
+        DATE VersionDate UK "UK1"
+        INT FactoryID FK, UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        TINYINT ForecastWeek "tuan trong ten file"
+        DECIMAL ForecastQtyKg
+        INT BatchID FK
+    }
+    fact_Inventory_Movement {
+        BIGINT MovementID PK
+        DATE SnapshotDate UK "UK1"
+        INT FactoryID FK, UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        DECIMAL BeginQtyKg "MTD"
+        DECIMAL ReceiveQtyKg "MTD"
+        DECIMAL WipIssueQtyKg "MTD, tieu hao"
+        DECIMAL TransferInQtyKg "MTD"
+        DECIMAL TransferOutQtyKg "MTD"
+        DECIMAL AdjustQtyKg "MTD, co the am"
+        DECIMAL ClosedQtyKg
+        INT BatchID FK
+    }
+    fact_PO_Pending {
+        BIGINT PoPendingID PK
+        DATE SnapshotDate UK "UK1"
+        NVARCHAR PONumber UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        DATE DeliveryDate UK "UK1, thuc chat la ngay tao PO"
+        NVARCHAR DocType "PO / PAG"
+        INT FactoryID FK
+        INT SupplierID FK
+        DECIMAL OrderedQtyKg
+        DECIMAL ReceivedQtyKg
+        DECIMAL RemainingQtyKg "nguyen tu file"
+        NVARCHAR LineStatus
+        NVARCHAR PONote
+        INT BatchID FK
+    }
+
+    %% ===== POR, TO =====
+    fact_PO_Receipt {
+        BIGINT ReceiptID PK
+        NVARCHAR ReceiptNumber UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        NVARCHAR PONumber
+        NVARCHAR PAGNumber
+        INT FactoryID FK
+        INT SupplierID FK
+        DATE InventoryDate "Date Delivery"
+        DECIMAL ReceivedQtyKg "cot Quantity"
+        INT BatchID FK
+    }
+    fact_Internal_Transfer {
+        BIGINT TransferID PK
+        NVARCHAR TransferNumber UK "UK1"
+        INT MaterialID FK, UK "UK1"
+        INT FromFactoryID FK
+        INT ToFactoryID FK
+        NVARCHAR TransferStatus "Created / Shipped / Received"
+        DATE ShippedDate
+        DATE ReceivedDate
+        DECIMAL ShippedQtyKg
+        DECIMAL PostedQtyKg "vao ton kho nhan"
+        DECIMAL ScrappedQtyKg
+        INT BatchID FK
+    }
+
+    %% ===== NGUOI DUNG TAO TREN WEB (khong co BatchID, co CreatedBy) =====
+    fact_Inventory_Block {
+        INT BlockID PK
+        INT FactoryID FK
+        INT MaterialID FK
+        DECIMAL BlockedQtyKg
+        NVARCHAR Reason
+        DATE StartDate
+        DATE EndDate "NULL = dang chan"
+        INT CreatedBy FK
+        INT ReleasedBy FK "ai bo chan"
+        DATETIME2 ReleasedAt
+    }
+    fact_Delivery_Plan {
+        BIGINT PlanID PK
+        DATE PlanDate UK "UK1 co dieu kien"
+        INT FactoryID FK, UK "UK1 co dieu kien"
+        INT MaterialID FK, UK "UK1 co dieu kien"
+        INT SupplierID FK, UK "UK1 co dieu kien"
+        NVARCHAR PONumber UK "UK1 chi khi PONumber khac NULL"
+        DECIMAL PlannedQtyKg
+        INT CreatedBy FK
+    }
+    fact_Purchase_Request {
+        INT RequestID PK
+        NVARCHAR RequestCode UK
+        DATE RequestDate
+        INT FactoryID FK
+        INT MaterialID FK
+        INT SupplierID FK
+        DECIMAL RequestedQtyKg
+        NVARCHAR RequestStatus "SENT / MATCHED / EXPIRED / CANCELLED"
+        NVARCHAR MatchedPONumber
+        INT CreatedBy FK
+    }
+    fact_Demand_Override {
+        BIGINT OverrideID PK
+        INT FactoryID FK "FK cap -> dim_Factory_Material"
+        INT MaterialID FK "FK cap -> dim_Factory_Material"
+        DATE PeriodMonth "ngay 1"
+        DATE EffectiveDate "trong thang PeriodMonth"
+        DECIMAL DemandQtyKg "NULL = bo sua tay"
+        NVARCHAR Reason "bat buoc"
+        INT CreatedBy FK
+        DATETIME2 CreatedAt "UTC"
+    }
+
+    %% ===== QUAN HE: NHA MAY (14) =====
+    dim_Factory ||--o{ dim_Factory_Material : "theo doi"
+    dim_Factory_Material ||--o{ fact_Demand_Override : "nhu cau sua tay"
+    dim_Factory ||--o{ sys_User_Factory : "phan quyen"
+    dim_Factory |o--o{ sys_Data_Quality_Issue : "van de"
+    dim_Factory ||--o{ cfg_Stock_Threshold : "nguong rieng"
+    dim_Factory ||--o{ fact_Inventory_SOH : "ton kho"
+    dim_Factory ||--o{ fact_Demand_Forecast : "du bao"
+    dim_Factory ||--o{ fact_Inventory_Movement : "nhap xuat ton"
+    dim_Factory ||--o{ fact_PO_Pending : "PO con lai"
+    dim_Factory ||--o{ fact_PO_Receipt : "nhan hang"
+    dim_Factory ||--o{ fact_Internal_Transfer : "kho xuat"
+    dim_Factory ||--o{ fact_Internal_Transfer : "kho nhap"
+    dim_Factory ||--o{ fact_Inventory_Block : "chan ton"
+    dim_Factory ||--o{ fact_Delivery_Plan : "lich giao"
+    dim_Factory ||--o{ fact_Purchase_Request : "de nghi mua"
+
+    %% ===== QUAN HE: NGUYEN LIEU (14) =====
+    dim_Material ||--o{ dim_Factory_Material : "theo doi"
+    dim_Material ||--o{ dim_Material_Substitution : "nguyen lieu goc"
+    dim_Material ||--o{ dim_Material_Substitution : "nguyen lieu thay the"
+    dim_Material |o--o{ sys_Data_Quality_Issue : "van de"
+    dim_Material ||--o{ cfg_Stock_Threshold : "nguong rieng"
+    dim_Material ||--o{ fact_Inventory_SOH : "ton kho"
+    dim_Material ||--o{ fact_Demand_Forecast : "du bao"
+    dim_Material ||--o{ fact_Inventory_Movement : "nhap xuat ton"
+    dim_Material ||--o{ fact_PO_Pending : "PO con lai"
+    dim_Material ||--o{ fact_PO_Receipt : "nhan hang"
+    dim_Material ||--o{ fact_Internal_Transfer : "dieu chuyen"
+    dim_Material ||--o{ fact_Inventory_Block : "chan ton"
+    dim_Material ||--o{ fact_Delivery_Plan : "lich giao"
+    dim_Material ||--o{ fact_Purchase_Request : "de nghi mua"
+
+    %% ===== QUAN HE: NHA CUNG CAP (4) =====
+    dim_Supplier ||--o{ fact_PO_Pending : "cung cap"
+    dim_Supplier ||--o{ fact_PO_Receipt : "giao hang"
+    dim_Supplier ||--o{ fact_Delivery_Plan : "lich giao"
+    dim_Supplier |o--o{ fact_Purchase_Request : "goi y NCC"
+
+    %% ===== QUAN HE: NGUOI DUNG (9) & LAN NAP (7) =====
+    sys_Role ||--o{ sys_Role_Permission : "quyen"
+    sys_Role ||--o{ sys_User : "vai tro"
+    sys_User |o--o{ sys_Role : "chinh sua"
+    sys_User ||--o{ sys_User_Factory : "pham vi"
+    sys_User ||--o{ sys_Import_Batch : "nap file"
+    sys_User |o--o{ cfg_System : "chinh sua"
+    sys_User |o--o{ cfg_Stock_Threshold : "chinh sua"
+    sys_User ||--o{ fact_Inventory_Block : "tao"
+    sys_User |o--o{ fact_Inventory_Block : "bo chan"
+    sys_User ||--o{ fact_Delivery_Plan : "tao"
+    sys_User ||--o{ fact_Purchase_Request : "tao"
+    sys_User ||--o{ fact_Demand_Override : "sua tay"
+    sys_User |o--o{ sys_Audit_Log : "thao tac (ban 3)"
+    sys_Import_Batch ||--o{ sys_Data_Quality_Issue : "kiem tra chat luong"
+    sys_Import_Batch ||--o{ fact_Inventory_SOH : "thuoc lan nap"
+    sys_Import_Batch ||--o{ fact_Demand_Forecast : "thuoc lan nap"
+    sys_Import_Batch ||--o{ fact_Inventory_Movement : "thuoc lan nap"
+    sys_Import_Batch ||--o{ fact_PO_Pending : "thuoc lan nap"
+    sys_Import_Batch ||--o{ fact_PO_Receipt : "thuoc lan nap"
+    sys_Import_Batch ||--o{ fact_Internal_Transfer : "thuoc lan nap"

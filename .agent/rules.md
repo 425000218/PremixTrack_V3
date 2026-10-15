@@ -1,0 +1,51 @@
+# Quy tắc làm việc
+
+MUST: bắt buộc khi điều kiện xuất hiện. SHOULD: nên làm mặc định. MAY: tùy chọn.
+
+## Nghiệp vụ và phạm vi
+- MUST không tự thêm quyền, trạng thái, quy tắc nghiệp vụ hoặc chức năng ngoài đặc tả `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` (mục 2.3 non-goals: không JRP, không gom chuyến, không AI, điều xe, BOM).
+- MUST dùng quy tắc trong `docs/domain/business-rules.md` (và mục 7.2b của đặc tả cho BR-37 → BR-40), tham chiếu mã `BR-xx`; không chép quy tắc sang chỗ khác.
+- MUST không coi mục `PROPOSED`, `NEEDS_CONFIRMATION`, `UNKNOWN` là đã chốt. Nếu task cần một mục như vậy: hỏi chủ dự án, hoặc làm phần độc lập và ghi rõ.
+- Mâu thuẫn giữa docs, code, file mẫu, bản FE: ghi nguồn và câu hỏi `Q-xxx`; không chọn ngầm một bên. Bản FE là đáp án nghiệp vụ; `Premix_GE` chỉ tham khảo phần khung.
+
+## Kiến trúc (đặc tả Phụ lục E.0)
+- MUST theo 3 lớp Controller → Service (có `domain/`) → Repository; Controller không gọi repository, không viết SQL; Service chỉ biết interface ở `ports.ts`.
+- MUST giữ `domain/` là hàm thuần: không import NestJS, TypeORM, `mssql`, `xlsx`, React, `process.env`; không gọi thời gian hệ thống (ngày chốt, "hôm nay" là tham số). Test `server/tests/unit/architecture.test.ts` kiểm điều này.
+- MUST đặt công thức vị thế, mức cảnh báo, dự phóng ở **một nơi** (`domain/`); SQL và giao diện không tính lại (G3).
+- MUST không viết lại hàm domain đã có ở FE; chép kèm test. Sửa domain phải có test mới bằng đáp án tính tay (G4).
+- SHOULD dùng mẫu đã có trong code mới trước khi tạo mẫu mới.
+
+## Dữ liệu và CSDL
+- MUST coi `database/schema/PremixTrack_V3_Schema.sql` là nguồn chuẩn, **giữ nguyên tên bảng, tên cột của FE** (K3); thêm, đổi, xóa bảng hoặc cột chỉ qua skill `change-database`, migration trong `database/migrations/` và quyết định ghi lại.
+- MUST sửa cả SQL và ERD khi đổi schema; test so số CHECK, FK, UNIQUE với `database/baseline.json` phải qua (G2).
+- MUST mọi thao tác dữ liệu qua stored procedure `dbo.usp_<Module>_<HànhĐộng>` (chủ dự án chốt C4 ngày 15/10/2026), một file mỗi procedure trong `database/procedures/<module>/`, có `BEGIN TRY … BEGIN CATCH … THROW`; nhiều bước có transaction; ghi nhiều dòng dùng table-valued parameter.
+- MUST báo lỗi nghiệp vụ trong SP chỉ bằng `THROW 50400/50401/50403/50404/50409` (không `RAISERROR`) (G7).
+- MUST SP chỉ trả dữ liệu thô; không có `/ 30`, `* 30`, `ISNULL(LeadTimeDays, 7)` hay công thức nghiệp vụ trong SQL (G3).
+- MUST chạy script SQL bằng `sqlcmd -f 65001` (UTF-8) (G1); không dùng hàm chỉ có ở SQL Server 2022 (G10).
+- MUST không tạo DB, login, không chạy script ghi lên SQL Server khi chủ dự án chưa duyệt từng lệnh. Không đụng `PremixTrackDB` (bản deploy cũ) và `PremixTrack_DB` (của GE). Test ghi dữ liệu chỉ chạy trong transaction rồi hoàn tác (G8).
+
+## Bảo mật
+- MUST kiểm đăng nhập, quyền (đọc từ CSDL mỗi request — A6) và phạm vi nhà máy ở server cho mọi API; mặc định từ chối khi không xác định được phạm vi (G5).
+- MUST không đưa mật khẩu, JWT secret, chuỗi kết nối, IP nội bộ vào source, docs, log, test hay chat; cấu hình mẫu ở `.env.example`.
+- MUST không commit `.env`, file Forecast thật, dữ liệu thật chưa ẩn danh; không chép dữ liệu thật vào `tests/`.
+- MUST không trả mật khẩu hoặc hash ra API; lỗi 500 không lộ chi tiết SQL.
+
+## Stack và thư viện
+- MUST chỉ dùng thư viện trong `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md`; thêm thư viện khác phải hỏi chủ dự án, ghi lý do, đưa tối đa 2 phương án (`skill.md` mục 2).
+- MUST dùng `npm`, giữ `package-lock.json`.
+- MUST lấy "hôm nay" qua một hàm duy nhất theo `APP_TIMEZONE` (`server/src/common/time/today.ts`) và truyền ngày từ app vào SP (G9).
+
+## Git
+- MUST làm trên nhánh `dev` hoặc nhánh con; chưa có remote, chủ dự án tự tạo repo GitHub.
+- MUST không commit, không push khi chủ dự án chưa yêu cầu.
+
+## Cách làm
+- SHOULD lập plan cho thay đổi nhiều thành phần, schema, quyền hoặc API.
+- MAY tự quyết chi tiết nhỏ, đảo ngược được (tên hàm, tách file) trong phạm vi task.
+- Chủ dự án phải hiểu được code: SHOULD giữ code đơn giản, giải thích ngắn khi bàn giao những chỗ không hiển nhiên.
+
+## Kiểm chứng
+- MUST kiểm từng AC của task và chạy kiểm tra phù hợp (skill `verify-change`, gồm chốt G1–G10).
+- MUST không xóa hoặc làm yếu test để che lỗi; không sửa quy tắc đã chốt để test qua.
+- MUST báo `NOT_RUN` khi chưa chạy được; không báo PASS giả.
+- MUST cập nhật docs bị ảnh hưởng (feature, đặc tả nếu được duyệt, `docs/tien-do.md`, `docs/operations/local-development.md`, `docs/open-questions.md`).
