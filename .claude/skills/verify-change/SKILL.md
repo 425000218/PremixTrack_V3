@@ -48,7 +48,8 @@ Task: <bước / TASK-xxx>
 Thay đổi: <hành vi và thành phần chính>
 AC: <từng AC: PASS / FAIL / NOT_RUN, kèm bằng chứng>
 Kiểm tra đã chạy: <lệnh, môi trường, kết quả trên máy dev>
-CI: <GitHub Actions: build + npm test + lint ở server/, build ở client/; ghi "chờ CI" khi vừa mở PR>
+CI: <GitHub Actions: build + npm test (gồm test quét bí mật) + lint ở server/, build ở client/, npm audit chỉ cảnh báo; ghi "chờ CI" khi vừa mở PR>
+SP thay đổi: <từng `usp_…`: thêm / sửa tham số, cột trả về gì; repository nào trong server/src/modules/*/repositories phải đổi theo; kết quả `npm run test:db` do chủ dự án chạy ở máy rồi dán vào PR (CI không có SQL Server) — hoặc "không có"; đổi schema thì ghi migration và việc backup DB trước khi chạy>
 Kiểm tra chưa chạy: <NOT_RUN và lý do; test:db không chạy trên CI>
 Chốt chặn G1–G10: <từng dòng PASS / FAIL / NOT_RUN / không áp dụng>
 Docs cập nhật: <đường dẫn>

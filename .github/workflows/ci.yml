@@ -1,5 +1,7 @@
 # CI cho PR vào dev (chủ dự án duyệt GitHub Actions ngày 17/10/2026).
 # Không chạy test:db vì CI không có SQL Server; không dùng secret nào.
+# Quét bí mật: test tĩnh server/tests/unit/noSecretsInRepo.test.ts chạy trong npm test.
+# Không đo coverage (cần @vitest/coverage-v8, chưa có trong danh sách công nghệ).
 name: CI
 
 on:
@@ -31,6 +33,10 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run lint
+      # Chỉ cảnh báo, không chặn merge: lỗ hổng ở gói gián tiếp có thể chưa sửa được ngay.
+      - name: npm audit (cảnh báo)
+        run: npm audit --audit-level=high
+        continue-on-error: true
 
   client:
     name: client (build)
@@ -47,3 +53,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run build
+      # Chỉ cảnh báo, không chặn merge: lỗ hổng ở gói gián tiếp có thể chưa sửa được ngay.
+      - name: npm audit (cảnh báo)
+        run: npm audit --audit-level=high
+        continue-on-error: true

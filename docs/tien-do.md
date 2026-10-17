@@ -52,7 +52,7 @@ Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên m
 |---|---|---|
 | PR-1 | Từ bước 3, mỗi task một nhánh con cắt từ `dev` (`feat/bNN-<mô-tả>`; việc quy trình, tài liệu: `chore/<mô-tả>`) và một PR vào `dev`. Mô tả PR là phần bàn giao theo mẫu của skill `verify-change`. Ghi ở `.agent/rules.md` mục Git, `AGENTS.md` mục "Phiên làm việc", `.claude/skills/verify-change/SKILL.md` | Chủ dự án |
 | PR-2 | Agent được commit, push nhánh con, mở PR cuối task. Agent không push thẳng `dev`, không merge, không approve, không bật auto-merge. Chủ dự án tự đọc diff và bấm merge. Không bắt approve, vì chủ dự án là tác giả PR nên GitHub không cho tự approve | Chủ dự án |
-| PR-3 | Thêm GitHub Actions `.github/workflows/ci.yml`: khi có PR vào `dev`, chạy trên `ubuntu-latest`, Node 24: `server/`: `npm ci`, `build`, `npm test`, `lint`; `client/`: `npm ci`, `build`. Không chạy `test:db`, không dùng secret. Đã ghi vào danh sách công nghệ (dòng 22), chờ thầy duyệt | Chủ dự án duyệt |
+| PR-3 | Thêm GitHub Actions `.github/workflows/ci.yml`: khi có PR vào `dev`, chạy trên `ubuntu-latest`, Node 24: `server/`: `npm ci`, `build`, `npm test`, `lint`; `client/`: `npm ci`, `build`; cả hai chạy `npm audit --audit-level=high` chỉ để cảnh báo (`continue-on-error`). Không chạy `test:db`, không dùng secret. Không gitleaks, không coverage (chưa có trong danh sách công nghệ); thay bằng test tĩnh `server/tests/unit/noSecretsInRepo.test.ts` (không file `.env`, không `JWT_SECRET=`/`DB_PASSWORD=` có giá trị, không `Password=`/`PWD=` trong chuỗi kết nối, không khóa PEM; đã thử đột biến, test báo FAIL). Mô tả PR thêm mục "SP thay đổi". Đã ghi vào danh sách công nghệ (dòng 22), chờ thầy duyệt | Chủ dự án duyệt ("ok, duyệt qua phiên mới Thêm quy trình PR + CI cho PremixTrack V3") |
 | PR-4 | Repo private trên gói GitHub Free **không bật được bảo vệ nhánh** (branch protection, rulesets), nên "không push thẳng `dev`" chỉ là quy tắc làm việc, GitHub không chặn. Muốn GitHub chặn thật thì cần GitHub Pro (có trong GitHub Student Developer Pack) | Để chủ dự án quyết định (mục 4) |
 
 Áp dụng lần đầu: nhánh `chore/quy-trinh-pr`. Nhánh này cắt từ `dev` ở máy, nên **có cả 2 commit bước 2 chưa push** (`ac8b4b6`, `1f4f443`). PR đầu tiên vì thế hiện cả diff bước 2. Merge PR này cũng là đưa bước 2 lên `origin/dev`.
@@ -108,6 +108,9 @@ Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên m
 - `systemConfigRules.ts` của FE mới kiểm 12 tham số. 4 tham số BR-37 → BR-40 sẽ thêm ở bước 12, kèm test tính tay.
 - Swagger `/api/docs` vẫn mở cho mọi người: Bearer chỉ trong bộ nhớ nên không giới hạn được bằng `api-docs.view` khi mở thẳng trang (Q-005).
 - Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Đã cài ở bước 1: `@nestjs/jwt`, `bcryptjs`. Chưa cài: `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
+- Backup DB `PremixTrack_V3` trước khi chạy migration đổi schema hoặc nạp dữ liệu thật. Chạy procedures (`CREATE OR ALTER`) không cần backup.
+- Sau bước 4–5 (nạp Master Data, bộ file thật): chạy lại `npm run test:db` và kiểm tay SP trên dữ liệu thật trước khi merge PR. Không chép dữ liệu thật vào `tests/`.
+- PR có đổi SP: chủ dự án chạy `npm run test:db` ở máy và dán kết quả vào mục "SP thay đổi" của mô tả PR (CI không có SQL Server).
 
 ## 3b. Kết quả bước 1 — F01a (16/10/2026)
 

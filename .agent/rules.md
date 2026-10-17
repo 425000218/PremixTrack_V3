@@ -41,7 +41,7 @@ Quy trình Pull Request bản nhẹ (chủ dự án chốt ngày 17/10/2026). Re
 - MUST cuối task: chạy skill `verify-change`, commit lên nhánh con, push nhánh con, mở PR vào `dev` bằng `gh pr create --base dev`. Mô tả PR là phần bàn giao theo mẫu của `verify-change` (AC, lệnh đã chạy, `NOT_RUN`, G1–G10).
 - MUST NOT push thẳng `dev`, merge PR, bật auto-merge hoặc approve thay chủ dự án. Chủ dự án tự đọc diff, xem CI và bấm merge.
 - MUST NOT commit, push ngoài các việc trên khi chủ dự án chưa yêu cầu (ví dụ commit giữa chừng, push nhánh khác, force-push).
-- CI (GitHub Actions, `.github/workflows/ci.yml`) chạy build, `npm test`, lint khi có PR vào `dev`; không chạy `test:db`. CI đỏ thì sửa trên nhánh con, không làm yếu test.
+- CI (GitHub Actions, `.github/workflows/ci.yml`) chạy build, `npm test` (gồm test quét bí mật `noSecretsInRepo.test.ts`), lint khi có PR vào `dev`, `npm audit` chỉ cảnh báo; không chạy `test:db`, nên PR đổi SP phải có kết quả `test:db` chủ dự án chạy ở máy. CI đỏ thì sửa trên nhánh con, không làm yếu test.
 
 ## Cách làm
 - SHOULD lập plan cho thay đổi nhiều thành phần, schema, quyền hoặc API.
