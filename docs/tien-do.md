@@ -4,21 +4,16 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 ## 1. Đang ở đâu
 
-**Bước 3 (F02a): xong phần code trên nhánh `feat/b03-danh-muc`, mở PR [#3](https://github.com/425000218/PremixTrack_V3/pull/3) vào `dev` (17/10/2026), CI: chờ kết quả.** Kết quả ở mục 3d. Chủ dự án chốt làm song song (plan TASK-B03 E1): trong lúc agent code bước 3, chủ dự án tạo DB, chạy SP bước 1–2 và `test:db`. Còn chờ chủ dự án:
+**Bước 0–3 đã ở `dev` (PR #1, #3). DB `PremixTrack_V3` đã dựng (17/10/2026) và `npm run test:db` PASS 40/40** sau khi sửa 2 test nhạy collation (mục 3e, PR `chore/test-db-collation`).
 
-- tạo DB `PremixTrack_V3` + login + seed, chạy SP (`docs/operations/local-development.md` mục 3–6), chạy `npm run test:db`. SP bước 1–2 có lỗi thì sửa qua PR riêng trước;
-- dán kết quả `test:db` vào mục "SP thay đổi" của PR bước 3, đọc diff, xem CI rồi merge.
-
-Bước 1–2 đã ở `dev` (PR #1). Phần chạy trên DB của bước 1–2 vẫn chờ (mục 3b, 3c).
-
-Bước kế tiếp là bước 4 F03a (nạp Master Data), làm ở phiên mới, cần DB thật.
+Bước kế tiếp là bước 4 F03a (nạp Master Data), làm ở phiên mới.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
-| 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
-| 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
-| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; commit `ac8b4b6`, chưa push) |
-| 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; nhánh `feat/b03-danh-muc`, PR vào `dev`) |
+| 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
+| 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
+| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #1) |
+| 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #3) |
 | 4 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
@@ -320,9 +315,20 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 - Sắp xếp chữ ở server tạm dùng so sánh của JavaScript; trên DB theo collation `Vietnamese_100_CI_AS_SC_UTF8`.
 - `GET /materials/categories` không phân trang (ô chọn, vài chục giá trị).
 
+## 3e. Dựng DB và `test:db` lần đầu (17/10/2026)
+
+- Chủ dự án dựng `PremixTrack_V3` bằng SSMS (login quản trị), không dùng `run-sql.ps1`: schema (compat 150, `Vietnamese_100_CI_AS_SC_UTF8`, 24 bảng), login ứng dụng `premixtrack_v3_app` (EXECUTE + VIEW DEFINITION), seed, 18 SP + kiểu `IdList` (gộp tạm một file ngoài repo). Máy chủ: SQL Server 2022 CU25 trên Linux.
+- Login test riêng `premixtrack_v3_test` (db_datareader, db_datawriter, EXECUTE, VIEW DEFINITION) thay cho `premix_user`, vì `premix_user` là login của dự án cũ (default database `PremixTrackDB`), không đổi mật khẩu.
+- `npm run test:db` lần đầu: 38/40. Hai test fail do **test** nhạy collation tiếng Việt, không phải lỗi SP:
+  - G1: `LIKE N'%Ã%'` dưới collation CI khớp cả chữ `ã` đúng ("đã") → báo nhầm 11 SP. So nhị phân: 0 SP hỏng. Kiểm thêm: chuỗi hỏng mẫu vẫn bị bắt (1), chuỗi đúng không (0).
+  - "đủ 5 SP của bước 1": collation tiếng Việt xếp "Ch" sau "C" → `CreateInitialAdmin` đứng trước `ChangePassword`.
+  - Sửa: thêm `COLLATE Latin1_General_BIN` vào 4 truy vấn tên SP / quét G1 (`auth`, `catalog`, `users`, `schema`), quét G1 thêm mẫu `Ä‘`. Sau sửa: **`test:db` 5 file / 40 test PASS**; `npm test` 687 PASS.
+- Chốt chặn chạy thật trên DB: G1 (`sys.sql_modules`) PASS; G2 (so `baseline.json`) PASS; G8 (`withRollback`, login ứng dụng không đọc được `sys_User`) PASS; G10 (compat 150) PASS.
+- Còn chưa làm trên DB thật: kiểm `/api/v1/health`, tạo ADMIN đầu tiên (`npm run create-admin`), thử giao diện.
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
-2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
+2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
 3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
@@ -330,4 +336,5 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
 8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
-10. Bước 3 (nhánh `feat/b03-danh-muc`, PR vào `dev`): chạy `run-sql.ps1 -Step procedures -Execute` (mục 6 của `local-development.md`), `npm run test:db`, dán kết quả vào mục "SP thay đổi" của PR; đọc diff, xem CI rồi merge.
+10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
+11. Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt).

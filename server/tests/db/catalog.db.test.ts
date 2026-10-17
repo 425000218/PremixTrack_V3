@@ -71,7 +71,7 @@ describe.skipIf(!dbConfigured)('stored procedure F02a (danh mục chỉ xem) tr�
 
   it('đủ 4 SP mới của bước 3', async () => {
     const r = await pool.request().query<{ name: string }>(
-      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Material_List', N'usp_Material_ListCategories', N'usp_Supplier_List', N'usp_FactoryMaterial_List') ORDER BY name`,
+      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Material_List', N'usp_Material_ListCategories', N'usp_Supplier_List', N'usp_FactoryMaterial_List') ORDER BY name COLLATE Latin1_General_BIN`,
     );
     expect(r.recordset.map((x) => x.name)).toEqual(['usp_FactoryMaterial_List', 'usp_Material_List', 'usp_Material_ListCategories', 'usp_Supplier_List']);
   });
