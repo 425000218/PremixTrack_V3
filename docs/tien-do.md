@@ -4,7 +4,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 ## 1. Đang ở đâu
 
-**Bước 3 (F02a): xong phần code trên nhánh `feat/b03-danh-muc`, mở PR vào `dev` (17/10/2026).** Kết quả ở mục 3d. Chủ dự án chốt làm song song (plan TASK-B03 E1): trong lúc agent code bước 3, chủ dự án tạo DB, chạy SP bước 1–2 và `test:db`. Còn chờ chủ dự án:
+**Bước 3 (F02a): xong phần code trên nhánh `feat/b03-danh-muc`, mở PR [#3](https://github.com/425000218/PremixTrack_V3/pull/3) vào `dev` (17/10/2026), CI: chờ kết quả.** Kết quả ở mục 3d. Chủ dự án chốt làm song song (plan TASK-B03 E1): trong lúc agent code bước 3, chủ dự án tạo DB, chạy SP bước 1–2 và `test:db`. Còn chờ chủ dự án:
 
 - tạo DB `PremixTrack_V3` + login + seed, chạy SP (`docs/operations/local-development.md` mục 3–6), chạy `npm run test:db`. SP bước 1–2 có lỗi thì sửa qua PR riêng trước;
 - dán kết quả `test:db` vào mục "SP thay đổi" của PR bước 3, đọc diff, xem CI rồi merge.
