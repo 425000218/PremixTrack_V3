@@ -1,22 +1,25 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 16/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 17/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
-**Bước 1 (F01a): xong phần code, đã commit `e15b98f` và push lên `origin/dev` (16/10/2026).** Còn chờ chủ dự án:
+**Bước 2 (F01b): xong phần code (17/10/2026), CHƯA commit.** Kết quả ở mục 3c. Còn chờ chủ dự án:
 
-- duyệt và chạy SP lên CSDL;
-- tạo ADMIN đầu tiên;
-- chạy `test:db` (mục 3b).
+- review, cho phép commit;
+- duyệt và chạy SP của bước 1 + 2 lên CSDL;
+- chạy `test:db`.
 
-Bước kế tiếp là bước 2 F01b (quản lý tài khoản và audit log), làm ở phiên mới.
+Bước 1 (F01a) đã commit `e15b98f`. Phần chạy trên DB của bước 1 vẫn chờ (mục 3b).
+
+Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên mới. `GET /factories` đã có từ bước 2.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
 | 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
-| 2 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; chưa commit) |
+| 3 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -176,6 +179,78 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK
 - Khi chưa có DB, đăng nhập trả 500 với thông báo chung. Health vẫn báo `NOT_RUN` đúng.
 - `/api/docs` chưa giới hạn quyền `api-docs.view` (Q-005). IP sau reverse proxy chưa xử lý (Q-006).
 
+## 3c. Kết quả bước 2 — F01b (17/10/2026)
+
+Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B02-plan.md`.
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| D1 | Xóa tài khoản (D3): **nhật ký thao tác cũng tính là dữ liệu**. Lý do: `sys_Audit_Log.UserID` có FK tới `sys_User`, mà nhật ký lại là bảng chỉ thêm dòng. Hệ quả: chỉ xóa được tài khoản chưa đăng nhập lần nào. Không đổi schema |
+| D2 | Làm sớm `GET /roles` (quyền `role.view` **hoặc** `user.view`) và `GET /factories` (A5, lọc theo phạm vi nhà máy) để có ô chọn |
+| D3 | Đặt lại mật khẩu cho người khác: thu hồi mọi token của người đó |
+| D4 | Cài `react-router-dom` 7.18.4 (có trong danh sách công nghệ) |
+
+### Đã làm
+- **SQL**: kiểu `_types/IdList.sql` (TVP); 7 SP `usp_User_*`, `usp_Role_List`, `usp_Factory_List`.
+  - Mọi SP ghi đều có TRY/CATCH, transaction, ghi nhật ký SUCCESS cùng transaction và chỉ THROW 504xx.
+  - Đọc rồi ghi thì khóa `UPDLOCK, HOLDLOCK`.
+  - Sắp xếp động bằng `CASE`, không dùng SQL động.
+  - Tìm kiếm thoát ký tự `%`, `_`, `[`.
+- **Server, module `auth`**:
+  - 7 service (danh sách, tạo, sửa, gán nhà máy, đặt lại mật khẩu, xóa, danh sách vai trò); `UsersController`, `RolesController`; DTO; 2 repository.
+  - Domain mới `userDataUsage.ts`: nhãn 10 loại dữ liệu của D3.
+  - Decorator `@RequireAnyPermission`.
+  - A7 và quy tắc tự thao tác dùng hàm đã chép từ FE (`userRules.ts`, không sửa).
+- **Server, module `master-data` (mới)**: `GET /factories`.
+- **Dùng chung**: `ApiListEnvelope` (Swagger cho danh sách có `meta`).
+- **Sửa lỗi bước 1 lộ ra ở bước này**:
+  - Lỗi: đăng nhập lại trong **cùng giây** với lúc thu hồi token (đổi hoặc đặt lại mật khẩu) thì token mới bị thu hồi nhầm, vì `iat` chỉ chính xác tới giây.
+  - Sửa: `LoginService` phát token với `iat` là giây kế tiếp khi mốc thu hồi nằm trong cùng giây (`issuedAfterForLogin`). `TokenRevocationStore` thêm `revokedUpTo`. Có test hồi quy và test đáp án tính tay.
+- **Client**:
+  - `react-router-dom`, khung có menu theo quyền, chặn route theo quyền (trang "Không có quyền").
+  - `ui/DataTable.tsx`: bảng dùng chung, phân trang Tất cả/50/20/10, sắp xếp, tìm, lọc.
+  - `ui/Dialog.tsx`, `ui/styles.ts`; màn hình Tài khoản và 4 hộp thoại.
+  - `apiRequest` nhận được 204.
+  - Trang chủ chuyển sang `home/HomePage.tsx`.
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 34 file, 616 test** (trước bước 2 có 482). Thêm: `userAdminServices` (22), `users.e2e` (40), 2 test ở `authServices`, quét tĩnh 10 file SQL mới |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| e2e `tests/e2e/users.e2e.test.ts` (40 test, HTTP thật, repository giả dùng chung kho với Guard) | PASS, gồm các ca: 401 ở 8 route; 403 khi thiếu từng quyền (trước khi kiểm body); `/roles` theo quyền "hoặc"; `/factories` FACTORY chỉ thấy NM gán; danh sách phân trang, sắp xếp, lọc, tìm, 7 kiểu tham số sai → 400; tạo 201, đăng nhập được bằng mật khẩu tạm; AC-01.05; trùng → 409; A7 khi tạo, sửa, gán NM, đặt lại MK, xóa; A6 khi khóa (401 ngay) và đổi vai trò (quyền mới ngay); tự khóa / tự đổi vai trò → 403; đặt lại MK → 204 rỗng, token cũ 401, MK cũ 401, MK mới 200; xóa có dữ liệu → 409 kèm chi tiết; Swagger đủ 6 đường dẫn |
+| Đột biến, mỗi lần một chỗ rồi khôi phục: (1) bỏ kiểm `RequireAnyPermission`; (2) bỏ thu hồi token khi đặt lại MK; (3) bỏ A7 khi xóa; (4) cho tự đặt lại MK | Mỗi đột biến làm 1–3 test FAIL; đã khôi phục, 62/62 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service thật, repository giả; file tạm đã xóa) | Đăng nhập xong vẫn ở `/users`. Tìm, sắp xếp, lọc, số dòng/trang gửi đúng query. Xóa tài khoản có dữ liệu → hộp thoại 409 có từng loại + nút "Khóa tài khoản" → khóa được. Đặt lại MK nhập lại không khớp → báo lỗi, **0 lần gọi API**. Tạo FACTORY không chọn NM → báo lỗi; chọn NM → tạo được. VIEWER: menu không có "Tài khoản", mở thẳng `/users` → "Không có quyền". Bề rộng 375px: trang không cuộn ngang (bảng cuộn trong khung). Nền tối đúng. Console chỉ có dòng 409 của ca thử xóa |
+| `run-sql.ps1 -Step procedures` (xem trước) | `_types/IdList.sql` trước, sau đó 14 SP theo thư mục |
+
+### Chốt chặn G1–G10 (bước 2)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 10 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | PASS: SP chỉ INSERT nhật ký qua `usp_Audit_Write`; `usp_User_Delete` chỉ đếm (SELECT) `sys_Audit_Log` |
+| G3 | PASS: SP chỉ trả dữ liệu thô (số đếm, dòng); nhãn và quyết định 409 ở service / domain |
+| G4 | PASS: không sửa domain chép từ FE; domain mới `userDataUsage.ts` có test đáp án |
+| G5 | PASS: Guard mặc định từ chối; `/factories` lọc theo phạm vi; A7; phạm vi lạ trong dòng CSDL → coi là ASSIGNED |
+| G6 | PASS: không thêm chức năng ngoài đặc tả (không quên mật khẩu, không bắt đổi mật khẩu tạm) |
+| G7 | PASS: SP chỉ THROW 50400/50404/50409; 409 của xóa có `details` |
+| G8 | Phần tĩnh PASS (`tests/db/users.db.test.ts` dùng `withRollback`; ca lỗi chạy trong withRollback riêng). Phần chạy thật: `NOT_RUN` |
+| G9 | Không áp dụng (không có ngày nghiệp vụ) |
+| G10 | PASS trên file. Kiểm compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- **9 SP mới và kiểu `dbo.IdList` chưa được SQL Server kiểm cú pháp lần nào.** Chờ chủ dự án duyệt `run-sql.ps1 -Step procedures -Execute` (lệnh ở `docs/operations/local-development.md` mục 5).
+- `npm run test:db`: 4 file / 34 test báo `skipped`, trong đó `users.db.test.ts` có 13 test.
+- Thao tác thật trên giao diện với DB. Ô chọn nhà máy cần `dim_Factory` có dữ liệu (bước 4).
+
+### Giới hạn đã biết
+- Xóa tài khoản đúng lúc có người khác vừa ghi dữ liệu tham chiếu tới tài khoản đó: `DELETE` vấp FK (547), trả 500 với thông báo chung, không để dữ liệu dở. Trường hợp rất hiếm.
+- `GET /roles` chưa phân trang (bước 14 làm cùng màn hình Phân quyền). `GET /users` không lọc theo phạm vi nhà máy của người xem, vì đặc tả không yêu cầu và chỉ ADMIN có `user.view`.
+- Thu hồi token khi đặt lại mật khẩu vẫn nằm trong bộ nhớ, như D10 của bước 1.
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
@@ -183,3 +258,4 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
 6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
+7. Bước 2: review và cho phép commit; duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
