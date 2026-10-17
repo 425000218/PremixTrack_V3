@@ -46,7 +46,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Người dùng, phân quyền | `user.create` | tạo tài khoản | ✓ | | | |
 | Người dùng, phân quyền | `user.update` | sửa, gán vai trò, nhà máy, khóa, đặt lại mật khẩu (Q-052) | ✓ | | | |
 | Người dùng, phân quyền | `user.delete` | xóa tài khoản chưa có dữ liệu | ✓ | | | |
-| Người dùng, phân quyền | `role.view` | màn hình Phân quyền, `GET /roles`, `GET /permissions` | ✓ | | | |
+| Người dùng, phân quyền | `role.view` | màn hình Phân quyền, `GET /roles`, `GET /permissions` (bản 3: `GET /roles` mở cho `role.view` **hoặc** `user.view` để màn hình Tài khoản có ô chọn vai trò — chủ dự án chốt 17/10/2026, TASK-B02 D2) | ✓ | | | |
 | Người dùng, phân quyền | `role.manage` | tạo, sửa, xóa vai trò | ✓ | | | |
 | Hệ thống | `api-docs.view` | `/api/docs/` (gọi thử vẫn theo quyền của từng API) | ✓ | | | |
 

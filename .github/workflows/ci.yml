@@ -1,0 +1,59 @@
+# CI cho PR vào dev (chủ dự án duyệt GitHub Actions ngày 17/10/2026).
+# Không chạy test:db vì CI không có SQL Server; không dùng secret nào.
+# Quét bí mật: test tĩnh server/tests/unit/noSecretsInRepo.test.ts chạy trong npm test.
+# Không đo coverage (cần @vitest/coverage-v8, chưa có trong danh sách công nghệ).
+name: CI
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: server (build, test, lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run lint
+      # Chỉ cảnh báo, không chặn merge: lỗ hổng ở gói gián tiếp có thể chưa sửa được ngay.
+      - name: npm audit (cảnh báo)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  client:
+    name: client (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Chỉ cảnh báo, không chặn merge: lỗ hổng ở gói gián tiếp có thể chưa sửa được ngay.
+      - name: npm audit (cảnh báo)
+        run: npm audit --audit-level=high
+        continue-on-error: true

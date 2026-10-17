@@ -39,6 +39,10 @@ export class InMemoryTokenRevocationStore implements TokenRevocationStore {
     this.revokedUpToByUser.set(userId, Math.max(atMs, this.revokedUpToByUser.get(userId) ?? 0));
   }
 
+  revokedUpTo(userId: number): number | undefined {
+    return this.revokedUpToByUser.get(userId);
+  }
+
   isRevoked(token: VerifiedToken, nowMs: number): boolean {
     if (this.expiresAtByTokenId.size > PRUNE_THRESHOLD) {
       for (const [id, exp] of this.expiresAtByTokenId) if (exp <= nowMs) this.expiresAtByTokenId.delete(id);

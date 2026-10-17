@@ -54,5 +54,15 @@ GO
 | auth | `usp_Auth_GetCurrentUser` | Người dùng + vai trò + phạm vi + nhà máy + quyền, gọi mỗi request (A6) | 1 |
 | auth | `usp_Auth_ChangePassword` | Ghi hash mới + nhật ký trong một transaction | 1 |
 | auth | `usp_Auth_CreateInitialAdmin` | Tạo ADMIN đầu tiên (CLI), khóa chống tạo trùng | 1 |
+| _types | `dbo.IdList` | Kiểu bảng TVP (danh sách mã số), dùng cho nhà máy gán | 2 |
+| user | `usp_User_List` | Danh sách tài khoản: lọc, tìm, sắp xếp, phân trang; trả 2 tập (tổng, trang) | 2 |
+| user | `usp_User_Get` | Một tài khoản (đọc lại sau khi ghi) | 2 |
+| user | `usp_User_Create` | Tạo tài khoản + nhà máy (TVP) + nhật ký, một transaction | 2 |
+| user | `usp_User_Update` | Sửa, khóa / mở khóa + nhật ký (`user.update` / `user.lock` / `user.unlock`) | 2 |
+| user | `usp_User_SetFactories` | Thay nhà máy gán (TVP) + nhật ký | 2 |
+| user | `usp_User_SetPassword` | Đặt lại mật khẩu (nhận hash) + nhật ký | 2 |
+| user | `usp_User_Delete` | Đếm dữ liệu D3 (gồm nhật ký); không có thì xóa + nhật ký, có thì trả từng loại | 2 |
+| role | `usp_Role_List` | Vai trò + quyền + số người dùng | 2 |
+| factory | `usp_Factory_List` | Nhà máy: lọc, tìm, sắp xếp, phân trang, giới hạn theo nhà máy gán | 2 |
 
-Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy theo tên đường dẫn, nên `audit/` chạy trước `auth/`. SQL Server cho phép tạo SP gọi SP chưa có (chỉ báo cảnh báo), nhưng giữ thứ tự này để không có cảnh báo.
+Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau đó theo tên đường dẫn (`audit/`, `auth/`, `factory/`, `role/`, `user/`). SQL Server cho phép tạo SP gọi SP chưa có (chỉ báo cảnh báo), nhưng giữ thứ tự này để không có cảnh báo.

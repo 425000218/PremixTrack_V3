@@ -77,6 +77,8 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
     if (options.signal?.aborted) throw err;
     throw new ApiError(0, 'NETWORK_ERROR', 'Không gọi được server');
   }
+  // 204 (đặt lại mật khẩu, xóa tài khoản): thành công, không có thân.
+  if (res.status === 204) return { success: true, message: 'Thành công', data: null as T };
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
   if (!res.ok || !body || body.success !== true) {
     const err = body && body.success === false ? body.error : undefined;

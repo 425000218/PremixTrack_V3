@@ -43,10 +43,11 @@
 `server/`: `npm install`, `npm run build`, `npm test`, `npm run start:dev`. `client/`: `npm install`, `npm run build`, `npm run dev`. CSDL: `database/scripts/run-sql.ps1` (chờ chủ dự án duyệt trước khi chạy lên SQL Server). Chi tiết: `docs/operations/local-development.md`.
 
 ## Phiên làm việc
-- **Mỗi task một phiên** (một cuộc trò chuyện). Xong task (bàn giao, commit theo yêu cầu) thì mở phiên mới cho task kế tiếp.
-- Đầu phiên: đọc `docs/tien-do.md` thay vì dựa vào lịch sử trò chuyện cũ.
+- **Mỗi task một phiên** (một cuộc trò chuyện), **mỗi task một nhánh + một PR**. Xong task (bàn giao, mở PR) thì mở phiên mới cho task kế tiếp.
+- Đầu phiên: đọc `docs/tien-do.md` thay vì dựa vào lịch sử trò chuyện cũ; `git switch dev && git pull`, rồi tạo nhánh con `feat/bNN-<mô-tả>` (việc quy trình, tài liệu: `chore/<mô-tả>`).
+- Cuối task: chạy skill `verify-change` → commit lên nhánh con → push nhánh con → `gh pr create --base dev` với mô tả là phần bàn giao. Không push thẳng `dev`, không merge PR, không bật auto-merge: chủ dự án tự đọc diff, xem CI và bấm merge. Ngoài các việc này, không commit, push khi chủ dự án chưa yêu cầu (`.agent/rules.md` mục Git).
 - Cuối phiên: cập nhật `docs/tien-do.md` (bước, ngày, kết quả, `NOT_RUN` kèm lý do).
 - Chỉ compact khi một task kéo dài quá dung lượng; trước khi compact, ghi phần đang làm dở vào `docs/tien-do.md`.
 
 ## Bàn giao
-Nêu: thay đổi; AC đạt hoặc chưa đạt kèm bằng chứng; kiểm tra đã chạy và kết quả; kiểm tra chưa chạy (`NOT_RUN` và lý do); chốt chặn G1–G10 đã kiểm; docs đã cập nhật; vấn đề còn lại; trạng thái đề xuất (`READY_FOR_REVIEW` hoặc `BLOCKED`).
+Nêu: thay đổi; AC đạt hoặc chưa đạt kèm bằng chứng; kiểm tra đã chạy và kết quả; kiểm tra chưa chạy (`NOT_RUN` và lý do); chốt chặn G1–G10 đã kiểm; docs đã cập nhật; vấn đề còn lại; trạng thái đề xuất (`READY_FOR_REVIEW` hoặc `BLOCKED`). Viết theo mẫu bàn giao của skill `verify-change`; bản này là mô tả PR, kèm link PR và trạng thái CI khi báo lại chủ dự án.

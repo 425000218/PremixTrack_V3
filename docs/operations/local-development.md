@@ -87,3 +87,18 @@ Kiểm tra sau khi tạo:
 3. Thử đổi mật khẩu, sau đó đăng xuất.
 
 Lưu ý: giao diện chỉ giữ token trong bộ nhớ, nên F5 là phải đăng nhập lại. Đây là hành vi đúng, không phải lỗi.
+
+## 5. Bước 2 (F01b): quản lý tài khoản
+
+Chủ dự án duyệt rồi mới chạy. Lệnh giống mục 4. `run-sql.ps1 -Step procedures` chạy `_types/` trước (kiểu `dbo.IdList`), sau đó tới 14 SP theo thư mục: `audit/`, `auth/`, `factory/`, `role/`, `user/`:
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước: _types/IdList.sql + 14 SP
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/users.db.test.ts` có 13 test, mọi ghi đều hoàn tác.
+2. Đăng nhập bằng ADMIN, mở menu "Tài khoản". Thử tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa tài khoản vừa tạo (chưa đăng nhập lần nào).
+3. Danh sách nhà máy cần có dữ liệu `dim_Factory`. Bước 4 mới nạp Master Data; trước đó ô chọn nhà máy để trống, nên chưa tạo được tài khoản FACTORY.

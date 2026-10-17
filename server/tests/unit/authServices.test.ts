@@ -6,7 +6,7 @@ import type { IssuedToken, TokenService, VerifiedToken } from '../../src/modules
 import { AuthenticateRequestService, LOGIN_REQUIRED, SESSION_INVALID } from '../../src/modules/auth/services/authenticate-request.service.js';
 import { ChangePasswordService, WRONG_CURRENT_PASSWORD } from '../../src/modules/auth/services/change-password.service.js';
 import { CreateInitialAdminService } from '../../src/modules/auth/services/create-initial-admin.service.js';
-import { LOGIN_FAILED, LOGIN_THROTTLED, LoginService } from '../../src/modules/auth/services/login.service.js';
+import { issuedAfterForLogin, LOGIN_FAILED, LOGIN_THROTTLED, LoginService } from '../../src/modules/auth/services/login.service.js';
 import { LogoutService } from '../../src/modules/auth/services/logout.service.js';
 import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
 import { FakeAuthUserRepository, FakeClock, FakeHasher, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
@@ -56,7 +56,7 @@ function setup() {
     revoked,
     attempts,
     audit,
-    login: new LoginService(users, hasher, tokens, attempts, audit, appClock),
+    login: new LoginService(users, hasher, tokens, attempts, audit, appClock, revoked),
     authenticate: new AuthenticateRequestService(tokens, revoked, users, appClock),
     changePassword: new ChangePasswordService(users, hasher, tokens, revoked, audit, appClock),
     logout: new LogoutService(tokens, revoked),
@@ -228,6 +228,25 @@ describe('ChangePasswordService', () => {
     const r = await s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: 'matkhau-moi-1', ipAddress: IP });
     await expect(s.authenticate.execute(token)).rejects.toThrow(SESSION_INVALID);
     await expect(s.authenticate.execute(r.accessToken)).resolves.toBeDefined();
+  });
+
+  it('hồi quy (bước 2): đăng nhập lại bằng mật khẩu mới trong CÙNG GIÂY với lúc đổi → token mới dùng được', async () => {
+    s.clock.nowMs = T0 + 200;
+    const { user } = await session();
+    s.clock.nowMs = T0 + 500;
+    await s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: 'matkhau-moi-1', ipAddress: IP });
+    s.clock.nowMs = T0 + 800; // máy khác đăng nhập ngay, vẫn trong giây T0
+    const again = await s.login.execute({ username: 'admin', password: 'matkhau-moi-1', ipAddress: IP });
+    await expect(s.authenticate.execute(again.accessToken)).resolves.toMatchObject({ user: { userId: 1 } });
+  });
+});
+
+describe('issuedAfterForLogin (iat sau mốc thu hồi)', () => {
+  it('chưa có mốc → undefined; mốc cùng giây → mốc; mốc ở giây trước → undefined (không làm lùi iat, exp)', () => {
+    expect(issuedAfterForLogin(undefined, T0 + 500)).toBeUndefined();
+    expect(issuedAfterForLogin(T0 + 100, T0 + 999)).toBe(T0 + 100);
+    expect(issuedAfterForLogin(T0 + 999, T0 + 1000)).toBeUndefined();
+    expect(issuedAfterForLogin(T0 - 3_600_000, T0)).toBeUndefined();
   });
 });
 

@@ -10,10 +10,15 @@ import type { SessionUser, VerifiedToken } from '../ports.js';
 
 export const IS_PUBLIC_KEY = 'auth:isPublic';
 export const PERMISSIONS_KEY = 'auth:permissions';
+export const ANY_PERMISSIONS_KEY = 'auth:anyPermissions';
 
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
 export const RequirePermission = (...permissions: [Permission, ...Permission[]]) => SetMetadata(PERMISSIONS_KEY, permissions);
+
+/** Cần ít nhất một mã liệt kê (vd GET /roles: role.view hoặc user.view — plan TASK-B02 D2). */
+export const RequireAnyPermission = (...permissions: [Permission, Permission, ...Permission[]]) =>
+  SetMetadata(ANY_PERMISSIONS_KEY, permissions);
 
 /** Request sau khi AuthGuard xác thực xong. */
 export interface AuthenticatedRequest extends Request {

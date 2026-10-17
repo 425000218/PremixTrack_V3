@@ -10,11 +10,13 @@ import {
   AUTH_USER_REPOSITORY,
   LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
+  TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   type AuthUserRepository,
   type LoginAttemptStore,
   type PasswordHasher,
   type SessionUser,
+  type TokenRevocationStore,
   type TokenService,
 } from '../ports.js';
 
@@ -29,6 +31,17 @@ export interface LoginResult {
   tokenType: 'Bearer';
   expiresIn: number;
   user: SessionUser;
+}
+
+/**
+ * Mốc truyền cho TokenService.issue khi đăng nhập ngay sau lúc mọi token của người dùng bị thu hồi (đổi / đặt lại mật khẩu,
+ * plan TASK-B01 D10, TASK-B02 D3). iat chỉ có độ phân giải giây: đăng nhập trong CÙNG GIÂY với mốc thu hồi thì token mới
+ * có iat·1000 ≤ mốc và bị thu hồi nhầm, nên phải phát với iat là giây kế tiếp. Mốc ở giây trước thì không cần (trả
+ * undefined), vì truyền mốc cũ sẽ làm iat, exp lùi về quá khứ.
+ */
+export function issuedAfterForLogin(revokedUpToMs: number | undefined, nowMs: number): number | undefined {
+  if (revokedUpToMs === undefined) return undefined;
+  return Math.floor(revokedUpToMs / 1000) >= Math.floor(nowMs / 1000) ? revokedUpToMs : undefined;
 }
 
 export const LOGIN_FAILED = 'Tên đăng nhập hoặc mật khẩu không đúng';
@@ -46,6 +59,7 @@ export class LoginService {
     @Inject(LOGIN_ATTEMPT_STORE) private readonly attempts: LoginAttemptStore,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
+    @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
   ) {}
 
   async execute(input: LoginInput): Promise<LoginResult> {
@@ -76,7 +90,7 @@ export class LoginService {
     const user = await this.users.findSessionUser(found.userId);
     if (!user || !user.isActive) throw new UnauthorizedError(LOGIN_FAILED);
 
-    const issued = this.tokens.issue(user.userId);
+    const issued = this.tokens.issue(user.userId, issuedAfterForLogin(this.revoked.revokedUpTo(user.userId), nowMs));
     await this.audit.write({
       userId: user.userId,
       username: user.username,

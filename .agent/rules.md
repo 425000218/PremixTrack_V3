@@ -36,8 +36,12 @@ MUST: bắt buộc khi điều kiện xuất hiện. SHOULD: nên làm mặc đ�
 - MUST lấy "hôm nay" qua một hàm duy nhất theo `APP_TIMEZONE` (`server/src/common/time/today.ts`) và truyền ngày từ app vào SP (G9).
 
 ## Git
-- MUST làm trên nhánh `dev` hoặc nhánh con; chưa có remote, chủ dự án tự tạo repo GitHub.
-- MUST không commit, không push khi chủ dự án chưa yêu cầu.
+Quy trình Pull Request bản nhẹ (chủ dự án chốt ngày 17/10/2026). Remote: `origin` = GitHub `425000218/PremixTrack_V3` (private), nhánh chính `dev`.
+- MUST làm mỗi task trên một nhánh con cắt từ `dev` mới nhất, tên dạng `feat/bNN-<mô-tả>` (ví dụ `feat/b03-danh-muc`); việc không phải bước code (quy trình, tài liệu) dùng `chore/<mô-tả>`.
+- MUST cuối task: chạy skill `verify-change`, commit lên nhánh con, push nhánh con, mở PR vào `dev` bằng `gh pr create --base dev`. Mô tả PR là phần bàn giao theo mẫu của `verify-change` (AC, lệnh đã chạy, `NOT_RUN`, G1–G10).
+- MUST NOT push thẳng `dev`, merge PR, bật auto-merge hoặc approve thay chủ dự án. Chủ dự án tự đọc diff, xem CI và bấm merge.
+- MUST NOT commit, push ngoài các việc trên khi chủ dự án chưa yêu cầu (ví dụ commit giữa chừng, push nhánh khác, force-push).
+- CI (GitHub Actions, `.github/workflows/ci.yml`) chạy build, `npm test` (gồm test quét bí mật `noSecretsInRepo.test.ts`), lint khi có PR vào `dev`, `npm audit` chỉ cảnh báo; không chạy `test:db`, nên PR đổi SP phải có kết quả `test:db` chủ dự án chạy ở máy. CI đỏ thì sửa trên nhánh con, không làm yếu test.
 
 ## Cách làm
 - SHOULD lập plan cho thay đổi nhiều thành phần, schema, quyền hoặc API.

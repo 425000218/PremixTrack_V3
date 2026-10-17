@@ -20,6 +20,36 @@ export function ApiEnvelope(status: number, description: string, model: Type<unk
   );
 }
 
+/** Phản hồi danh sách: data là mảng `model`; `paged` = có meta phân trang (GV-08). */
+export function ApiListEnvelope(status: number, description: string, model: Type<unknown>, paged = true) {
+  const meta = {
+    type: 'object',
+    properties: {
+      page: { type: 'integer', example: 1 },
+      pageSize: { oneOf: [{ type: 'integer', example: 20 }, { type: 'string', enum: ['all'] }] },
+      totalItems: { type: 'integer' },
+      totalPages: { type: 'integer' },
+    },
+  };
+  return applyDecorators(
+    ApiExtraModels(model),
+    ApiResponse({
+      status,
+      description,
+      schema: {
+        type: 'object',
+        required: ['success', 'message', 'data', ...(paged ? ['meta'] : [])],
+        properties: {
+          success: { type: 'boolean', example: true },
+          message: { type: 'string' },
+          data: { type: 'array', items: { $ref: getSchemaPath(model) } },
+          ...(paged ? { meta } : {}),
+        },
+      },
+    }),
+  );
+}
+
 /** Phản hồi lỗi { success: false, error: { code, message, details } }. */
 export function ApiError(status: number, description: string, code: string) {
   return ApiResponse({

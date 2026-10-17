@@ -82,6 +82,8 @@ export interface TokenService {
 export interface TokenRevocationStore {
   revokeToken(tokenId: string, expiresAtMs: number): void;
   revokeUserTokensUpTo(userId: number, atMs: number): void;
+  /** Mốc thu hồi mới nhất của người dùng (ms), undefined khi chưa có. */
+  revokedUpTo(userId: number): number | undefined;
   isRevoked(token: VerifiedToken, nowMs: number): boolean;
 }
 
@@ -97,7 +99,105 @@ export function toAuthUser(user: SessionUser): AuthUser {
   return { userId, username, role, factoryScope, factoryIds, permissions };
 }
 
+// ----- Quản lý tài khoản (F01b, plan TASK-B02) -----
+
+/** Tài khoản trả ra API quản lý tài khoản. Không có hash (BR-29). */
+export interface UserAccount {
+  userId: number;
+  username: string;
+  fullName: string;
+  email: string | null;
+  role: RoleCode;
+  roleName: string;
+  factoryScope: FactoryScope;
+  isActive: boolean;
+  factoryIds: number[];
+  /** ISO 8601 (UTC). */
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Cột sắp xếp cho phép của danh sách tài khoản (plan D7). */
+export const USER_SORT_COLUMNS = ['username', 'fullName', 'role', 'isActive', 'createdAt'] as const;
+export type UserSortColumn = (typeof USER_SORT_COLUMNS)[number];
+
+export interface UserListFilter {
+  search?: string;
+  role?: RoleCode;
+  isActive?: boolean;
+  factoryId?: number;
+  sort: UserSortColumn;
+  order: 'asc' | 'desc';
+  offset: number;
+  /** null = tất cả. */
+  limit: number | null;
+}
+
+/** Người thao tác, ghi vào nhật ký cùng transaction với thao tác. */
+export interface AuditActor {
+  userId: number;
+  username: string;
+  ipAddress: string | null;
+}
+
+export interface NewUserAccount {
+  username: string;
+  passwordHash: string;
+  fullName: string;
+  email: string | null;
+  role: RoleCode;
+  factoryIds: number[];
+}
+
+export interface UserAccountChanges {
+  fullName: string;
+  email: string | null;
+  role: RoleCode;
+  isActive: boolean;
+}
+
+/** Một loại dữ liệu tài khoản đã có (D3): mã loại trong usp_User_Delete + số dòng. */
+export interface UserDataUsageRow {
+  kind: string;
+  count: number;
+}
+
+export interface UserAccountRepository {
+  /** usp_User_List. */
+  list(filter: UserListFilter): Promise<{ items: UserAccount[]; totalItems: number }>;
+  /** usp_User_Get: null khi không có. */
+  findById(userId: number): Promise<UserAccount | null>;
+  /** usp_User_Create: trả UserID mới. */
+  create(account: NewUserAccount, actor: AuditActor): Promise<number>;
+  /** usp_User_Update. */
+  update(userId: number, changes: UserAccountChanges, actor: AuditActor): Promise<void>;
+  /** usp_User_SetFactories. */
+  setFactories(userId: number, factoryIds: number[], actor: AuditActor): Promise<void>;
+  /** usp_User_SetPassword. */
+  setPassword(userId: number, passwordHash: string, actor: AuditActor): Promise<void>;
+  /** usp_User_Delete: rỗng = đã xóa; có dòng = đã có dữ liệu, không xóa (D3). */
+  delete(userId: number, actor: AuditActor): Promise<UserDataUsageRow[]>;
+}
+
+export interface RoleSummary {
+  roleCode: RoleCode;
+  roleName: string;
+  description: string | null;
+  factoryScope: FactoryScope;
+  isSystem: boolean;
+  /** Quyền thật (resolvePermissions: ADMIN đủ danh mục, A4). */
+  permissions: Permission[];
+  userCount: number;
+}
+
+export interface RoleRepository {
+  /** usp_Role_List. */
+  list(): Promise<RoleSummary[]>;
+}
+
 export const AUTH_USER_REPOSITORY = Symbol('AuthUserRepository');
+export const USER_ACCOUNT_REPOSITORY = Symbol('UserAccountRepository');
+export const ROLE_REPOSITORY = Symbol('RoleRepository');
 export const PASSWORD_HASHER = Symbol('PasswordHasher');
 export const TOKEN_SERVICE = Symbol('TokenService');
 export const TOKEN_REVOCATION_STORE = Symbol('TokenRevocationStore');
