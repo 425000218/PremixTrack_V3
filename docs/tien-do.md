@@ -6,7 +6,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 **Bước 0–3 đã ở `dev` (PR #1, #3). DB `PremixTrack_V3` đã dựng (17/10/2026) và `npm run test:db` PASS 40/40** sau khi sửa 2 test nhạy collation (mục 3e, PR `chore/test-db-collation`).
 
-Bước kế tiếp là bước 4 F03a (nạp Master Data), làm ở phiên mới.
+**Bước 4 F03a (nạp Master Data) đã code xong trên nhánh `feat/b04-nap-master`** (mục 3f), chờ chủ dự án chạy 4 kiểu TVP + 2 SP và `test:db` rồi merge PR. Bước kế tiếp: bước 5 F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp), làm ở phiên mới.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
@@ -14,7 +14,8 @@ Bước kế tiếp là bước 4 F03a (nạp Master Data), làm ở phiên mớ
 | 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
 | 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #1) |
 | 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #3) |
-| 4 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `READY_FOR_REVIEW` (`test:db` `NOT_RUN`: chờ chạy SP) |
+| 5 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -326,6 +327,58 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 - Chốt chặn chạy thật trên DB: G1 (`sys.sql_modules`) PASS; G2 (so `baseline.json`) PASS; G8 (`withRollback`, login ứng dụng không đọc được `sys_User`) PASS; G10 (compat 150) PASS.
 - Còn chưa làm trên DB thật: kiểm `/api/v1/health`, tạo ADMIN đầu tiên (`npm run create-admin`), thử giao diện.
 
+## 3f. Kết quả bước 4 — F03a (17/10/2026)
+
+Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B04-plan.md`.
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| R1 | Đọc Excel bằng `xlsx` 0.20.3 tải từ CDN chính thức của SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, khóa `integrity` trong `package-lock.json`); không dùng bản 0.18.5 trên npm |
+| Q-007 | (a) BR-31a áp đúng chữ cho NCC: NCC vắng trong file Master → ngưng dùng, kể cả NCC tự tạo từ PO Pending (xem lại ở bước 5) |
+| F7 | Nạp Master cần quyền `import.run` **và** phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403) |
+| — | Lịch sử nạp để bước 5 theo E.3 |
+
+### Đã làm
+- **SQL**: 4 kiểu TVP `_types/Master{Plant,Item,PlantItem,Vendor}List.sql`; `import/usp_Import_MasterData.sql` (một transaction: khóa ứng dụng `sp_getapplock` chống nạp song song; mã kho đã thuộc nhà máy khác không có trong file → 50409; upsert dạng tập hợp 4 bảng, so khác biệt bằng `EXCEPT` + collation nhị phân; BR-31a ngưng dùng / bật lại; `sys_Import_Batch` MASTER; nhật ký `import.master`; trả số đếm thô); `import/usp_Import_FindByChecksum.sql`.
+- **Server, module `import` (mới)**: `POST /api/v1/imports/master-data/preview` (200, không ghi), `POST /api/v1/imports/master-data` (201). 2 service, `services/master-data-analysis.ts` (đọc + kiểm dùng chung, kiểm phạm vi ALL), `ports.ts`, 2 repository; bộ đọc Excel và parser chép từ FE (`infrastructure/excel/read-workbook.ts`, `parsers/sheet-rows.ts`, `parsers/master-data.parser.ts`: chỉ đổi đường dẫn import, đã diff); lưu file gốc theo SHA-256. Domain dùng nguyên `masterData.ts`, `quantity.ts` (không sửa).
+- **Dùng chung**: `common/http/xlsx-upload.ts` (multer trong bộ nhớ, 20 MB, đuôi .xlsx, chữ ký ZIP); cấu hình `IMPORT_RAW_DIR`.
+- **Client**: menu "Nạp dữ liệu" (`import.view`); `imports/ImportPage.tsx`, `MasterDataTab.tsx` (cần `import.run`), `IssueTable.tsx` (bảng lỗi phân trang / sắp xếp / lọc sheet / tìm ở trình duyệt, F14); `apiRequest` gửi được `FormData`.
+- **Test**: `masterDataParser.test.ts` chép FE nhưng thay file `master-data-mock.xlsx` bằng workbook ảo dựng trong code (`tests/support/masterDataWorkbook.ts`); `importMasterDataServices.test.ts` (18); `master-data-import.e2e.test.ts` (16); `tests/db/import.db.test.ts` (6).
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 40 file, 771 test** (trước bước 4: 687) |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| Đột biến: (1) bỏ kiểm phạm vi ALL; (2) bước ghi không chặn file lỗi; (3) bỏ kiểm chữ ký ZIP | Lần lượt 3, 3, 2 test FAIL; đã khôi phục, 34/34 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service, bộ đọc Excel thật; repository giả; file tạm đã xóa) | File ảo có lỗi: 27 lỗi ở 21 dòng, nút Ghi khóa; bảng lỗi 10 dòng/trang → 3 trang, sắp xếp Dòng giảm dần, lọc sheet Plants → 2 dòng. File hợp lệ: Xem trước → Ghi → bảng số đếm; xem trước lại → báo "đã nạp lúc …". File `.exe` đổi đuôi → "Nội dung không phải file Excel .xlsx". VIEWER: không có menu, mở `/imports` → "Không có quyền", 0 lời gọi API nạp. Vai trò chỉ có `import.view`: thấy trang, không có nút nạp. 375px không cuộn ngang; nền tối đúng |
+
+### Chốt chặn G1–G10 (bước 4)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 6 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G2 | PASS: không đổi bảng; kiểu TVP không nằm trong `sys.tables` nên không vào phép đếm baseline |
+| G2a | PASS: chỉ INSERT nhật ký qua `usp_Audit_Write` |
+| G3 | PASS: SP trả số đếm thô; "không đổi", làm tròn Bao (kg), SupplierType ở Service / domain |
+| G4 | PASS: không sửa domain; parser, bộ đọc chép FE giống hệt trừ đường dẫn import |
+| G5 | PASS: 401, 403 thiếu `import.run`, 403 phạm vi `ASSIGNED` (unit + e2e) |
+| G6 | PASS: không ánh xạ cột, không nạp Vendor Items, không thêm chức năng ngoài đặc tả 5.3 |
+| G7 | PASS: SP chỉ THROW 50400/50409; quá cỡ → 413 qua Exception Filter |
+| G8 | Phần tĩnh PASS (`import.db.test.ts` dùng `withRollback`). Chạy thật: `NOT_RUN` |
+| G9 | PASS: ngày nạp lấy từ `AppClock.today()`, truyền vào SP |
+| G10 | PASS trên file (`STRING_AGG`, `EXCEPT`, `sp_getapplock` đều có trước 2019) |
+
+### Chưa chạy (`NOT_RUN`)
+- 4 kiểu TVP và 2 SP chưa được SQL Server kiểm cú pháp. Lệnh ở `docs/operations/local-development.md` mục 7. `npm run test:db`: 6 test mới chưa chạy (cần SP).
+- Nạp file Master mẫu thật (AC-03.01: 6/26/14/72): chủ dự án kiểm tay sau khi chạy SP; file không vào repo.
+
+### Giới hạn đã biết
+- `sp_getapplock` dùng quyền mặc định của `public`; `test:db` chạy bằng login test nên chưa chứng minh với login ứng dụng — kiểm khi nạp thật trên giao diện.
+- File gốc lưu trước khi gọi SP; SP lỗi thì còn file thừa (tên theo SHA-256, vô hại).
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
@@ -338,3 +391,4 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
 11. Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt).
+12. Bước 4 (`feat/b04-nap-master`): chạy 4 kiểu TVP + 2 SP (`local-development.md` mục 7), `npm run test:db`, dán kết quả vào PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01; merge PR.

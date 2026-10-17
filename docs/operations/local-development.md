@@ -116,3 +116,28 @@ Kiểm tra sau khi chạy:
 
 1. `cd server; npm run test:db`. File `tests/db/catalog.db.test.ts` có 6 test; dữ liệu thử mã `ZZ…` chèn trong transaction rồi hoàn tác.
 2. Đăng nhập, mở menu "Danh mục". Trước bước 4 các tab trống ("Chưa có dữ liệu, hãy nạp Master Data") — đúng hành vi.
+
+## 7. Bước 4 (F03a): nạp Master Data
+
+Chủ dự án duyệt rồi mới chạy. Bước này thêm 4 kiểu TVP ở `_types/` (`MasterPlantList`, `MasterItemList`, `MasterPlantItemList`, `MasterVendorList`, chỉ tạo khi chưa có) và 2 SP ở `import/` (`usp_Import_MasterData`, `usp_Import_FindByChecksum`). Không đổi bảng nào, nên không cần backup để chạy SP.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước: _types/ trước, rồi SP theo thư mục
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Nếu chạy tay từng file (như khi dựng DB bằng SSMS), giữ thứ tự kiểu trước, SP sau, và luôn `-f 65001` (G1). Thông tin đăng nhập lấy từ biến môi trường `SQLCMDSERVER`, `SQLCMDUSER`, `SQLCMDPASSWORD`:
+
+```powershell
+foreach ($f in 'MasterPlantList','MasterItemList','MasterPlantItemList','MasterVendorList') { sqlcmd -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/_types/$f.sql" }
+sqlcmd -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/import/usp_Import_MasterData.sql
+sqlcmd -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/import/usp_Import_FindByChecksum.sql
+```
+
+Cấu hình: `server/.env` thêm `IMPORT_RAW_DIR` nếu muốn đổi chỗ lưu file gốc (mặc định `storage/imports` trong `server/`, đã chặn trong `.gitignore`).
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/import.db.test.ts` có 6 test; workbook ảo mã `ZZ…` ghi trong transaction rồi hoàn tác. Lưu ý: trong transaction đó BR-31a tạm đánh dấu ngưng dùng mọi mã đang có mà không nằm trong file thử; ROLLBACK trả lại như cũ.
+2. **Backup `PremixTrack_V3` trước khi nạp file Master thật** (ghi thật vào 4 bảng danh mục).
+3. Đăng nhập ADMIN hoặc PLANNER → menu "Nạp dữ liệu" → tab Master Data → chọn file Master mẫu → Xem trước → Ghi. Đáp án AC-03.01: 6 nhà máy, 26 NL, 14 NCC, 72 cặp. Nạp lại cùng file: mọi bảng 0 thêm, 0 cập nhật. Mở "Danh mục" để xem dữ liệu.

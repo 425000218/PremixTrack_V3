@@ -30,7 +30,11 @@ export interface AppConfig {
   timeZone: string;
   database: DatabaseConfig;
   auth: AuthConfig;
+  /** IMPORT_RAW_DIR: thư mục lưu file gốc của lần nạp (F03, plan TASK-B04 F9); tương đối thì tính từ thư mục chạy server. */
+  importRawDir: string;
 }
+
+export const DEFAULT_IMPORT_RAW_DIR = 'storage/imports';
 
 /** Độ dài tối thiểu của JWT_SECRET (HS256 cần khóa ít nhất 256 bit). */
 export const MIN_JWT_SECRET_LENGTH = 32;
@@ -96,6 +100,7 @@ export function loadConfig(env: Env): AppConfig {
     nodeEnv,
     timeZone,
     auth: authOf(env, nodeEnv),
+    importRawDir: env.IMPORT_RAW_DIR?.trim() || DEFAULT_IMPORT_RAW_DIR,
     database: {
       configured: host !== '' && user !== '' && password !== '',
       host,
