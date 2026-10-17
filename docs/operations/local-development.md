@@ -13,16 +13,16 @@ copy server\.env.example server\.env   # rồi điền DB_HOST, DB_USER, DB_PASS
 
 ## 2. Lệnh
 
-| Việc | Lệnh (ở thư mục gốc) | Lệnh trong thư mục con |
-|---|---|---|
-| Build server + client | `npm run build` | `server/`: `npm run build` · `client/`: `npm run build` |
-| Test (domain, khung, test tĩnh SQL, e2e không cần DB) | `npm test` | `server/`: `npm test` |
-| Test trên DB thật (G2, G1, G8) | `npm run test:db` | `server/`: `npm run test:db` |
-| Chạy server dev (cổng 3000) | `npm run dev:server` | `server/`: `npm run start:dev` |
-| Chạy client dev (cổng 5173, chuyển `/api` sang 3000) | `npm run dev:client` | `client/`: `npm run dev` |
-| Chạy server bản build | | `server/`: `npm start` |
-| Lint server | | `server/`: `npm run lint` |
-| Xem trước lệnh SQL | `npm run db:plan` | |
+| Việc                                                  | Lệnh (ở thư mục gốc) | Lệnh trong thư mục con                                  |
+| ----------------------------------------------------- | -------------------- | ------------------------------------------------------- |
+| Build server + client                                 | `npm run build`      | `server/`: `npm run build` · `client/`: `npm run build` |
+| Test (domain, khung, test tĩnh SQL, e2e không cần DB) | `npm test`           | `server/`: `npm test`                                   |
+| Test trên DB thật (G2, G1, G8)                        | `npm run test:db`    | `server/`: `npm run test:db`                            |
+| Chạy server dev (cổng 3000)                           | `npm run dev:server` | `server/`: `npm run start:dev`                          |
+| Chạy client dev (cổng 5173, chuyển `/api` sang 3000)  | `npm run dev:client` | `client/`: `npm run dev`                                |
+| Chạy server bản build                                 |                      | `server/`: `npm start`                                  |
+| Lint server                                           |                      | `server/`: `npm run lint`                               |
+| Xem trước lệnh SQL                                    | `npm run db:plan`    |                                                         |
 
 Địa chỉ: API `http://localhost:3000/api/v1`, Swagger `http://localhost:3000/api/docs`, giao diện `http://localhost:5173`.
 
@@ -102,3 +102,17 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/users.db.test.ts` có 13 test, mọi ghi đều hoàn tác.
 2. Đăng nhập bằng ADMIN, mở menu "Tài khoản". Thử tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa tài khoản vừa tạo (chưa đăng nhập lần nào).
 3. Danh sách nhà máy cần có dữ liệu `dim_Factory`. Bước 4 mới nạp Master Data; trước đó ô chọn nhà máy để trống, nên chưa tạo được tài khoản FACTORY.
+
+## 6. Bước 3 (F02a): danh mục chỉ xem
+
+Chủ dự án duyệt rồi mới chạy. Lệnh giống mục 4. `run-sql.ps1 -Step procedures` nay chạy thêm 4 SP ở `material/`, `supplier/`, `factory-material/` và cập nhật `factory/usp_Factory_List.sql` (`CREATE OR ALTER`, chạy lại được, không cần backup):
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/catalog.db.test.ts` có 6 test; dữ liệu thử mã `ZZ…` chèn trong transaction rồi hoàn tác.
+2. Đăng nhập, mở menu "Danh mục". Trước bước 4 các tab trống ("Chưa có dữ liệu, hãy nạp Master Data") — đúng hành vi.

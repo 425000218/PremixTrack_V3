@@ -3,6 +3,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { LoginPage } from './auth/LoginPage';
+import { CatalogPage } from './catalog/CatalogPage';
 import { HomePage } from './home/HomePage';
 import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
@@ -20,6 +21,14 @@ function Shell() {
           element={
             <RequirePermission permission="user.view">
               <UsersPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="catalog"
+          element={
+            <RequirePermission permission="catalog.view">
+              <CatalogPage />
             </RequirePermission>
           }
         />

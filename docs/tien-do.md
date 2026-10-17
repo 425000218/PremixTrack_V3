@@ -4,22 +4,22 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 ## 1. Đang ở đâu
 
-**Bước 2 (F01b): xong phần code, đã commit `ac8b4b6` trên `dev` (17/10/2026), chưa push.** Kết quả ở mục 3c. Còn chờ chủ dự án:
+**Bước 3 (F02a): xong phần code trên nhánh `feat/b03-danh-muc`, mở PR [#3](https://github.com/425000218/PremixTrack_V3/pull/3) vào `dev` (17/10/2026), CI: chờ kết quả.** Kết quả ở mục 3d. Chủ dự án chốt làm song song (plan TASK-B03 E1): trong lúc agent code bước 3, chủ dự án tạo DB, chạy SP bước 1–2 và `test:db`. Còn chờ chủ dự án:
 
-- push `dev` khi thấy ổn;
-- duyệt và chạy SP của bước 1 + 2 lên CSDL;
-- chạy `test:db`.
+- tạo DB `PremixTrack_V3` + login + seed, chạy SP (`docs/operations/local-development.md` mục 3–6), chạy `npm run test:db`. SP bước 1–2 có lỗi thì sửa qua PR riêng trước;
+- dán kết quả `test:db` vào mục "SP thay đổi" của PR bước 3, đọc diff, xem CI rồi merge.
 
-Bước 1 (F01a) đã commit `e15b98f`. Phần chạy trên DB của bước 1 vẫn chờ (mục 3b).
+Bước 1–2 đã ở `dev` (PR #1). Phần chạy trên DB của bước 1–2 vẫn chờ (mục 3b, 3c).
 
-Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên mới. `GET /factories` đã có từ bước 2.
+Bước kế tiếp là bước 4 F03a (nạp Master Data), làm ở phiên mới, cần DB thật.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
 | 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
 | 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; commit `ac8b4b6`, chưa push) |
-| 3 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; nhánh `feat/b03-danh-muc`, PR vào `dev`) |
+| 4 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -269,6 +269,57 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 - `GET /roles` chưa phân trang (bước 14 làm cùng màn hình Phân quyền). `GET /users` không lọc theo phạm vi nhà máy của người xem, vì đặc tả không yêu cầu và chỉ ADMIN có `user.view`.
 - Thu hồi token khi đặt lại mật khẩu vẫn nằm trong bộ nhớ, như D10 của bước 1.
 
+## 3d. Kết quả bước 3 — F02a (17/10/2026)
+
+Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B03-plan.md`.
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| E1 | Làm song song: chủ dự án tạo DB + chạy SP bước 1–2 + `test:db` trong lúc agent code bước 3; SP cũ lỗi thì sửa qua PR riêng; PR bước 3 merge sau khi `test:db` xanh |
+| E2 | Phạm vi `ASSIGNED` thấy toàn bộ NL và NCC như bản FE (không gắn nhà máy); phạm vi chỉ áp vào Nhà máy và Cặp theo dõi |
+| E3 | Ô lọc Category lấy từ API riêng `GET /materials/categories` |
+| E4 | Thử giao diện bằng server tạm + repository giả (đã xóa), không thêm seed danh mục |
+
+### Đã làm
+- **SQL**: `usp_Material_List`, `usp_Material_ListCategories`, `usp_Supplier_List`, `usp_FactoryMaterial_List` (chỉ đọc, 2 tập kết quả như `usp_Factory_List`, sắp xếp bằng `CASE`, thoát ký tự `LIKE`); `usp_Factory_List` thêm cột sắp xếp `warehouseCode`, `plantType`, `isActive`.
+- **Server, module `master-data`**: `CatalogRepository` (`ports.ts`), `SqlCatalogRepository`, 4 service, `MaterialsController`, `SuppliersController`, `FactoryMaterialsController`, `dto/catalog.dto.ts`. Cặp: `factoryId` ngoài phạm vi → 403, không truyền thì lọc theo NM gán.
+- **Client**: `catalog/CatalogPage.tsx` (4 tab, tab giữ trên `?tab=`, trạng thái đang tải / trống "hãy nạp Master Data" / lỗi + "Thử lại"), `catalog/catalogApi.ts`; menu "Danh mục" theo `catalog.view`; route `/catalog`.
+- **Sửa test cũ**: `users.e2e.test.ts` chỉ đăng ký `ListFactoriesService` (trước dùng cả `MASTER_DATA_SERVICES`, nay có thêm dịch vụ cần `CATALOG_REPOSITORY` nên Nest dừng tiến trình khi khởi tạo).
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 37 file, 687 test** (trước bước 3: 616). Thêm `catalogServices` (10), `catalog.e2e` (32), quét tĩnh 4 file SQL mới |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| Đột biến: (1) bỏ 403 khi `factoryId` ngoài phạm vi; (2) bỏ lọc cặp theo NM gán | Mỗi đột biến làm 2 test FAIL; đã khôi phục, 42/42 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service thật; repository giả; file tạm đã xóa) | 4 tab hiện đúng cột; NL: lọc Category, 10 dòng/trang, sắp xếp tên giảm dần, sang trang 2 gửi đúng query; số `1,000`; cặp: lọc "Đã tắt", tìm không khớp → "Không có dòng nào khớp bộ lọc". FACTORY (NM 2, 5): bảng cặp và ô lọc nhà máy chỉ có NM02, NM05. Vai trò không có `catalog.view`: không có menu, mở `/catalog` → "Không có quyền", không gọi API dữ liệu. Tắt server → thông báo lỗi + "Thử lại"; bật lại, bấm "Thử lại" → có dữ liệu. 375px không cuộn ngang trang; nền tối đúng |
+
+### Chốt chặn G1–G10 (bước 3)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 4 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | Không áp dụng (SP chỉ đọc) |
+| G3 | PASS: SP chỉ trả dữ liệu thô; `LeadTimeDays` NULL giữ NULL |
+| G4 | PASS: không sửa domain |
+| G5 | PASS: Guard mặc định từ chối (401 ở 5 route); cặp, nhà máy lọc theo phạm vi; `factoryId` ngoài phạm vi → 403 |
+| G6 | PASS: chỉ xem, không có route ghi (Swagger kiểm 4 đường dẫn chỉ có GET) |
+| G7 | PASS: SP không THROW nghiệp vụ, không `RAISERROR` |
+| G8 | Phần tĩnh PASS (`tests/db/catalog.db.test.ts` dùng `withRollback`, mã thử `ZZ…`). Chạy thật: `NOT_RUN` |
+| G9 | Không áp dụng |
+| G10 | PASS trên file. Compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- 4 SP mới và thay đổi của `usp_Factory_List` chưa được SQL Server kiểm cú pháp. `npm run test:db`: 5 file / 40 test báo `skipped` (thêm `catalog.db.test.ts` 6 test).
+- Giao diện với DB thật: danh mục rỗng tới bước 4.
+
+### Giới hạn đã biết
+- Sắp xếp chữ ở server tạm dùng so sánh của JavaScript; trên DB theo collation `Vietnamese_100_CI_AS_SC_UTF8`.
+- `GET /materials/categories` không phân trang (ô chọn, vài chục giá trị).
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health.
@@ -279,3 +330,4 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
 8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
+10. Bước 3 (nhánh `feat/b03-danh-muc`, PR vào `dev`): chạy `run-sql.ps1 -Step procedures -Execute` (mục 6 của `local-development.md`), `npm run test:db`, dán kết quả vào mục "SP thay đổi" của PR; đọc diff, xem CI rồi merge.

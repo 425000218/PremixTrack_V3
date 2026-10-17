@@ -29,7 +29,8 @@ import {
   USER_ACCOUNT_REPOSITORY,
 } from '../../src/modules/auth/ports.js';
 import { FactoriesController } from '../../src/modules/master-data/controllers/factories.controller.js';
-import { MASTER_DATA_SERVICES } from '../../src/modules/master-data/master-data.module.js';
+// Chỉ dịch vụ nhà máy: các dịch vụ danh mục khác (bước 3) cần CATALOG_REPOSITORY, kiểm ở catalog.e2e.test.ts.
+import { ListFactoriesService } from '../../src/modules/master-data/services/list-factories.service.js';
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { fakeFactories, FakeFactoryRepository, FakeRoleRepository, FakeUserAccountRepository } from '../support/userAdminFakes.js';
@@ -84,7 +85,7 @@ async function createApp(): Promise<TestApp> {
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
       ...AUTH_SERVICES,
       ...USER_ADMIN_SERVICES,
-      ...MASTER_DATA_SERVICES,
+      ListFactoriesService,
     ],
   })
   class UsersTestModule {}
