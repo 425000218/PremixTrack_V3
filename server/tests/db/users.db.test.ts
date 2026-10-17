@@ -83,7 +83,7 @@ describe.skipIf(!dbConfigured)('stored procedure F01b trên PremixTrack_V3', () 
 
   it('đủ 9 SP và kiểu dbo.IdList của bước 2', async () => {
     const r = await pool.request().query<{ name: string }>(
-      `SELECT name FROM sys.procedures WHERE name LIKE N'usp[_]User[_]%' OR name IN (N'usp_Role_List', N'usp_Factory_List') ORDER BY name`,
+      `SELECT name FROM sys.procedures WHERE name LIKE N'usp[_]User[_]%' OR name IN (N'usp_Role_List', N'usp_Factory_List') ORDER BY name COLLATE Latin1_General_BIN`,
     );
     expect(r.recordset.map((x) => x.name)).toEqual([
       'usp_Factory_List',

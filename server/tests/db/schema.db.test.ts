@@ -58,9 +58,11 @@ describe.skipIf(!dbConfigured)('PremixTrack_V3 trên SQL Server', () => {
   it('chuỗi tiếng Việt trong ràng buộc và module không hỏng (G1)', async () => {
     const [ck] = await q<{ d: string }>(`SELECT definition AS d FROM sys.check_constraints WHERE name = 'CK_dim_Material_Group'`);
     expect(ck.d).toContain('Ngoài premix');
+    // So nhị phân: DB dùng Vietnamese_100_CI_AS, nếu không thì 'Ã' khớp cả chữ 'ã' đúng (vd "đã") → báo nhầm.
     const bad = await q<{ n: string }>(
       `SELECT OBJECT_NAME(object_id) AS n FROM sys.sql_modules
-       WHERE definition LIKE N'%á»%' OR definition LIKE N'%áº%' OR definition LIKE N'%Ã%'`,
+       WHERE definition COLLATE Latin1_General_BIN LIKE N'%á»%' OR definition COLLATE Latin1_General_BIN LIKE N'%áº%'
+          OR definition COLLATE Latin1_General_BIN LIKE N'%Ã%' OR definition COLLATE Latin1_General_BIN LIKE N'%Ä‘%'`,
     );
     expect(bad).toEqual([]);
   });

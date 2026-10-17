@@ -68,7 +68,7 @@ describe.skipIf(!dbConfigured)('stored procedure F01a trên PremixTrack_V3', () 
   it('đủ 5 SP của bước 1', async () => {
     const r = await pool.request().query<{ name: string }>(
       `SELECT name FROM sys.procedures WHERE name IN (N'usp_Audit_Write', N'usp_Auth_GetUserForLogin', N'usp_Auth_GetCurrentUser',
-         N'usp_Auth_ChangePassword', N'usp_Auth_CreateInitialAdmin') ORDER BY name`,
+         N'usp_Auth_ChangePassword', N'usp_Auth_CreateInitialAdmin') ORDER BY name COLLATE Latin1_General_BIN`,
     );
     expect(r.recordset.map((x) => x.name)).toEqual([
       'usp_Audit_Write',
