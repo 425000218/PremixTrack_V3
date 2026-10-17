@@ -16,6 +16,7 @@ interface MenuItem {
 
 export const MENU: MenuItem[] = [
   { to: '/', label: 'Trang chủ', permission: null },
+  { to: '/catalog', label: 'Danh mục', permission: 'catalog.view' },
   { to: '/users', label: 'Tài khoản', permission: 'user.view' },
 ];
 
