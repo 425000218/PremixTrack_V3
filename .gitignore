@@ -33,3 +33,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 .claude/settings.local.json
+
+# Tài liệu tham khảo của dự án khác: đã bỏ khỏi repo (17/10/2026), không commit lại
+docs/references/Swagger_OpenAPI_json.md

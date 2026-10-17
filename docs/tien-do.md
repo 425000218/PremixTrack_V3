@@ -111,6 +111,10 @@ Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên m
 - Backup DB `PremixTrack_V3` trước khi chạy migration đổi schema hoặc nạp dữ liệu thật. Chạy procedures (`CREATE OR ALTER`) không cần backup.
 - Sau bước 4–5 (nạp Master Data, bộ file thật): chạy lại `npm run test:db` và kiểm tay SP trên dữ liệu thật trước khi merge PR. Không chép dữ liệu thật vào `tests/`.
 - PR có đổi SP: chủ dự án chạy `npm run test:db` ở máy và dán kết quả vào mục "SP thay đổi" của mô tả PR (CI không có SQL Server).
+- **Khi chuyển public (sau khi nộp)** — chủ dự án chốt 17/10/2026:
+  - `docs/references/Swagger_OpenAPI_json.md` là tài liệu tham khảo của một dự án khác. Đã bỏ khỏi repo bằng commit mới và thêm vào `.gitignore`, nhưng file **vẫn còn trong lịch sử** (commit đầu tiên của bước 0, PR #1). Vì vậy **không chuyển repo này sang public**.
+  - Cách public: tạo một repo public mới từ bản code cuối, chỉ có một commit đầu tiên, không mang lịch sử cũ. Repo private hiện tại giữ nguyên làm bằng chứng quá trình (GV-16).
+  - Trước khi public, rà lại `docs/references/` (tài liệu của giảng viên) và đặc tả nghiệp vụ (thông tin doanh nghiệp).
 
 ## 3b. Kết quả bước 1 — F01a (16/10/2026)
 
