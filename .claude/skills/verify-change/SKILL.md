@@ -38,23 +38,27 @@ Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại;
    - Không có thay đổi ngoài phạm vi task; không có module nghiệp vụ, SP, schema, seed chép từ `Premix_GE`.
 8. Đối chiếu E.4 (User Story, AC, SP, DTO, Guard, phân trang, audit, Swagger, test) cho module của task.
 9. Kiểm docs bị ảnh hưởng đã cập nhật (`docs/tien-do.md` luôn cập nhật).
-10. Viết bàn giao theo mẫu dưới.
+10. Viết bàn giao theo mẫu dưới. Bản bàn giao chính là **mô tả PR** (quy trình PR ở `.agent/rules.md` mục Git); lưu tạm ở thư mục nháp, không commit.
+11. Mở PR: commit lên nhánh con (`feat/bNN-<mô-tả>` hoặc `chore/<mô-tả>`, không phải `dev`), `git push -u origin <nhánh>`, rồi `gh pr create --base dev --title "Bước NN (Fxx): <tóm tắt>" --body-file <file bàn giao>`. Không merge, không approve, không bật auto-merge, không push thẳng `dev`.
+12. Đọc CI của PR (`gh pr checks <số PR>`); CI đỏ thì sửa nguyên nhân trên nhánh con rồi push lại. Ghi link PR và trạng thái CI vào `docs/tien-do.md`, báo chủ dự án.
 
-## Mẫu bàn giao
+## Mẫu bàn giao (dùng làm mô tả PR)
 ```
 Task: <bước / TASK-xxx>
 Thay đổi: <hành vi và thành phần chính>
 AC: <từng AC: PASS / FAIL / NOT_RUN, kèm bằng chứng>
-Kiểm tra đã chạy: <lệnh, môi trường, kết quả>
-Kiểm tra chưa chạy: <NOT_RUN và lý do>
+Kiểm tra đã chạy: <lệnh, môi trường, kết quả trên máy dev>
+CI: <GitHub Actions: build + npm test + lint ở server/, build ở client/; ghi "chờ CI" khi vừa mở PR>
+Kiểm tra chưa chạy: <NOT_RUN và lý do; test:db không chạy trên CI>
 Chốt chặn G1–G10: <từng dòng PASS / FAIL / NOT_RUN / không áp dụng>
 Docs cập nhật: <đường dẫn>
 Vấn đề còn lại: <Q-xxx, rủi ro, hoặc không có>
 Trạng thái đề xuất: READY_FOR_REVIEW hoặc BLOCKED
+Việc chủ dự án làm sau khi merge: <chạy SP, test:db, kiểm tay… hoặc không có>
 ```
 
 ## Không làm
-Không báo PASS khi chưa chạy; không suy ra đúng nghiệp vụ chỉ vì build qua; không xóa, bỏ qua test để qua kiểm tra; không đánh dấu DONE thay chủ dự án; không chạy lệnh ghi lên SQL Server khi chưa được duyệt.
+Không báo PASS khi chưa chạy; không suy ra đúng nghiệp vụ chỉ vì build qua; không xóa, bỏ qua test để qua kiểm tra; không đánh dấu DONE thay chủ dự án; không merge PR, approve hay bật auto-merge; không push thẳng `dev`; không chạy lệnh ghi lên SQL Server khi chưa được duyệt.
 
 ## Hoàn thành khi
-Mọi AC có trạng thái kèm bằng chứng, G1–G10 có trạng thái từng dòng, E.4 được đối chiếu, báo cáo bàn giao đã viết.
+Mọi AC có trạng thái kèm bằng chứng, G1–G10 có trạng thái từng dòng, E.4 được đối chiếu, báo cáo bàn giao đã viết và đăng làm mô tả PR vào `dev`.

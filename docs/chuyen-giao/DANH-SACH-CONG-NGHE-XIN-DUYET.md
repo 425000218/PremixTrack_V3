@@ -50,6 +50,7 @@ Cách dùng: gửi thầy mục 1–3 (hoặc tin nhắn mẫu ở mục 5); th�
 | 19 | `vitest 4`, `supertest` | Kiểm thử đơn vị (hàm `domain/`) và kiểm thử API | |
 | 20 | `oxlint`, `prettier` | Kiểm lỗi cú pháp, định dạng code | |
 | 21 | `@nestjs/cli`, `vite`, `typescript` | Biên dịch, chạy dev | |
+| 22 | **GitHub Actions** (`.github/workflows/ci.yml`) | Tự chạy build, kiểm thử đơn vị/API (`npm test`) và `oxlint` mỗi khi mở Pull Request vào nhánh `dev`. Lý do: mỗi bước làm trên nhánh riêng + PR, chủ dự án xem kết quả kiểm tra trước khi merge mà không phải tự chạy lại; dịch vụ có sẵn của GitHub, không cài thêm thư viện vào code, miễn phí trong hạn mức của repo private. Không chạy kiểm thử CSDL (CI không có SQL Server), không dùng secret. Gỡ bỏ: xóa thư mục `.github/` | Chủ dự án duyệt 17/10/2026; chờ thầy |
 
 ## 3. Điểm cần thầy cho ý kiến
 

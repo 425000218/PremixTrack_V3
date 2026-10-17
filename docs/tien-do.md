@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 17/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`; bước 2 đi qua PR đầu tiên, mục 2b) · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
@@ -45,6 +45,17 @@ Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên m
 | `common/utils/app-date.util.ts` | Đọc `process.env` trong hàm. `diffDays` dùng `Math.abs` | Thay bằng `todayIn` của FE (`common/time/today.ts`) + `AppClock` |
 | `main.ts` (Swagger, helmet, prefix) | Dùng được. CORS mở cho mọi origin là không cần (client dùng proxy) | Lấy ý tưởng vào `app.setup.ts`, bỏ CORS |
 | `client/vite.config.ts`, `index.css` | Vite + Tailwind 4 + proxy dùng được. `tsconfig` của GE thiếu `strict`. CSS khóa cứng nền sáng | Lấy cấu hình Vite. Bật `strict`. Sáng/tối theo máy |
+
+## 2b. Quyết định 17/10/2026 — quy trình Pull Request bản nhẹ
+
+| # | Quyết định | Ai chốt |
+|---|---|---|
+| PR-1 | Từ bước 3, mỗi task một nhánh con cắt từ `dev` (`feat/bNN-<mô-tả>`; việc quy trình, tài liệu: `chore/<mô-tả>`) và một PR vào `dev`. Mô tả PR là phần bàn giao theo mẫu của skill `verify-change`. Ghi ở `.agent/rules.md` mục Git, `AGENTS.md` mục "Phiên làm việc", `.claude/skills/verify-change/SKILL.md` | Chủ dự án |
+| PR-2 | Agent được commit, push nhánh con, mở PR cuối task. Agent không push thẳng `dev`, không merge, không approve, không bật auto-merge. Chủ dự án tự đọc diff và bấm merge. Không bắt approve, vì chủ dự án là tác giả PR nên GitHub không cho tự approve | Chủ dự án |
+| PR-3 | Thêm GitHub Actions `.github/workflows/ci.yml`: khi có PR vào `dev`, chạy trên `ubuntu-latest`, Node 24: `server/`: `npm ci`, `build`, `npm test`, `lint`; `client/`: `npm ci`, `build`. Không chạy `test:db`, không dùng secret. Đã ghi vào danh sách công nghệ (dòng 22), chờ thầy duyệt | Chủ dự án duyệt |
+| PR-4 | Repo private trên gói GitHub Free **không bật được bảo vệ nhánh** (branch protection, rulesets), nên "không push thẳng `dev`" chỉ là quy tắc làm việc, GitHub không chặn. Muốn GitHub chặn thật thì cần GitHub Pro (có trong GitHub Student Developer Pack) | Để chủ dự án quyết định (mục 4) |
+
+Áp dụng lần đầu: nhánh `chore/quy-trinh-pr`. Nhánh này cắt từ `dev` ở máy, nên **có cả 2 commit bước 2 chưa push** (`ac8b4b6`, `1f4f443`). PR đầu tiên vì thế hiện cả diff bước 2. Merge PR này cũng là đưa bước 2 lên `origin/dev`.
 
 ## 3. Kết quả bước 0
 
@@ -258,4 +269,6 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
 6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
-7. Bước 2 (commit `ac8b4b6`): push `dev`; duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
+7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
+8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
+9. Tùy chọn: muốn GitHub chặn push thẳng `dev` (bảo vệ nhánh) thì nâng repo lên GitHub Pro qua GitHub Student Developer Pack, rồi bật ruleset cho `dev` (bắt qua PR, bắt CI xanh). Gói Free với repo private không bật được.
