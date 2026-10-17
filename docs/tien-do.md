@@ -6,7 +6,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 **Bước 0–3 đã ở `dev` (PR #1, #3). DB `PremixTrack_V3` đã dựng (17/10/2026) và `npm run test:db` PASS 40/40** sau khi sửa 2 test nhạy collation (mục 3e, PR `chore/test-db-collation`).
 
-**Bước 4 F03a (nạp Master Data) đã code xong trên nhánh `feat/b04-nap-master`** (mục 3f), chờ chủ dự án chạy 4 kiểu TVP + 2 SP và `test:db` rồi merge PR. Bước kế tiếp: bước 5 F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp), làm ở phiên mới.
+**Bước 4 F03a (nạp Master Data) đã code xong trên nhánh `feat/b04-nap-master`, PR #5 https://github.com/425000218/PremixTrack_V3/pull/5** (mục 3f), chờ chủ dự án chạy 4 kiểu TVP + 2 SP và `test:db` rồi merge PR. Bước kế tiếp: bước 5 F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp), làm ở phiên mới.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
@@ -391,4 +391,4 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
 11. Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt).
-12. Bước 4 (`feat/b04-nap-master`): chạy 4 kiểu TVP + 2 SP (`local-development.md` mục 7), `npm run test:db`, dán kết quả vào PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01; merge PR.
+12. Bước 4 (PR #5, `feat/b04-nap-master`): chạy 4 kiểu TVP + 2 SP (`local-development.md` mục 7), `npm run test:db`, dán kết quả vào PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01; merge PR.
