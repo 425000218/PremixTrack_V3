@@ -4,9 +4,9 @@ Cập nhật: 17/10/2026 · Nhánh `dev`, đã push lên `origin` (GitHub `42500
 
 ## 1. Đang ở đâu
 
-**Bước 2 (F01b): xong phần code (17/10/2026), CHƯA commit.** Kết quả ở mục 3c. Còn chờ chủ dự án:
+**Bước 2 (F01b): xong phần code, đã commit `ac8b4b6` trên `dev` (17/10/2026), chưa push.** Kết quả ở mục 3c. Còn chờ chủ dự án:
 
-- review, cho phép commit;
+- push `dev` khi thấy ổn;
 - duyệt và chạy SP của bước 1 + 2 lên CSDL;
 - chạy `test:db`.
 
@@ -18,7 +18,7 @@ Bước kế tiếp là bước 3 F02a (danh mục chỉ xem), làm ở phiên m
 |---|---|---|
 | 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
 | 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`) |
-| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; chưa commit) |
+| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (phần chạy trên DB: `NOT_RUN`; commit `ac8b4b6`, chưa push) |
 | 3 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
@@ -258,4 +258,4 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
 6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
-7. Bước 2: review và cho phép commit; duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
+7. Bước 2 (commit `ac8b4b6`): push `dev`; duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
