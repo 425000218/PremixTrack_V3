@@ -390,5 +390,5 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
-11. Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt).
+11. ~~Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt)~~ (PR #4, đã merge 17/10/2026).
 12. Bước 4 (PR #5, `feat/b04-nap-master`): ~~chạy 4 kiểu TVP + 2 SP, `test:db`~~ (xong 18/10/2026, 46/46); đọc diff, merge PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
