@@ -6,7 +6,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 **Bước 0–3 đã ở `dev` (PR #1, #3). DB `PremixTrack_V3` đã dựng (17/10/2026) và `npm run test:db` PASS 40/40** sau khi sửa 2 test nhạy collation (mục 3e, PR `chore/test-db-collation`).
 
-**Bước 4 F03a (nạp Master Data) đã code xong trên nhánh `feat/b04-nap-master`, PR #5 https://github.com/425000218/PremixTrack_V3/pull/5** (mục 3f), chờ chủ dự án chạy 4 kiểu TVP + 2 SP và `test:db` rồi merge PR. Bước kế tiếp: bước 5 F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp), làm ở phiên mới.
+**Bước 4 F03a (nạp Master Data) đã code xong trên nhánh `feat/b04-nap-master`, PR #5 https://github.com/425000218/PremixTrack_V3/pull/5** (mục 3f). Chủ dự án đã tạo 4 kiểu TVP + 2 SP (18/10/2026), `test:db` PASS 46/46, CI xanh; chờ merge PR. Bước kế tiếp: bước 5 F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp), làm ở phiên mới.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
@@ -14,7 +14,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 | 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
 | 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #1) |
 | 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #3) |
-| 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `READY_FOR_REVIEW` (`test:db` `NOT_RUN`: chờ chạy SP) |
+| 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `READY_FOR_REVIEW` (`test:db` PASS 46/46 18/10/2026; PR #5, CI xanh) |
 | 5 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
@@ -359,7 +359,7 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 ### Chốt chặn G1–G10 (bước 4)
 | # | Trạng thái |
 |---|---|
-| G1 | PASS trên file (`sqlGuards` quét 6 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G1 | PASS trên file (`sqlGuards` quét 6 file mới) và trên `sys.sql_modules` (`test:db` 18/10/2026) |
 | G2 | PASS: không đổi bảng; kiểu TVP không nằm trong `sys.tables` nên không vào phép đếm baseline |
 | G2a | PASS: chỉ INSERT nhật ký qua `usp_Audit_Write` |
 | G3 | PASS: SP trả số đếm thô; "không đổi", làm tròn Bao (kg), SupplierType ở Service / domain |
@@ -367,12 +367,12 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 | G5 | PASS: 401, 403 thiếu `import.run`, 403 phạm vi `ASSIGNED` (unit + e2e) |
 | G6 | PASS: không ánh xạ cột, không nạp Vendor Items, không thêm chức năng ngoài đặc tả 5.3 |
 | G7 | PASS: SP chỉ THROW 50400/50409; quá cỡ → 413 qua Exception Filter |
-| G8 | Phần tĩnh PASS (`import.db.test.ts` dùng `withRollback`). Chạy thật: `NOT_RUN` |
+| G8 | PASS: `import.db.test.ts` chạy thật trong `withRollback` (18/10/2026) |
 | G9 | PASS: ngày nạp lấy từ `AppClock.today()`, truyền vào SP |
 | G10 | PASS trên file (`STRING_AGG`, `EXCEPT`, `sp_getapplock` đều có trước 2019) |
 
 ### Chưa chạy (`NOT_RUN`)
-- 4 kiểu TVP và 2 SP chưa được SQL Server kiểm cú pháp. Lệnh ở `docs/operations/local-development.md` mục 7. `npm run test:db`: 6 test mới chưa chạy (cần SP).
+- ~~4 kiểu TVP, 2 SP, `test:db`~~: chủ dự án tạo bằng SSMS 18/10/2026; agent chạy `npm run test:db` (login test, mọi ghi hoàn tác): **PASS 6 file / 46 test**, gồm 6 test mới của `import.db.test.ts` (AC-03a.02 → .05, .08, Plants rỗng → 50400).
 - Nạp file Master mẫu thật (AC-03.01: 6/26/14/72): chủ dự án kiểm tay sau khi chạy SP; file không vào repo.
 
 ### Giới hạn đã biết
@@ -391,4 +391,4 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
 11. Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt).
-12. Bước 4 (PR #5, `feat/b04-nap-master`): chạy 4 kiểu TVP + 2 SP (`local-development.md` mục 7), `npm run test:db`, dán kết quả vào PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01; merge PR.
+12. Bước 4 (PR #5, `feat/b04-nap-master`): ~~chạy 4 kiểu TVP + 2 SP, `test:db`~~ (xong 18/10/2026, 46/46); đọc diff, merge PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
