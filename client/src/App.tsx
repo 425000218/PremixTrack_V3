@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { LoginPage } from './auth/LoginPage';
 import { CatalogPage } from './catalog/CatalogPage';
 import { HomePage } from './home/HomePage';
+import { ImportPage } from './imports/ImportPage';
 import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
 import { UsersPage } from './users/UsersPage';
@@ -29,6 +30,14 @@ function Shell() {
           element={
             <RequirePermission permission="catalog.view">
               <CatalogPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="imports"
+          element={
+            <RequirePermission permission="import.view">
+              <ImportPage />
             </RequirePermission>
           }
         />
