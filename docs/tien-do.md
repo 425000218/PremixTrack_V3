@@ -102,7 +102,7 @@ Cập nhật: 17/10/2026 · Nhánh chính `dev` (bước 0–1 đã ở `origin`
 
 ### Ghi chú cho các bước sau
 - Có 13 file domain không có test domain riêng, vì ở FE chúng được kiểm qua test service hoặc parser (sẽ viết lại theo NestJS ở bước của module đó): `auth/permissions`, `dashboard/summarizeByLevel`, `demand-override/overrideRules`, `import/{dailySet,forecast,poReceipt,qualityChecks,rowIssue,transfer}`, `master-data/{catalogRules,systemConfigRules,thresholdRules}`, `position/demandOverride`.
-- `systemConfigRules.ts` của FE mới kiểm 12 tham số. 4 tham số BR-37 → BR-40 sẽ thêm ở bước 12, kèm test tính tay.
+- `systemConfigRules.ts` của FE mới kiểm 12 tham số. 4 tham số BR-49 → BR-51, BR-48 sẽ thêm ở bước 12, kèm test tính tay.
 - Swagger `/api/docs` vẫn mở cho mọi người: Bearer chỉ trong bộ nhớ nên không giới hạn được bằng `api-docs.view` khi mở thẳng trang (Q-005).
 - Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Đã cài ở bước 1: `@nestjs/jwt`, `bcryptjs`. Chưa cài: `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
 - Backup DB `PremixTrack_V3` trước khi chạy migration đổi schema hoặc nạp dữ liệu thật. Chạy procedures (`CREATE OR ALTER`) không cần backup.

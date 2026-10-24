@@ -4,7 +4,7 @@ MUST: bắt buộc khi điều kiện xuất hiện. SHOULD: nên làm mặc đ�
 
 ## Nghiệp vụ và phạm vi
 - MUST không tự thêm quyền, trạng thái, quy tắc nghiệp vụ hoặc chức năng ngoài đặc tả `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` (mục 2.3 non-goals: không JRP, không gom chuyến, không AI, điều xe, BOM).
-- MUST dùng quy tắc trong `docs/domain/business-rules.md` (và mục 7.2b của đặc tả cho BR-37 → BR-40), tham chiếu mã `BR-xx`; không chép quy tắc sang chỗ khác.
+- MUST dùng quy tắc trong `docs/domain/business-rules.md` (bản đồng bộ từ PremixTrack-FE, 24/10/2026), tham chiếu mã `BR-xx`; không chép quy tắc sang chỗ khác.
 - MUST không coi mục `PROPOSED`, `NEEDS_CONFIRMATION`, `UNKNOWN` là đã chốt. Nếu task cần một mục như vậy: hỏi chủ dự án, hoặc làm phần độc lập và ghi rõ.
 - Mâu thuẫn giữa docs, code, file mẫu, bản FE: ghi nguồn và câu hỏi `Q-xxx`; không chọn ngầm một bên. Bản FE là đáp án nghiệp vụ; `Premix_GE` chỉ tham khảo phần khung.
 

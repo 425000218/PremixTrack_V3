@@ -4,7 +4,7 @@ erDiagram
     %% PK, FK, UK chi la ky hieu; rang buoc day du nam trong file SQL.
     %% Moi luong kg la DECIMAL(18,0) - so nguyen (DM-18).
     %% Ban V2: 20 bang, 47 khoa ngoai (TASK-001).
-    %% Ban 3 (PremixTrack_V3, 15/10/2026): 24 bang, 53 khoa ngoai. Them sys_Audit_Log, cfg_System 4 cot BR-37 -> BR-40,
+    %% Ban 3 (PremixTrack_V3, 15/10/2026): 24 bang, 53 khoa ngoai. Them sys_Audit_Log, cfg_System 4 cot BR-49 -> BR-51, BR-48,
     %% dim_Factory_Material.IsActive (Phu luc A.4, A.11, A.12). Dong bo voi database/schema/PremixTrack_V3_Schema.sql.
 
     %% ===== DANH MUC (nap tu Master Data) =====
@@ -131,10 +131,10 @@ erDiagram
         NVARCHAR PoAgeReference "SNAPSHOT / TODAY"
         DECIMAL DeliveryDays "7, N chung ngay tieu hao moi lan giao, DM-26"
         DECIMAL BulkDeliveryKg "30000, hang xa moi lan giao"
-        SMALLINT UnusedStockDays "60, BR-37 (ban 3)"
-        DECIMAL ReorderCoverDays "20, BR-38 (ban 3)"
-        DECIMAL UsageDeviationPct "30 %, BR-39 (ban 3)"
-        SMALLINT StaleDataDays "2, BR-40 (ban 3)"
+        SMALLINT UnusedStockDays "60, BR-49 (ban 3)"
+        DECIMAL ReorderCoverDays "20, BR-50 (ban 3)"
+        DECIMAL UsageDeviationPct "30 %, BR-51 (ban 3)"
+        SMALLINT StaleDataDays "2, BR-48 (ban 3)"
         INT UpdatedBy FK
         DATETIME2 UpdatedAt
     }
