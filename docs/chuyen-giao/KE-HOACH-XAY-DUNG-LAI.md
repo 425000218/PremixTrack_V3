@@ -47,7 +47,7 @@ Theo thứ tự E.3 của đặc tả; mỗi bước là một task, một phiê
 | | | 1 F01a Đăng nhập, xem mình, đổi mật khẩu | Đăng nhập được, Guard đọc quyền từ DB mỗi request (A6) |
 | 2 | 20–26/10 | 2 F01b Tài khoản + audit · 3 F02a Danh mục · 4 F03a Nạp Master · 5 F03b Bộ 5 file + Forecast | Có dữ liệu ngày chốt từ bộ mock đã duyệt |
 | 3 | 27/10–02/11 | 6 F04a Vị thế · 7 F05 Bảng điều khiển · 8 F06 Khóa hàng · 9 F02b Cấu hình, ngưỡng · 10 F07 Kế hoạch giao | Số trên màn hình khớp bản FE với cùng dữ liệu |
-| 4 | 03–09/11 | 11 F08 Đề nghị mua · 12 F04b Sửa nhu cầu, PO trễ, cờ BR-37 → 40 · 13 F04c Dự phóng, đề xuất lịch giao · 14 F01c Phân quyền động + nhật ký | Đủ chức năng của bản FE |
+| 4 | 03–09/11 | 11 F08 Đề nghị mua · 12 F04b Sửa nhu cầu, PO trễ, cờ BR-49 → 51, BR-48 · 13 F04c Dự phóng, đề xuất lịch giao · 14 F01c Phân quyền động + nhật ký | Đủ chức năng của bản FE |
 | Sau 09/11 | 10–25/11 | 15 F08b Danh sách cần mua (cắt nếu trễ) · deploy song song · báo cáo | |
 
 Trễ tiến độ: cắt từ cuối bảng (ưu tiên S, C trước), không bỏ test.

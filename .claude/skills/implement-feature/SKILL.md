@@ -16,7 +16,7 @@ Task thêm hoặc sửa hành vi sản phẩm (API, use case, công thức, stor
 
 ## Đầu vào
 1. Task, feature được link, AC.
-2. `BR-xx` trong `docs/domain/business-rules.md` (BR-37 → BR-40: đặc tả 7.2b); `docs/domain/roles-permissions.md`.
+2. `BR-xx` trong `docs/domain/business-rules.md` (BR-49 → BR-51, BR-48: đặc tả 7.2b); `docs/domain/roles-permissions.md`.
 3. Đặc tả: mục 5 (I-P-O), E.0 (lớp), E.1 (GV-01 → GV-17), E.2 (SP, phân trang, audit của module), E.4 (phải nộp gì).
 4. Hàm domain đã chép ở `server/src/modules/<module>/domain/` và câu SQL tương ứng ở bản FE (`server/src/modules/*/infrastructure/`, chỉ đọc) để dịch sang SP.
 5. Lệnh thật trong `docs/operations/local-development.md` và `package.json`.

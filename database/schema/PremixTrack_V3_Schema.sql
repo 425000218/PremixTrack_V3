@@ -4,7 +4,7 @@
 -- GIỮ NGUYÊN tên bảng, tên cột, ràng buộc (K3). Chỉnh theo đặc tả Phụ lục A (chủ dự án duyệt 15/10/2026):
 --   A.4  thêm sys_Audit_Log (GV-09)                       A.5  chú thích 2019, COMPATIBILITY_LEVEL = 150
 --   A.6  đổi tên DB thành PremixTrack_V3                   A.8  TypeORM synchronize: false (không ở file này)
---   A.11 cfg_System thêm UnusedStockDays, ReorderCoverDays, UsageDeviationPct, StaleDataDays (BR-37 → BR-40)
+--   A.11 cfg_System thêm UnusedStockDays, ReorderCoverDays, UsageDeviationPct, StaleDataDays (BR-49 → BR-51, BR-48)
 --   A.12 dim_Factory_Material thêm IsActive (BR-31a)       Seed (tham số mặc định, vai trò, quyền) tách ra database/seed/.
 -- Máy chủ có thể là SQL Server 2022 nhưng KHÔNG dùng hàm chỉ có ở 2022 (GREATEST, LEAST, DATETRUNC, ... — G10).
 -- Số CHECK / FK / UNIQUE phải khớp database/baseline.json (G2; test server/tests/unit/schemaBaseline.test.ts).
@@ -303,11 +303,11 @@ CREATE TABLE dbo.cfg_System (
     PoAgeReference         NVARCHAR(10)  NOT NULL CONSTRAINT DF_cfg_PoAgeRef       DEFAULT N'SNAPSHOT', -- SNAPSHOT (ngày chốt C) / TODAY
     DeliveryDays           DECIMAL(6,1)  NOT NULL CONSTRAINT DF_cfg_DeliveryDays   DEFAULT 7,          -- N chung: ngày tiêu hao mỗi lần giao (BR-36a, DM-26)
     BulkDeliveryKg         DECIMAL(18,0) NOT NULL CONSTRAINT DF_cfg_BulkDelivery   DEFAULT 30000,      -- lượng mặc định một lần giao hàng xá (BR-36a)
-    -- Bản 3, Phụ lục A.11 (đặc tả 7.2b, 8.5): cờ bổ sung BR-37 → BR-40; giá trị mặc định PROPOSED.
-    UnusedStockDays        SMALLINT      NOT NULL CONSTRAINT DF_cfg_UnusedStock    DEFAULT 60,         -- BR-37
-    ReorderCoverDays       DECIMAL(6,1)  NOT NULL CONSTRAINT DF_cfg_ReorderCover   DEFAULT 20,         -- BR-38
-    UsageDeviationPct      DECIMAL(5,1)  NOT NULL CONSTRAINT DF_cfg_UsageDev       DEFAULT 30,         -- BR-39 (%)
-    StaleDataDays          SMALLINT      NOT NULL CONSTRAINT DF_cfg_StaleData      DEFAULT 2,          -- BR-40
+    -- Bản 3, Phụ lục A.11 (đặc tả 7.2b, 8.5): cờ bổ sung BR-49 → BR-51, BR-48; giá trị mặc định PROPOSED.
+    UnusedStockDays        SMALLINT      NOT NULL CONSTRAINT DF_cfg_UnusedStock    DEFAULT 60,         -- BR-49
+    ReorderCoverDays       DECIMAL(6,1)  NOT NULL CONSTRAINT DF_cfg_ReorderCover   DEFAULT 20,         -- BR-50
+    UsageDeviationPct      DECIMAL(5,1)  NOT NULL CONSTRAINT DF_cfg_UsageDev       DEFAULT 30,         -- BR-51 (%)
+    StaleDataDays          SMALLINT      NOT NULL CONSTRAINT DF_cfg_StaleData      DEFAULT 2,          -- BR-48
     UpdatedBy              INT           NULL,
     UpdatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_cfg_Updated        DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_cfg_System        PRIMARY KEY (ConfigID),

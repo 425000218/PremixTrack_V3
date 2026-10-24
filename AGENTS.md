@@ -12,7 +12,7 @@
 - Đặc tả nghiệp vụ (bản 1.2, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm).
 - Khung giảng viên: `.skill/skill.md`, `.skill/Architechture.md`; tài liệu gốc trong `docs/references/`.
 - Công nghệ được phép: `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md`.
-- Nghiệp vụ và quyền: `docs/domain/` (`business-rules.md` là nơi duy nhất ghi quy tắc `BR-xx`; BR-37 → BR-40 ở mục 7.2b của đặc tả).
+- Nghiệp vụ và quyền: `docs/domain/` (`business-rules.md` là nơi duy nhất ghi quy tắc `BR-xx`; BR-49 → BR-51, BR-48 ở mục 7.2b của đặc tả).
 - Đặc tả chức năng: `docs/features/FEATURE-0x-*.md` (viết cho bản FE: phần "tầng", "middleware Express" đọc theo E.0).
 - Schema chuẩn: `database/schema/PremixTrack_V3_Schema.sql` (+ ERD cùng thư mục); seed: `database/seed/`; stored procedure: `database/procedures/<module>/`.
 - Lệnh chạy: `docs/operations/local-development.md`. Câu hỏi chưa chốt: `docs/open-questions.md`.

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- SEED 01 — một dòng tham số chung cfg_System (ConfigID = 1), mọi cột lấy DEFAULT của schema.
 -- Nguồn: PremixTrack-FE database/lean/PremixTrack_Lean_Schema.sql (phần "DỮ LIỆU KHỞI TẠO"), tách khỏi schema ở bản 3.
---   28 ngày chuẩn; CRITICAL < 7; WARNING < 15; OVERSTOCK > 75 (90 nếu dùng dưới 1 tấn/tháng); BR-37 → BR-40 mặc định PROPOSED.
+--   28 ngày chuẩn; CRITICAL < 7; WARNING < 15; OVERSTOCK > 75 (90 nếu dùng dưới 1 tấn/tháng); BR-49 → BR-51, BR-48 mặc định PROPOSED.
 -- Chạy lại được: chỉ chèn khi chưa có dòng. Chạy bằng sqlcmd -f 65001 (database/scripts/run-sql.ps1).
 -- ============================================================================
 SET NOCOUNT ON;

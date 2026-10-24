@@ -274,7 +274,7 @@ AC (dữ liệu mẫu): AC-03.01 nạp Master mẫu → 6 NM, 26 NL, 14 NCC, 72 
 
 **Thứ tự xếp mức:** NO_DEMAND → (tồn 0 có nhu cầu → CRITICAL) → CRITICAL → WARNING → OVERSTOCK → BALANCED. Mức theo `availableKg` tại C, không theo `coverDoi`.
 
-**Cờ dữ liệu:** thiếu SOH (không có dòng On Hand), thiếu dự báo, chặn lớn hơn tồn (`BLOCKED_EXCEEDS_SOH`), dùng nhịp tháng trước (`PREV_MONTH_USAGE`), ít ngày chạy máy (`FEW_ACTIVE_DAYS`), chưa nạp PO Pending của C (`MISSING_PO_PENDING`), PO trễ hạn nhận (`PO_LATE_RECEIPT`), nhu cầu sửa tay (`DEMAND_OVERRIDE`, chỉ là thông tin, không đếm là cảnh báo), Forecast mới hơn số sửa tay (`FORECAST_NEWER_THAN_OVERRIDE`). Thêm ở dự án mới (chốt 12/10/2026): tồn không sử dụng (`UNUSED_STOCK`, BR-37), cần đặt hàng (`REORDER_NEEDED`, BR-38), tiêu hao lệch dự báo (`USAGE_DEVIATION`, BR-39). Không cờ nào đổi mức cảnh báo.
+**Cờ dữ liệu:** thiếu SOH (không có dòng On Hand), thiếu dự báo, chặn lớn hơn tồn (`BLOCKED_EXCEEDS_SOH`), dùng nhịp tháng trước (`PREV_MONTH_USAGE`), ít ngày chạy máy (`FEW_ACTIVE_DAYS`), chưa nạp PO Pending của C (`MISSING_PO_PENDING`), PO trễ hạn nhận (`PO_LATE_RECEIPT`), nhu cầu sửa tay (`DEMAND_OVERRIDE`, chỉ là thông tin, không đếm là cảnh báo), Forecast mới hơn số sửa tay (`FORECAST_NEWER_THAN_OVERRIDE`). Thêm ở dự án mới (chốt 12/10/2026): tồn không sử dụng (`UNUSED_STOCK`, BR-49), cần đặt hàng (`REORDER_NEEDED`, BR-50), tiêu hao lệch dự báo (`USAGE_DEVIATION`, BR-51). Không cờ nào đổi mức cảnh báo.
 
 **Chi tiết cặp:** từng thành phần và ngưỡng đang áp dụng; từng dòng PO (ngày tạo, tuổi, tô đỏ dòng trễ, xếp FIFO, ẩn dòng 0 kg), TO đi đường, lệnh khóa, phiếu nhận sau C; mục "Nhu cầu tháng" (sửa, bỏ, "Dùng Forecast mới"); mục "Dự phóng tồn 28 ngày" (hai tầng, mốc hết hàng, cần hàng về trước, đặt muộn nhất, ô dưới mức an toàn vàng, ô âm đỏ).
 
@@ -294,7 +294,7 @@ AC: AC-04.01 bộ đáp án tính tay: mọi đại lượng khớp đến 0,01 
 | Cờ dữ liệu | Số cặp có ít nhất một cờ và theo từng cờ (không đếm cờ thông tin) |
 | Lần nạp gần nhất | Thời điểm nạp mới nhất mọi loại file, kèm loại, ngày chốt, người nạp |
 
-Luồng: mở trang → ngày chốt mới nhất → bấm ô mức → bảng vị thế lọc theo mức (giữ bộ lọc NM, Category, Nhóm) → bấm ô ma trận → bảng vị thế lọc theo cặp và mở sẵn khung chi tiết. Chưa có lần nạp nào → trạng thái trống hướng dẫn nạp file. Ngày chốt mới nhất quá cũ → thanh báo "dữ liệu cũ" (BR-40) trên bảng điều khiển và bảng vị thế.
+Luồng: mở trang → ngày chốt mới nhất → bấm ô mức → bảng vị thế lọc theo mức (giữ bộ lọc NM, Category, Nhóm) → bấm ô ma trận → bảng vị thế lọc theo cặp và mở sẵn khung chi tiết. Chưa có lần nạp nào → trạng thái trống hướng dẫn nạp file. Ngày chốt mới nhất quá cũ → thanh báo "dữ liệu cũ" (BR-48) trên bảng điều khiển và bảng vị thế.
 
 AC: AC-05.01 tổng các ô mức = số dòng bảng vị thế cùng bộ lọc · AC-05.02 bấm ô CRITICAL → chỉ còn dòng CRITICAL · AC-05.03 FACTORY chỉ thấy cột NM của mình · AC-05.04 hiện ngày chốt và lần nạp gần nhất.
 
@@ -485,10 +485,10 @@ Các cờ dưới đây **không đổi mức cảnh báo**. Ngưỡng nằm tro
 
 | Mã | Quy tắc | Trạng thái |
 |---|---|---|
-| BR-37 | **Tồn không sử dụng** (`UNUSED_STOCK`): SOH > 0 và không có Wip Issue phát sinh (BR-15a) trong `UnusedStockDays` ngày tính tới C (mặc định 60). Chưa đủ dữ liệu Movement cho N ngày → không gắn cờ. Tách khỏi "Không nhu cầu" để nhận ra hàng nằm kho | Có cờ: CONFIRMED (Q-032); N mặc định, chi tiết: PROPOSED |
-| BR-38 | **Cần đặt hàng** (`REORDER_NEEDED`): có nhu cầu và số ngày được bảo vệ (BR-16a) < `ReorderCoverDays` (mặc định 20). Đếm như một cảnh báo trên bảng điều khiển | Có cờ, ngưỡng cấu hình: CONFIRMED (Q-033); mặc định 20: PROPOSED |
-| BR-39 | **Tiêu hao lệch dự báo** (`USAGE_DEVIATION`): có nhu cầu tháng > 0, số ngày chạy máy tháng này ≥ `MinActiveDays`, và \|thực tế/ngày − chuẩn/ngày\| ÷ chuẩn/ngày > `UsageDeviationPct` % (mặc định 30); cờ ghi "tăng" hoặc "giảm" kèm % | Có cờ, % cấu hình: CONFIRMED (Q-035); điều kiện, mặc định: PROPOSED |
-| BR-40 | **Dữ liệu cũ**: hôm nay (theo múi giờ ứng dụng) − ngày chốt mới nhất đã nạp > `StaleDataDays` (mặc định 2, vì Chủ nhật không có file) → thanh báo trên bảng điều khiển và bảng vị thế, ghi ngày chốt đang có | Có báo, N cấu hình: CONFIRMED (Q-036); mặc định: PROPOSED |
+| BR-49 | **Tồn không sử dụng** (`UNUSED_STOCK`): SOH > 0 và không có Wip Issue phát sinh (BR-15a) trong `UnusedStockDays` ngày tính tới C (mặc định 60). Chưa đủ dữ liệu Movement cho N ngày → không gắn cờ. Tách khỏi "Không nhu cầu" để nhận ra hàng nằm kho | Có cờ: CONFIRMED (Q-032); N mặc định, chi tiết: PROPOSED |
+| BR-50 | **Cần đặt hàng** (`REORDER_NEEDED`): có nhu cầu và số ngày được bảo vệ (BR-16a) < `ReorderCoverDays` (mặc định 20). Đếm như một cảnh báo trên bảng điều khiển | Có cờ, ngưỡng cấu hình: CONFIRMED (Q-033); mặc định 20: PROPOSED |
+| BR-51 | **Tiêu hao lệch dự báo** (`USAGE_DEVIATION`): có nhu cầu tháng > 0, số ngày chạy máy tháng này ≥ `MinActiveDays`, và \|thực tế/ngày − chuẩn/ngày\| ÷ chuẩn/ngày > `UsageDeviationPct` % (mặc định 30); cờ ghi "tăng" hoặc "giảm" kèm % | Có cờ, % cấu hình: CONFIRMED (Q-035); điều kiện, mặc định: PROPOSED |
+| BR-48 | **Dữ liệu cũ**: hôm nay (theo múi giờ ứng dụng) − ngày chốt mới nhất đã nạp > `StaleDataDays` (mặc định 2, vì Chủ nhật không có file) → thanh báo trên bảng điều khiển và bảng vị thế, ghi ngày chốt đang có | Có báo, N cấu hình: CONFIRMED (Q-036); mặc định: PROPOSED |
 
 ### 7.3. Nạp dữ liệu
 
@@ -628,10 +628,10 @@ Chung: dò dòng tiêu đề theo tên cột, không gán cứng; ngày là số
 | PoAgeReference | SNAPSHOT | SNAPSHOT / TODAY | BR-19c |
 | DeliveryDays | 7 | 1–365 | BR-36a |
 | BulkDeliveryKg | 30.000 | > 0 | BR-36a |
-| UnusedStockDays *(mới)* | 60 | ≥ 1 | BR-37 |
-| ReorderCoverDays *(mới)* | 20 | > 0 | BR-38 |
-| UsageDeviationPct *(mới)* | 30 | > 0 | BR-39 |
-| StaleDataDays *(mới)* | 2 | ≥ 1 | BR-40 |
+| UnusedStockDays *(mới)* | 60 | ≥ 1 | BR-49 |
+| ReorderCoverDays *(mới)* | 20 | > 0 | BR-50 |
+| UsageDeviationPct *(mới)* | 30 | > 0 | BR-51 |
+| StaleDataDays *(mới)* | 2 | ≥ 1 | BR-48 |
 
 Bốn tham số *(mới)* chưa có trong schema cũ (Phụ lục A, mục 11); giá trị mặc định là `PROPOSED`.
 
@@ -769,10 +769,10 @@ Quy ước:
 |---|---|---|---|
 | Q-009 | Có làm nguyên liệu thay thế không? | Giữ bảng trong CSDL, chưa làm giao diện, chưa dùng khi tính; lý do thay thế nhiều loại (thiếu hàng, đổi mã NL…), khảo sát sau | Mục 2.2, 8.2 |
 | Q-011 | "Dùng ít" xét theo số nào? | max(nhu cầu tháng, thực tế/ngày × 28) | BR-10 |
-| Q-032 | Cờ "tồn chết"? | Có, tên **"Tồn không sử dụng"** | BR-37 |
-| Q-033 | Cờ "cần đặt hàng"? | Có, ngưỡng cấu hình | BR-38 |
-| Q-035 | Cảnh báo tiêu hao lệch dự báo? | Có, % cấu hình | BR-39 |
-| Q-036 | Báo "dữ liệu cũ"? | Có, số ngày cấu hình | BR-40 |
+| Q-032 | Cờ "tồn chết"? | Có, tên **"Tồn không sử dụng"** | BR-49 |
+| Q-033 | Cờ "cần đặt hàng"? | Có, ngưỡng cấu hình | BR-50 |
+| Q-035 | Cảnh báo tiêu hao lệch dự báo? | Có, % cấu hình | BR-51 |
+| Q-036 | Báo "dữ liệu cũ"? | Có, số ngày cấu hình | BR-48 |
 | Q-037 | Mã không còn trong Master mới? | Đánh dấu ngưng dùng, ẩn khỏi vị thế | BR-31a |
 | Q-041 | Biên DOI do dấu phẩy động? | Làm tròn 12 chữ số có nghĩa trước khi so | BR-09a |
 | Q-049 | Nút "Đề xuất" trên lưới? | Mọi cặp trong bộ lọc, chỉ thêm dòng nháp, giữ dòng đã lưu | BR-36b |
@@ -795,7 +795,7 @@ Quy ước:
 | Mã | Câu hỏi | Chặn |
 |---|---|---|
 | Q-040 | Sao lưu CSDL tự động (chu kỳ, nơi chép bản sao, số bản giữ) | Hạ tầng, không chặn chức năng |
-| — | Giá trị mặc định của 4 tham số mới (60 / 20 / 30% / 2 ngày) và chi tiết BR-37 → BR-40 | Duyệt khi làm task |
+| — | Giá trị mặc định của 4 tham số mới (60 / 20 / 30% / 2 ngày) và chi tiết BR-49 → BR-51, BR-48 | Duyệt khi làm task |
 | — | Danh sách cần mua: tên bảng, cột, mã quyền, AC (mục 5.9) | Duyệt khi làm task |
 | — | Hỏi xác nhận khi bấm Back của trình duyệt hoặc Đăng xuất lúc còn nháp ở Kế hoạch giao (dự án cũ chưa làm) | Giao diện, việc nhỏ |
 
@@ -836,7 +836,7 @@ Quy ước:
 | 8 | TypeORM: khai entity khớp bảng có sẵn, `synchronize: false`; schema do script SQL quản lý (hoặc migration TypeORM chỉ gọi script SQL) | Tránh TypeORM tự đổi bảng lệch file chuẩn |
 | 9 | **Giữ** `dim_Material_Substitution` (Q-009 chốt: giữ bảng, chưa dùng). Cân nhắc bỏ `ActualWindowDays` (không dùng, BR-07) | Bỏ cột chỉ khi chủ dự án chốt |
 | 10 | Giữ quy tắc: đổi schema thì sửa **cả** SQL và ERD cùng lúc | |
-| 11 | `cfg_System` thêm 4 cột: `UnusedStockDays`, `ReorderCoverDays`, `UsageDeviationPct`, `StaleDataDays` (kèm DEFAULT, CHECK theo mục 8.5) | BR-37 → BR-40 (chốt 12/10/2026) |
+| 11 | `cfg_System` thêm 4 cột: `UnusedStockDays`, `ReorderCoverDays`, `UsageDeviationPct`, `StaleDataDays` (kèm DEFAULT, CHECK theo mục 8.5) | BR-49 → BR-51, BR-48 (chốt 12/10/2026) |
 | 12 | `dim_Factory_Material` thêm cột ngưng dùng theo Master (ví dụ `IsActive BIT DEFAULT 1`), tách khỏi `IsTracked`. `dim_Factory`, `dim_Material`, `dim_Supplier` đã có `IsActive` | BR-31a (Q-037) |
 | 13 | Thêm bảng danh sách cần mua (mục 5.9, 8.2) khi làm task đó | Q-045 |
 
@@ -1017,9 +1017,9 @@ Quy ước:
 | | `DEMAND_OVERRIDE` | Đang dùng nhu cầu sửa tay (chỉ thông tin) |
 | | `FORECAST_NEWER_THAN_OVERRIDE` | Có Forecast mới hơn số sửa tay |
 | | `PAIR_NOT_IN_MASTER` | Cảnh báo khi nạp: cặp không có trong Plant Items |
-| | `UNUSED_STOCK` *(mới)* | Tồn không sử dụng: còn tồn nhưng không xuất dùng N ngày (BR-37) |
-| | `REORDER_NEEDED` *(mới)* | Cần đặt hàng: số ngày được bảo vệ dưới ngưỡng (BR-38) |
-| | `USAGE_DEVIATION` *(mới)* | Tiêu hao thực tế lệch dự báo quá % cấu hình (BR-39) |
+| | `UNUSED_STOCK` *(mới)* | Tồn không sử dụng: còn tồn nhưng không xuất dùng N ngày (BR-49) |
+| | `REORDER_NEEDED` *(mới)* | Cần đặt hàng: số ngày được bảo vệ dưới ngưỡng (BR-50) |
+| | `USAGE_DEVIATION` *(mới)* | Tiêu hao thực tế lệch dự báo quá % cấu hình (BR-51) |
 | Lý do không có "đặt muộn nhất" | `NO_SUPPLIER` | Cặp không có dòng PO để biết NCC |
 | | `NO_LEAD_TIME` | NCC chưa nhập lead time |
 | | `BEYOND_HORIZON` | Không chạm mốc trong 28 ngày |
@@ -1165,7 +1165,7 @@ So với dự án cũ: tầng Domain gộp vào lớp Service (vẫn là thư m�
 | 9 | F02b Cấu hình chung, ngưỡng theo cặp, thuộc tính | 6 | Đổi ngưỡng → mức đổi |
 | 10 | F07 Kế hoạch giao | 6 | Lưới tuần, đối chiếu |
 | 11 | F08 Đề nghị mua | 6 | Gợi ý, tạo, xuất |
-| 12 | F04b Nhu cầu sửa tay, PO trễ hạn nhận, cờ bổ sung BR-37 → BR-39, thanh "dữ liệu cũ" BR-40 | 6 | |
+| 12 | F04b Nhu cầu sửa tay, PO trễ hạn nhận, cờ bổ sung BR-49 → BR-51, thanh "dữ liệu cũ" BR-48 | 6 | |
 | 13 | F04c Dự phóng 28 ngày, đề xuất lịch giao (BR-34 → BR-36c), nút "Đề xuất" trên lưới (BR-36b) | 10 | |
 | 14 | F01c Phân quyền động (vai trò, ma trận quyền) + màn hình nhật ký thao tác | 2 | Bảng đã có trong baseline nên Guard đọc quyền từ CSDL ngay ở bước 1; bước này chỉ thêm API, màn hình quản lý vai trò |
 | 15 | F08b Danh sách cần mua (mục 5.9) | 13 | Báo thiếu nguồn → thêm vào danh sách, tab trong Đề nghị mua |
