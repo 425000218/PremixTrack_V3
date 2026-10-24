@@ -34,6 +34,7 @@ export const SEED_MATRIX: Record<Permission, SeedRole[]> = {
   'user.delete': ['ADMIN'],
   'role.view': ['ADMIN'],
   'role.manage': ['ADMIN'],
+  'transfer.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
   'api-docs.view': ['ADMIN'],
 };
 

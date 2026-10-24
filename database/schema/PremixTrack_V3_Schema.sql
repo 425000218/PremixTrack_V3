@@ -308,6 +308,7 @@ CREATE TABLE dbo.cfg_System (
     ReorderCoverDays       DECIMAL(6,1)  NOT NULL CONSTRAINT DF_cfg_ReorderCover   DEFAULT 20,         -- BR-50
     UsageDeviationPct      DECIMAL(5,1)  NOT NULL CONSTRAINT DF_cfg_UsageDev       DEFAULT 30,         -- BR-51 (%)
     StaleDataDays          SMALLINT      NOT NULL CONSTRAINT DF_cfg_StaleData      DEFAULT 2,          -- BR-48
+    TransitAlertDays       SMALLINT      NOT NULL CONSTRAINT DF_cfg_TransitAlert   DEFAULT 7,          -- BR-44 (plan TASK-TO T3): TO đi đường từ N ngày thì gắn cờ
     UpdatedBy              INT           NULL,
     UpdatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_cfg_Updated        DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_cfg_System        PRIMARY KEY (ConfigID),
@@ -325,7 +326,8 @@ CREATE TABLE dbo.cfg_System (
     CONSTRAINT CK_cfg_UnusedStock   CHECK (UnusedStockDays >= 1),
     CONSTRAINT CK_cfg_ReorderCover  CHECK (ReorderCoverDays > 0),
     CONSTRAINT CK_cfg_UsageDev      CHECK (UsageDeviationPct > 0),
-    CONSTRAINT CK_cfg_StaleData     CHECK (StaleDataDays >= 1)
+    CONSTRAINT CK_cfg_StaleData     CHECK (StaleDataDays >= 1),
+    CONSTRAINT CK_cfg_TransitAlert  CHECK (TransitAlertDays BETWEEN 1 AND 365)
 );
 
 -- 3.2 Ngưỡng riêng cho từng cặp (nhà máy, nguyên liệu). CHỈ lưu phần người dùng ghi đè;

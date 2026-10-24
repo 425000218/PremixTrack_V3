@@ -380,6 +380,15 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 - `sp_getapplock` dùng quyền mặc định của `public`; `test:db` chạy bằng login test nên chưa chứng minh với login ứng dụng — kiểm khi nạp thật trên giao diện.
 - File gốc lưu trước khi gọi SP; SP lỗi thì còn file thừa (tên theo SHA-256, vô hại).
 
+## 3g. TASK-TO — tra cứu Điều chuyển nội bộ (24/10/2026)
+
+Plan và quyết định T1–T5: `docs/plans/TASK-TO-plan.md` (chủ dự án duyệt 24/10/2026). Nhánh `feat/to-tra-cuu` từ `dev`, **chưa commit, chưa push**.
+
+- **Đã làm:** 2 SP `usp_Transfer_List`, `usp_Transfer_GetByNumber`; migration 001 (`cfg_System.TransitAlertDays`) và 002 (quyền `transfer.view`); domain `transferStatus.ts` (BR-43, BR-44); module `transfer` (2 service, controller, DTO); giao diện danh sách, chi tiết, route và menu; BR-42 → BR-47 vào `docs/domain/business-rules.md`.
+- **Kiểm tra:** `npm test` (server) 858 test qua, 1 test lỗi do `docs/operations/local-development.md` đang sửa dở có giá trị giống mật khẩu (chưa commit, cần xử lý trước khi commit); `tsc` và `npm run build` (server, client) qua.
+- **NOT_RUN:** `npm run test:db` (cần duyệt chạy migration và SP trên DB); kiểm trên trình duyệt với dữ liệu thật.
+- **Chưa làm:** liên kết sang màn hình Vị thế (V3 chưa có); ScrappedQtyKg (plan T4).
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).

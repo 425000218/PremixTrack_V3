@@ -266,8 +266,8 @@
   },
   "v3": {
     "tables": 24,
-    "columns": 224,
-    "check": 64,
+    "columns": 225,
+    "check": 65,
     "foreignKey": 53,
     "unique": 16,
     "added": {
@@ -279,7 +279,8 @@
         "cfg_System.UnusedStockDays",
         "cfg_System.ReorderCoverDays",
         "cfg_System.UsageDeviationPct",
-        "cfg_System.StaleDataDays"
+        "cfg_System.StaleDataDays",
+        "cfg_System.TransitAlertDays"
       ],
       "check": [
         "CK_Audit_Action",
@@ -287,7 +288,8 @@
         "CK_cfg_UnusedStock",
         "CK_cfg_ReorderCover",
         "CK_cfg_UsageDev",
-        "CK_cfg_StaleData"
+        "CK_cfg_StaleData",
+        "CK_cfg_TransitAlert"
       ],
       "foreignKey": [
         "FK_Audit_User"
@@ -359,7 +361,8 @@
         "CK_DemOv_Month",
         "CK_DemOv_Effective",
         "CK_DemOv_Qty",
-        "CK_DemOv_Reason"
+        "CK_DemOv_Reason",
+        "CK_cfg_TransitAlert"
       ],
       "foreignKey": [
         "FK_FacMat_Factory",
@@ -565,6 +568,7 @@
         "ReorderCoverDays",
         "UsageDeviationPct",
         "StaleDataDays",
+        "TransitAlertDays",
         "UpdatedBy",
         "UpdatedAt"
       ],

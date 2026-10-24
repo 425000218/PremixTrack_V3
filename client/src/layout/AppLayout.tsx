@@ -18,6 +18,7 @@ export const MENU: MenuItem[] = [
   { to: '/', label: 'Trang chủ', permission: null },
   { to: '/catalog', label: 'Danh mục', permission: 'catalog.view' },
   { to: '/imports', label: 'Nạp dữ liệu', permission: 'import.view' },
+  { to: '/transfers', label: 'Điều chuyển', permission: 'transfer.view' },
   { to: '/users', label: 'Tài khoản', permission: 'user.view' },
 ];
 

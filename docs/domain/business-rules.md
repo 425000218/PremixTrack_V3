@@ -119,3 +119,13 @@ Ký hiệu: C = ngày chốt; M = tháng của C. Các hằng số (28, 7, 15, 7
 | BR-29 | Mật khẩu chỉ lưu hash; không bao giờ hiển thị hay trả về mật khẩu | HO 9, SQL | CONFIRMED |
 | BR-30 | Không dùng dữ liệu thật chưa ẩn danh trong tài liệu, test, chat | HO 0 | CONFIRMED |
 
+## 6. Điều chuyển nội bộ (TO) — plan TASK-TO
+
+| Mã | Quy tắc | Nguồn | Trạng thái |
+|---|---|---|---|
+| BR-42 | Danh sách và chi tiết TO hiển thị bản mới nhất của mỗi cặp (số TO, nguyên liệu), theo BR-19a. Không có lịch sử theo ngày chốt | BR-19a; plan TASK-TO T5 | CONFIRMED (chủ dự án chốt 24/10/2026) |
+| BR-43 | Trạng thái hiển thị tại ngày chốt mới nhất: Chưa xuất (Created, hoặc chưa xuất đến C), Đang đi đường (đã xuất đến C, chưa nhận đến C, theo BR-20), Đã nhận. Trạng thái tổng hợp TO: có dòng đang đi đường → Đang đi đường; tất cả đã nhận → Đã nhận; tất cả chưa xuất → Chưa xuất; còn lại → Một phần | BR-20; plan TASK-TO mục 5 | CONFIRMED (24/10/2026) |
+| BR-44 | Tuổi đi đường (ngày) = ngày chốt mới nhất − ngày xuất. Tuổi ≥ cfg_System.TransitAlertDays (mặc định 7) thì gắn cờ đi đường lâu. Chỉ hiển thị, không đổi mức cảnh báo | plan TASK-TO T3 | CONFIRMED (24/10/2026) |
+| BR-45 | Phạm vi nhà máy: người có phạm vi ASSIGNED thấy TO khi kho đi hoặc kho đến thuộc nhà máy được gán; TO ngoài phạm vi khi mở chi tiết → 403; không có TO → 404 | Mục 3.4; plan TASK-TO T2 | CONFIRMED (24/10/2026) |
+| BR-46 | Màn hình TO chỉ đọc. Không có API ghi trên TO; TO chỉ đổi qua nạp file (BR-19a) | BR-19a | CONFIRMED (24/10/2026) |
+| BR-47 | Ý nghĩa cột ScrappedQtyKg và quan hệ giữa ShippedQtyKg, PostedQtyKg, ReceivedQtyKg chưa được định nghĩa. Chưa hiển thị hao hụt | plan TASK-TO T4 | NEEDS_CONFIRMATION |
