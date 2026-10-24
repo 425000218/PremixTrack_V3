@@ -36,12 +36,13 @@ MUST: bắt buộc khi điều kiện xuất hiện. SHOULD: nên làm mặc đ�
 - MUST lấy "hôm nay" qua một hàm duy nhất theo `APP_TIMEZONE` (`server/src/common/time/today.ts`) và truyền ngày từ app vào SP (G9).
 
 ## Git
-Quy trình Pull Request bản nhẹ (chủ dự án chốt ngày 17/10/2026). Remote: `origin` = GitHub `425000218/PremixTrack_V3` (private), nhánh chính `dev`.
+Quy trình Pull Request bản nhẹ (chủ dự án chốt ngày 17/10/2026; sửa ngày 24/10/2026: dự án một người, tác giả tự merge khi CI xanh). Remote: `origin` = GitHub `425000218/PremixTrack_V3` (private), nhánh chính `dev`.
 - MUST làm mỗi task trên một nhánh con cắt từ `dev` mới nhất, tên dạng `feat/bNN-<mô-tả>` (ví dụ `feat/b03-danh-muc`); việc không phải bước code (quy trình, tài liệu) dùng `chore/<mô-tả>`.
 - MUST cuối task: chạy skill `verify-change`, commit lên nhánh con, push nhánh con, mở PR vào `dev` bằng `gh pr create --base dev`. Mô tả PR là phần bàn giao theo mẫu của `verify-change` (AC, lệnh đã chạy, `NOT_RUN`, G1–G10).
-- MUST NOT push thẳng `dev`, merge PR, bật auto-merge hoặc approve thay chủ dự án. Chủ dự án tự đọc diff, xem CI và bấm merge.
+- MUST merge PR vào `dev` chỉ khi CI xanh và `verify-change` đã đạt (không merge khi còn `NOT_RUN` cho AC hoặc G1–G10 bắt buộc). Tác giả tự merge.
+- MUST NOT push thẳng `dev`, bật auto-merge hoặc approve PR. GitHub không cho tác giả tự approve PR của mình, nên không đặt yêu cầu approval cho `dev`; chỉ đặt yêu cầu CI xanh.
 - MUST NOT commit, push ngoài các việc trên khi chủ dự án chưa yêu cầu (ví dụ commit giữa chừng, push nhánh khác, force-push).
-- CI (GitHub Actions, `.github/workflows/ci.yml`) chạy build, `npm test` (gồm test quét bí mật `noSecretsInRepo.test.ts`), lint khi có PR vào `dev`, `npm audit` chỉ cảnh báo; không chạy `test:db`, nên PR đổi SP phải có kết quả `test:db` chủ dự án chạy ở máy. CI đỏ thì sửa trên nhánh con, không làm yếu test.
+- CI (GitHub Actions, `.github/workflows/ci.yml`) chạy build, `npm test` (gồm test quét bí mật `noSecretsInRepo.test.ts`), lint khi có PR vào `dev`, `npm audit` chỉ cảnh báo; không chạy `test:db`, nên PR đổi SP phải có kết quả `test:db` chạy ở máy (mô tả PR ghi rõ số ca PASS). Lệnh ghi lên SQL Server vẫn phải được chủ dự án duyệt từng lệnh. CI đỏ thì sửa trên nhánh con, không làm yếu test.
 
 ## Cách làm
 - SHOULD lập plan cho thay đổi nhiều thành phần, schema, quyền hoặc API.

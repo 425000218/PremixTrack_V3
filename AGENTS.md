@@ -45,7 +45,7 @@
 ## Phiên làm việc
 - **Mỗi task một phiên** (một cuộc trò chuyện), **mỗi task một nhánh + một PR**. Xong task (bàn giao, mở PR) thì mở phiên mới cho task kế tiếp.
 - Đầu phiên: đọc `docs/tien-do.md` thay vì dựa vào lịch sử trò chuyện cũ; `git switch dev && git pull`, rồi tạo nhánh con `feat/bNN-<mô-tả>` (việc quy trình, tài liệu: `chore/<mô-tả>`).
-- Cuối task: chạy skill `verify-change` → commit lên nhánh con → push nhánh con → `gh pr create --base dev` với mô tả là phần bàn giao. Không push thẳng `dev`, không merge PR, không bật auto-merge: chủ dự án tự đọc diff, xem CI và bấm merge. Ngoài các việc này, không commit, push khi chủ dự án chưa yêu cầu (`.agent/rules.md` mục Git).
+- Cuối task: chạy skill `verify-change` → commit lên nhánh con → push nhánh con → `gh pr create --base dev` với mô tả là phần bàn giao. Khi CI xanh và `verify-change` đạt, tác giả tự merge PR vào `dev` (quy định 24/10/2026). Không push thẳng `dev`, không approve, không bật auto-merge. Ngoài các việc này, không commit, push khi chủ dự án chưa yêu cầu (`.agent/rules.md` mục Git).
 - Cuối phiên: cập nhật `docs/tien-do.md` (bước, ngày, kết quả, `NOT_RUN` kèm lý do).
 - Chỉ compact khi một task kéo dài quá dung lượng; trước khi compact, ghi phần đang làm dở vào `docs/tien-do.md`.
 
