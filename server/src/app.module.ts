@@ -7,9 +7,10 @@ import { DataFreshnessModule } from './modules/data-freshness/data-freshness.mod
 import { HealthModule } from './modules/health/health.module.js';
 import { ImportModule } from './modules/import/import.module.js';
 import { MasterDataModule } from './modules/master-data/master-data.module.js';
+import { PositionModule } from './modules/position/position.module.js';
 import { TransferModule } from './modules/transfer/transfer.module.js';
 
 @Module({
-  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, MasterDataModule, ImportModule, TransferModule, DataFreshnessModule, HealthModule],
+  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DataFreshnessModule, HealthModule],
 })
 export class AppModule {}

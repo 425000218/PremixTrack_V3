@@ -1,0 +1,103 @@
+// Use case: chi tiết một cặp (US-POS-01, AC-POS-01.3): thành phần tính, ngưỡng đang áp dụng, dòng PO (tuổi, trễ hạn nhận),
+// TO đi đường, lệnh khóa, phiếu nhận sau C. Số liệu tính bằng CÙNG hàm với bảng vị thế (position-row.ts).
+// Dự phóng tồn 28 ngày, đề xuất lịch: bước 13 (F04c), chưa có ở đây.
+import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenError, NotFoundError } from '../../../common/errors.js';
+import { AppClock } from '../../../common/time/app-clock.js';
+import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
+import type { PoAgeReference } from '../../master-data/domain/thresholds.js';
+import { isPoLateReceipt, lineAge, poAgeRefDate, type PoAge } from '../domain/poAge.js';
+import { POSITION_REPOSITORY, type BlockLine, type PoLine, type PositionRepository, type ReceiptAfterLine, type TransitLine } from '../ports.js';
+import { FACTORY_OUT_OF_SCOPE } from './list-position.service.js';
+import { buildPosition, type PositionRow } from './position-row.js';
+import { resolveSnapshotDate } from './resolve-snapshot-date.js';
+
+export const PAIR_NOT_FOUND = 'Cặp nhà máy – nguyên liệu không có hoặc không được theo dõi';
+
+/** Số sửa tay đang áp dụng tại C (BR-05b). */
+export interface DemandOverrideInEffect {
+  overrideId: number;
+  periodMonth: string;
+  demandKg: number;
+  effectiveDate: string;
+  reason: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface PoLineDetail extends PoLine {
+  /** Tuổi PO tính tới mốc cấu hình (BR-19c); null khi dòng không ghi ngày tạo. */
+  age: PoAge | null;
+  /** BR-19c: tô đỏ dòng trễ hạn nhận. */
+  lateReceipt: boolean;
+}
+
+export interface PositionDetail {
+  snapshotDate: string;
+  position: PositionRow & { demandOverride: DemandOverrideInEffect | null };
+  /** Mốc và ngưỡng đã dùng để tính tuổi PO (BR-19c). */
+  poAgeBasis: { reference: PoAgeReference; refDate: string; lateMonths: number };
+  lines: {
+    purchaseOrders: PoLineDetail[];
+    inTransit: TransitLine[];
+    blocks: BlockLine[];
+    receiptsAfter: ReceiptAfterLine[];
+  };
+}
+
+export interface GetPositionDetailInput {
+  user: AuthUser;
+  snapshotDate?: string;
+  factoryId: number;
+  materialId: number;
+}
+
+@Injectable()
+export class GetPositionDetailService {
+  constructor(
+    @Inject(POSITION_REPOSITORY) private readonly positions: PositionRepository,
+    @Inject(AppClock) private readonly clock: AppClock,
+  ) {}
+
+  async execute(input: GetPositionDetailInput): Promise<PositionDetail> {
+    const { user } = input;
+    if (!canAccessFactory(user, input.factoryId)) throw new ForbiddenError(FACTORY_OUT_OF_SCOPE);
+
+    const snapshotDate = resolveSnapshotDate(await this.positions.listSnapshotDates(), input.snapshotDate);
+    const scope = factoryScope(user);
+    const snapshot = await this.positions.loadSnapshot(snapshotDate, {
+      factoryId: input.factoryId,
+      materialId: input.materialId,
+      onlyUserId: scope === null ? null : user.userId,
+    });
+    const pair = snapshot.pairs.find((p) => p.factoryId === input.factoryId && p.materialId === input.materialId);
+    if (!pair) throw new NotFoundError(PAIR_NOT_FOUND);
+
+    const today = this.clock.today();
+    const { row, demandOverride } = buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, pair);
+    const { config } = snapshot;
+    const refDate = poAgeRefDate(config, snapshotDate, today);
+    return {
+      snapshotDate,
+      position: {
+        ...row,
+        demandOverride: demandOverride && {
+          overrideId: demandOverride.overrideId,
+          periodMonth: demandOverride.periodMonth,
+          demandKg: demandOverride.demandKg,
+          effectiveDate: demandOverride.effectiveDate,
+          reason: demandOverride.reason,
+          createdBy: demandOverride.createdBy,
+          createdAt: demandOverride.createdAt,
+        },
+      },
+      poAgeBasis: { reference: config.poAgeReference, refDate, lateMonths: config.poLateMonths },
+      lines: {
+        purchaseOrders: pair.purchaseOrders.map((o) => ({ ...o, age: lineAge(o, refDate), lateReceipt: isPoLateReceipt(o, refDate, config.poLateMonths) })),
+        inTransit: pair.transit,
+        blocks: pair.blocks,
+        receiptsAfter: pair.receiptsAfter,
+      },
+    };
+  }
+}

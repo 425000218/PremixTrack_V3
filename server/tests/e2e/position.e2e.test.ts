@@ -1,0 +1,231 @@
+// E2E module Vị thế (F04a: US-POS-01, US-VIE-02) qua HTTP thật: Controller, DTO, Guard toàn cục (position.view), Service,
+// domain/calculatePosition, JWT, Exception Filter thật; repository vị thế là bản giả trong bộ nhớ (10 cặp của fixture đáp án).
+// Không cần CSDL; SP kiểm ở tests/db/position.db.test.ts và tests/unit/positionSqlContract.test.ts.
+import 'reflect-metadata';
+import { Module, type INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { configureApp } from '../../src/app.setup.js';
+import { AUDIT_WRITER } from '../../src/common/audit/audit-writer.js';
+import { CommonModule } from '../../src/common/common.module.js';
+import { AppClock } from '../../src/common/time/app-clock.js';
+import { AppConfigModule } from '../../src/config/config.module.js';
+import { DatabaseModule } from '../../src/database/database.module.js';
+import { AUTH_SERVICES } from '../../src/modules/auth/auth.module.js';
+import { AuthController } from '../../src/modules/auth/controllers/auth.controller.js';
+import { hasPermission } from '../../src/modules/auth/domain/permissions.js';
+import { BcryptPasswordHasher } from '../../src/modules/auth/infrastructure/bcrypt-password-hasher.js';
+import { InMemoryLoginAttemptStore, InMemoryTokenRevocationStore } from '../../src/modules/auth/infrastructure/in-memory-stores.js';
+import { JwtTokenService } from '../../src/modules/auth/infrastructure/jwt-token.service.js';
+import {
+  AUTH_USER_REPOSITORY,
+  LOGIN_ATTEMPT_STORE,
+  PASSWORD_HASHER,
+  TOKEN_REVOCATION_STORE,
+  TOKEN_SERVICE,
+} from '../../src/modules/auth/ports.js';
+import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { POSITION_REPOSITORY } from '../../src/modules/position/ports.js';
+import { POSITION_CONTROLLERS, POSITION_SERVICES } from '../../src/modules/position/position.module.js';
+import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
+import { FAKE_C, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
+import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
+
+const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-pos-abcdef';
+const PASSWORD = 'position-pass-1';
+const ID = { admin: 1, planner: 3, factory: 4, viewer: 5, noPosition: 7 } as const;
+type Who = keyof typeof ID;
+const USERNAME: Record<Who, string> = {
+  admin: 'pos.admin',
+  planner: 'pos.planner',
+  factory: 'pos.factory',
+  viewer: 'pos.viewer',
+  noPosition: 'pos.khongvithe',
+};
+
+let app: INestApplication;
+const tok = {} as Record<Who, string>;
+const http = () => request(app.getHttpServer());
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+const idOf = (factoryCode: string, materialCode: string) => {
+  const p = fixturePairs().find((x) => x.factoryCode === factoryCode && x.materialCode === materialCode)!;
+  return `factoryId=${p.factoryId}&materialId=${p.materialId}`;
+};
+
+beforeAll(async () => {
+  for (const k of ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'JWT_EXPIRES_IN', 'NODE_ENV']) delete process.env[k];
+  process.env.JWT_SECRET = SECRET;
+  const hash = await new BcryptPasswordHasher().hash(PASSWORD);
+  const auth = new FakeAuthUserRepository([
+    fakeUser(ID.admin, USERNAME.admin, 'ADMIN', hash),
+    fakeUser(ID.planner, USERNAME.planner, 'PLANNER', hash),
+    // Tài khoản FACTORY được gán nhà máy 4 (HG).
+    fakeUser(ID.factory, USERNAME.factory, 'FACTORY', hash, [FAKE_FACTORY_IDS.HG]),
+    fakeUser(ID.viewer, USERNAME.viewer, 'VIEWER', hash),
+  ]);
+  // Vai trò KHÔNG có position.view.
+  const base = fakeUser(ID.noPosition, USERNAME.noPosition, 'VIEWER', hash);
+  auth.users.set(ID.noPosition, { ...base, user: { ...base.user, role: 'NO_POSITION', roleName: 'Không có vị thế', permissions: ['dashboard.view'] } });
+
+  const assigned = (userId: number) => auth.users.get(userId)?.user.factoryIds ?? [];
+  const positions = new FakePositionRepository(undefined, undefined, assigned);
+
+  @Module({
+    imports: [AppConfigModule, CommonModule, DatabaseModule],
+    controllers: [AuthController, ...POSITION_CONTROLLERS],
+    providers: [
+      { provide: AUTH_USER_REPOSITORY, useValue: auth },
+      { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(6), assigned) },
+      { provide: POSITION_REPOSITORY, useValue: positions },
+      { provide: AppClock, useValue: new FakeClock(Date.parse(`${FAKE_C}T03:00:00Z`)) },
+      { provide: AUDIT_WRITER, useValue: new RecordingAuditWriter() },
+      { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
+      { provide: TOKEN_SERVICE, useClass: JwtTokenService },
+      { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
+      { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
+      ...AUTH_SERVICES,
+      ...POSITION_SERVICES,
+    ],
+  })
+  class PositionTestModule {}
+
+  app = configureApp(await NestFactory.create(PositionTestModule, { logger: false }));
+  await app.init();
+  for (const who of Object.keys(ID) as Who[]) {
+    const res = await http().post('/api/v1/auth/login').send({ username: USERNAME[who], password: PASSWORD }).expect(200);
+    tok[who] = res.body.data.accessToken as string;
+  }
+});
+
+afterAll(async () => {
+  await app?.close();
+});
+
+type Row = { factoryCode: string; materialCode: string; level: string; doi: number | null; availableKg: number; dataWarnings: string[] };
+
+describe('quyền và đăng nhập', () => {
+  it('AC-POS-01.1: không token → 401 cho danh sách, chi tiết, ngày chốt', async () => {
+    await http().get('/api/v1/position').expect(401);
+    await http().get(`/api/v1/position/detail?${idOf('HG', '3400225')}`).expect(401);
+    await http().get('/api/v1/position/snapshot-dates').expect(401);
+  });
+
+  it('AC-POS-01.1: vai trò thiếu position.view → 403 cho danh sách và chi tiết, nhưng vẫn xem được ngày chốt', async () => {
+    const list = await http().get('/api/v1/position').set(bearer(tok.noPosition)).expect(403);
+    expect(list.body.error.code).toBe('FORBIDDEN');
+    await http().get(`/api/v1/position/detail?${idOf('HG', '3400225')}`).set(bearer(tok.noPosition)).expect(403);
+    await http().get('/api/v1/position/snapshot-dates').set(bearer(tok.noPosition)).expect(200);
+  });
+});
+
+describe('GET /position (US-POS-01)', () => {
+  it('AC-POS-01.1: ADMIN thấy 10 dòng, mức và DOI khớp đáp án tính tay, có meta', async () => {
+    const res = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200);
+    expect(res.body.meta).toEqual({ page: 1, pageSize: 'all', totalItems: 10, totalPages: 1 });
+    const row = (f: string, m: string) => (res.body.data as Row[]).find((r) => r.factoryCode === f && r.materialCode === m)!;
+    expect(row('BD2', '3300801')).toMatchObject({ level: 'CRITICAL', doi: 4.2, availableKg: expect.any(Number) });
+    expect(row('HG', '3400225')).toMatchObject({ level: 'WARNING', doi: 9.1 });
+    expect(row('BD', '3400701')).toMatchObject({ level: 'OVERSTOCK', doi: 90.4 });
+    expect(row('BD', '3800208')).toMatchObject({ level: 'NO_DEMAND', doi: null, dataWarnings: ['MISSING_FORECAST'] });
+  });
+
+  it('AC-POS-01.1: danh sách đã sắp "mức nặng trước" theo mặc định; mặc định 20 dòng/trang', async () => {
+    const res = await http().get('/api/v1/position').set(bearer(tok.planner)).expect(200);
+    expect(res.body.meta).toEqual({ page: 1, pageSize: 20, totalItems: 10, totalPages: 1 });
+    expect((res.body.data as Row[])[0].level).toBe('CRITICAL');
+    expect((res.body.data as Row[]).at(-1)!.level).toBe('NO_DEMAND');
+  });
+
+  it('AC-POS-01.2: lọc mức, nhà máy, cờ, tìm, sắp xếp, phân trang qua query', async () => {
+    const critical = await http().get('/api/v1/position?level=CRITICAL&pageSize=all').set(bearer(tok.admin)).expect(200);
+    expect((critical.body.data as Row[]).every((r) => r.level === 'CRITICAL')).toBe(true);
+    expect(critical.body.data).toHaveLength(4);
+
+    const flag = await http().get('/api/v1/position?flag=MISSING_SOH&pageSize=all').set(bearer(tok.admin)).expect(200);
+    expect(flag.body.data).toHaveLength(2);
+
+    const factory = await http().get(`/api/v1/position?factoryId=${FAKE_FACTORY_IDS.BD2}&pageSize=all`).set(bearer(tok.admin)).expect(200);
+    expect((factory.body.data as Row[]).every((r) => r.factoryCode === 'BD2')).toBe(true);
+
+    const search = await http().get('/api/v1/position?search=3800208').set(bearer(tok.admin)).expect(200);
+    expect((search.body.data as Row[]).map((r) => r.materialCode)).toEqual(['3800208']);
+
+    const sorted = await http().get('/api/v1/position?sort=doi&order=desc&pageSize=10').set(bearer(tok.admin)).expect(200);
+    expect((sorted.body.data as Row[])[0].doi).toBe(90.4);
+    expect(sorted.body.meta).toEqual({ page: 1, pageSize: 10, totalItems: 10, totalPages: 1 });
+  });
+
+  it.each(['pageSize=7', 'sort=mo-ta', 'level=XANH', 'flag=LA_CO', 'snapshotDate=2026/10/05', 'factoryId=abc', 'materialGroup=Khac'])(
+    'AC-POS-01.2: tham số sai → 400: %s',
+    async (q) => {
+      const res = await http().get(`/api/v1/position?${q}`).set(bearer(tok.admin)).expect(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    },
+  );
+
+  it('AC-POS-01.1: ngày chốt chưa nạp → 404; ngày đã nạp → 200', async () => {
+    const miss = await http().get('/api/v1/position?snapshotDate=2026-09-01').set(bearer(tok.admin)).expect(404);
+    expect(miss.body.error.code).toBe('NOT_FOUND');
+    await http().get('/api/v1/position?snapshotDate=2026-10-04').set(bearer(tok.admin)).expect(200);
+  });
+
+  it('AC-POS-01.4: FACTORY (HG) chỉ nhận dòng HG; gọi nhà máy khác → 403, không có dữ liệu', async () => {
+    const res = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.factory)).expect(200);
+    expect((res.body.data as Row[]).length).toBeGreaterThan(0);
+    expect((res.body.data as Row[]).every((r) => r.factoryCode === 'HG')).toBe(true);
+    const other = await http().get(`/api/v1/position?factoryId=${FAKE_FACTORY_IDS.BD}`).set(bearer(tok.factory)).expect(403);
+    expect(other.body.data).toBeUndefined();
+    expect(other.body.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('GET /position/detail (US-POS-01)', () => {
+  it('AC-POS-01.3: chi tiết có thành phần tính, ngưỡng, dòng PO, TO, lệnh khóa, phiếu nhận sau C', async () => {
+    const res = await http().get(`/api/v1/position/detail?${idOf('BD2', '3300801')}`).set(bearer(tok.admin)).expect(200);
+    expect(res.body.data.snapshotDate).toBe(FAKE_C);
+    expect(res.body.data.position).toMatchObject({ factoryCode: 'BD2', level: 'CRITICAL', doi: 4.2 });
+    expect(res.body.data.position.thresholds).toEqual({ criticalDays: 7, warningDays: 15, overstockDays: 90, source: 'LOW_USAGE' });
+    expect(Object.keys(res.body.data.lines).sort()).toEqual(['blocks', 'inTransit', 'purchaseOrders', 'receiptsAfter']);
+    expect(res.body.data.lines.purchaseOrders[0]).toMatchObject({ remainingKg: 120, lateReceipt: false });
+    expect(res.body.data.poAgeBasis).toMatchObject({ reference: 'SNAPSHOT', lateMonths: 3 });
+  });
+
+  it('AC-POS-01.4: FACTORY (HG) mở chi tiết cặp của BD → 403; cặp của HG → 200', async () => {
+    await http().get(`/api/v1/position/detail?${idOf('BD', '3400701')}`).set(bearer(tok.factory)).expect(403);
+    await http().get(`/api/v1/position/detail?${idOf('HG', '3400225')}`).set(bearer(tok.factory)).expect(200);
+  });
+
+  it('thiếu hoặc sai factoryId, materialId → 400; cặp không có → 404; ngày chưa nạp → 404', async () => {
+    await http().get('/api/v1/position/detail').set(bearer(tok.admin)).expect(400);
+    await http().get('/api/v1/position/detail?factoryId=4&materialId=x').set(bearer(tok.admin)).expect(400);
+    await http().get(`/api/v1/position/detail?factoryId=${FAKE_FACTORY_IDS.HG}&materialId=424242`).set(bearer(tok.admin)).expect(404);
+    await http().get(`/api/v1/position/detail?${idOf('HG', '3400225')}&snapshotDate=2026-09-01`).set(bearer(tok.admin)).expect(404);
+  });
+});
+
+describe('GET /position/snapshot-dates và quyền chỉ đọc của VIEWER (US-VIE-02)', () => {
+  it('AC-POS-01.1: mọi người đã đăng nhập xem được ngày chốt, mới nhất trước', async () => {
+    const res = await http().get('/api/v1/position/snapshot-dates').set(bearer(tok.viewer)).expect(200);
+    expect(res.body.data).toEqual([FAKE_C, '2026-10-04']);
+  });
+
+  it('AC-VIE-02.1: VIEWER thấy mọi nhà máy, lọc, tìm, sắp xếp, phân trang', async () => {
+    const all = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.viewer)).expect(200);
+    expect(new Set((all.body.data as Row[]).map((r) => r.factoryCode)).size).toBeGreaterThan(1);
+    const level = await http().get('/api/v1/position?level=OVERSTOCK&sort=doi&order=asc&pageSize=10').set(bearer(tok.viewer)).expect(200);
+    expect((level.body.data as Row[]).map((r) => r.doi)).toEqual([85.2, 90.4]);
+    await http().get(`/api/v1/position/detail?${idOf('BD2', '3300801')}`).set(bearer(tok.viewer)).expect(200);
+  });
+
+  it('AC-VIE-02.2: VIEWER không có quyền sửa nhu cầu, khóa, kế hoạch giao; module vị thế không có route ghi', async () => {
+    const me = await http().get('/api/v1/auth/me').set(bearer(tok.viewer)).expect(200);
+    const user = { permissions: me.body.data.permissions as string[] } as Parameters<typeof hasPermission>[0];
+    for (const code of ['demand-override.edit', 'block.create', 'block.release', 'delivery-plan.edit'] as const) {
+      expect(hasPermission(user, code), code).toBe(false);
+    }
+    for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+      await http()[method]('/api/v1/position').set(bearer(tok.viewer)).expect(404);
+    }
+  });
+});

@@ -245,3 +245,33 @@ sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -i database/migrations/003_permission
 ```
 
 Kết quả mong đợi: bảng đếm cuối script ADMIN 20, FACTORY 10, PLANNER 18, VIEWER 6. Sau đó `cd server; npm run test:db` (ca `schema.db.test.ts` "seed … 54 quyền" chỉ qua sau migration) và dán kết quả vào PR. Hoàn tác: khôi phục bản backup (hoặc chạy lại 59 dòng cũ từ lịch sử git của `02_sys_Role.sql`).
+
+## 12. Bước 6 (F04a): bảng vị thế, chi tiết cặp (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 2 SP ở `database/procedures/position/`: `usp_Position_LoadSnapshot`, `usp_Position_ListSnapshotDates`. Không đổi schema, không migration. `CREATE OR ALTER` nên chạy lại được, không cần sao lưu riêng cho SP; nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này theo thói quen của dự án.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng hai file (luôn `-f 65001`, G1):
+
+```powershell
+foreach ($f in 'usp_Position_LoadSnapshot','usp_Position_ListSnapshotDates') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/position/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/position.db.test.ts` có 7 ca (ngày chốt ảo 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác): đủ 2 SP, ngày mới nhất trước, 11 tập kết quả, version dự báo đúng (BR-14), khóa hiệu lực (BR-04), TO đi đường (BR-20), PO FIFO, phiếu nhận sau C, phạm vi `@OnlyUserID`, SP không trả cột DOI hay mức. Dán số ca PASS vào mô tả PR.
+2. Đăng nhập, mở menu "Vị thế": thấy 72 cặp ở ngày 23/10/2026 (dữ liệu demo), mở chi tiết một cặp.
+3. Execution plan (skill.md mục 4), chạy trong SSMS với "Include Actual Execution Plan", ghi số đo vào `docs/tien-do.md`; chưa có số đo thì chưa thêm chỉ mục:
+
+```sql
+USE PremixTrack_V3;
+SET STATISTICS IO, TIME ON;
+EXEC dbo.usp_Position_LoadSnapshot @SnapshotDate = '2026-10-23';                                   -- cả bảng (72 cặp)
+EXEC dbo.usp_Position_LoadSnapshot @SnapshotDate = '2026-10-23', @FactoryID = 1494, @MaterialID = 1379;  -- một cặp (id lấy từ dim_Factory, dim_Material)
+EXEC dbo.usp_Position_ListSnapshotDates;
+SET STATISTICS IO, TIME OFF;
+```

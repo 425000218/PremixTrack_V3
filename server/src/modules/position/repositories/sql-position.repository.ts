@@ -1,0 +1,171 @@
+// Lớp 3: đọc dữ liệu thô của vị thế qua usp_Position_ListSnapshotDates và usp_Position_LoadSnapshot (GV-03), tham số khai kiểu.
+// Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
+// Thứ tự 11 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
+import { Inject, Injectable } from '@nestjs/common';
+import sql from 'mssql';
+import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
+import type { SystemConfig } from '../../master-data/domain/thresholds.js';
+import {
+  type DemandOverrideRecord,
+  type LastSupplier,
+  type PositionPairData,
+  type PositionRepository,
+  type PositionSnapshot,
+  type PositionSnapshotFilter,
+} from '../ports.js';
+
+type Row = Record<string, unknown>;
+
+const pairKey = (factoryId: unknown, materialId: unknown) => `${Number(factoryId)}|${Number(materialId)}`;
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+
+/** Cột DATE → 'YYYY-MM-DD'. Driver mssql chạy useUTC = true nên Date là nửa đêm UTC (database.module.ts). */
+export function sqlDate(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+}
+
+const requiredDate = (v: unknown): string => sqlDate(v) ?? '';
+
+function groupBy<T>(rows: Row[], map: (r: Row) => T): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = pairKey(r.FactoryID, r.MaterialID);
+    const list = out.get(k) ?? [];
+    list.push(map(r));
+    out.set(k, list);
+  }
+  return out;
+}
+
+function toConfig(row: Row | undefined): SystemConfig {
+  if (!row) throw new Error('Thiếu dòng cấu hình cfg_System');
+  return {
+    standardMonthDays: Number(row.StandardMonthDays),
+    criticalDays: Number(row.CriticalDays),
+    warningDays: Number(row.WarningDays),
+    overstockDays: Number(row.OverstockDays),
+    overstockDaysLowUsage: Number(row.OverstockDaysLowUsage),
+    lowUsageKgPerMonth: Number(row.LowUsageKgPerMonth),
+    minActiveDays: Number(row.MinActiveDays),
+    actualWindowDays: Number(row.ActualWindowDays),
+    poLateMonths: Number(row.PoLateMonths),
+    poAgeReference: row.PoAgeReference as SystemConfig['poAgeReference'],
+    deliveryDays: Number(row.DeliveryDays),
+    bulkDeliveryKg: Number(row.BulkDeliveryKg),
+  };
+}
+
+/** Ghép 11 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). */
+export function toSnapshot(sets: Row[][]): PositionSnapshot {
+  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers] = sets;
+
+  const history = groupBy(movement ?? [], (r) => ({ snapshotDate: requiredDate(r.SnapshotDate), wipIssueMtdKg: Number(r.WipIssueQtyKg) }));
+  const overrideLines = groupBy<DemandOverrideRecord>(overrides ?? [], (r) => ({
+    overrideId: Number(r.OverrideID),
+    periodMonth: requiredDate(r.PeriodMonth),
+    effectiveDate: requiredDate(r.EffectiveDate),
+    demandKg: num(r.DemandQtyKg),
+    reason: String(r.Reason),
+    createdBy: String(r.CreatedByName),
+    createdAt: r.CreatedAt instanceof Date ? r.CreatedAt.toISOString() : String(r.CreatedAt),
+  }));
+  const blockLines = groupBy(blocks ?? [], (r) => ({
+    blockId: Number(r.BlockID),
+    blockedKg: Number(r.BlockedQtyKg),
+    reason: str(r.Reason),
+    startDate: requiredDate(r.StartDate),
+    endDate: sqlDate(r.EndDate),
+  }));
+  const transitLines = groupBy(transit ?? [], (r) => ({
+    transferNumber: String(r.TransferNumber),
+    fromFactoryCode: String(r.FromFactoryCode),
+    status: String(r.TransferStatus),
+    shippedDate: sqlDate(r.ShippedDate),
+    shippedKg: Number(r.ShippedQtyKg),
+  }));
+  const orderLines = groupBy(poLines ?? [], (r) => ({
+    poNumber: String(r.PONumber),
+    remainingKg: Number(r.RemainingQtyKg),
+    createdDate: sqlDate(r.CreatedDate),
+    supplierId: Number(r.SupplierID),
+    supplierCode: String(r.SupplierCode),
+    supplierName: String(r.SupplierName),
+    lineStatus: str(r.LineStatus),
+  }));
+  const receiptLines = groupBy(receipts ?? [], (r) => ({
+    receiptNumber: String(r.ReceiptNumber),
+    poNumber: String(r.PONumber),
+    inventoryDate: requiredDate(r.InventoryDate),
+    receivedKg: Number(r.ReceivedQtyKg),
+  }));
+  const planLines = groupBy(plans ?? [], (r) => ({
+    planDate: requiredDate(r.PlanDate),
+    poNumber: str(r.PONumber),
+    supplierId: num(r.SupplierID),
+    plannedKg: Number(r.PlannedQtyKg),
+  }));
+  const lastSuppliers = new Map<string, LastSupplier>();
+  for (const r of suppliers ?? []) {
+    lastSuppliers.set(pairKey(r.FactoryID, r.MaterialID), {
+      supplierId: Number(r.SupplierID),
+      supplierCode: String(r.SupplierCode),
+      supplierName: String(r.SupplierName),
+      leadTimeDays: num(r.LeadTimeDays),
+    });
+  }
+
+  return {
+    config: toConfig(config?.[0]),
+    poPendingLoaded: Number(poBatch?.[0]?.PoBatchCount ?? 0) > 0,
+    pairs: (pairs ?? []).map((p): PositionPairData => {
+      const k = pairKey(p.FactoryID, p.MaterialID);
+      return {
+        factoryId: Number(p.FactoryID),
+        factoryCode: String(p.FactoryCode),
+        factoryName: str(p.FactoryName),
+        materialId: Number(p.MaterialID),
+        materialCode: String(p.MaterialCode),
+        materialName: String(p.MaterialName),
+        category: String(p.Category),
+        materialGroup: String(p.MaterialGroup),
+        bagKg: num(p.BagKg),
+        sohKg: num(p.SohQtyKg),
+        forecastMonthKg: num(p.ForecastQtyKg),
+        forecastVersionDate: sqlDate(p.ForecastVersionDate),
+        demandOverrides: overrideLines.get(k) ?? [],
+        override: Number(p.HasThreshold) === 1 ? { warningDays: num(p.OverrideWarningDays), overstockDays: num(p.OverrideOverstockDays) } : null,
+        safetyDays: num(p.SafetyDays),
+        wipIssueHistory: history.get(k) ?? [],
+        blocks: blockLines.get(k) ?? [],
+        transit: transitLines.get(k) ?? [],
+        purchaseOrders: orderLines.get(k) ?? [],
+        receiptsAfter: receiptLines.get(k) ?? [],
+        deliveryPlans: planLines.get(k) ?? [],
+        lastSupplier: lastSuppliers.get(k) ?? null,
+      };
+    }),
+  };
+}
+
+@Injectable()
+export class SqlPositionRepository implements PositionRepository {
+  constructor(@Inject(ProcedureService) private readonly procedures: ProcedureService) {}
+
+  async listSnapshotDates(): Promise<string[]> {
+    const rows = await this.procedures.query<{ SnapshotDate: Date | string }>('usp_Position_ListSnapshotDates');
+    return rows.map((r) => requiredDate(r.SnapshotDate));
+  }
+
+  async loadSnapshot(snapshotDate: string, filter: PositionSnapshotFilter): Promise<PositionSnapshot> {
+    const params: ProcParams = {
+      SnapshotDate: { type: sql.Date, value: snapshotDate },
+      FactoryID: { type: sql.Int, value: filter.factoryId ?? null },
+      MaterialID: { type: sql.Int, value: filter.materialId ?? null },
+      OnlyUserID: { type: sql.Int, value: filter.onlyUserId },
+    };
+    const sets = await this.procedures.queryMulti('usp_Position_LoadSnapshot', params);
+    return toSnapshot(sets as unknown as Row[][]);
+  }
+}

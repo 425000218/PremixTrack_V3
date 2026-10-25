@@ -1,0 +1,200 @@
+// DTO của GET /position, /position/detail, /position/snapshot-dates (F04a). Chỉ đọc: không có DTO ghi (nhu cầu sửa tay là F04b).
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import { IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
+import { MATERIAL_GROUPS, type MaterialGroup } from '../../master-data/ports.js';
+import { ALERT_LEVELS, type AlertLevel, type DataWarning } from '../domain/calculatePosition.js';
+import { POSITION_SORT_COLUMNS } from '../services/position-query.js';
+
+/** Mọi mã cờ dữ liệu của calculatePosition (DataWarning); cờ BR-49 → BR-51 thêm ở bước 12. */
+export const POSITION_FLAGS = [
+  'MISSING_SOH',
+  'MISSING_FORECAST',
+  'MISSING_MOVEMENT',
+  'FEW_ACTIVE_DAYS',
+  'BLOCKED_EXCEEDS_SOH',
+  'MISSING_PO_PENDING',
+  'PO_LATE_RECEIPT',
+  'PREV_MONTH_USAGE',
+  'DEMAND_OVERRIDE',
+  'FORECAST_NEWER_THAN_OVERRIDE',
+] as const satisfies readonly DataWarning[];
+
+const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const sortMessage = { message: `Chỉ sắp xếp theo: ${POSITION_SORT_COLUMNS.join(', ')}` };
+const dateMessage = { message: 'snapshotDate phải là ngày YYYY-MM-DD' };
+
+export class ListPositionQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: POSITION_SORT_COLUMNS, default: 'level', description: 'Mặc định: mức nặng trước (CRITICAL → NO_DEMAND), cùng mức thì DOI thấp trước' })
+  @IsOptional()
+  @IsIn(POSITION_SORT_COLUMNS as unknown as string[], sortMessage)
+  declare sort?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Ngày chốt YYYY-MM-DD; bỏ trống = ngày mới nhất đã nạp. Ngày chưa nạp → 404' })
+  @IsOptional()
+  @IsDateString({ strict: true }, dateMessage)
+  snapshotDate?: string;
+
+  @ApiPropertyOptional({ description: 'Id nhà máy; ngoài phạm vi được giao → 403' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Category, khớp đúng (GET /materials/categories), không phân biệt hoa thường' })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(50)
+  category?: string;
+
+  @ApiPropertyOptional({ enum: MATERIAL_GROUPS })
+  @IsOptional()
+  @IsIn(MATERIAL_GROUPS as unknown as string[], { message: `Nhóm chỉ là: ${MATERIAL_GROUPS.join(', ')}` })
+  materialGroup?: MaterialGroup;
+
+  @ApiPropertyOptional({ enum: ALERT_LEVELS })
+  @IsOptional()
+  @IsIn(ALERT_LEVELS as unknown as string[], { message: `Mức chỉ là: ${ALERT_LEVELS.join(', ')}` })
+  level?: AlertLevel;
+
+  @ApiPropertyOptional({ enum: POSITION_FLAGS, description: 'Chỉ cặp có cờ này' })
+  @IsOptional()
+  @IsIn(POSITION_FLAGS as unknown as string[], { message: `Cờ chỉ là: ${POSITION_FLAGS.join(', ')}` })
+  flag?: DataWarning;
+}
+
+export class PositionDetailQueryDto {
+  @ApiPropertyOptional({ format: 'date', description: 'Ngày chốt; bỏ trống = ngày mới nhất' })
+  @IsOptional()
+  @IsDateString({ strict: true }, dateMessage)
+  snapshotDate?: string;
+
+  @ApiProperty({ description: 'Id nhà máy' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId: number;
+
+  @ApiProperty({ description: 'Id nguyên liệu' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId: number;
+}
+
+export class ThresholdsView {
+  @ApiProperty() criticalDays: number;
+  @ApiProperty() warningDays: number;
+  @ApiProperty() overstockDays: number;
+  @ApiProperty({ enum: ['DEFAULT', 'LOW_USAGE', 'OVERRIDE'] }) source: string;
+}
+
+export class PoAgeView {
+  @ApiProperty() months: number;
+  @ApiProperty() days: number;
+}
+
+/** Một dòng bảng vị thế: mọi đại lượng của đặc tả 5.4 (trừ dự phóng 28 ngày: bước 13). */
+export class PositionRowView {
+  @ApiProperty() factoryId: number;
+  @ApiProperty() factoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) factoryName: string | null;
+  @ApiProperty() materialId: number;
+  @ApiProperty() materialCode: string;
+  @ApiProperty() materialName: string;
+  @ApiProperty() category: string;
+  @ApiProperty({ enum: MATERIAL_GROUPS }) materialGroup: string;
+  @ApiProperty() sohKg: number;
+  @ApiProperty() blockedKg: number;
+  @ApiProperty({ description: 'BR-03, BR-04a: SOH − khóa, không âm' }) availableKg: number;
+  @ApiProperty({ type: Number, nullable: true }) forecastMonthKg: number | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) forecastVersionDate: string | null;
+  @ApiProperty({ type: Number, nullable: true }) demandOverrideKg: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Nhu cầu tháng dùng để tính: sửa tay, không có thì dự báo' }) demandMonthKg: number | null;
+  @ApiProperty({ type: Number, nullable: true }) stdDailyKg: number | null;
+  @ApiProperty({ type: Number, nullable: true }) mtdUsageKg: number | null;
+  @ApiProperty() activeDays: number;
+  @ApiProperty() actualDailyKg: number;
+  @ApiProperty() dailyKg: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'Hiển thị 1 số lẻ; null khi NO_DEMAND' }) doi: number | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) stockoutDate: string | null;
+  @ApiProperty({ enum: ALERT_LEVELS }) level: string;
+  @ApiProperty({ type: ThresholdsView }) thresholds: ThresholdsView;
+  @ApiProperty() inTransitKg: number;
+  @ApiProperty() poPendingKg: number;
+  @ApiProperty() receivedAfterKg: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'BR-16a: chỉ hiển thị' }) coverDoi: number | null;
+  @ApiProperty({ type: PoAgeView, nullable: true, description: 'BR-19c: tuổi dòng PO trễ hạn nhận cũ nhất' }) poLateAge: PoAgeView | null;
+  @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
+}
+
+export class DemandOverrideInEffectView {
+  @ApiProperty() overrideId: number;
+  @ApiProperty({ type: String, format: 'date' }) periodMonth: string;
+  @ApiProperty() demandKg: number;
+  @ApiProperty({ type: String, format: 'date' }) effectiveDate: string;
+  @ApiProperty() reason: string;
+  @ApiProperty() createdBy: string;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt: string;
+}
+
+export class PositionDetailRowView extends PositionRowView {
+  @ApiProperty({ type: DemandOverrideInEffectView, nullable: true }) demandOverride: DemandOverrideInEffectView | null;
+}
+
+export class PoLineDetailView {
+  @ApiProperty() poNumber: string;
+  @ApiProperty() supplierCode: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty() remainingKg: number;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày tạo PO (cột Delivery date của file)' }) createdDate: string | null;
+  @ApiProperty({ type: String, nullable: true }) lineStatus: string | null;
+  @ApiProperty({ type: PoAgeView, nullable: true }) age: PoAgeView | null;
+  @ApiProperty({ description: 'BR-19c: dòng trễ hạn nhận (tô đỏ)' }) lateReceipt: boolean;
+}
+
+export class TransitLineView {
+  @ApiProperty() transferNumber: string;
+  @ApiProperty() fromFactoryCode: string;
+  @ApiProperty() status: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) shippedDate: string | null;
+  @ApiProperty() shippedKg: number;
+}
+
+export class BlockLineView {
+  @ApiProperty() blockId: number;
+  @ApiProperty() blockedKg: number;
+  @ApiProperty({ type: String, nullable: true }) reason: string | null;
+  @ApiProperty({ type: String, format: 'date' }) startDate: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) endDate: string | null;
+}
+
+export class ReceiptAfterLineView {
+  @ApiProperty() receiptNumber: string;
+  @ApiProperty() poNumber: string;
+  @ApiProperty({ type: String, format: 'date' }) inventoryDate: string;
+  @ApiProperty() receivedKg: number;
+}
+
+export class PoAgeBasisView {
+  @ApiProperty({ enum: ['SNAPSHOT', 'TODAY'] }) reference: string;
+  @ApiProperty({ type: String, format: 'date' }) refDate: string;
+  @ApiProperty() lateMonths: number;
+}
+
+export class PositionLinesView {
+  @ApiProperty({ type: [PoLineDetailView], description: 'Cũ trước (FIFO); chỉ dòng còn lại > 0' }) purchaseOrders: PoLineDetailView[];
+  @ApiProperty({ type: [TransitLineView] }) inTransit: TransitLineView[];
+  @ApiProperty({ type: [BlockLineView] }) blocks: BlockLineView[];
+  @ApiProperty({ type: [ReceiptAfterLineView] }) receiptsAfter: ReceiptAfterLineView[];
+}
+
+export class PositionDetailView {
+  @ApiProperty({ type: String, format: 'date' }) snapshotDate: string;
+  @ApiProperty({ type: PositionDetailRowView }) position: PositionDetailRowView;
+  @ApiProperty({ type: PoAgeBasisView }) poAgeBasis: PoAgeBasisView;
+  @ApiProperty({ type: PositionLinesView }) lines: PositionLinesView;
+}

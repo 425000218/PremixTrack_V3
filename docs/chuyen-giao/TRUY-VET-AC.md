@@ -45,18 +45,20 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |
 | LOC-04.4 | BR-47 | Test thật: `unit/transferSql.test.ts` "không lộ ScrappedQtyKg, PostedQtyKg (BR-47)" (kiểm trên file SQL của SP; giao diện chưa có test riêng) | |
-| POS-02.1 | BR-48, BR-10 | Test thật: `e2e/dataFreshness.e2e.test.ts` "ngày chốt rất cũ → isStale"; Domain: `unit/dataFreshness.test.ts`; `db/dataFreshness.db.test.ts` | Thanh hiện ở Trang chủ; Bảng điều khiển và Vị thế chưa có |
+| POS-02.1 | BR-48, BR-10 | Test thật: `e2e/dataFreshness.e2e.test.ts` "ngày chốt rất cũ → isStale"; Domain: `unit/dataFreshness.test.ts`; `db/dataFreshness.db.test.ts` | Thanh hiện ở Trang chủ và bảng Vị thế, chi tiết cặp (bước 6); Bảng điều khiển chưa có |
 | POS-02.2 | BR-48 | Test thật: `e2e/dataFreshness.e2e.test.ts` "tương lai xa", "chưa nạp lần nào"; `unit/dataFreshness.test.ts` (biên bằng N) | |
+| POS-01.1 | BR-03 → BR-16a, đặc tả 5.4 | Test thật: `unit/positionServices.test.ts` AC-POS-01.1 (10 cặp khớp đáp án tính tay 0,01 kg / 0,1 ngày); `e2e/position.e2e.test.ts` AC-POS-01.1 (401, 403, mức và DOI qua HTTP); Domain: `unit/positionExpected.test.ts`, `unit/positionDomain.test.ts`; hợp đồng SQL: `unit/positionSqlContract.test.ts`; `db/position.db.test.ts` (**NOT_RUN**: chờ chủ dự án chạy SP) | 72 dòng: thân SP chạy chỉ đọc trên dữ liệu demo ngày 23/10/2026 cho đúng 72 cặp (30 Nguy cấp, 18 Cảnh báo, 18 Cân đối, 6 Không nhu cầu); giao diện 4 vai trò kiểm bằng Playwright MCP (`docs/playwright-mcp/kq-vithe-*.png`) |
+| POS-01.2 | BR-34 → BR-36a, `.skill/skill.md` mục 8 | Test thật: `unit/positionServices.test.ts` AC-POS-01.2 (lọc mức, nhà máy, Category, Nhóm, cờ; tìm; sắp xếp, rỗng xếp cuối; phân trang); `e2e/position.e2e.test.ts` AC-POS-01.2 (lọc, sắp xếp, phân trang, 7 tham số sai → 400) | Lọc, sắp xếp, cắt trang làm sau khi tính (đặc tả E.2) |
+| POS-01.3 | BR-19c, BR-20, BR-04, BR-16 | Test thật: `unit/positionServices.test.ts` AC-POS-01.3 (PO FIFO có tuổi, dòng trễ hạn, phiếu nhận sau C, TO, khóa); `e2e/position.e2e.test.ts` AC-POS-01.3; Domain: `unit/poAge.test.ts` | **Dự phóng 28 ngày: NOT_RUN, thuộc bước 13 (F04c)** |
+| POS-01.4 | BR-35 (phạm vi), G5 | Test thật: `unit/positionServices.test.ts` AC-POS-01.4 (kể cả ASSIGNED chưa gán nhà máy); `e2e/position.e2e.test.ts` AC-POS-01.4 (danh sách, chi tiết → 403) | |
+| POS-01.5 | đặc tả 5.4, FEATURE-04 | Test thật: `unit/positionServices.test.ts` AC-POS-01.5 (404 "chưa nạp"); giao diện: Playwright MCP `kq-vithe-trong.png` (PLANNER thấy liên kết sang Nạp dữ liệu) | Trạng thái trống ở giao diện chưa có test tự động |
+| VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
+| VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`; module vị thế không có route ghi → 404) | **API ghi trả 403: NOT_RUN** vì các route ghi (sửa nhu cầu, khóa, kế hoạch giao) chưa có; kiểm khi bước 8, 10, 12 |
 
 ## 2. Story chưa code: một số AC đã có test domain (dòng "—" là chưa có test nào)
 
 | AC | BR / nguồn | Test hiện có | Test phải có khi code |
 |---|---|---|---|
-| POS-01.1 | BR-03 → BR-16a, đặc tả 5.4 | Domain: `unit/positionExpected.test.ts`, `unit/positionDomain.test.ts` | API (không token, đúng quyền), `db/` (SP đọc thô, rollback), e2e đáp án 72 dòng |
-| POS-01.2 | BR-34 → BR-36a, `.skill/skill.md` mục 8 | — | API: bộ lọc, sắp xếp, phân trang (all/50/20/10) |
-| POS-01.3 | BR-19c, BR-34a, BR-20 | Domain một phần: `unit/poAge.test.ts` (tuổi PO), `unit/projectStock.test.ts` | API chi tiết cặp |
-| POS-01.4 | BR-35 (phạm vi), G5 | — | API 403 ngoài phạm vi |
-| POS-01.5 | đặc tả 5.4, FEATURE-04 | — | API/giao diện trạng thái trống |
 | POS-02.3 | BR-19c | Domain: `unit/poAge.test.ts` | API cờ PO trễ (bước 12) |
 | POS-02.4 | BR-49, BR-50, BR-51 (mặc định 60, 20, 30%: `CONFIRMED`, Q-021 mục C) | — (domain chưa có test: ghi ở `docs/tien-do.md` mục 3 "Ghi chú cho các bước sau") | Domain đáp án tính tay (G4) rồi API; bước 12 thêm 4 tham số vào `systemConfigRules` |
 | SUP-05.1 | BR-36, BR-36b | Domain: `unit/suggestDeliveries.test.ts`, `unit/suggestDeliveriesExpected.test.ts` | API, `db/` |
@@ -97,7 +99,6 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
 | VIE-01.1 → .4 (Bảng điều khiển) | đặc tả 5.5 (AC-05.01 → .04) | Domain `summarizeByLevel` (chưa có test), API, nhất quán tổng với vị thế |
-| VIE-02.1, .2 | BR-35, quyền chỉ đọc | API 403 cho mọi API ghi |
 | VIE-03.1 (phần khóa, kế hoạch) | `block.view`, `delivery-plan.view` | API; phần TO đã có test (mục 1, LOC-04) |
 | VIE-03.2 | `block.create`, `delivery-plan.edit` | API 403 |
 

@@ -1,6 +1,6 @@
 // Thanh cảnh báo "dữ liệu cũ" (BR-48). Chỉ hiển thị, không đổi mức tồn kho. Không có gì để báo (dữ liệu mới, chưa nạp lần nào,
 // thiếu quyền, hoặc lỗi mạng) thì không vẽ gì: thanh này không được làm hỏng màn hình chứa nó.
-// Dùng ở Bảng điều khiển và bảng Vị thế (bước sau); hiện đặt ở Trang chủ tạm.
+// Dùng ở bảng Vị thế (bước 6) và chi tiết cặp; Bảng điều khiển sẽ dùng ở bước 7. Trang chủ tạm vẫn giữ một thanh.
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
