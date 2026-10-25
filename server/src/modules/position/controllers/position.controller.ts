@@ -1,0 +1,88 @@
+// Lớp 1: /api/v1/position — bảng vị thế, chi tiết cặp, ngày chốt (F04a). Chỉ nhận request, gọi service, trả gói phản hồi.
+// Không SQL, không công thức. Quyền position.view kiểm ở Guard; phạm vi nhà máy (G5) kiểm ở service.
+import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ok, paginated, type ApiResult } from '../../../common/http/api-response.js';
+import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swagger.js';
+import { toPageRequest } from '../../../common/pagination/pagination.js';
+import { CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
+import { toAuthUser, type SessionUser } from '../../auth/ports.js';
+import { ListPositionQueryDto, PositionDetailQueryDto, PositionDetailView, PositionRowView } from '../dto/position.dto.js';
+import { GetPositionDetailService, type PositionDetail } from '../services/get-position-detail.service.js';
+import { ListPositionService } from '../services/list-position.service.js';
+import { ListSnapshotDatesService } from '../services/list-snapshot-dates.service.js';
+import type { PositionRow } from '../services/position-row.js';
+
+@ApiTags('Vị thế tồn kho')
+@ApiBearerAuth()
+@ApiError(401, 'Chưa đăng nhập hoặc phiên không còn hiệu lực', 'UNAUTHORIZED')
+@Controller('position')
+export class PositionController {
+  constructor(
+    @Inject(ListPositionService) private readonly listPosition: ListPositionService,
+    @Inject(GetPositionDetailService) private readonly getDetail: GetPositionDetailService,
+    @Inject(ListSnapshotDatesService) private readonly listDates: ListSnapshotDatesService,
+  ) {}
+
+  @Get()
+  @RequirePermission('position.view')
+  @ApiOperation({
+    summary: 'Bảng vị thế: mỗi cặp (nhà máy, NL) đang theo dõi một dòng',
+    description:
+      'Quyền position.view. Ngày chốt mặc định là ngày mới nhất đã nạp. Mọi đại lượng tính một lần ở domain (DOI, mức, ngày hết hàng); lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã và tên NL; sắp xếp; phân trang (all / 50 / 20 / 10) làm SAU khi tính. FACTORY chỉ thấy nhà máy được gán.',
+  })
+  @ApiListEnvelope(200, 'Dòng vị thế của trang + meta phân trang', PositionRowView)
+  @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền position.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
+  @ApiError(404, 'Ngày chốt chưa nạp (hoặc chưa nạp lần nào)', 'NOT_FOUND')
+  async list(@CurrentUser() user: SessionUser, @Query() query: ListPositionQueryDto): Promise<ApiResult<PositionRow[]>> {
+    const { items, meta } = await this.listPosition.execute({
+      user: toAuthUser(user),
+      page: toPageRequest(query),
+      snapshotDate: query.snapshotDate,
+      factoryId: query.factoryId,
+      category: query.category,
+      materialGroup: query.materialGroup,
+      level: query.level,
+      flag: query.flag,
+    });
+    return paginated(items, meta);
+  }
+
+  @Get('detail')
+  @RequirePermission('position.view')
+  @ApiOperation({
+    summary: 'Chi tiết một cặp (nhà máy, NL)',
+    description:
+      'Quyền position.view. Thành phần tính, ngưỡng đang áp dụng, dòng PO (FIFO, tuổi, trễ hạn nhận), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt. Dự phóng 28 ngày chưa có (bước 13).',
+  })
+  @ApiEnvelope(200, 'Chi tiết cặp', PositionDetailView)
+  @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền position.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
+  @ApiError(404, 'Ngày chốt chưa nạp, hoặc cặp không có / không được theo dõi', 'NOT_FOUND')
+  async detail(@CurrentUser() user: SessionUser, @Query() query: PositionDetailQueryDto): Promise<ApiResult<PositionDetail>> {
+    return ok(await this.getDetail.execute({ user: toAuthUser(user), ...query }));
+  }
+
+  @Get('snapshot-dates')
+  @ApiOperation({
+    summary: 'Các ngày chốt đã nạp On Hand, mới nhất trước',
+    description: 'Mọi người đã đăng nhập; không lộ số liệu của nhà máy nào.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Danh sách ngày YYYY-MM-DD, mới nhất trước',
+    schema: {
+      type: 'object',
+      required: ['success', 'message', 'data'],
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string' },
+        data: { type: 'array', items: { type: 'string', format: 'date' } },
+      },
+    },
+  })
+  async snapshotDates(): Promise<ApiResult<string[]>> {
+    return ok(await this.listDates.execute());
+  }
+}

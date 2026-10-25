@@ -1,0 +1,116 @@
+// Gọi API vị thế (F04a): GET /position, /position/detail, /position/snapshot-dates. Chỉ đọc. Mọi con số do server tính một lần
+// (domain/calculatePosition); giao diện không tính lại DOI hay mức (G3).
+import { apiGet, type ApiSuccess } from '../api/client';
+
+export const LEVELS = ['CRITICAL', 'WARNING', 'OVERSTOCK', 'BALANCED', 'NO_DEMAND'] as const;
+export type AlertLevel = (typeof LEVELS)[number];
+
+export const FLAGS = [
+  'MISSING_SOH',
+  'MISSING_FORECAST',
+  'MISSING_MOVEMENT',
+  'FEW_ACTIVE_DAYS',
+  'BLOCKED_EXCEEDS_SOH',
+  'MISSING_PO_PENDING',
+  'PO_LATE_RECEIPT',
+  'PREV_MONTH_USAGE',
+  'DEMAND_OVERRIDE',
+  'FORECAST_NEWER_THAN_OVERRIDE',
+] as const;
+export type PositionFlag = (typeof FLAGS)[number];
+
+export interface Thresholds {
+  criticalDays: number;
+  warningDays: number;
+  overstockDays: number;
+  source: 'DEFAULT' | 'LOW_USAGE' | 'OVERRIDE';
+}
+
+export interface PoAge {
+  months: number;
+  days: number;
+}
+
+/** Một dòng bảng vị thế (đặc tả 5.4; dự phóng 28 ngày thêm ở bước 13). */
+export interface PositionRow {
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  category: string;
+  materialGroup: string;
+  sohKg: number;
+  blockedKg: number;
+  availableKg: number;
+  forecastMonthKg: number | null;
+  forecastVersionDate: string | null;
+  demandOverrideKg: number | null;
+  demandMonthKg: number | null;
+  stdDailyKg: number | null;
+  mtdUsageKg: number | null;
+  activeDays: number;
+  actualDailyKg: number;
+  dailyKg: number;
+  doi: number | null;
+  stockoutDate: string | null;
+  level: AlertLevel;
+  thresholds: Thresholds;
+  inTransitKg: number;
+  poPendingKg: number;
+  receivedAfterKg: number;
+  coverDoi: number | null;
+  poLateAge: PoAge | null;
+  dataWarnings: PositionFlag[];
+}
+
+export interface DemandOverrideInEffect {
+  overrideId: number;
+  periodMonth: string;
+  demandKg: number;
+  effectiveDate: string;
+  reason: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface PoLineDetail {
+  poNumber: string;
+  supplierCode: string;
+  supplierName: string;
+  remainingKg: number;
+  createdDate: string | null;
+  lineStatus: string | null;
+  age: PoAge | null;
+  lateReceipt: boolean;
+}
+
+export interface PositionDetail {
+  snapshotDate: string;
+  position: PositionRow & { demandOverride: DemandOverrideInEffect | null };
+  poAgeBasis: { reference: 'SNAPSHOT' | 'TODAY'; refDate: string; lateMonths: number };
+  lines: {
+    purchaseOrders: PoLineDetail[];
+    inTransit: { transferNumber: string; fromFactoryCode: string; status: string; shippedDate: string | null; shippedKg: number }[];
+    blocks: { blockId: number; blockedKg: number; reason: string | null; startDate: string; endDate: string | null }[];
+    receiptsAfter: { receiptNumber: string; poNumber: string; inventoryDate: string; receivedKg: number }[];
+  };
+}
+
+export function listPosition(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<PositionRow[]>> {
+  return apiGet<PositionRow[]>(`/position?${queryString}`, signal);
+}
+
+export async function listSnapshotDates(signal?: AbortSignal): Promise<string[]> {
+  return (await apiGet<string[]>('/position/snapshot-dates', signal)).data;
+}
+
+export async function getPositionDetail(
+  params: { factoryId: string; materialId: string; snapshotDate?: string },
+  signal?: AbortSignal,
+): Promise<PositionDetail> {
+  const q = new URLSearchParams({ factoryId: params.factoryId, materialId: params.materialId });
+  if (params.snapshotDate) q.set('snapshotDate', params.snapshotDate);
+  return (await apiGet<PositionDetail>(`/position/detail?${q.toString()}`, signal)).data;
+}

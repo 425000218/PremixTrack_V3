@@ -68,7 +68,7 @@ Nguồn: đặc tả 5.1, 6.2; AC-01.01, AC-01.02.
 - **AC-ALL-02.3 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then phiên hủy, gọi API sau đó → 401.
 Nguồn: đặc tả 5.1.
 
-#### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `CHƯA LÀM` (bước 6)
+#### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `ĐÃ CÓ` (bước 6, 26/10/2026; dự phóng 28 ngày ở chi tiết: bước 13)
 **As a** người dùng có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** xem mức cảnh báo, số ngày tồn (DOI) và chi tiết từng cặp (nhà máy, nguyên liệu), **So that** tôi biết cặp nào sắp thiếu hoặc tồn dư để hành động.
 - **AC-POS-01.1 (Happy):** Given đã nạp bộ ngày chốt; When mở bảng vị thế; Then mặc định ngày chốt mới nhất, một dòng cho mỗi cặp đang theo dõi trong phạm vi (dữ liệu mẫu 72 dòng), có mức theo BR-10 và số khớp đáp án tính tay.
 - **AC-POS-01.2 (Happy):** Given bảng vị thế; When lọc theo nhà máy, Category, Nhóm, mức, tìm, sắp xếp, đổi 50/20/10/Tất cả; Then kết quả đúng bộ lọc.
@@ -77,7 +77,7 @@ Nguồn: đặc tả 5.1.
 - **AC-POS-01.5 (Empty):** Given chưa có lần nạp nào; When mở trang; Then trạng thái trống có hướng dẫn nạp file (với người có `import.run`).
 Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04.03.
 
-#### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` phần BR-48; còn lại `CHƯA LÀM` (bước 12)
+#### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` phần BR-48 (thanh đã gắn vào bảng Vị thế, bước 6); còn lại `CHƯA LÀM` (bước 12)
 **As a** người dùng xem vị thế hoặc Bảng điều khiển, **I want to** thấy thanh "dữ liệu cũ" và các cờ cảnh báo, **So that** tôi không quyết định theo số liệu đã quá hạn hoặc bỏ sót cặp bất thường.
 - **AC-POS-02.1 (Happy, BR-48):** Given hôm nay (`APP_TIMEZONE`) − ngày chốt mới nhất > `StaleDataDays` (mặc định 2); When mở màn hình; Then hiện thanh "Dữ liệu cũ" kèm ngày chốt đang có; chỉ hiển thị, không đổi mức (BR-10).
 - **AC-POS-02.2 (Edge):** Given chênh đúng bằng `StaleDataDays` hoặc chưa nạp lần nào hoặc ngày chốt ở tương lai; When mở màn hình; Then không hiện thanh (chưa nạp: màn hình có trạng thái trống riêng).
@@ -248,7 +248,7 @@ Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md`.
 - **AC-VIE-01.4 (Security):** Given `VIEWER`; When gửi API thêm, sửa, xóa; Then 403 (nút tương ứng không hiện).
 Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiến độ tiếp nhận xe hàng" (Q9). "Tỷ lệ hàng bị khóa" không đưa vào (Q-017 `CONFIRMED` 26/10/2026).
 
-#### US-VIE-02: Xem bảng vị thế (chỉ đọc) · `CHƯA LÀM` (bước 6)
+#### US-VIE-02: Xem bảng vị thế (chỉ đọc) · `ĐÃ CÓ` (bước 6, 26/10/2026)
 **As a** cấp quản lý, **I want to** xem bảng vị thế và chi tiết cặp của mọi nhà máy, **So that** tôi kiểm chứng số liệu sau khi xem tổng quan.
 - **AC-VIE-02.1 (Happy):** Given `VIEWER`; When mở vị thế; Then thấy mọi nhà máy, lọc, tìm, sắp xếp, phân trang.
 - **AC-VIE-02.2 (Security):** Given chi tiết cặp; When `VIEWER` xem; Then không có nút sửa nhu cầu, khóa, kế hoạch; API ghi trả 403.

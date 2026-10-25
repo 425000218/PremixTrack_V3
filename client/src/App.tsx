@@ -8,6 +8,8 @@ import { HomePage } from './home/HomePage';
 import { ImportPage } from './imports/ImportPage';
 import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
+import { PositionDetailPage } from './position/PositionDetailPage';
+import { PositionPage } from './position/PositionPage';
 import { TransferDetailPage } from './transfers/TransferDetailPage';
 import { TransferListPage } from './transfers/TransferListPage';
 import { UsersPage } from './users/UsersPage';
@@ -40,6 +42,22 @@ function Shell() {
           element={
             <RequirePermission permission="import.view">
               <ImportPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="position"
+          element={
+            <RequirePermission permission="position.view">
+              <PositionPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="position/detail"
+          element={
+            <RequirePermission permission="position.view">
+              <PositionDetailPage />
             </RequirePermission>
           }
         />
