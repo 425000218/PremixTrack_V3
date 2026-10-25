@@ -17,7 +17,7 @@ export class RolesController {
 
   @Get()
   @RequireAnyPermission('role.view', 'user.view')
-  @ApiOperation({ summary: 'Danh sách vai trò', description: 'Quyền role.view hoặc user.view. ADMIN luôn đủ mọi quyền (A4).' })
+  @ApiOperation({ summary: 'Danh sách vai trò', description: 'Quyền role.view hoặc user.view. ADMIN có bộ 20 quyền cố định (A4).' })
   @ApiListEnvelope(200, 'Vai trò, phạm vi, quyền, số người dùng', RoleSummaryView, false)
   @ApiError(401, 'Chưa đăng nhập hoặc phiên không còn hiệu lực', 'UNAUTHORIZED')
   @ApiError(403, 'Thiếu cả role.view và user.view', 'FORBIDDEN')

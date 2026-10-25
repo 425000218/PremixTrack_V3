@@ -1,5 +1,5 @@
 // Lớp 3: tài khoản cho xác thực — chỉ gọi stored procedure usp_Auth_* qua ProcedureService (GV-03), tham số khai kiểu.
-// Đổi dòng CSDL sang kiểu của ports.ts; quyền thật của vai trò tính bằng domain resolvePermissions (ADMIN đủ, A4).
+// Đổi dòng CSDL sang kiểu của ports.ts; quyền thật của vai trò tính bằng domain resolvePermissions (ADMIN bộ cố định, A4).
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService } from '../../../database/procedure.service.js';

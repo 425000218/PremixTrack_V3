@@ -77,13 +77,13 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 
 | Story, AC | BR / nguồn | Test phải có khi code |
 |---|---|---|
-| ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
-| ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền), A4 sau bước 5a |
+| ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` (mã và ma trận xong ở 5a: `unit/permissionMatrix.test.ts` "AC-ADM-03.4", chỉ ADMIN) | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
+| ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền). A4 (AC-ADM-04.4 phần ADMIN bộ 20 quyền cố định) xong ở bước 5a: `unit/permissionMatrix.test.ts` "AC-ADM-04.4", `e2e/auth.e2e.test.ts` "AC-ADM-04.4", `unit/authInfrastructure.test.ts`; phần sửa/xóa ADMIN → 403 chờ F01c |
 | ADM-05.1, .2 (ngưỡng chung) | BR-12, đặc tả 5.2 | Domain `systemConfigRules` (đáp án tính tay) rồi API |
 | ADM-05.3 | BR-12b | Domain, `db/` (danh sách cặp vi phạm) |
 | ADM-05.4 | BR-48, BR-44 | API + e2e đổi giá trị |
 | ADM-05.5 | BR-31 | API + `db/` (nạp lại Master không ghi đè) |
-| SUP-02.1 → .3 | BR-31, BR-52 (hai bước, `PROPOSED`), `factory-material.edit` sang PLANNER | Bước 5a (quyền), bước 9 (API, `confirm` thiếu → 409) |
+| SUP-02.1 → .3 | BR-31, BR-52 (hai bước, `PROPOSED`), `factory-material.edit` sang PLANNER (xong ở 5a: `unit/permissionMatrix.test.ts`) | Bước 9 (API, `confirmDeactivate` thiếu → 409) |
 | SUP-03.1, .2 (Forecast) | BR-14, BR-15b | Domain `import/forecast` (13 file domain chưa có test: `docs/tien-do.md` mục 3), API, `db/` |
 | SUP-04.1 → .4 (bộ 5 file) | BR-15e, BR-17, BR-22, BR-38, BR-15d; `unit/importDates.test.ts` chỉ phần ngày | API, `db/` một transaction + rollback, nạp bù `confirmBackfill` |
 | SUP-08.1 → .3 (lịch sử nạp) | đặc tả 5.3, `import.view` | API danh sách đủ bộ lọc, 403 |

@@ -18,7 +18,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-29 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, và `audit.view` mới), 10 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed và code sửa ở task bước 5a; đến lúc đó seed vẫn là bản cũ (59 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
+29 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, và `audit.view` mới), 10 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
 
 | Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|:-:|
@@ -67,7 +67,7 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Không có khách (không đăng nhập). `PROPOSED`
 
 ## 4. Cách code dùng quyền (TASK-038, TASK-039)
-- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `resolvePermissions` — ADMIN đủ danh mục). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
+- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `ADMIN_PERMISSIONS`: bộ 20 mã cố định của ADMIN; `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL — A4 đổi 26/10/2026). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
 - Quyền của người dùng: `requireAuth` đọc người dùng + vai trò + quyền trong một truy vấn mỗi request (`MssqlUserRepository.findProfile`), gắn `AuthUser { role, factoryScope, factoryIds, permissions }`.
 - Route: `requirePermission('<mã>')` sau `requireAuth`; service, CLI kiểm lại bằng `hasPermission(user, '<mã>')`. Phạm vi nhà máy: `canAccessFactory`, `factoryScope`, `requireFactoryScope` theo `user.factoryScope`.
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.

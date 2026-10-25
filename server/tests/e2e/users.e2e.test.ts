@@ -160,7 +160,7 @@ describe('Quyền và 401 / 403 cho /users, /roles, /factories', () => {
     const admin = await t.http().get('/api/v1/roles').set(bearer(tok.admin)).expect(200);
     expect(admin.body.data.map((r: { roleCode: string }) => r.roleCode)).toEqual(['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER', 'USER_ADMIN']);
     expect(admin.body.data[0]).toMatchObject({ isSystem: true, factoryScope: 'ALL' });
-    expect(admin.body.data[0].permissions).toHaveLength(28);
+    expect(admin.body.data[0].permissions).toHaveLength(20);
     await t.http().get('/api/v1/roles').set(bearer(tok.helper)).expect(200);
     await t.http().get('/api/v1/roles').set(bearer(tok.viewer)).expect(403);
   });

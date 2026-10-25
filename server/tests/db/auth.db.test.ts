@@ -2,7 +2,6 @@
 // Tài khoản thử của cả 4 vai trò (đặc tả mục 13) tạo trong transaction, hash giả (không phải mật khẩu thật, BR-30).
 import sql, { type ConnectionPool, type Transaction } from 'mssql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
 import { toSessionUser, type SessionUserRow } from '../../src/modules/auth/repositories/sql-auth-user.repository.js';
 import { SEED_ROLE_CODES, SEED_SCOPE, seedPermissions, type SeedRole } from '../fixtures/seedRoles.js';
 import { connect, dbConfig, dbConfigured, testUser, withRollback } from './dbSandbox.js';
@@ -105,7 +104,7 @@ describe.skipIf(!dbConfigured)('stored procedure F01a trên PremixTrack_V3', () 
       );
       const user = toSessionUser(r.recordset[0])!;
       expect(user).toMatchObject({ userId: id, role, factoryScope: SEED_SCOPE[role], isActive: true });
-      expect(user.permissions).toEqual(role === 'ADMIN' ? [...PERMISSIONS] : seedPermissions(role));
+      expect(user.permissions).toEqual(seedPermissions(role));
       expect(user.factoryIds).toEqual([...factories].sort((a, b) => a - b));
     });
   });

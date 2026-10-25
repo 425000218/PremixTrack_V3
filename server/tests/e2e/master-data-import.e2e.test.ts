@@ -215,14 +215,20 @@ describe('Ghi', () => {
     expect(repo.calls).toHaveLength(0);
   });
 
+  it('AC-ADM-04.4: ADMIN không còn import.run (Q2) → nạp 403, không ghi gì', async () => {
+    const before = repo.calls.length;
+    await upload(COMMIT, 'admin', toXlsx(masterWorkbookRows())).expect(403);
+    expect(repo.calls.length).toBe(before);
+  });
+
   it('AC-03a.02: file hợp lệ → 201, số đếm theo bảng, file gốc đã lưu', async () => {
     const before = repo.calls.length;
-    const res = await upload(COMMIT, 'admin', toXlsx(masterWorkbookRows())).expect(201);
+    const res = await upload(COMMIT, 'planner', toXlsx(masterWorkbookRows())).expect(201);
     expect(res.body.message).toBe('Đã nạp Master Data');
     expect(res.body.data.totalRows).toBe(11);
     expect(res.body.data.counts.materials).toEqual({ inFile: 3, inserted: 3, updated: 0, unchanged: 0, reactivated: 0, deactivated: 0 });
     expect(repo.calls.length).toBe(before + 1);
-    expect(repo.calls.at(-1)?.batch.actorUsername).toBe('thu.admin');
+    expect(repo.calls.at(-1)?.batch.actorUsername).toBe('thu.planner');
     expect(storage.saved.size).toBeGreaterThan(0);
   });
 

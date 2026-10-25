@@ -1,5 +1,5 @@
 // Lớp 3: vai trò (đọc) — gọi usp_Role_List qua ProcedureService (GV-03). Quyền thật tính bằng domain resolvePermissions
-// (ADMIN đủ danh mục kể cả khi dòng CSDL thiếu, A4). Bước 14 thêm tạo, sửa, xóa vai trò.
+// (ADMIN bộ cố định, bỏ qua dòng CSDL, A4). Bước 14 thêm tạo, sửa, xóa vai trò.
 import { Inject, Injectable } from '@nestjs/common';
 import { ProcedureService } from '../../../database/procedure.service.js';
 import { isFactoryScope } from '../domain/AuthUser.js';
