@@ -1,6 +1,6 @@
 # M08 — `purchase-request` (F08 Đề nghị mua, F08b Danh sách cần mua)
 
-Gói module v1.0 (26/10/2026). Chưa code (có `domain/` và test cho gợi ý, quy tắc đề nghị). Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ; còn `PROPOSED`.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/` và test cho gợi ý, quy tắc đề nghị). Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ; còn `PROPOSED`.
 
 ## 1. Story và AC
 SUP-07 (F08, bước 11); SUP-10 (F08b, `PROPOSED`, bước 15). AC: `AC-SUP-07.1 → .4`, `AC-SUP-10.1 → .3`.

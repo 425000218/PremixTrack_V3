@@ -1,6 +1,6 @@
 # M07 — `delivery-plan` (F07 Kế hoạch giao, nút "Đề xuất")
 
-Gói module v1.0 (26/10/2026). Chưa code (có `domain/deliveryPlanRules.ts`, `suggestDeliveries.ts` và test). Nguồn: đặc tả 5.7, 6.7. Đề xuất dùng chung hàm tính một cặp và dựng "hàng về tầng 1" với dự phóng (G3).
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/deliveryPlanRules.ts`, `suggestDeliveries.ts` và test). Nguồn: đặc tả 5.7, 6.7. Đề xuất dùng chung hàm tính một cặp và dựng "hàng về tầng 1" với dự phóng (G3).
 
 ## 1. Story và AC
 SUP-05, SUP-06, LOC-01, VIE-03 (phần kế hoạch). AC: `AC-SUP-05.1 → .3`, `AC-SUP-06.1 → .3`, `AC-LOC-01.1 → .5`, `AC-VIE-03.1, .2`.

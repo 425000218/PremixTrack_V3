@@ -1,6 +1,6 @@
 # Nghiệm thu quy trình 6 bước — PremixTrack V3
 
-Phiên bản: 1.0 · Ngày: 26/10/2026 (WP8) · Chỉ tài liệu. Nguồn tiêu chí: PDF `docs/references/6 bước triển khai dự án phần mềm.pdf` (trang Nghiệm thu), đặc tả Phụ lục E.4, `docs/references/Hướng dẫn Dự Án Web-APP.md` mục 5.4. Kết quả: PASS, FAIL, `NOT_RUN` (kèm lý do). Chủ dự án duyệt ở mục 5.
+Phiên bản: 1.0 · Ngày: 26/10/2026 (WP8). **Đã duyệt ngày 26/10/2026 (chủ dự án).** · Chỉ tài liệu. Nguồn tiêu chí: PDF `docs/references/6 bước triển khai dự án phần mềm.pdf` (trang Nghiệm thu), đặc tả Phụ lục E.4, `docs/references/Hướng dẫn Dự Án Web-APP.md` mục 5.4. Kết quả: PASS, FAIL, `NOT_RUN` (kèm lý do). Chủ dự án duyệt ở mục 5.
 
 ## 1. Checklist 5 mục của PDF
 
@@ -80,11 +80,11 @@ Kiểm tổng: số AC cột "Test" của các dòng theo bảng này cộng đ�
 |---|---|---|
 | Xem đồ họa các sơ đồ Mermaid; kiểm cú pháp 5 sơ đồ ở đặc tả mục 6 | Chưa có bộ kiểm trong CI; WP4 chỉ kiểm cú pháp 9 sơ đồ mới | Chủ dự án mở thử, hoặc agent kiểm ở phiên sau |
 | Đo thật nạp ≤ 60 giây, 10 người đồng thời | Chưa có bộ file thật | Khi nạp bộ 5 file thật (bước 5) |
-| Duyệt Gói module (ghi "đã duyệt ngày …" ở đầu mỗi gói) | Điều kiện 5 của sẵn sàng code | **Chủ dự án** |
-| Duyệt `SRS.md`, bảng truy vết, flow | Plan ghi WP3, WP4, WP5, WP8 cần duyệt | **Chủ dự án** |
+| ~~Duyệt Gói module~~ | **Đã duyệt 26/10/2026** (dòng "Đã duyệt ngày …" ở đầu mỗi gói) | Xong |
+| ~~Duyệt `SRS.md`, bảng truy vết, flow~~ | **Đã duyệt 26/10/2026** | Xong |
 | Thời gian dự phòng debug (Q-019 phần còn lại) | Chưa có số | **Chủ dự án** |
 | Q-003 (chống ghi đè lưới), Q-004 (mức kiểm chéo), hỏi giảng viên về lưới không phân trang | Chặn bước 10 và ảnh hưởng bước 5 | **Chủ dự án**, **giảng viên** |
-| Quyết định tên tham số `confirmDeactivate` và khóa JSON của nhật ký | `PROPOSED`, chốt khi bắt đầu 5a | **Chủ dự án** |
+| ~~Tên tham số `confirmDeactivate` và khóa JSON nhật ký~~ | **Đã chốt 26/10/2026** (BR-52, BR-53) | Xong |
 
 ## 6. Module sẵn sàng code và thứ tự đề xuất
 

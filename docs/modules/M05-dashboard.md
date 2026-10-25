@@ -1,6 +1,6 @@
 # M05 — `dashboard` (F05 Bảng điều khiển)
 
-Gói module v1.0 (26/10/2026). Chưa code (có `domain/summarizeByLevel.ts`, chưa có test). Nguồn: đặc tả 5.5. Chỉ đọc, **không tính lại** DOI, mức (G3).
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/summarizeByLevel.ts`, chưa có test). Nguồn: đặc tả 5.5. Chỉ đọc, **không tính lại** DOI, mức (G3).
 
 ## 1. Story và AC
 VIE-01. AC: `AC-VIE-01.1 → .4`. Q-017: không đưa "tỷ lệ hàng bị khóa"; chỉ "Tồn bị khóa: số cặp, tổng kg".
