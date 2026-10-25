@@ -11,7 +11,7 @@ AGENTS.md, CLAUDE.md, .agent/rules.md   Quy trình cho agent (Claude Code, Antig
 docs/
   chuyen-giao/                           Đặc tả nghiệp vụ 1.2, kế hoạch xây lại, danh sách công nghệ xin duyệt
   domain/, features/                     Quy tắc BR-xx, quyền, đặc tả F01–F08 (chép từ FE)
-  references/                            Tài liệu gốc của giảng viên
+  references/                            Tài liệu gốc của giảng viên (PDF 6 bước, Hướng dẫn Dự Án Web-APP)
   operations/local-development.md        Lệnh chạy, cách tạo CSDL
   tien-do.md, open-questions.md          Tiến độ, câu hỏi chưa chốt
 database/

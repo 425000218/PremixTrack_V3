@@ -1,7 +1,7 @@
 // Kho trong bộ nhớ của tiến trình server (một máy chủ, không cần bảng mới):
 //   - lần đăng nhập sai theo IP (rate limit 5 lần / 15 phút, quy tắc ở domain/loginThrottle.ts);
 //   - token bị thu hồi: theo jti (đăng xuất) và theo mốc thời gian của từng người dùng (đổi mật khẩu).
-// Giới hạn đã ghi ở docs/plans/TASK-B01-plan.md (D4, D5, D10): khởi động lại server thì các kho này rỗng.
+// Giới hạn đã ghi ở plan TASK-B01 (D4, D5, D10; đọc bằng `git show 6efc713:docs/plans/TASK-B01-plan.md`): khởi động lại server thì các kho này rỗng.
 import { Injectable } from '@nestjs/common';
 import { LOGIN_WINDOW_MS, recentFailures } from '../domain/loginThrottle.js';
 import type { LoginAttemptStore, TokenRevocationStore, VerifiedToken } from '../ports.js';

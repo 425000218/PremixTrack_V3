@@ -18,6 +18,8 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | #9 | Rule: phản biện thẳng, đo trước khi tối ưu; gộp quy trình PR | 25/10 |
 | #10 | Rule: agent tự merge PR khi CI xanh và `verify-change` đạt | 25/10 |
 | #11 | Thêm `docs/nhat-ky-prompt.md` (nhật ký prompt, bước 0 → 3; chưa bổ sung bước 4 trở đi) | 25/10 |
+| #12 | BR-48 "Dữ liệu cũ": `GET /data-freshness`, SP `usp_DataFreshness_Get`, thanh cảnh báo; cập nhật tiến độ | 25/10 |
+| #13 | Dọn file thừa (việc F): bỏ `TASK-B01..B04-plan.md`, `docs/references/skill.md`, `Architechture.md`; link sang lịch sử git (`git show 6efc713:...`) | 25/10 |
 
 **BR-48 "Dữ liệu cũ"** xong, PR #12 (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
 
@@ -130,7 +132,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
 ## 3b. Kết quả bước 1 — F01a (16/10/2026)
 
-Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK-B01-plan.md`.
+Plan, quyết định D1–D10, User Story, AC Given-When-Then: plan TASK-B01 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B01-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | Quyết định | Nội dung |
@@ -211,7 +213,7 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK
 
 ## 3c. Kết quả bước 2 — F01b (17/10/2026)
 
-Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B02-plan.md`.
+Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B02 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B02-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |
@@ -283,7 +285,7 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 
 ## 3d. Kết quả bước 3 — F02a (17/10/2026)
 
-Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B03-plan.md`.
+Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B03 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B03-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |
@@ -345,7 +347,7 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 
 ## 3f. Kết quả bước 4 — F03a (17/10/2026)
 
-Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B04-plan.md`.
+Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B04 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B04-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |

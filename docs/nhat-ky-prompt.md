@@ -112,7 +112,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** 5 SP; `usp_Auth_CreateInitialAdmin` khóa `UPDLOCK, HOLDLOCK` để không có hai ADMIN; `usp_Auth_GetCurrentUser` trả người dùng + vai trò + phạm vi + nhà máy + quyền trong một lần gọi, không có hash.
 - **AI sai hoặc yếu ở đâu:** Trên máy agent không có SQL Server, nên **5 SP chưa được SQL Server kiểm cú pháp lần nào** khi bàn giao. AI dễ báo "xong" chỉ dựa vào test tĩnh.
 - **Sinh viên sửa thế nào:** Bắt ghi `NOT_RUN` cho mọi phần chạy trên DB. Viết sẵn `tests/db/auth.db.test.ts` (12 test: cột trả về, quyền 4 vai trò, nhật ký cùng transaction, THROW 50400/50401/50409, login ứng dụng không đọc được `sys_User`) để chạy khi có DB. Lệnh chạy SP soạn sẵn để chủ dự án tự duyệt và chạy.
-- **Bằng chứng:** commit `e15b98f`; `database/procedures/auth/`, `database/procedures/audit/`; `docs/plans/TASK-B01-plan.md` D6; ngày 17/10/2026 chủ dự án dựng DB và `test:db` PASS (mục Prompt 12).
+- **Bằng chứng:** commit `e15b98f`; `database/procedures/auth/`, `database/procedures/audit/`; plan TASK-B01 mục D6 (`git show 6efc713:docs/plans/TASK-B01-plan.md`); ngày 17/10/2026 chủ dự án dựng DB và `test:db` PASS (mục Prompt 12).
 
 ## Prompt 6 — JWT + Guard toàn cục mặc định từ chối
 
@@ -133,7 +133,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   - Bắt ghi rõ giới hạn của e2e. Thêm fixture `seedRoles.ts` và test tĩnh so fixture với **file** seed `02_sys_Role.sql`, để quyền giả khớp ma trận thật.
   - Thêm test tĩnh `clientTokenStorage.test.ts` thay cho kiểm bằng trình duyệt tự động (Playwright chưa được duyệt).
   - Đột biến: bỏ `algorithms: ['HS256']`, thêm `sessionStorage` vào client → test FAIL.
-- **Bằng chứng:** commit `e15b98f`; `server/tests/e2e/auth.e2e.test.ts` (401 khi không token, token rác, hết hạn, HS512, `alg: none`, sai khóa); `docs/plans/TASK-B01-plan.md` D1–D3, D8.
+- **Bằng chứng:** commit `e15b98f`; `server/tests/e2e/auth.e2e.test.ts` (401 khi không token, token rác, hết hạn, HS512, `alg: none`, sai khóa); plan TASK-B01 mục D1–D3, D8 (`git show 6efc713:docs/plans/TASK-B01-plan.md`).
 
 ## Prompt 7 — Giới hạn số lần đăng nhập sai, không ghi bí mật vào log
 
@@ -166,7 +166,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   - Chọn cách sửa: `LoginService` phát token với `iat` là giây kế tiếp khi mốc thu hồi nằm trong cùng giây (`issuedAfterForLogin`). `TokenRevocationStore` thêm `revokedUpTo`.
   - Yêu cầu AI chứng minh `exp` vẫn đúng 8 giờ (thư viện tính `exp` từ chính `iat` này), có test unit kiểm.
   - Ghi hai phương án thay thế vào plan: miễn thu hồi riêng `jti` của token mới; hoặc bắt đăng nhập lại.
-- **Bằng chứng:** commit `ac8b4b6` (Bước 2); `docs/plans/TASK-B01-plan.md` D10; `docs/tien-do.md` mục 3c "Sửa lỗi bước 1 lộ ra ở bước này"; `server/tests/unit/jwtTokenService.test.ts`, `authServices.test.ts`.
+- **Bằng chứng:** commit `ac8b4b6` (Bước 2); plan TASK-B01 mục D10 (`git show 6efc713:docs/plans/TASK-B01-plan.md`); `docs/tien-do.md` mục 3c "Sửa lỗi bước 1 lộ ra ở bước này"; `server/tests/unit/jwtTokenService.test.ts`, `authServices.test.ts`.
 
 ## Prompt 9 — Phân trang, sắp xếp, lọc, tìm kiếm cho mọi bảng danh sách
 
@@ -197,7 +197,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** Các hướng: đặt `UserID = NULL`, xóa theo khóa ngoại, hay coi nhật ký là dữ liệu.
 - **AI sai hoặc yếu ở đâu:** Hai hướng "kỹ thuật" quen thuộc (`SET NULL`, xóa theo) đều **sửa hoặc xóa dòng nhật ký**, tức là phá chính quy tắc bảng chỉ thêm dòng. AI không tự nhận ra nếu không được nhắc ràng buộc này.
 - **Sinh viên sửa thế nào:** Chốt D1 bước 2: nhật ký cũng tính là dữ liệu. Hệ quả ghi rõ: chỉ xóa được tài khoản chưa đăng nhập lần nào. `usp_User_Delete` đếm dữ liệu trong transaction, có thì trả từng loại và không xóa; service đổi thành 409 kèm `details`. Giao diện hiện hộp thoại 409 có nút "Khóa tài khoản".
-- **Bằng chứng:** commit `ac8b4b6`; `docs/plans/TASK-B02-plan.md` D1, D9; e2e "xóa có dữ liệu → 409 kèm chi tiết"; đột biến "bỏ A7 khi xóa" → test FAIL.
+- **Bằng chứng:** commit `ac8b4b6`; plan TASK-B02 mục D1, D9 (`git show 6efc713:docs/plans/TASK-B02-plan.md`); e2e "xóa có dữ liệu → 409 kèm chi tiết"; đột biến "bỏ A7 khi xóa" → test FAIL.
 
 ## Prompt 11 — Phạm vi nhà máy ở danh mục (bước 3)
 
@@ -211,7 +211,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** 4 SP chỉ đọc, 4 service, 3 controller, màn hình 4 tab có trạng thái đang tải / trống / lỗi + "Thử lại". Chủ dự án chốt E2: NL và NCC không gắn nhà máy, ai cũng thấy (như bản FE).
 - **AI sai hoặc yếu ở đâu:** Khi thêm dịch vụ mới cần `CATALOG_REPOSITORY`, test cũ `users.e2e.test.ts` (đăng ký cả nhóm `MASTER_DATA_SERVICES`) làm Nest dừng tiến trình khi khởi tạo. AI phải sửa test cũ, và có nguy cơ "sửa cho qua".
 - **Sinh viên sửa thế nào:** Chỉ cho phép thu hẹp đăng ký về đúng `ListFactoriesService`, không làm yếu kiểm tra. Đột biến: bỏ 403 khi `factoryId` ngoài phạm vi; bỏ lọc cặp theo nhà máy gán → mỗi đột biến làm 2 test FAIL. Swagger kiểm 4 đường dẫn chỉ có `GET`.
-- **Bằng chứng:** commit `c99c298` (PR #3); `docs/plans/TASK-B03-plan.md` E2, E6; `server/tests/e2e/catalog.e2e.test.ts`.
+- **Bằng chứng:** commit `c99c298` (PR #3); plan TASK-B03 mục E2, E6 (`git show 6efc713:docs/plans/TASK-B03-plan.md`); `server/tests/e2e/catalog.e2e.test.ts`.
 
 ## Prompt 12 — Test CSDL trong sandbox transaction rồi hoàn tác
 
