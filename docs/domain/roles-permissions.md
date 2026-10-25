@@ -18,7 +18,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-29 mã (28 mã hiện có và `audit.view` mới), 9 nhóm. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed và code sửa ở task bước 5a; đến lúc đó seed vẫn là bản cũ (59 dòng). Chi tiết ADMIN giữ quyền xem: `PROPOSED`.
+29 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, và `audit.view` mới), 10 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed và code sửa ở task bước 5a; đến lúc đó seed vẫn là bản cũ (59 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
 
 | Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|:-:|
@@ -38,6 +38,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Tồn bị khóa | `block.release` | Mở khóa |  | ✓ | ✓ (NM gán) |  |
 | Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
 | Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) |  | ✓ | ✓ (NM gán) |  |
+| Điều chuyển | `transfer.view` | màn hình Điều chuyển, `GET /transfers`, chi tiết theo số TO (BR-42 → BR-47; migration 002, PR #8) | ✓ | ✓ | ✓ (NM gán: kho đi hoặc kho đến) | ✓ |
 | Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
 | Đề nghị mua | `purchase-request.create` | tạo đề nghị |  | ✓ |  |  |
 | Đề nghị mua | `purchase-request.status` | đổi trạng thái |  | ✓ |  |  |
