@@ -240,7 +240,7 @@ Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md`.
 
 ### PHÂN HỆ 4: CẤP QUẢN LÝ (`VIEWER`)
 
-#### US-VIE-01: Giám sát tổng thể Bảng điều khiển (F05) · `CHƯA LÀM` (bước 7)
+#### US-VIE-01: Giám sát tổng thể Bảng điều khiển (F05) · `ĐÃ CÓ` (bước 7, 26/10/2026)
 **As a** cấp quản lý, **I want to** xem tổng quan số cặp theo mức, ma trận Nhà máy × Nguyên liệu và tồn bị khóa, **So that** tôi nắm nguy cơ đứt hoặc dư hàng để chỉ đạo.
 - **AC-VIE-01.1 (Happy):** Given đăng nhập `VIEWER`; When mở Bảng điều khiển; Then thấy số cặp theo mức (Nguy cấp, Cảnh báo, Cân bằng, Tồn dư), ma trận tô màu theo mức kèm DOI, ô "Tồn bị khóa" (số cặp, tổng kg), cờ dữ liệu, ngày chốt và lần nạp gần nhất; tất cả chỉ đọc.
 - **AC-VIE-01.2 (Happy):** Given ma trận; When bấm ô mức hoặc ô cặp; Then bảng vị thế lọc theo mức hoặc cặp (giữ bộ lọc).

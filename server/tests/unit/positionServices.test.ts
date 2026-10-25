@@ -7,6 +7,7 @@ import { toAuthUser } from '../../src/modules/auth/ports.js';
 import { GetPositionDetailService, PAIR_NOT_FOUND } from '../../src/modules/position/services/get-position-detail.service.js';
 import { ListPositionService, type ListPositionInput } from '../../src/modules/position/services/list-position.service.js';
 import { ListSnapshotDatesService } from '../../src/modules/position/services/list-snapshot-dates.service.js';
+import { LoadPositionRowsService } from '../../src/modules/position/services/load-position-rows.service.js';
 import { NO_SNAPSHOT_YET } from '../../src/modules/position/services/resolve-snapshot-date.js';
 import { fakeUser, FakeClock } from '../support/authFakes.js';
 import { FAKE_C, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository, positionFixture } from '../support/positionFakes.js';
@@ -19,7 +20,7 @@ const assigned = (userId: number) => (userId === 4 ? [FAKE_FACTORY_IDS.HG] : [])
 
 const repo = (dates?: string[]) => new FakePositionRepository(dates, undefined, assigned);
 const list = (r: FakePositionRepository, input: Partial<ListPositionInput> & { user: ListPositionInput['user'] }) =>
-  new ListPositionService(r, clock).execute({ page: toPageRequest({ pageSize: 'all' }), ...input });
+  new ListPositionService(new LoadPositionRowsService(r, clock)).execute({ page: toPageRequest({ pageSize: 'all' }), ...input });
 const detail = (r: FakePositionRepository, user: ListPositionInput['user'], factoryCode: string, materialCode: string, snapshotDate?: string) => {
   const pair = fixturePairs().find((p) => p.factoryCode === factoryCode && p.materialCode === materialCode)!;
   return new GetPositionDetailService(r, clock).execute({ user, snapshotDate, factoryId: pair.factoryId, materialId: pair.materialId });

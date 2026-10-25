@@ -54,6 +54,10 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.5 | đặc tả 5.4, FEATURE-04 | Test thật: `unit/positionServices.test.ts` AC-POS-01.5 (404 "chưa nạp"); giao diện: Playwright MCP `kq-vithe-trong.png` (PLANNER thấy liên kết sang Nạp dữ liệu) | Trạng thái trống ở giao diện chưa có test tự động |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`; module vị thế không có route ghi → 404) | **API ghi trả 403: NOT_RUN** vì các route ghi (sửa nhu cầu, khóa, kế hoạch giao) chưa có; kiểm khi bước 8, 10, 12 |
+| VIE-01.1 | BR-10, BR-48, đặc tả 5.5 (AC-05.01) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.1 (đếm theo 5 mức, ma trận NL × NM, NL mức nặng nhất lên trước, mỗi ô giữ mức và DOI của dòng vị thế); `unit/dashboardService.test.ts` AC-VIE-01.1 (chưa nạp → `hasData = false`, 404 khi chỉ định ngày chưa nạp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.1 (401, 403 thiếu `dashboard.view`, 4 vai trò 200; số theo mức khớp đáp án tính tay 4/1/2/2/1; mức và DOI mỗi ô khớp `GET /position`) | Giao diện: Playwright MCP `kq-dashboard-admin/planner/factory/viewer/375px.png` PASS (`docs/tien-do.md` mục 3o). Trạng thái trống ở giao diện chưa chạy |
+| VIE-01.2 | BR-04, Q-017, đặc tả 5.5 | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.2 (cờ dữ liệu không đếm cờ thông tin `DEMAND_OVERRIDE`; tồn bị khóa = số cặp + tổng kg, không có tỷ lệ); `unit/dashboardService.test.ts` AC-VIE-01.2 (khóa 100 + 250,5 = 350,5 kg trên 2 cặp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.2 (cờ, tồn bị khóa, 6 loại file ở "lần nạp gần nhất") | **Bấm ô mức / ô cặp → bảng vị thế đã lọc**: chỉ ở giao diện (liên kết `/position?level=…&factoryId=…&category=…&materialGroup=…&snapshotDate=…`, ô cặp → `/position/detail`); Playwright MCP PASS (`kq-dashboard-sang-vithe.png`: Premix + Cảnh báo 14 = 14 dòng Vị thế; ô cặp → chi tiết); chưa có test tự động |
+| VIE-01.3 | đặc tả 5.5 (AC-05.03) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.3 (tổng các mức = số cặp); `unit/dashboardService.test.ts` AC-VIE-01.3 (lọc Category + Nhóm); `e2e/dashboard.e2e.test.ts` AC-VIE-01.3 (7 bộ lọc: tổng các ô mức = `meta.totalItems` của `GET /position` cùng bộ lọc; số ô ma trận bằng nhau) | Dùng chung `LoadPositionRowsService` với bảng vị thế nên hai màn hình không tính hai lần (G3) |
+| VIE-01.4 | G5, đặc tả 5.5 (AC-05.04) | Test thật: `e2e/dashboard.e2e.test.ts` AC-VIE-01.4 (FACTORY chỉ thấy cột nhà máy mình; nhà máy khác → 403 không có dữ liệu; PLANNER, VIEWER thấy 5 cột; POST, PUT, PATCH, DELETE vào `/dashboard/summary` → 404 vì không có route ghi); `unit/permissionMatrix.test.ts` (VIEWER không có quyền ghi nào) | **API ghi trả 403: NOT_RUN** vì module Bảng điều khiển không có route ghi (trả 404, không phải 403); 403 của VIEWER trên các route ghi thật kiểm ở từng module ghi (users, import…) |
 
 ## 2. Story chưa code: một số AC đã có test domain (dòng "—" là chưa có test nào)
 
@@ -98,7 +102,6 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | SUP-09.1 → .3 (ngưỡng theo cặp) | BR-12a, BR-12c, BR-35 | Domain `thresholdRules` (chưa có test), API, `db/` |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
-| VIE-01.1 → .4 (Bảng điều khiển) | đặc tả 5.5 (AC-05.01 → .04) | Domain `summarizeByLevel` (chưa có test), API, nhất quán tổng với vị thế |
 | VIE-03.1 (phần khóa, kế hoạch) | `block.view`, `delivery-plan.view` | API; phần TO đã có test (mục 1, LOC-04) |
 | VIE-03.2 | `block.create`, `delivery-plan.edit` | API 403 |
 
@@ -107,11 +110,11 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | Chỉ tiêu | Kết quả |
 |---|---|
 | AC có BR hoặc nguồn đặc tả | 95/95: mọi mã BR nêu trong `USER-STORIES.md` đều có thật trong `business-rules.md` (đối chiếu danh sách mã ngày 26/10/2026) |
-| AC của story `ĐÃ CÓ` trỏ tới test thật | 32/32 (mục 1; bước 5 thêm 9 AC; `db/` của F03b PASS 26/10/2026) |
+| AC của story `ĐÃ CÓ` trỏ tới test thật | 36/36 (mục 1; bước 5 thêm 9 AC, bước 7 thêm 4 AC VIE-01; `db/` của F03b PASS 26/10/2026) |
 | AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 15 (mục 2, các dòng có "Domain") |
-| AC chưa code, chưa có test | 48 = 12 (mục 2, dòng "—") + 36 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
-| Domain còn thiếu test (G4) | 7 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import); viết khi tới module tương ứng |
-| Cộng | 32 + 15 + 48 = 95 |
+| AC chưa code, chưa có test | 44 = 12 (mục 2, dòng "—") + 32 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
+| Domain còn thiếu test (G4) | 6 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import; bước 7 thêm `summarizeByLevel`, `buildMatrix`); viết khi tới module tương ứng |
+| Cộng | 36 + 15 + 44 = 95 |
 
 Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.

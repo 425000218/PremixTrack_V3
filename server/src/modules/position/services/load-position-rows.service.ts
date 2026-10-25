@@ -1,0 +1,53 @@
+// Use case dùng chung: nạp dữ liệu thô của ngày chốt và tính từng cặp bằng domain (calculatePosition) cho người dùng này.
+// Bảng vị thế (GET /position) và Bảng điều khiển (GET /dashboard/summary) cùng gọi đây để hai màn hình luôn cùng số (G3, DEC-04).
+// Phạm vi nhà máy (G5): nhà máy ngoài phạm vi → 403; ASSIGNED chỉ nhận dòng nhà máy được gán (SP lọc theo tài khoản, service lọc lại).
+import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenError } from '../../../common/errors.js';
+import { AppClock } from '../../../common/time/app-clock.js';
+import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
+import { POSITION_REPOSITORY, type PositionRepository } from '../ports.js';
+import { buildPosition, type PositionRow } from './position-row.js';
+import { resolveSnapshotDate } from './resolve-snapshot-date.js';
+
+export const FACTORY_OUT_OF_SCOPE = 'Nhà máy ngoài phạm vi được giao';
+
+export interface LoadPositionRowsInput {
+  user: AuthUser;
+  /** Bỏ trống → ngày chốt mới nhất. */
+  snapshotDate?: string;
+  factoryId?: number;
+}
+
+export interface LoadedPositionRows {
+  snapshotDate: string;
+  rows: PositionRow[];
+}
+
+@Injectable()
+export class LoadPositionRowsService {
+  constructor(
+    @Inject(POSITION_REPOSITORY) private readonly positions: PositionRepository,
+    @Inject(AppClock) private readonly clock: AppClock,
+  ) {}
+
+  /** null khi chưa nạp ngày chốt nào và người gọi không chỉ định ngày (để Bảng điều khiển báo "trống" thay vì lỗi). */
+  async execute(input: LoadPositionRowsInput): Promise<LoadedPositionRows | null> {
+    const { user } = input;
+    if (input.factoryId !== undefined && !canAccessFactory(user, input.factoryId)) throw new ForbiddenError(FACTORY_OUT_OF_SCOPE);
+
+    const dates = await this.positions.listSnapshotDates();
+    if (input.snapshotDate === undefined && dates.length === 0) return null;
+    const snapshotDate = resolveSnapshotDate(dates, input.snapshotDate);
+    const scope = factoryScope(user);
+    const snapshot = await this.positions.loadSnapshot(snapshotDate, {
+      factoryId: input.factoryId,
+      onlyUserId: scope === null ? null : user.userId,
+    });
+
+    const today = this.clock.today();
+    const rows = snapshot.pairs
+      .filter((p) => canAccessFactory(user, p.factoryId))
+      .map((p) => buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, p).row);
+    return { snapshotDate, rows };
+  }
+}

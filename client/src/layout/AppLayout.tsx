@@ -15,12 +15,13 @@ interface MenuItem {
 }
 
 export const MENU: MenuItem[] = [
-  { to: '/', label: 'Trang chủ', permission: null },
+  { to: '/', label: 'Bảng điều khiển', permission: 'dashboard.view' },
   { to: '/position', label: 'Vị thế', permission: 'position.view' },
   { to: '/catalog', label: 'Danh mục', permission: 'catalog.view' },
   { to: '/imports', label: 'Nạp dữ liệu', permission: 'import.view' },
   { to: '/transfers', label: 'Điều chuyển', permission: 'transfer.view' },
   { to: '/users', label: 'Tài khoản', permission: 'user.view' },
+  { to: '/home', label: 'Tài khoản của tôi', permission: null },
 ];
 
 export function AppLayout() {

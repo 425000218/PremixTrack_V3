@@ -2,8 +2,10 @@
 // Token chỉ trong bộ nhớ (F5 phải đăng nhập lại); sau khi đăng nhập, router hiện đúng đường dẫn đang mở.
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { can } from './auth/authApi';
 import { LoginPage } from './auth/LoginPage';
 import { CatalogPage } from './catalog/CatalogPage';
+import { DashboardPage } from './dashboard/DashboardPage';
 import { HomePage } from './home/HomePage';
 import { ImportPage } from './imports/ImportPage';
 import { AppLayout } from './layout/AppLayout';
@@ -14,13 +16,20 @@ import { TransferDetailPage } from './transfers/TransferDetailPage';
 import { TransferListPage } from './transfers/TransferListPage';
 import { UsersPage } from './users/UsersPage';
 
+/** Trang chủ: Bảng điều khiển cho người có dashboard.view; không có thì trang thông tin tài khoản. */
+function IndexPage() {
+  const { user } = useAuth();
+  return can(user, 'dashboard.view') ? <DashboardPage /> : <HomePage />;
+}
+
 function Shell() {
   const { user } = useAuth();
   if (!user) return <LoginPage />;
   return (
     <Routes>
       <Route element={<AppLayout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<IndexPage />} />
+        <Route path="home" element={<HomePage />} />
         <Route
           path="users"
           element={
