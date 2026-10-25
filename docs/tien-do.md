@@ -130,7 +130,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
 ## 3b. Kết quả bước 1 — F01a (16/10/2026)
 
-Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK-B01-plan.md`.
+Plan, quyết định D1–D10, User Story, AC Given-When-Then: plan TASK-B01 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B01-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | Quyết định | Nội dung |
@@ -211,7 +211,7 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: `docs/plans/TASK
 
 ## 3c. Kết quả bước 2 — F01b (17/10/2026)
 
-Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B02-plan.md`.
+Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B02 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B02-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |
@@ -283,7 +283,7 @@ Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow:
 
 ## 3d. Kết quả bước 3 — F02a (17/10/2026)
 
-Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B03-plan.md`.
+Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B03 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B03-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |
@@ -345,7 +345,7 @@ Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow:
 
 ## 3f. Kết quả bước 4 — F03a (17/10/2026)
 
-Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: `docs/plans/TASK-B04-plan.md`.
+Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B04 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B04-plan.md`).
 
 ### Quyết định chủ dự án chốt trong phiên
 | # | Nội dung |
