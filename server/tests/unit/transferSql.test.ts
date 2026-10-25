@@ -34,8 +34,9 @@ describe('usp_Transfer_List', () => {
     expect(list).not.toMatch(/\bCASE WHEN .* THEN N'(Đang|Đã|Chưa)/);
   });
 
-  it('không lộ ScrappedQtyKg (plan T4 chưa chốt)', () => {
+  it('không lộ ScrappedQtyKg, PostedQtyKg (BR-47)', () => {
     expect(list).not.toMatch(/ScrappedQtyKg/);
+    expect(list).not.toMatch(/PostedQtyKg/);
   });
 
   it('chỉ THROW, không RAISERROR (G7)', () => {
@@ -50,8 +51,9 @@ describe('usp_Transfer_GetByNumber', () => {
     expect(detail).toMatch(/WHERE t\.TransferNumber = @TransferNumber/);
   });
 
-  it('không tính công thức và không lộ ScrappedQtyKg', () => {
+  it('không tính công thức và không lộ ScrappedQtyKg, PostedQtyKg (BR-47)', () => {
     expect(detail).not.toMatch(/DATEDIFF/);
     expect(detail).not.toMatch(/ScrappedQtyKg/);
+    expect(detail).not.toMatch(/PostedQtyKg/);
   });
 });

@@ -95,7 +95,7 @@ export function TransferDetailPage() {
                   <th className="px-3 py-2">Ngày nhận</th>
                   <th className="px-3 py-2 text-right">Số ngày đi đường</th>
                   <th className="px-3 py-2 text-right">Kg xuất</th>
-                  <th className="px-3 py-2 text-right">Kg đã nhập kho</th>
+                  <th className="px-3 py-2 text-right">Kg nhận</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,7 +111,7 @@ export function TransferDetailPage() {
                     <td className="px-3 py-2">{formatDate(l.receivedDate)}</td>
                     <td className="px-3 py-2 text-right">{l.transitAgeDays === null ? '—' : NUMBER.format(l.transitAgeDays)}</td>
                     <td className="px-3 py-2 text-right">{NUMBER.format(l.shippedQtyKg)}</td>
-                    <td className="px-3 py-2 text-right">{NUMBER.format(l.postedQtyKg)}</td>
+                    <td className="px-3 py-2 text-right">{NUMBER.format(l.receivedQtyKg)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -70,7 +70,7 @@ BEGIN
                t.FromFactoryID, ff.FactoryCode AS FromFactoryCode,
                t.ToFactoryID, ft.FactoryCode AS ToFactoryCode,
                t.TransferStatus, t.ShippedDate, t.ReceivedDate,
-               t.TransferQtyKg, t.ShippedQtyKg, t.ReceivedQtyKg, t.PostedQtyKg,
+               t.TransferQtyKg, t.ShippedQtyKg, t.ReceivedQtyKg,
                t.BatchID, b.SnapshotDate AS BatchSnapshotDate, b.ImportedAt AS BatchImportedAt
         FROM #Matched x
         JOIN dbo.fact_Internal_Transfer t ON t.TransferID = x.TransferID
@@ -99,8 +99,8 @@ BEGIN
             CASE WHEN @SortDesc = 1 AND @SortColumn = N'receivedDate'    THEN t.ReceivedDate END DESC,
             CASE WHEN @SortDesc = 0 AND @SortColumn = N'shippedQtyKg'    THEN t.ShippedQtyKg END ASC,
             CASE WHEN @SortDesc = 1 AND @SortColumn = N'shippedQtyKg'    THEN t.ShippedQtyKg END DESC,
-            CASE WHEN @SortDesc = 0 AND @SortColumn = N'postedQtyKg'     THEN t.PostedQtyKg END ASC,
-            CASE WHEN @SortDesc = 1 AND @SortColumn = N'postedQtyKg'     THEN t.PostedQtyKg END DESC,
+            CASE WHEN @SortDesc = 0 AND @SortColumn = N'receivedQtyKg'   THEN t.ReceivedQtyKg END ASC,
+            CASE WHEN @SortDesc = 1 AND @SortColumn = N'receivedQtyKg'   THEN t.ReceivedQtyKg END DESC,
             t.TransferNumber ASC,
             m.MaterialCode ASC,
             t.TransferID ASC

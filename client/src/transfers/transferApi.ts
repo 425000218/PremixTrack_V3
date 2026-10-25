@@ -27,7 +27,6 @@ export interface TransferLine {
   transferQtyKg: number;
   shippedQtyKg: number;
   receivedQtyKg: number;
-  postedQtyKg: number;
   batchId: number;
   batchSnapshotDate: string;
   batchImportedAt: string;

@@ -12,7 +12,7 @@ export const TRANSFER_SORT_COLUMNS = [
   'shippedDate',
   'receivedDate',
   'shippedQtyKg',
-  'postedQtyKg',
+  'receivedQtyKg',
 ] as const;
 export type TransferSortColumn = (typeof TRANSFER_SORT_COLUMNS)[number];
 
@@ -35,7 +35,6 @@ export interface TransferLine {
   transferQtyKg: number;
   shippedQtyKg: number;
   receivedQtyKg: number;
-  postedQtyKg: number;
   batchId: number;
   batchSnapshotDate: string;
   batchImportedAt: string;

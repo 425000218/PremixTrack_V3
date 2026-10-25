@@ -93,7 +93,6 @@ export class TransferLineView {
   @ApiProperty() transferQtyKg: number;
   @ApiProperty() shippedQtyKg: number;
   @ApiProperty() receivedQtyKg: number;
-  @ApiProperty() postedQtyKg: number;
   @ApiProperty({ description: 'Lần nạp gần nhất ghi dòng này' }) batchId: number;
   @ApiProperty({ type: String, format: 'date' }) batchSnapshotDate: string;
   @ApiProperty({ type: String, format: 'date-time' }) batchImportedAt: string;

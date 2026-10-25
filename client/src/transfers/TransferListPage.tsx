@@ -135,7 +135,7 @@ export function TransferListPage() {
       className: 'text-right',
     },
     { key: 'shippedQtyKg', label: 'Kg xuất', sortKey: 'shippedQtyKg', render: (r) => NUMBER.format(r.shippedQtyKg), className: 'text-right' },
-    { key: 'postedQtyKg', label: 'Kg đã nhập kho', sortKey: 'postedQtyKg', render: (r) => NUMBER.format(r.postedQtyKg), className: 'text-right' },
+    { key: 'receivedQtyKg', label: 'Kg nhận', sortKey: 'receivedQtyKg', render: (r) => NUMBER.format(r.receivedQtyKg), className: 'text-right' },
   ];
 
   const selectClass = `${INPUT} w-auto`;

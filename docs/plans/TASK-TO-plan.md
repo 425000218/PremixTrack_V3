@@ -162,4 +162,4 @@ Không sửa `import/` và không sửa schema bảng `fact_Internal_Transfer`.
 2. Chạy `npm run test:db` và dán kết quả vào mô tả PR (mục "SP thay đổi").
 3. Kiểm trên trình duyệt với ADMIN, PLANNER, FACTORY, VIEWER trên dữ liệu bộ mẫu.
 4. Xử lý `docs/operations/local-development.md`: bản đang sửa dở (chưa commit) có dòng `DB_PASSWORD=` kèm giá trị. Test `noSecretsInRepo` báo lỗi vì dòng này. Không commit file này khi còn giá trị đó.
-5. ~~Chủ dự án chốt T4~~: đã chốt 25/10/2026. Còn Q-015 (BR-20a so với BR-47 về `PostedQtyKg`).
+5. ~~Chủ dự án chốt T4~~: đã chốt 25/10/2026. Q-015 (BR-20a) đã chốt: BR-20a sửa theo `ReceivedQtyKg`.

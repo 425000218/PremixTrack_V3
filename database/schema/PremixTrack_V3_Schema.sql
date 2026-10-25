@@ -503,7 +503,7 @@ CREATE NONCLUSTERED INDEX IX_POR_FacMat ON dbo.fact_PO_Receipt (FactoryID, Mater
 
 -- 5.2 Điều chuyển nội bộ giữa các nhà máy (TransferOrderInquiryTmp_*.xlsx).
 --     Nạp theo kiểu CẬP NHẬT theo khóa (TransferNumber, MaterialID) (BR-19a).
---     Tồn kho nhà máy nhận tăng theo PostedQtyKg (BR-20a). Đang đi đường tại C: BR-20.
+--     Tồn kho nhà máy nhận tăng theo ReceivedQtyKg (BR-20a, BR-47); PostedQtyKg của kế toán, không dùng. Đang đi đường tại C: BR-20.
 --     TO có một đầu ngoài các nhà máy của Master: bộ nạp từ chối dòng, báo lỗi (Q-003).
 --     File không có số dòng -> giả định mỗi nguyên liệu xuất hiện một lần trong một TO.
 CREATE TABLE dbo.fact_Internal_Transfer (

@@ -23,7 +23,6 @@ export interface TransferRow {
   TransferQtyKg: number | string;
   ShippedQtyKg: number | string;
   ReceivedQtyKg: number | string;
-  PostedQtyKg: number | string;
   BatchID: number;
   BatchSnapshotDate: Date | string;
   BatchImportedAt: Date | string;
@@ -59,7 +58,6 @@ export function toTransferLine(row: TransferRow): TransferLine {
     transferQtyKg: Number(row.TransferQtyKg),
     shippedQtyKg: Number(row.ShippedQtyKg),
     receivedQtyKg: Number(row.ReceivedQtyKg),
-    postedQtyKg: Number(row.PostedQtyKg),
     batchId: Number(row.BatchID),
     batchSnapshotDate: dateOnly(row.BatchSnapshotDate) ?? '',
     batchImportedAt: instant(row.BatchImportedAt),

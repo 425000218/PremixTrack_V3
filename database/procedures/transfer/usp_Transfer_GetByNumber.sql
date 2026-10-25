@@ -21,7 +21,7 @@ BEGIN
                t.FromFactoryID, ff.FactoryCode AS FromFactoryCode,
                t.ToFactoryID, ft.FactoryCode AS ToFactoryCode,
                t.TransferStatus, t.ShippedDate, t.ReceivedDate,
-               t.TransferQtyKg, t.ShippedQtyKg, t.ReceivedQtyKg, t.PostedQtyKg,
+               t.TransferQtyKg, t.ShippedQtyKg, t.ReceivedQtyKg,
                t.BatchID, b.SnapshotDate AS BatchSnapshotDate, b.ImportedAt AS BatchImportedAt
         FROM dbo.fact_Internal_Transfer t
         JOIN dbo.dim_Material m ON m.MaterialID = t.MaterialID

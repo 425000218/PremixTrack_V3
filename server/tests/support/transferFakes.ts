@@ -14,7 +14,6 @@ const base = {
   batchImportedAt: '2026-10-05T03:00:00.000Z',
   transferQtyKg: 1000,
   receivedQtyKg: 0,
-  postedQtyKg: 0,
 };
 
 /** Năm dòng TO ảo: TO-001 (2 dòng, BD → HG, đi đường, một dòng đi lâu), TO-002 (đã nhận), TO-003 (chưa xuất), TO-004 (nhận sau C). */
@@ -69,7 +68,6 @@ export function fakeTransfers(): TransferLine[] {
       receivedDate: '2026-10-02',
       shippedQtyKg: 200,
       receivedQtyKg: 200,
-      postedQtyKg: 200,
     },
     {
       ...base,
@@ -106,7 +104,6 @@ export function fakeTransfers(): TransferLine[] {
       receivedDate: '2026-10-06',
       shippedQtyKg: 400,
       receivedQtyKg: 400,
-      postedQtyKg: 0,
     },
   ];
 }
@@ -121,7 +118,7 @@ const SORT_KEY: Record<string, (r: TransferLine) => string | number | null> = {
   shippedDate: (r) => r.shippedDate,
   receivedDate: (r) => r.receivedDate,
   shippedQtyKg: (r) => r.shippedQtyKg,
-  postedQtyKg: (r) => r.postedQtyKg,
+  receivedQtyKg: (r) => r.receivedQtyKg,
 };
 
 /** Điều kiện "đang đi đường" của usp_Transfer_List (BR-20 tại ngày chốt). */
