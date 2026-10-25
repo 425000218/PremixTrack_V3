@@ -1,16 +1,16 @@
 # Đặc tả nghiệp vụ PremixTrack (gói chuyển giao sang dự án mới)
 
-Phiên bản: 1.2 · Ngày: 13/10/2026 · Người quyết định nghiệp vụ: chủ dự án
+Phiên bản: 1.3 · Ngày: 25/10/2026 · Người quyết định nghiệp vụ: chủ dự án
 Bản sao trong PremixTrack_V3 (15/10/2026): chỉ đổi tiền tố stored procedure `sp_` → `usp_` theo quyết định C4 của kế hoạch (chủ dự án chốt 15/10/2026, GV-03); nội dung nghiệp vụ giữ nguyên bản 1.2.
 Nguồn: dự án cũ `PremixTrack-FE`, nhánh `refactor`, commit `f23a8ad` (TASK-001 → TASK-036, TASK-038 → TASK-040 DONE; TASK-037 chuyển sang dự án mới). **Dự án cũ dừng ở đây**; mọi việc tiếp theo làm ở dự án mới.
-Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A).
+Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A). · 1.3 (25/10/2026) hợp nhất User Story (`USER-STORIES.md` 1.1), thêm đánh giá khả thi (mục 1.1), tách ADMIN khỏi nghiệp vụ điều phối, FACTORY lập kế hoạch giao và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, quyền `audit.view`, 3 luồng mới (6.7 → 6.9), bước 5a (cập nhật ma trận quyền) ở E.3; chủ dự án chốt Q1 → Q16
 Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án chốt trong dự án cũ; `PROPOSED`, `NEEDS_CONFIRMATION` chưa phải yêu cầu chính thức.
 
 ## 0. Cách dùng file này
 
 - File này đóng vai **"file đặc tả đầu vào"** (thay file Word) theo *Hướng dẫn Dự Án Web-APP* mục 3–4: 16 mục đúng khung mẫu. Dự án mới cho agent đọc file này cùng 7 tài liệu của giảng viên (`docs/references/`) rồi tạo `docs/`, `AGENTS.md`, rules, skills, task theo *6 bước triển khai*.
 - Chỉ ghi **nghiệp vụ, dữ liệu, quyền, quyết định**. Không ghi cách cài đặt của stack cũ (Express, driver `mssql`). Phần kỹ thuật bắt buộc lấy từ `Architechture.md` và `skill.md` (mục 12).
-- Giữ nguyên mã `BR-xx`, `Q-xxx`, `DEC-xx`, `AC-xx` để truy vết về dự án cũ. Dự án mới đánh số lại thì ghi bảng ánh xạ.
+- Giữ nguyên mã `BR-xx`, `Q-xxx`, `DEC-xx`, `AC-xx` để truy vết về dự án cũ. Từ bản 1.3, User Story và AC của V3 nằm ở `USER-STORIES.md` (mã AC dạng `AC-<US>-<n>`, ví dụ `AC-LOC-01.3`); mã AC cũ trong file này giữ nguyên. Dự án mới đánh số lại thì ghi bảng ánh xạ.
 - Ký hiệu hay gặp: **C** = ngày chốt; **M** = tháng của C; **NM** = nhà máy; **NL** = nguyên liệu; **NCC** = nhà cung cấp; **cặp** = (NM, NL). Hằng số (28, 7, 15, 75, 90, 1.000, 3…) là **giá trị mặc định trong cấu hình**, không viết cứng.
 - **Mọi chữ viết tắt, mã, thuật ngữ trong file: xem Phụ lục D (bảng chú thích).**
 - **Phần dự án mới bắt buộc làm theo khung của giảng viên (khác dự án cũ), ghi theo từng module, thứ tự làm và chuẩn hoàn thành: xem Phụ lục E.** Nghiệp vụ ở mục 1–11 giữ nguyên; cách cài đặt theo Phụ lục E.
@@ -38,6 +38,25 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 **Thời gian (M03):** làm ứng dụng 05/10 → 01/11/2026; kiểm thử, hoàn thiện, báo cáo 02/11 → 29/11/2026. Nộp dự kiến ~25/11/2026.
 
 **Ràng buộc:** chủ dự án làm một mình; ưu tiên MoSCoW, trễ thì cắt C rồi S.
+
+### 1.1. Đánh giá khả thi (bước 1 của quy trình 6 bước, bổ sung 25/10/2026)
+
+| Góc nhìn | Đánh giá | Bằng chứng, rủi ro |
+|---|---|---|
+| Kỹ thuật | **Khả thi.** Stack theo khung giảng viên: NestJS + TypeORM gọi stored procedure, SQL Server 2019 (mức tương thích 150), React 19 + Tailwind 4; thư viện trong `DANH-SACH-CONG-NGHE-XIN-DUYET.md`. | Đã chạy được các bước 0 → 4, tra cứu TO và BR-48 trên DB thật: `npm test` 893 ca, `npm run test:db` 65 ca (25/10/2026). Nạp Master mẫu đúng 6 NM, 26 NL, 14 NCC, 72 cặp. Rủi ro còn lại: bộ đọc 7 loại file Excel; máy chủ là SQL Server 2022 trong khi thầy yêu cầu 2019 (G10, chốt chặn grep hàm 2022). |
+| Thời gian | **Khả thi nếu cắt đúng ưu tiên.** Đóng băng code 09/11/2026, nộp khoảng 25/11/2026. | Lộ trình 16 bước (E.3, kế hoạch mục 4); bước 15 (Danh sách cần mua) cắt đầu tiên khi trễ. Việc nhóm A (đăng nhập Hybrid) hoãn sau bước 5a (Q16). Còn thời gian dự phòng debug và kiểm thử: `NEEDS_CONFIRMATION` (Q-019). |
+| Nguồn lực | **Khả thi với một người cộng agent lập trình AI.** | Chủ dự án làm một mình; agent viết code theo `AGENTS.md`, `.agent/rules.md`; CI GitHub Actions; máy chủ LXC 101, 102. Không có API bên thứ ba: ERP D365 chỉ qua file Excel người dùng xuất. |
+
+**Kết quả mong đợi, có số đo** (dùng nghiệm thu mục 14):
+
+| Chỉ số | Mục tiêu | Trạng thái |
+|---|---|---|
+| Phạm vi dữ liệu mẫu | 6 nhà máy, 26 nguyên liệu, 72 cặp theo dõi | `CONFIRMED` (AC-03.01, AC-04.02) |
+| Độ chính xác công thức | Mọi đại lượng khớp đáp án tính tay đến 0,01 kg và 0,1 ngày | `CONFIRMED` (AC-04.01) |
+| Nạp bộ 5 file | Một transaction, lỗi giữa chừng hoàn tác toàn bộ | `CONFIRMED` (mục 5.3) |
+| Bảo mật theo vai trò, nhà máy | 100% API kiểm quyền ở server; ngoài phạm vi → 403 | `CONFIRMED` (mục 3.4) |
+| Thời gian nạp tối đa một bộ 5 file | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
+| Số người dùng đồng thời | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
 
 ## 2. Phạm vi
 
@@ -85,9 +104,9 @@ Agent không tự thêm các phần trên.
 
 | Actor | Loại | Hành vi chính |
 |---|---|---|
-| Quản trị (ADMIN) | Primary | Quản lý tài khoản, vai trò, quyền; sửa cấu hình chung, thuộc tính danh mục; mọi việc của PLANNER |
-| Người lập kế hoạch, mua hàng (PLANNER) | Primary | Nạp file ERP, theo dõi vị thế, khóa hàng, lập kế hoạch giao, tạo và xuất đề nghị mua, sửa nhu cầu tháng, ghi đè ngưỡng theo cặp |
-| Người dùng nhà máy (FACTORY) | Primary | Xem vị thế, kế hoạch giao của nhà máy được gán; khóa, mở khóa hàng tại nhà máy mình |
+| Quản trị (ADMIN) | Primary | Quản lý tài khoản, vai trò, quyền; sửa cấu hình chung, thuộc tính danh mục; xem nhật ký thao tác. **Không làm nghiệp vụ điều phối hàng** (nạp file, kế hoạch giao, khóa hàng, nhu cầu, đề nghị mua; chủ dự án chốt 25/10/2026, Q2) |
+| Người lập kế hoạch, mua hàng (PLANNER; tên nghiệp vụ "SUP Execution") | Primary | Nạp file ERP, theo dõi vị thế, khóa hàng, lập kế hoạch giao cho mọi nhà máy (kể cả thay nhà máy khi vắng), tạo và xuất đề nghị mua, sửa nhu cầu tháng, ghi đè ngưỡng theo cặp, bật/tắt theo dõi cặp |
+| Người dùng nhà máy (FACTORY; tên nghiệp vụ "Local Execution") | Primary | Xem vị thế, TO của nhà máy được gán; lập kế hoạch giao, sửa nhu cầu tháng, khóa, mở khóa hàng tại nhà máy mình (25/10/2026, Q3) |
 | Người chỉ xem (VIEWER, ban quản lý) | Primary | Xem bảng điều khiển, vị thế, kế hoạch giao, tồn bị khóa của mọi nhà máy |
 | ERP D365 (qua file Excel người dùng xuất) | Secondary System | Cung cấp Master Data và 5 file mỗi ngày chốt (On Hand, Movement, PO Pending, PO receipt, Transfer Order) |
 | Bộ phận lập Forecast | Secondary (ngoài hệ thống) | Gửi file "RM Usage" nhu cầu tháng, cuối mỗi tuần một version |
@@ -97,7 +116,7 @@ Agent không tự thêm các phần trên.
 
 | Vai trò (mã) | Tên hiển thị khởi tạo | Ai | Phạm vi nhà máy | Số quyền khởi tạo |
 |---|---|---|---|:-:|
-| ADMIN | Quản trị hệ thống | Quản trị hệ thống; **vai trò hệ thống** (`IsSystem = 1`) | Tất cả (`ALL`) | 27 (luôn đủ) |
+| ADMIN | Quản trị hệ thống | Quản trị hệ thống; **vai trò hệ thống** (`IsSystem = 1`) | Tất cả (`ALL`) | 27 (luôn đủ). **Từ 25/10/2026: 20, bộ cố định, xem 3.3b** |
 | PLANNER | Kế hoạch cung ứng | Lập kế hoạch, mua hàng nội bộ | Tất cả (`ALL`) | 16 |
 | FACTORY | Nhà máy | Người dùng tại nhà máy | Chỉ nhà máy được gán (`ASSIGNED`) | 7 |
 | VIEWER | Chỉ xem | Ban quản lý, chỉ xem | Tất cả (`ALL`) | 5 |
@@ -106,14 +125,14 @@ Một người một vai trò. 4 vai trò trên chỉ là **dữ liệu khởi t
 
 ### 3.3. Phân quyền động `CONFIRMED` (chốt 12/10/2026; A7 chốt 13/10/2026; đã làm và chạy trên bản deploy của dự án cũ — TASK-039, TASK-040)
 
-- **D1** ADMIN tạo, sửa, xóa vai trò; 4 vai trò trên là dữ liệu khởi tạo. ADMIN luôn toàn quyền, ma trận của ADMIN khóa.
+- **D1** ADMIN tạo, sửa, xóa vai trò; 4 vai trò trên là dữ liệu khởi tạo. ADMIN có bộ quyền cố định, ma trận của ADMIN khóa. *(Đổi 25/10/2026: trước đó "ADMIN luôn toàn quyền"; xem 3.3b.)*
 - **D2** Quyền chi tiết theo hành động (xem / tạo / sửa / xóa / xuất), nhóm theo module.
 - **D3** Xóa người dùng: xóa thật nếu tài khoản chưa có dữ liệu (nhà máy được gán xóa theo); đã có dữ liệu → từ chối, nêu loại dữ liệu và số dòng, gợi ý khóa. "Có dữ liệu" = tài khoản xuất hiện ở bất kỳ bảng nào sau: lần nạp, cấu hình chung, ngưỡng theo cặp, lệnh khóa / mở khóa tồn, kế hoạch giao, đề nghị mua, nhu cầu sửa tay, vai trò (người sửa cuối).
 - **D4** Không có đăng ký; ADMIN tạo tài khoản.
 - **A1** Danh mục mã quyền là hằng số trong code (gắn với chỗ code kiểm); CSDL chỉ lưu vai trò nào có mã nào. Ghi mã lạ → từ chối (400).
 - **A2** Mã vai trò là khóa, không đổi được: chữ hoa không dấu, số, `_`, **bắt đầu bằng chữ**, 2–30 ký tự. Tên (duy nhất, ≤ 100 ký tự), mô tả (≤ 250), phạm vi, quyền sửa được.
 - **A3** Phạm vi nhà máy là thuộc tính của vai trò: `ALL` hoặc `ASSIGNED` (theo bảng gán nhà máy của người dùng). Tài khoản thuộc vai trò `ASSIGNED` phải có ≥ 1 nhà máy; đổi một vai trò sang `ASSIGNED` khi còn người dùng chưa gán nhà máy → 400, nêu tên người dùng.
-- **A4** Vai trò hệ thống ADMIN: luôn đủ mọi quyền (tính trong code, kể cả khi dòng quyền trong CSDL thiếu), phạm vi `ALL`, không sửa, không xóa (403). Vai trò khác xóa được khi không còn ai dùng (409 kèm số người); xóa vai trò thì dòng quyền của nó xóa theo.
+- **A4** Vai trò hệ thống ADMIN: luôn đủ mọi quyền (tính trong code, kể cả khi dòng quyền trong CSDL thiếu), phạm vi `ALL`, không sửa, không xóa (403). Vai trò khác xóa được khi không còn ai dùng (409 kèm số người); xóa vai trò thì dòng quyền của nó xóa theo. *(Đổi 25/10/2026, Q2: "luôn đủ mọi quyền" thành "luôn đủ bộ quyền cố định ở 3.3b", vẫn tính trong code, không sửa, không xóa.)*
 - **A5** API tra cứu dùng chung (nhà máy, NL, NCC, cặp, cấu hình, ngưỡng, **danh sách ngày chốt đã nạp**) mở cho mọi người đã đăng nhập (dùng làm ô chọn ở nhiều màn hình); dữ liệu vẫn lọc theo phạm vi nhà máy. Quyền `catalog.view` chỉ quyết việc hiện màn hình Danh mục.
 - **A6** Đổi quyền, vai trò, nhà máy gán, khóa tài khoản có hiệu lực ngay ở request kế tiếp (đọc lại người dùng + vai trò + quyền trong một truy vấn mỗi request), không cần đăng nhập lại.
 - **A7** *(chốt 13/10/2026 khi làm TASK-039)* Chỉ tài khoản vai trò ADMIN được: gán vai trò ADMIN cho người khác; sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa **tài khoản ADMIN**. Người khác làm → 403. Lý do: một vai trò tự tạo có quyền `user.update` sẽ tự nâng mình (hoặc đồng bọn) lên ADMIN được.
@@ -154,6 +173,20 @@ Một người một vai trò. 4 vai trò trên chỉ là **dữ liệu khởi t
 Không có mã (mọi người đã đăng nhập): đổi mật khẩu của mình; API tra cứu dùng chung (A5). Chưa có API: tải lại file gốc của lần nạp (khi làm thì thêm mã quyền mới).
 
 **Thêm mã quyền mới** (ở dự án mới): thêm vào danh mục mã ở server **và** giao diện (test so hai danh mục), thêm dòng ở bảng trên, sửa đáp án dữ liệu khởi tạo; vai trò nào có mã mới thì ADMIN tick ở màn hình Phân quyền.
+
+### 3.3b. Thay đổi ma trận quyền (chủ dự án chốt 25/10/2026: Q2, Q3, Q4, Q7) `CONFIRMED` phần quyết định; chi tiết ADMIN `PROPOSED`
+
+Bảng ở 3.3 là dữ liệu khởi tạo **trước** ngày này. Task "cập nhật ma trận quyền" (bước 5a, E.3) sửa seed, code và test theo bảng dưới.
+
+| Thay đổi | Nội dung |
+|---|---|
+| ADMIN tách khỏi nghiệp vụ điều phối (Q2) | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export`. Giữ các mã xem, `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (giữ quyền xem: `PROPOSED`) |
+| PLANNER bật/tắt theo dõi cặp (Q4) | `factory-material.edit` chuyển từ ADMIN sang PLANNER |
+| FACTORY lập kế hoạch, sửa nhu cầu (Q3) | FACTORY thêm `delivery-plan.edit`, `demand-override.edit`, chỉ trong nhà máy được gán; PLANNER vẫn sửa mọi nhà máy |
+| Nhật ký (Q7) | Mã mới `audit.view`, chỉ ADMIN |
+| A4, D1 | ADMIN có bộ 20 mã cố định (tính trong code), không sửa, không xóa; test "ADMIN đủ quyền" đổi theo |
+
+Sau thay đổi (29 mã): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Chi tiết từng mã: `docs/domain/roles-permissions.md`.
 
 ### 3.4. Quy tắc áp dụng quyền
 
@@ -198,7 +231,7 @@ Mỗi module dưới đây khi làm ở dự án mới theo yêu cầu riêng �
 | Đặt lại mật khẩu (Q-052) | newPassword (giao diện bắt nhập lại cho khớp) | ≥ 8 ký tự; không cho chính mình; A7 | 204 không có thân; mật khẩu cũ hết dùng. < 8 ký tự, tự đặt cho mình → 400; tài khoản ADMIN mà người gọi không phải ADMIN → 403 |
 | Xóa tài khoản (D3) | — | Chỉ khi chưa có dữ liệu; không tự xóa; A7 | 204. Có dữ liệu → 409, chi tiết từng loại dữ liệu + số dòng, gợi ý khóa; tự xóa → 403; không có → 404 |
 | Danh mục quyền | — | | 27 mã theo thứ tự danh mục, kèm nhóm (nhãn VI/EN ở giao diện) |
-| Danh sách vai trò | — | ADMIN luôn trả đủ 27 quyền | Mã, tên, mô tả, phạm vi, `isSystem`, danh sách mã quyền, số người dùng |
+| Danh sách vai trò | — | ADMIN trả bộ quyền cố định của ADMIN (xem 3.3b; trước 25/10/2026: đủ 27) | Mã, tên, mô tả, phạm vi, `isSystem`, danh sách mã quyền, số người dùng |
 | Tạo vai trò | mã, tên, mô tả, phạm vi, danh sách mã quyền | A1, A2; vai trò + quyền ghi trong **một transaction** | 201. Mã sai mẫu, tên rỗng / quá dài, phạm vi sai, mã quyền lạ → 400; trùng mã, trùng tên → 409; lỗi giữa chừng → không còn vai trò dở |
 | Sửa vai trò | tên, mô tả, phạm vi, danh sách mã quyền (mã không đổi) | A3, A4 | ADMIN → 403; sang `ASSIGNED` khi còn người chưa gán nhà máy → 400 nêu tên; trùng tên → 409; không có → 404 |
 | Xóa vai trò | — | A4 | 204; ADMIN → 403; còn người dùng → 409 kèm số người; không có → 404 |
@@ -209,7 +242,7 @@ AC phân quyền động (TASK-039, đã đạt ở dự án cũ, dùng lại l�
 - AC-T39.01 sau khi tạo CSDL, 4 vai trò khởi tạo có đúng quyền ở bảng mục 3.3 (test so đáp án); mọi test 401/403/200 theo vai trò vẫn qua.
 - AC-T39.02 tạo vai trò mới → gán cho một tài khoản → tài khoản đó chỉ gọi được API thuộc quyền đã tick; bỏ một quyền → **request kế tiếp** 403 (không cần đăng nhập lại).
 - AC-T39.03 vai trò `ASSIGNED` chỉ thấy nhà máy được gán; đổi vai trò sang `ASSIGNED` khi người dùng chưa có nhà máy → 400.
-- AC-T39.04 ADMIN: sửa quyền, sửa phạm vi, xóa → 403; ADMIN luôn đủ 27 quyền kể cả khi dòng CSDL thiếu.
+- AC-T39.04 ADMIN: sửa quyền, sửa phạm vi, xóa → 403; ADMIN luôn đủ bộ quyền cố định (20 mã từ 25/10/2026, xem 3.3b) kể cả khi dòng CSDL thiếu.
 - AC-T39.05 mã vai trò sai mẫu, trùng mã, trùng tên, mã quyền lạ → 400/409, không ghi gì; lỗi giữa chừng khi lưu vai trò + quyền → không để dữ liệu dở.
 - AC-T39.06 xóa vai trò còn người dùng → 409 kèm số người; không còn → 204.
 - AC-T39.07 xóa tài khoản chưa có dữ liệu → 204, nhà máy gán xóa theo; đã có dữ liệu → 409 nêu loại dữ liệu, gợi ý khóa; tự xóa → 403; thiếu `user.delete` → 403.
@@ -325,7 +358,7 @@ AC: AC-06.01 khóa 100 kg từ C → khả dụng tại C giảm 100 · AC-06.02
 
 Từ chối: trùng khóa khi có PO → 409; lỗi một dòng → không dòng nào được ghi.
 
-AC: AC-07.01 lưu rồi tải lại → giống hệt · AC-07.02 kế hoạch 20.000 kg ngày D, POR 15.000 kg ngày D cùng PO → đã nhận 15.000, còn thiếu 5.000 · AC-07.03 FACTORY không lưu được (403), xem được NM mình · AC-07.04 lỗi một dòng → không ghi dòng nào.
+AC: AC-07.01 lưu rồi tải lại → giống hệt · AC-07.02 kế hoạch 20.000 kg ngày D, POR 15.000 kg ngày D cùng PO → đã nhận 15.000, còn thiếu 5.000 · AC-07.03 FACTORY lưu được kế hoạch nhà máy mình, nhà máy khác → 403; VIEWER không lưu được (403) (đổi 25/10/2026, Q3) · AC-07.04 lỗi một dòng → không ghi dòng nào.
 
 **Nút "Đề xuất" (BR-36b, BR-36c; chủ dự án duyệt 12/10/2026 cùng TASK-036 của dự án cũ):**
 
@@ -418,10 +451,10 @@ flowchart TD
 
 | Hiện tại | Hành động | Người | Sau | Điều kiện |
 |---|---|---|---|---|
-| — | Tạo | ADMIN, PLANNER | SENT | Lượng > 0 |
-| SENT | Đã có PO | ADMIN, PLANNER | MATCHED | Bắt buộc số PO |
-| SENT | Hết hạn | ADMIN, PLANNER | EXPIRED | Đổi tay, không tự hết hạn |
-| SENT | Hủy | ADMIN, PLANNER | CANCELLED | Hỏi xác nhận |
+| — | Tạo | PLANNER | SENT | Lượng > 0 |
+| SENT | Đã có PO | PLANNER | MATCHED | Bắt buộc số PO |
+| SENT | Hết hạn | PLANNER | EXPIRED | Đổi tay, không tự hết hạn |
+| SENT | Hủy | PLANNER | CANCELLED | Hỏi xác nhận |
 | MATCHED, EXPIRED, CANCELLED | Bất kỳ | — | — | Trạng thái cuối → 409 |
 
 ### 6.5. Trạng thái lệnh khóa hàng (BR-28)
@@ -431,6 +464,66 @@ Không có cột trạng thái; suy ra từ `EndDate`: **Đang khóa** (EndDate 
 ### 6.6. Nhu cầu tháng sửa tay (BR-05a, BR-05b)
 
 Chỉ thêm dòng: Sửa (kg) → dòng mới; Bỏ sửa tay → dòng mới với kg rỗng; "Dùng Forecast mới" = thêm dòng bỏ sửa tay. Không sửa, không xóa lịch sử.
+
+### 6.7. Luồng lập kế hoạch giao tuần (User Flow 3; PLANNER hoặc FACTORY, BR-26 → BR-26d, BR-36b)
+
+```mermaid
+flowchart TD
+  A([Mở Kế hoạch giao]) --> B[Chọn tuần, nhà máy, nguyên liệu]
+  B --> C{Người dùng có phạm vi nhà máy này?}
+  C -- Không --> D[403, không hiện dữ liệu] --> B
+  C -- Có --> E[Hiện lưới tuần: kế hoạch, đã nhận, còn thiếu]
+  E --> F{Bấm Đề xuất?}
+  F -- Có --> G[Điền ô hoặc dòng nháp cho cặp trong bộ lọc và phạm vi] --> H
+  F -- Không --> H[Nhập hoặc sửa lượng theo ngày, tấn tối đa 3 số lẻ]
+  H --> I[Bấm Lưu kế hoạch]
+  I --> J{Mọi dòng hợp lệ, không trùng khóa?}
+  J -- Không --> K[Báo lỗi dòng, không ghi dòng nào] --> H
+  J -- Có --> L{Tổng sau ngày chốt vượt PO còn lại?}
+  L -- Có --> M[Cảnh báo, vẫn cho lưu] --> N
+  L -- Không --> N[Ghi cả lưới trong một transaction, ghi nhật ký]
+  N --> O([Lưới và dự phóng 28 ngày cập nhật])
+```
+
+### 6.8. Luồng khóa và mở khóa hàng (User Flow 4; BR-28, BR-28a)
+
+```mermaid
+flowchart TD
+  A([Mở Tồn bị khóa]) --> B[Chọn nhà máy, nguyên liệu, số kg, lý do, ngày bắt đầu]
+  B --> C{Nhà máy trong phạm vi?}
+  C -- Không --> D[403] --> B
+  C -- Có --> E{Có số tồn SOH, tổng khóa cộng lệnh mới không vượt SOH?}
+  E -- Không --> F[400 kèm số kg tối đa còn khóa được] --> B
+  E -- Có --> G[Tạo lệnh khóa, ghi nhật ký]
+  G --> H[Khả dụng giảm, DOI và mức tính lại]
+  H --> I{Kiểm định đạt, bấm Mở khóa?}
+  I -- Không --> H
+  I -- Có --> J{Ngày kết thúc >= ngày bắt đầu, lệnh chưa mở?}
+  J -- Không --> K[400 hoặc 409] --> I
+  J -- Có --> L[Ghi ngày kết thúc, người, thời điểm, ghi nhật ký]
+  L --> M([Khả dụng hoàn lại])
+```
+
+### 6.9. Luồng theo dõi điều chuyển nội bộ TO (User Flow 5; BR-42 → BR-47)
+
+```mermaid
+flowchart TD
+  A([Mở Điều chuyển]) --> B[Hiện danh sách TO theo dòng, ngày chốt mới nhất]
+  B --> C{Người dùng có phạm vi ALL?}
+  C -- Có --> D[Thấy mọi TO]
+  C -- Không --> E[Chỉ TO có kho đi hoặc kho đến thuộc nhà máy được gán]
+  D --> F[Lọc, tìm, sắp xếp, phân trang]
+  E --> F
+  F --> G{Mở chi tiết một TO?}
+  G -- Không --> F
+  G -- Có --> H{TO có chạm nhà máy của người dùng?}
+  H -- Không --> I[403] --> F
+  H -- Có --> J[Hiện đầu TO và các dòng: Kg xuất, Kg nhận, tuổi đi đường]
+  J --> K{Đã xuất, chưa nhận, tuổi >= TransitAlertDays?}
+  K -- Có --> L[Gắn cờ Đi đường lâu]
+  K -- Không --> M([Chỉ đọc, không có thao tác ghi])
+  L --> M
+```
 
 ## 7. Quy tắc nghiệp vụ
 
@@ -1159,7 +1252,8 @@ So với dự án cũ: tầng Domain gộp vào lớp Service (vẫn là thư m�
 | 3 | F02a Danh mục chỉ xem (danh sách phân trang) | 1 | Xem NM, NL, NCC, cặp |
 | 4 | F03a Nạp Master Data | 3 | Có danh mục từ file |
 | 5 | F03b Nạp bộ 5 file ngày chốt + Forecast + lịch sử | 4 | Có dữ liệu ngày chốt |
-| 6 | F04a Vị thế: chép Domain `calculatePosition`, bảng vị thế, chi tiết | 5 | Thấy mức cảnh báo, khớp đáp án |
+| 5a | Cập nhật ma trận quyền và BR theo `USER-STORIES.md` 1.1 (3.3b: ADMIN tách nghiệp vụ, FACTORY lập kế hoạch và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, mã `audit.view`; BR-26c, BR-52) | 5 | Làm trước F04, F05 (Q16): seed, code, test, migration cho DB đã có |
+| 6 | F04a Vị thế: chép Domain `calculatePosition`, bảng vị thế, chi tiết | 5, 5a | Thấy mức cảnh báo, khớp đáp án |
 | 7 | F05 Bảng điều khiển | 6 | Trang chủ |
 | 8 | F06 Tồn bị khóa | 6 | Khóa, mở khóa |
 | 9 | F02b Cấu hình chung, ngưỡng theo cặp, thuộc tính | 6 | Đổi ngưỡng → mức đổi |

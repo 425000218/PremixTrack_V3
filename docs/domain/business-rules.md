@@ -100,7 +100,8 @@ Ký hiệu: C = ngày chốt; M = tháng của C. Các hằng số (28, 7, 15, 7
 | BR-26 | Kế hoạch giao lưu mỗi ngày một dòng; lượng đã nhận luôn tính từ POR, không lưu cờ | SQL | CONFIRMED |
 | BR-26a | Kế hoạch chưa có PO: cho nhiều dòng cùng ngày (khóa duy nhất chỉ áp cho dòng có PO) | HO 7, Q-004 (08/10) | CONFIRMED |
 | BR-26b | Đối chiếu kế hoạch giao với POR trong tuần, theo (NM, NL): (1) dòng có PO nhận các phiếu có `PONumber` hoặc `PAGNumber` bằng số PO của dòng; (2) phiếu còn lại khớp dòng không PO cùng NCC; mỗi phiếu tính một lần. Lượng nhận hiện ở **ngày nhận thực tế**; còn thiếu = kế hoạch − đã nhận theo từng ngày và theo tổng tuần (tổng tuần bù trừ giao lệch ngày; âm = giao dư) | Chủ dự án chốt 10/10/2026 (TASK-028) | CONFIRMED |
-| BR-26c | Lưới kế hoạch giao: một tuần Thứ 2 → CN; nhập tấn tối đa 3 số lẻ (đổi đúng sang kg nguyên, BR-01a), > 0; sửa: ADMIN, PLANNER | Chủ dự án chốt 10/10/2026 (TASK-028) | CONFIRMED |
+| BR-26c | Lưới kế hoạch giao: một tuần Thứ 2 → CN; nhập tấn tối đa 3 số lẻ (đổi đúng sang kg nguyên, BR-01a), > 0; sửa: PLANNER (mọi nhà máy), FACTORY (nhà máy được gán); đổi 25/10/2026, Q3, trước đó ADMIN, PLANNER | Chủ dự án chốt 10/10/2026 (TASK-028) | CONFIRMED |
+| BR-52 | **Tắt theo dõi cặp khi còn PO Pending:** khi PLANNER tắt `IsTracked` của cặp (NM, NL) mà tổng `RemainingQtyKg` PO Pending của cặp ở ngày chốt mới nhất > 0 → hỏi xác nhận lần hai ("Cặp này vẫn còn đơn mua hàng đang chờ nhận"); API chỉ ghi khi có `confirmDeactivate = true`, thiếu → 409, không ghi gì (cùng kiểu BR-38). Không đổi dữ liệu đã nạp | Chủ dự án chốt 25/10/2026 (Q4); chi tiết `PROPOSED` | CONFIRMED (có cảnh báo hai bước); `PROPOSED` (tên cờ, mã lỗi) |
 | BR-26d | Tổng kế hoạch sau ngày chốt mới nhất của một PO > `RemainingQtyKg` ở bản PO Pending mới nhất → cảnh báo, vẫn cho lưu | FEATURE-07; chủ dự án duyệt 10/10/2026 (TASK-028) | CONFIRMED |
 | BR-25 | Gợi ý mua theo bảng tính hiện tại: DOI < 7 → 10 ngày tiêu hao; 7 ≤ DOI ≤ 15 → 8 ngày; còn lại 0 (DOI đúng 15 vẫn gợi ý 8 ngày, như báo cáo tổng hợp đang dùng). Mốc 7 và 15 là `CriticalDays`, `WarningDays` của `cfg_System` (chung, không theo ghi đè ngưỡng của cặp); so trên DOI chưa làm tròn; tiêu hao/ngày theo BR-08; NO_DEMAND → 0. Thuật toán nâng cao (đặt-tới-mức) làm sau | HO 5; biên 15 chốt 10/10/2026 (Q-038); giữ BR-25 và mốc theo `cfg_System` chốt 10/10/2026 (Q-028, TASK-029) | CONFIRMED |
 | BR-25a | Gợi ý = max(0, lượng BR-25 − PO đang về của cặp ở ngày chốt (BR-19b) − tổng đề nghị đang SENT của cặp); bằng 0 thì không hiện | AG; chủ dự án chốt 10/10/2026 (TASK-029) | CONFIRMED |
@@ -118,6 +119,7 @@ Ký hiệu: C = ngày chốt; M = tháng của C. Các hằng số (28, 7, 15, 7
 |---|---|---|---|
 | BR-29 | Mật khẩu chỉ lưu hash; không bao giờ hiển thị hay trả về mật khẩu | HO 9, SQL | CONFIRMED |
 | BR-30 | Không dùng dữ liệu thật chưa ẩn danh trong tài liệu, test, chat | HO 0 | CONFIRMED |
+| BR-53 | **Nhật ký cũ/mới:** các hành động sửa tay nhu cầu, khóa và mở khóa hàng, lưu kế hoạch giao, đổi quyền ghi vào `sys_Audit_Log.Detail` dạng JSON có giá trị cũ và mới (≤ 1000 ký tự); lưu kế hoạch giao ghi tóm tắt (số ô đổi, tổng cũ → mới theo kg). Không đổi schema. Người xem: quyền `audit.view` (chỉ ADMIN). Bảng nhật ký chỉ thêm dòng (G2a) | Chủ dự án chốt 25/10/2026 (Q7) | CONFIRMED (cách ghi JSON); `PROPOSED` (khóa JSON cụ thể) |
 
 ## 6. Điều chuyển nội bộ (TO) — plan TASK-TO
 

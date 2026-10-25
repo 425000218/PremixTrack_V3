@@ -6,7 +6,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 | Vai trò khởi tạo | Ai | Phạm vi nhà máy | Trạng thái |
 |---|---|---|---|
-| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: luôn đủ mọi quyền (tính trong code), không sửa quyền, không xóa | `ALL` | CONFIRMED |
+| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: bộ quyền cố định (20 mã từ 25/10/2026, tính trong code), không sửa quyền, không xóa; không làm nghiệp vụ điều phối hàng (Q2) | `ALL` | CONFIRMED (25/10/2026) |
 | PLANNER | Người lập kế hoạch, mua hàng nội bộ | `ALL` | CONFIRMED |
 | FACTORY | Người dùng tại nhà máy | `ASSIGNED` (chỉ nhà máy trong `sys_User_Factory`) | CONFIRMED |
 | VIEWER | Người chỉ xem (ban quản lý) | `ALL` | CONFIRMED |
@@ -18,30 +18,30 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-27 mã, 9 nhóm. Cột vai trò là dữ liệu khởi tạo (script DM-27). ADMIN luôn đủ.
+29 mã (28 mã hiện có và `audit.view` mới), 9 nhóm. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed và code sửa ở task bước 5a; đến lúc đó seed vẫn là bản cũ (59 dòng). Chi tiết ADMIN giữ quyền xem: `PROPOSED`.
 
 | Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|:-:|
 | Tổng quan | `dashboard.view` | màn hình, `GET /dashboard/summary` | ✓ | ✓ | ✓ | ✓ |
 | Vị thế | `position.view` | `GET /position`, `/position/detail`, `GET /demand-overrides*` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) | ✓ | ✓ | | |
+| Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) |  | ✓ | ✓ (NM gán) |  |
 | Nạp dữ liệu | `import.view` | lịch sử nạp, cảnh báo của lần nạp | ✓ | ✓ | | |
-| Nạp dữ liệu | `import.run` | nạp file (web, CLI) | ✓ | ✓ | | |
+| Nạp dữ liệu | `import.run` | nạp file (web, CLI) |  | ✓ |  |  |
 | Danh mục | `catalog.view` | màn hình Danh mục (API tra cứu vẫn mở, A5) | ✓ | ✓ | ✓ | ✓ |
 | Danh mục | `material.edit` | sửa thuộc tính NL | ✓ | | | |
 | Danh mục | `supplier.edit` | sửa lead time NCC | ✓ | | | |
-| Danh mục | `factory-material.edit` | bật, tắt theo dõi cặp NM–NL | ✓ | | | |
+| Danh mục | `factory-material.edit` | bật, tắt theo dõi cặp NM–NL |  | ✓ |  |  |
 | Danh mục | `threshold.edit` | ghi đè ngưỡng theo cặp | ✓ | ✓ | | |
 | Danh mục | `system-config.edit` | sửa `cfg_System` | ✓ | | | |
 | Tồn bị khóa | `block.view` | màn hình, `GET /blocks` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Tồn bị khóa | `block.create` | Khóa hàng | ✓ | ✓ | ✓ (NM gán) | |
-| Tồn bị khóa | `block.release` | Mở khóa | ✓ | ✓ | ✓ (NM gán) | |
+| Tồn bị khóa | `block.create` | Khóa hàng |  | ✓ | ✓ (NM gán) |  |
+| Tồn bị khóa | `block.release` | Mở khóa |  | ✓ | ✓ (NM gán) |  |
 | Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) | ✓ | ✓ | | |
+| Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) |  | ✓ | ✓ (NM gán) |  |
 | Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
-| Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ | | |
-| Đề nghị mua | `purchase-request.status` | đổi trạng thái | ✓ | ✓ | | |
-| Đề nghị mua | `purchase-request.export` | xuất Excel | ✓ | ✓ | | |
+| Đề nghị mua | `purchase-request.create` | tạo đề nghị |  | ✓ |  |  |
+| Đề nghị mua | `purchase-request.status` | đổi trạng thái |  | ✓ |  |  |
+| Đề nghị mua | `purchase-request.export` | xuất Excel |  | ✓ |  |  |
 | Người dùng, phân quyền | `user.view` | màn hình Tài khoản, `GET /users` | ✓ | | | |
 | Người dùng, phân quyền | `user.create` | tạo tài khoản | ✓ | | | |
 | Người dùng, phân quyền | `user.update` | sửa, gán vai trò, nhà máy, khóa, đặt lại mật khẩu (Q-052) | ✓ | | | |
@@ -49,6 +49,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Người dùng, phân quyền | `role.view` | màn hình Phân quyền, `GET /roles`, `GET /permissions` (bản 3: `GET /roles` mở cho `role.view` **hoặc** `user.view` để màn hình Tài khoản có ô chọn vai trò — chủ dự án chốt 17/10/2026, TASK-B02 D2) | ✓ | | | |
 | Người dùng, phân quyền | `role.manage` | tạo, sửa, xóa vai trò | ✓ | | | |
 | Hệ thống | `api-docs.view` | `/api/docs/` (gọi thử vẫn theo quyền của từng API) | ✓ | | | |
+| Hệ thống | `audit.view` | màn hình Nhật ký thao tác, API xem nhật ký (mới 25/10/2026, Q7) | ✓ | | | |
 
 Không có mã (mọi người đã đăng nhập): đổi mật khẩu của mình; tra cứu dùng chung `GET /factories`, `/materials`, `/suppliers`, `/factory-materials`, `/config/system`, `/config/thresholds` (A5) và `GET /position/snapshot-dates` (ô chọn ngày của Tổng quan, Tồn bị khóa, Đề nghị mua, Vị thế); mọi dữ liệu vẫn lọc theo phạm vi nhà máy.
 Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã quyền).

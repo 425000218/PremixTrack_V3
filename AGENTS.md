@@ -9,7 +9,7 @@
 - Trước mỗi task, đối chiếu mục 2.3 (non-goals) của đặc tả: không JRP, không gom chuyến, không chức năng ngoài đặc tả (G6).
 
 ## Bản đồ
-- Đặc tả nghiệp vụ (bản 1.2, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm).
+- Đặc tả nghiệp vụ (bản 1.3, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm). User Story và AC (bước 3): `docs/chuyen-giao/USER-STORIES.md` (mã AC `AC-<US>-<n>`).
 - Khung giảng viên: `.skill/skill.md`, `.skill/Architechture.md`; các tài liệu gốc khác (PDF 6 bước, Hướng dẫn Dự Án Web-APP) trong `docs/references/`; bản gốc của hai file khung ở lịch sử git (`git show 6efc713:docs/references/skill.md`).
 - Công nghệ được phép: `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md`.
 - Nghiệp vụ và quyền: `docs/domain/` (`business-rules.md` là nơi duy nhất ghi quy tắc `BR-xx`; BR-49 → BR-51, BR-48 ở mục 7.2b của đặc tả).
