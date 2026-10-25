@@ -458,8 +458,15 @@ Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QU
 - **Tài liệu:** `roles-permissions.md` (bỏ ghi chú "seed cũ"), đặc tả 3.3 và 3.3b, `M01-auth.md`, `TRUY-VET-AC.md`, `local-development.md` mục 11. BR-26c đã được sửa từ trước (PLANNER, FACTORY nhà máy được gán); BR-52 (`confirmDeactivate`, thiếu → 409) và BR-53 (khóa JSON nhật ký) đã chốt, phần API thuộc F02b, F06, F04b, F07, F01c, không làm ở 5a. Client không có danh mục quyền (`can()` chỉ so chuỗi từ `/auth/me`) nên không đổi.
 - **Kiểm tra:** `npm test` (server) 909/909; build server và client qua; lint không lỗi mới.
 - **Sau migration (chủ dự án chạy 002, 003, 26/10/2026):** `npm run test:db` PASS 65/65. Kiểm tay giao diện (khung trình duyệt tích hợp, tài khoản `admin`, `demo_planner`, `demo_factory`, `demo_viewer`; mật khẩu test đặt lại qua API `PUT /users/:id/password`): `/auth/me` trả ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 quyền; ADMIN thấy menu Nạp dữ liệu nhưng chỉ báo "chỉ có quyền xem lịch sử nạp", không có form nạp; PLANNER có form (Xem trước, Ghi); FACTORY và VIEWER không có menu Nạp dữ liệu, vào thẳng `/imports` báo "Không có quyền".
-- **`NOT_RUN`:** Playwright MCP (chưa cài trình duyệt); giao diện bật/tắt theo dõi cặp, sửa kế hoạch giao, sửa nhu cầu (chưa có màn hình, F02b, F06, F07).
+- **Playwright MCP đã chạy (26/10/2026, sau merge):** `.mcp.json` cục bộ (Chrome thật, `--isolated`); đăng nhập 4 vai trò qua form, số quyền 20/18/10/6, menu và trang `/imports` đúng ma trận.
+- **`NOT_RUN`:** giao diện bật/tắt theo dõi cặp, sửa kế hoạch giao, sửa nhu cầu (chưa có màn hình, F02b, F06, F07).
 
+
+## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
+
+Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
+
+- (trống)
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
