@@ -426,6 +426,7 @@ Chỉ tài liệu, không code. Chủ dự án chốt Q1 → Q16 theo đề xu�
 - **Đã làm:** `docs/chuyen-giao/USER-STORIES.md` 1.1 (26 story, mã AC `AC-<US>-<n>`, bảng truy vết); đặc tả 1.3 (mục 1.1 đánh giá khả thi, 3.3b ma trận quyền mới, luồng 6.7 → 6.9, bước 5a ở E.3); BR-26c, BR-52, BR-53; `roles-permissions.md` (ma trận 29 mã: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6).
 - **Chưa làm (cố ý):** seed, code và test của ma trận mới. Làm ở **bước 5a** (task riêng, trước F04 và F05): ADMIN tách nghiệp vụ (đổi A4, test "ADMIN đủ quyền"), FACTORY thêm `delivery-plan.edit` và `demand-override.edit`, PLANNER thêm `factory-material.edit`, mã `audit.view`, cảnh báo hai bước BR-52; cần migration cho DB đã có (59 dòng quyền hiện tại).
 - **Hoãn:** việc đăng nhập Hybrid (Q-012) sau bước 5a (Q16).
+- **Kế tiếp:** plan làm đúng quy trình 6 bước trước khi code tiếp (`docs/plans/TASK-QUY-TRINH-6-BUOC-plan.md`, các gói WP0 → WP8, time-box 3 ngày 26 → 28/10) và prompt cho phiên mới (`docs/plans/PROMPT-QUY-TRINH-6-BUOC.md`); chờ chủ dự án duyệt plan.
 - **Còn mở:** Q-017 (tỷ lệ hàng bị khóa), Q-018 (chi tiết ma trận ADMIN), Q-019 (số liệu khả thi: thời gian nạp tối đa, người dùng đồng thời).
 
 ## 4. Việc chờ chủ dự án
