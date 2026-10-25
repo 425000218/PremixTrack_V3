@@ -1,0 +1,110 @@
+# Bảng truy vết AC → BR → test (WP3, 26/10/2026)
+
+Đi kèm `USER-STORIES.md` 1.1 (26 story, 95 AC). File này **không chép nội dung quy tắc**: cột "BR / nguồn" chỉ dẫn mã tới `docs/domain/business-rules.md` hoặc mục đặc tả; mô tả AC nằm ở `USER-STORIES.md`.
+
+Cách đọc cột "Test hiện có" (đường dẫn tính từ `server/tests/`):
+- **Test thật**: có ca test chạy được cho đúng AC; ghi file và vị trí.
+- **Domain**: chỉ có test hàm thuần (đáp án tính tay); chưa có API, SP, giao diện nên AC chưa kiểm được đầu cuối.
+- **—**: module chưa code. Cột cuối nêu loại test phải có khi code. Từ module mới (D4, Q-021), **tên ca test chứa mã AC** (ví dụ `AC-LOC-02.3: …`); module đã code giữ tên cũ, chỉ ghi vào bảng này.
+
+Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01b.xx` là mã cũ nằm trong tên test (đặc tả, plan TASK-B0x, plan TASK-TO); ánh xạ sang mã mới nằm ở dòng "Nguồn" của từng story trong `USER-STORIES.md`.
+
+## 1. Story đã code (`ĐÃ CÓ`)
+
+| AC | BR / nguồn | Test hiện có | Ghi chú |
+|---|---|---|---|
+| ALL-01.1 | đặc tả 5.1, 6.2 | Test thật: `e2e/auth.e2e.test.ts` "POST /auth/login, GET /auth/me (AC-01.01)" | |
+| ALL-01.2 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "sai mật khẩu, tên không tồn tại, tài khoản khóa → cùng 401" | |
+| ALL-01.3 | đặc tả 5.1 (5 lần / 15 phút / IP) | Test thật: `e2e/auth.e2e.test.ts` "Rate limit đăng nhập"; Domain: `unit/loginThrottle.test.ts` | |
+| ALL-01.4 | đặc tả 5.1, 3.3 (A6) | Test thật: cùng ca "tài khoản khóa" ở ALL-01.2; `e2e/auth.e2e.test.ts` "A6: khóa tài khoản…" | |
+| ALL-02.1 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "đúng → 200 + token mới…" | |
+| ALL-02.2 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "mật khẩu hiện tại sai → 400…" | |
+| ALL-02.3 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "đăng xuất → token đó gọi API bị 401" (AC-01.07) | |
+| ADM-01.1 | đặc tả 5.1, 3.4 | Test thật: `e2e/users.e2e.test.ts` "201 → tài khoản mới đăng nhập được…" | |
+| ADM-01.2 | đặc tả 5.1 (AC-01.05) | Test thật: `e2e/users.e2e.test.ts` "AC-01.05: FACTORY không có nhà máy → 400" | |
+| ADM-01.3 | đặc tả 3.3 (A7) | Test thật: `e2e/users.e2e.test.ts` "A7: USER_ADMIN tạo tài khoản vai trò ADMIN → 403" | |
+| ADM-01.4 | đặc tả 5.1, `.skill/skill.md` mục 8 | Test thật: `e2e/users.e2e.test.ts` "GET /users (AC-01b.L1, L2)" | |
+| ADM-02.1 | đặc tả 3.3 (A6) | Test thật: `e2e/users.e2e.test.ts` "A6: khóa tài khoản đang đăng nhập → request kế tiếp 401" | |
+| ADM-02.2 | đặc tả 3.4 | Test thật: `e2e/users.e2e.test.ts` "tự khóa / tự đổi vai trò → 403" | |
+| ADM-02.3 | đặc tả 3.3 (D3) | Test thật: `e2e/users.e2e.test.ts` "đã có dữ liệu → 409…"; `db/users.db.test.ts` | |
+| SUP-01.1 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.02; `db/import.db.test.ts` AC-03a.02 | |
+| SUP-01.2 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.06, AC-03a.07; `unit/masterDataParser.test.ts` | |
+| SUP-01.3 | BR-31 (idempotent) | Test thật: `db/import.db.test.ts` AC-03a.03 (AC-03.01) | |
+| LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
+| LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
+| LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |
+| LOC-04.4 | BR-47 | Test thật: `unit/transferSql.test.ts` "không lộ ScrappedQtyKg, PostedQtyKg (BR-47)" (kiểm trên file SQL của SP; giao diện chưa có test riêng) | |
+| POS-02.1 | BR-48, BR-10 | Test thật: `e2e/dataFreshness.e2e.test.ts` "ngày chốt rất cũ → isStale"; Domain: `unit/dataFreshness.test.ts`; `db/dataFreshness.db.test.ts` | Thanh hiện ở Trang chủ; Bảng điều khiển và Vị thế chưa có |
+| POS-02.2 | BR-48 | Test thật: `e2e/dataFreshness.e2e.test.ts` "tương lai xa", "chưa nạp lần nào"; `unit/dataFreshness.test.ts` (biên bằng N) | |
+
+## 2. Story chưa code: một số AC đã có test domain (dòng "—" là chưa có test nào)
+
+| AC | BR / nguồn | Test hiện có | Test phải có khi code |
+|---|---|---|---|
+| POS-01.1 | BR-03 → BR-16a, đặc tả 5.4 | Domain: `unit/positionExpected.test.ts`, `unit/positionDomain.test.ts` | API (không token, đúng quyền), `db/` (SP đọc thô, rollback), e2e đáp án 72 dòng |
+| POS-01.2 | BR-34 → BR-36a, `.skill/skill.md` mục 8 | — | API: bộ lọc, sắp xếp, phân trang (all/50/20/10) |
+| POS-01.3 | BR-19c, BR-34a, BR-20 | Domain một phần: `unit/poAge.test.ts` (tuổi PO), `unit/projectStock.test.ts` | API chi tiết cặp |
+| POS-01.4 | BR-35 (phạm vi), G5 | — | API 403 ngoài phạm vi |
+| POS-01.5 | đặc tả 5.4, FEATURE-04 | — | API/giao diện trạng thái trống |
+| POS-02.3 | BR-19c | Domain: `unit/poAge.test.ts` | API cờ PO trễ (bước 12) |
+| POS-02.4 | BR-49, BR-50, BR-51 (mặc định 60, 20, 30%: `CONFIRMED`, Q-021 mục C) | — (domain chưa có test: ghi ở `docs/tien-do.md` mục 3 "Ghi chú cho các bước sau") | Domain đáp án tính tay (G4) rồi API; bước 12 thêm 4 tham số vào `systemConfigRules` |
+| SUP-05.1 | BR-36, BR-36b | Domain: `unit/suggestDeliveries.test.ts`, `unit/suggestDeliveriesExpected.test.ts` | API, `db/` |
+| SUP-05.2 | BR-36a, BR-36c, đặc tả 5.9 | Domain: cùng hai file trên | API, giao diện khung "thiếu nguồn" |
+| SUP-05.3 | BR-36 (tuần đã qua) | Domain một phần: `unit/suggestDeliveries.test.ts` (biên) | API |
+| SUP-06.1 | BR-26, BR-26c | Domain: `unit/deliveryPlanRules.test.ts` | API lưu cả lưới, `db/` rollback |
+| SUP-06.2 | BR-26 (ghi nhật ký), E.3 bước 14 | — | API + nhật ký (`audit`) |
+| SUP-06.3 | BR-26c (một transaction) | — | `db/`: lỗi một dòng → không ghi dòng nào |
+| SUP-07.1 | BR-25, BR-25a | Domain: `unit/suggestPurchaseQty.test.ts` | API gợi ý |
+| SUP-07.2 | BR-27, BR-27b | — | API tạo, xuất Excel đọc lại đúng dòng và kg |
+| SUP-07.3 | BR-27a | Domain: `unit/purchaseRequestRules.test.ts` (AC-08.05, AC-T29.04) | API đổi trạng thái |
+| SUP-07.4 | BR-27a | Domain: `unit/purchaseRequestRules.test.ts` | API 400/409 |
+| LOC-01.1 | BR-26, BR-26c | Domain: `unit/deliveryPlanRules.test.ts` (AC-07.01) | API, `db/` |
+| LOC-01.2 | BR-35, G5 | — | API 403 |
+| LOC-01.3 | BR-26d | — | Domain cảnh báo vượt PO (đáp án tính tay) |
+| LOC-01.4 | BR-26c | Domain: `unit/deliveryPlanRules.test.ts` (AC-T28.02 trùng PO) | API 400/409 |
+| LOC-01.5 | BR-26b | — | API đã nhận / còn thiếu |
+| LOC-02.1 | BR-28 | Domain: `unit/blockRules.test.ts` | API, `db/` |
+| LOC-02.2 | BR-28 | Domain: `unit/blockRules.test.ts` (AC-06.04, AC-T27.02) | API |
+| LOC-02.3 | BR-28a | Domain: `unit/blockRules.test.ts` (AC-06.05) | API 400 kèm kg tối đa |
+| LOC-02.4 | BR-28 | — | API 409, 404 |
+| LOC-02.5 | BR-35, G5 | — | API 403 |
+
+## 3. Story chưa code, chưa có test
+
+Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và loại test cần có.
+
+| Story, AC | BR / nguồn | Test phải có khi code |
+|---|---|---|
+| ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
+| ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền), A4 sau bước 5a |
+| ADM-05.1, .2 (ngưỡng chung) | BR-12, đặc tả 5.2 | Domain `systemConfigRules` (đáp án tính tay) rồi API |
+| ADM-05.3 | BR-12b | Domain, `db/` (danh sách cặp vi phạm) |
+| ADM-05.4 | BR-48, BR-44 | API + e2e đổi giá trị |
+| ADM-05.5 | BR-31 | API + `db/` (nạp lại Master không ghi đè) |
+| SUP-02.1 → .3 | BR-31, BR-52 (hai bước, `PROPOSED`), `factory-material.edit` sang PLANNER | Bước 5a (quyền), bước 9 (API, `confirm` thiếu → 409) |
+| SUP-03.1, .2 (Forecast) | BR-14, BR-15b | Domain `import/forecast` (13 file domain chưa có test: `docs/tien-do.md` mục 3), API, `db/` |
+| SUP-04.1 → .4 (bộ 5 file) | BR-15e, BR-17, BR-22, BR-38, BR-15d; `unit/importDates.test.ts` chỉ phần ngày | API, `db/` một transaction + rollback, nạp bù `confirmBackfill` |
+| SUP-08.1 → .3 (lịch sử nạp) | đặc tả 5.3, `import.view` | API danh sách đủ bộ lọc, 403 |
+| SUP-09.1 → .3 (ngưỡng theo cặp) | BR-12a, BR-12c, BR-35 | Domain `thresholdRules` (chưa có test), API, `db/` |
+| SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
+| LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
+| VIE-01.1 → .4 (Bảng điều khiển) | đặc tả 5.5 (AC-05.01 → .04) | Domain `summarizeByLevel` (chưa có test), API, nhất quán tổng với vị thế |
+| VIE-02.1, .2 | BR-35, quyền chỉ đọc | API 403 cho mọi API ghi |
+| VIE-03.1 (phần khóa, kế hoạch) | `block.view`, `delivery-plan.view` | API; phần TO đã có test (mục 1, LOC-04) |
+| VIE-03.2 | `block.create`, `delivery-plan.edit` | API 403 |
+
+## 4. Kết quả rà (WP3)
+
+| Chỉ tiêu | Kết quả |
+|---|---|
+| AC có BR hoặc nguồn đặc tả | 95/95: mọi mã BR nêu trong `USER-STORIES.md` đều có thật trong `business-rules.md` (đối chiếu danh sách mã ngày 26/10/2026) |
+| AC của story `ĐÃ CÓ` trỏ tới test thật | 23/23 (mục 1) |
+| AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 15 (mục 2, các dòng có "Domain") |
+| AC chưa code, chưa có test | 57 = 12 (mục 2, dòng "—") + 45 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
+| Domain còn thiếu test (G4) | 13 file đã liệt kê ở `docs/tien-do.md` mục 3; viết khi tới module tương ứng |
+| Cộng | 23 + 15 + 57 = 95 |
+
+Chú thích mâu thuẫn đã xử lý:
+- `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.
+- Q-017 chốt "không đưa tỷ lệ khóa vào Bảng điều khiển": US-VIE-01 đã ghi đúng, bỏ nhãn "câu hỏi mở".
+- Số story mỗi actor: PLANNER 10 story (vượt 3 đến 5 của PDF) vì có nhiều chức năng; ghi nhận ngoại lệ ở `USER-STORIES.md` mục V.
