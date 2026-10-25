@@ -55,7 +55,7 @@ mục này và chuyển sang mục 4. Chỉ chủ dự án chạy các lệnh t�
 seed và stored procedure sau khi đã duyệt từng lệnh. **Không** đụng
 `PremixTrackDB` (bản deploy cũ) và `PremixTrack_DB` (của GE).
 
-Thông tin kết nối chỉ đặt trong biến môi trường của phiên PowerShell. Không ghi vào file, không dán vào chat:
+Thông tin kết nối chỉ đặt trong biến môi trường của phiên PowerShell, **hoặc** trong `database/scripts/.env.sql` (chép từ `database/scripts/sqlcmd.example.env`, mỗi dòng `KEY=VALUE`; file này bị `.gitignore` chặn, `run-sql.ps1` tự đọc, biến đã đặt tay được ưu tiên). Không ghi vào file khác, không dán vào chat:
 
 ```powershell
 $env:SQLCMDSERVER   = '<địa chỉ SQL Server>,<cổng>'
