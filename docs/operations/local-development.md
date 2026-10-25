@@ -2,12 +2,32 @@
 
 Đã xác minh ngày 15/10/2026 trên Windows 11, Node.js 24.18, npm 11.16, sqlcmd 16 (ODBC 17).
 
+Quy trình dưới đây chạy ứng dụng trên máy local và kết nối tới SQL Server của môi
+trường phát triển qua `DB_HOST`. Địa chỉ máy chủ, tài khoản và mật khẩu chỉ đặt
+trong biến môi trường hoặc `server/.env` local; không ghi các giá trị này vào
+repository, log hoặc tài liệu được commit.
+
 ## 1. Cài đặt
 
 ```powershell
-npm run install:all          # = npm install trong server/ và client/
-copy server\.env.example server\.env   # rồi điền DB_HOST, DB_USER, DB_PASSWORD (không commit .env)
+npm run install:all
+copy server\.env.example server\.env
 ```
+
+Mở `server\.env` và điền cấu hình SQL Server của môi trường phát triển:
+
+```dotenv
+DB_HOST=<địa chỉ SQL Server được cấp>
+DB_PORT=<cổng SQL Server, mặc định 1433>
+DB_NAME=PremixTrack_V3
+DB_USER=<SQL login ứng dụng>
+DB_PASSWORD=  # điền mật khẩu SQL login ứng dụng
+DB_ENCRYPT=false
+DB_TRUST_SERVER_CERTIFICATE=true
+```
+
+Không đặt dấu ngoặc nhọn khi thay giá trị thật. Nếu SQL Server dùng cổng mặc
+định, đặt `DB_PORT=1433`. `server/.env` không được commit.
 
 `server/.env` để trống `DB_HOST` thì server vẫn chạy, và `/api/v1/health` báo `database.status = NOT_RUN`. Server từ chối khởi động khi `DB_NAME` là `PremixTrackDB` hoặc `PremixTrack_DB`.
 
@@ -28,14 +48,17 @@ copy server\.env.example server\.env   # rồi điền DB_HOST, DB_USER, DB_PASS
 
 `npm run test:db` đọc `server/.env`. Nhóm test này cần một login được đọc bảng và ghi trong transaction (khai bằng `DB_TEST_USER`, `DB_TEST_PASSWORD`). Login ứng dụng chỉ có quyền `EXECUTE`. Khi chưa cấu hình DB, toàn bộ nhóm này báo `skipped`.
 
-## 3. Tạo CSDL PremixTrack_V3 (chủ dự án duyệt, chủ dự án chạy)
+## 3. Tạo CSDL PremixTrack_V3 (chỉ làm khi CSDL chưa có)
 
-Máy chủ: SQL Server 2022 Developer trên LXC 102 (Ubuntu 22.04), chỉ dùng SQL login. **Không** đụng `PremixTrackDB` (bản deploy cũ) và `PremixTrack_DB` (của GE).
+Nếu `PremixTrack_V3` đã được chủ dự án dựng trên SQL Server từ xa, bỏ qua
+mục này và chuyển sang mục 4. Chỉ chủ dự án chạy các lệnh tạo schema, login,
+seed và stored procedure sau khi đã duyệt từng lệnh. **Không** đụng
+`PremixTrackDB` (bản deploy cũ) và `PremixTrack_DB` (của GE).
 
 Thông tin kết nối chỉ đặt trong biến môi trường của phiên PowerShell. Không ghi vào file, không dán vào chat:
 
 ```powershell
-$env:SQLCMDSERVER   = '<máy chủ>,<cổng>'
+$env:SQLCMDSERVER   = '<địa chỉ SQL Server>,<cổng>'
 $env:SQLCMDUSER     = '<login quản trị>'
 $env:SQLCMDPASSWORD = '<mật khẩu>'
 $env:PT_APP_LOGIN    = 'premixtrack_v3_app'
@@ -57,6 +80,51 @@ Mọi lệnh đều có dạng `sqlcmd -C -b -I -f 65001 -d <db> -i <file>`:
 File schema tự dừng nếu DB đã có bảng. File seed chạy lại được.
 
 Sau khi tạo xong: điền `server/.env` (`DB_USER = PT_APP_LOGIN`), chạy `npm run dev:server`, mở `/api/v1/health` và kiểm `database.status = UP`, `compatibilityLevel = 150`. Sau đó chạy `npm run test:db`.
+
+## 3a. Kiểm tra kết nối trước khi build/chạy app
+
+Thực hiện trên máy local, không cần ghi thông tin kết nối vào lệnh hoặc file
+được commit:
+
+```powershell
+sqlcmd -S $env:SQLCMDSERVER -U $env:SQLCMDUSER -P $env:SQLCMDPASSWORD -C -Q "SELECT DB_NAME() AS CurrentDatabase, compatibility_level FROM sys.databases WHERE name = N'PremixTrack_V3';"
+```
+
+Kết quả phải có database `PremixTrack_V3` và compatibility level `150`. Nếu
+chưa có database hoặc chưa được cấp SQL login, dừng ở bước này và nhờ chủ dự
+án cấp quyền; không dùng `PremixTrackDB` hoặc `PremixTrack_DB`.
+
+## 3b. Build và chạy ứng dụng với database từ xa
+
+Từ thư mục gốc repository:
+
+```powershell
+npm run build
+npm run dev:server
+```
+
+Giữ cửa sổ server đang chạy, mở PowerShell thứ hai:
+
+```powershell
+npm run dev:client
+```
+
+Mở `http://localhost:5173`. Client chuyển các request `/api` tới server
+NestJS ở `http://localhost:3000`; server mới là thành phần kết nối SQL Server.
+Kiểm tra nhanh bằng `http://localhost:3000/api/v1/health` hoặc
+`http://localhost:3000/api/docs`. Health phải báo database `UP`; nếu báo
+`NOT_RUN`, kiểm tra lại `DB_HOST`, `DB_USER`, `DB_PASSWORD` trong
+`server/.env`.
+
+Sau khi sửa code, không cần cài lại dependency; chạy lại `npm run build` và
+khởi động lại tiến trình server/client. Khi cần chạy test tích hợp với CSDL:
+
+```powershell
+npm run test:db
+```
+
+Nhóm test này đọc cấu hình từ `server/.env`; các test ghi dữ liệu phải chạy
+trong transaction và hoàn tác theo quy ước của repository.
 
 ## 4. Bước 1 (F01a): stored procedure, JWT, tài khoản ADMIN đầu tiên
 

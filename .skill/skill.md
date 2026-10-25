@@ -107,3 +107,47 @@ AI phải hỏi người dùng trước khi tiếp tục nếu thiếu một tro
 - Migration, API contract, tài liệu hoặc cấu hình liên quan đã được cập nhật.
 - Không để lại secret, debug code, dữ liệu mẫu nhạy cảm hoặc dependency không cần thiết.
 - trên tất cả các list (table) quản lý danh sách Hãy luôn thực hiện (phân trang (tất cả, 50, 20, 10), sắp xếp, fillter, tìm kiếm)
+
+
+
+Khi xây dựng kiến trúc schema cho SQL Cơ sở dữ liệu hãy nhớ 6 loại ràng buộc
+
+# Skill: SQL Schema Integrity & Constraints
+
+## Mục đích & Ngữ cảnh kích hoạt
+- Kích hoạt khi thiết kế, review, chuẩn hóa hoặc sinh mã DDL (CREATE/ALTER TABLE) cho SQL Server / MS SQL.
+- Đảm bảo tính toàn vẹn dữ liệu từ tầng Database Engine trước khi dữ liệu đi vào ứng dụng (đặc biệt là dữ liệu staging/raw từ ERP hoặc file Excel).
+
+## Checklist 6 Ràng buộc toàn vẹn cốt lõi
+Khi xây dựng bất kỳ schema bảng nào, bắt buộc phải duyệt qua 6 tiêu chí:
+
+1. **NOT NULL:**
+   - Áp dụng triệt để cho các cột khóa, mã nghiệp vụ, ngày tạo, trạng thái.
+   - Tránh cho phép NULL tùy tiện ở các cột số lượng hoặc đơn giá.
+
+2. **UNIQUE:**
+   - Ngăn trùng lặp các trường định danh tự nhiên (mã hàng, số PO, mã batch, composite key giữa kỳ + mã kho + mã vật tư).
+
+3. **PRIMARY KEY:**
+   - Mỗi bảng bắt buộc có 1 PK rõ ràng (Surrogate key `INT/BIGINT IDENTITY` hoặc Natural Composite Key phù hợp).
+
+4. **FOREIGN KEY:**
+   - Xác định rõ quan hệ cha - con giữa các bảng danh mục và bảng giao dịch.
+   - Định nghĩa hành vi rõ ràng khi xóa/cập nhật (`ON DELETE NO ACTION` hoặc `ON DELETE CASCADE` tùy bài toán).
+
+5. **CHECK:**
+   - Kiểm soát tính hợp lý nghiệp vụ: Số lượng/tồn kho `Quantity >= 0`, Ngày hợp lệ `EndDate >= StartDate`, dải giá trị trạng thái.
+
+6. **DEFAULT:**
+   - Gán giá trị mặc định cho timestamp (`GETDATE()`, `SYSDATETIME()`), cờ trạng thái boolean (0/1), giá trị số mặc định (`0`).
+
+## Quy tắc sinh mã (Output Standards)
+- **Tách biệt bảng Staging vs Bảng Chính:**
+  - Bảng Staging (nhận raw data): Nới lỏng CHECK/FK để tránh lỗi crash khi import hàng loạt từ Excel/D365.
+  - Bảng Chính (Core Production): Áp dụng nghiêm ngặt cả 6 ràng buộc.
+- **Quy ước đặt tên Constraint:**
+  - PK: `PK_<TableName>`
+  - FK: `FK_<SourceTable>_<TargetTable>`
+  - UQ: `UQ_<TableName>_<ColumnName>`
+  - CHK: `CHK_<TableName>_<RuleName>`
+  - DF: `DF_<TableName>_<ColumnName>`
