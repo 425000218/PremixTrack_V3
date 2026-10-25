@@ -34,7 +34,7 @@ Sửa cấu hình, ngưỡng, thuộc tính NL/NCC, bật/tắt theo dõi (kèm 
 Hiện có 5 đường dẫn GET. Bước 9 thêm các đường dẫn ghi ở mục 3.
 
 ## 9. Test phải có
-Domain: `catalogRules`, `systemConfigRules`, `thresholdRules` (hiện chưa có test: viết đáp án tính tay, G4). API: 403 từng mã quyền, 409 BR-52 và BR-12b. CSDL: `db/catalog` (đã có), thêm SP ghi trong `withRollback`.
+Domain: `catalogRules`, `systemConfigRules`, `thresholdRules` (hiện chưa có test: viết đáp án tính tay, G4). API: 403 từng mã quyền, 409 BR-52 và BR-12b. CSDL: `db/catalog.db.test.ts` (đã có), thêm SP ghi trong `withRollback`.
 
 ## 10. Phụ thuộc
 `auth` (Guard). Dữ liệu: `import` ghi danh mục (BR-31: web chỉ sửa phần ERP không có). `position` đọc ngưỡng, cặp.

@@ -41,7 +41,7 @@ Tài khoản: lọc vai trò, trạng thái, nhà máy; tìm tên đăng nhập,
 `/auth/login`, `/auth/logout`, `/auth/me`, `/auth/change-password`, `/users` (+ `/:id`, `/:id/factories`, `/:id/password`), `/roles`; mỗi endpoint khai Bearer (trừ login) và mã lỗi.
 
 ## 9. Test phải có
-Domain: `userRules`, `userDataUsage`, `loginThrottle` (đã có). API: 401/403/200 theo vai trò, A6, A7 (đã có `e2e/auth`, `e2e/users`). CSDL: `db/auth`, `db/users` (đã có). Còn thiếu cho F01c: domain `roleRules` (A1 → A4), e2e `/roles` ghi, `db/` vai trò + quyền một transaction. Tên test mới chứa mã AC (D4).
+Domain: `userRules`, `userDataUsage`, `loginThrottle` (đã có). API: 401/403/200 theo vai trò, A6, A7 (đã có `e2e/auth.e2e.test.ts`, `e2e/users.e2e.test.ts`). CSDL: `db/auth.db.test.ts`, `db/users.db.test.ts` (đã có). Còn thiếu cho F01c: domain `roleRules` (A1 → A4), e2e `/roles` ghi, `db/` vai trò + quyền một transaction. Tên test mới chứa mã AC (D4).
 
 ## 10. Phụ thuộc
 Không phụ thuộc module khác. Mọi module khác phụ thuộc `auth` ở mức Guard, decorator. Phụ thuộc dữ liệu: `master-data` (nhà máy, cho phạm vi ASSIGNED).
