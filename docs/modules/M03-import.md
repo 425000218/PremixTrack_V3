@@ -1,0 +1,40 @@
+# M03 — `import` (F03 Nạp dữ liệu)
+
+Gói module v1.0 (26/10/2026). F03a (nạp Master) đã có; F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp) chưa. Nguồn: đặc tả 5.3, 8.3, 8.4.
+
+## 1. Story và AC
+SUP-01 (`ĐÃ CÓ`); SUP-03, SUP-04, SUP-08 (`CHƯA LÀM`, bước 5). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`.
+
+## 2. Flow
+UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
+
+## 3. I-P-O (HTTP)
+| Chức năng | Input | Processing | Output (HTTP) |
+|---|---|---|---|
+| Xem trước Master (`POST /imports/master-data/preview`, đã có) | file `.xlsx` ≤ 20 MB | Đọc, kiểm sheet, cột, dòng; không ghi | 200 + số dòng, lỗi; 400 file sai; 413 quá cỡ; 403 |
+| Ghi Master (`POST /imports/master-data`, đã có) | file | BR-31, BR-31a; một transaction; khóa nạp song song; lưu file gốc theo SHA-256 | 201 số đếm; 400 lỗi file hoặc dòng; 409 (mã kho thuộc nhà máy khác); 403 (thiếu `import.run` hoặc phạm vi không phải `ALL`) |
+| Xem trước bộ 5 file `PROPOSED` (`POST /imports/daily-set/preview`) | 5 file | BR-15e (C = D−1), BR-17 (đủ 5), BR-21, BR-22, BR-22a; báo nạp bù BR-38 | 200; 400 thiếu file, cột; 403 |
+| Ghi bộ 5 file `PROPOSED` (`POST /imports/daily-set`) | 5 file, `confirmBackfill` | Server đọc, kiểm lại; một transaction: mỗi file một lần nạp, ghi theo 8.3, kiểm chéo BR-15d ghi cảnh báo, lưu file gốc | 201; 400; 409 nạp bù thiếu `confirmBackfill = true` (BR-38) hoặc SP báo xung đột; lỗi giữa chừng → hoàn tác toàn bộ |
+| Xem trước, ghi Forecast `PROPOSED` (`POST /imports/forecast/preview`, `POST /imports/forecast`) | file RM Usage, tháng nhu cầu | BR-14, BR-15b: một file = một version, nạp lại cùng version thì thay; mã NM, NL phải có trong Master | 200/201; 400 lỗi dòng; 403 |
+| Lịch sử nạp `PROPOSED` (`GET /imports`, `GET /imports/:batch`) | page, pageSize, sort, loại file, ngày chốt, người nạp | `usp_Import_ListBatches`, `usp_Import_ListIssues` | 200 + meta; 403 (`import.view`); 404 |
+
+## 4. SP và migration
+Đã có: kiểu `Master{Plant,Item,PlantItem,Vendor}List`; `usp_Import_MasterData`, `usp_Import_FindByChecksum`. Chưa có (E.2): `usp_Import_CreateBatch`, `usp_Import_OnHand`, `usp_Import_Movement`, `usp_Import_PoPending`, `usp_Import_PoReceipt`, `usp_Import_Transfer`, `usp_Import_Forecast` (mỗi cái nhận TVP), `usp_Import_WriteQualityIssues`, `usp_Import_ListBatches`, `usp_Import_ListIssues`, `usp_Import_GetLatest`. Không đổi schema. Dữ liệu TO hiện nạp tay trong DB demo: bộ nạp TO là một phần của bộ 5 file (bước 5).
+
+## 5. Quyền và phạm vi nhà máy
+`import.view` (ADMIN, PLANNER), `import.run` (PLANNER sau bước 5a; ADMIN bỏ). Nạp cần phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403, F7). Phạm vi mặc định từ chối khi không xác định (G5).
+
+## 6. Danh sách (GV-08)
+Lịch sử nạp (lọc loại file, ngày chốt, người nạp; tìm; sắp xếp; phân trang), cảnh báo của một lần nạp. Bảng lỗi xem trước: phân trang, sắp xếp, lọc sheet, tìm ở trình duyệt (đã có cho Master).
+
+## 7. Audit
+Mỗi lần nạp (loại, ngày chốt, số dòng, kết quả; `import.master` đã có), kể cả bị từ chối (FAILURE). Không ghi nội dung file.
+
+## 8. Swagger
+Đã có 2 đường dẫn POST multipart của Master (cần Bearer). Bước 5 thêm các đường dẫn ở mục 3.
+
+## 9. Test phải có
+Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` (hiện chưa có test: viết khi làm bước 5, đáp án tính tay); `dates` đã có (`importDates`). Parser: workbook ảo dựng trong code, không dùng file thật. API: 401/403, 400 thiếu cột, 409 nạp bù. CSDL (`withRollback`): một transaction hoàn tác khi lỗi giữa chừng, nạp lại cùng ngày không nhân đôi, nạp TO lần hai cập nhật (AC-03.10). Đo thời gian nạp ≤ 60 giây (Q-019) khi có bộ file thật.
+
+## 10. Phụ thuộc
+`auth`. Dữ liệu: ghi các bảng mà `position`, `blocks` (SOH), `delivery-plan` (PO, phiếu nhận), `transfer`, `data-freshness` đọc. Không import mã `position`.
