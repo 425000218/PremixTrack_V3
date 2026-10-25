@@ -36,3 +36,10 @@ Thumbs.db
 
 # Tài liệu tham khảo của dự án khác: đã bỏ khỏi repo (17/10/2026), không commit lại
 docs/references/Swagger_OpenAPI_json.md
+
+# data mẫu, dữ liệu giả, dữ liệu thử nghiệm, dữ liệu mô phỏng
+docs/MOCK_DT/
+
+# Playwright MCP (công cụ hỗ trợ code, chỉ cục bộ)
+.playwright-mcp/
+.mcp.json
