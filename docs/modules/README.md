@@ -64,4 +64,5 @@ Mã lỗi nghiệp vụ của SP: `THROW 50400/50401/50403/50404/50409` (G7) →
 
 ## 5. Điều kiện sẵn sàng code, mẫu prompt
 
-Chốt ở WP7 (`docs/modules/PROMPT-MAU.md` và mục trong `AGENTS.md`).
+Điều kiện và kết quả đối chiếu: `SAN-SANG-CODE.md`; mẫu lệnh: `PROMPT-MAU.md`.
+

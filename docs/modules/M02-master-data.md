@@ -14,7 +14,7 @@ UF-13 (theo dõi cặp, ngưỡng, cấu hình chung).
 | Xem nhà máy, NL, NCC, cặp (`GET /factories`, `/materials`, `/materials/categories`, `/suppliers`, `/factory-materials`) | page, pageSize, sort, search, bộ lọc | SP chỉ đọc; cặp và nhà máy lọc theo phạm vi | 200 + meta; 403 `factoryId` ngoài phạm vi; 400 |
 | Sửa thuộc tính NL `PROPOSED` (`PUT /materials/:id`) | PIC, DisplayDecimals 0–3 | Không có API đổi mã, tên, Category, Nhóm (AC-02.01) | 200; 400; 403; 404 |
 | Sửa lead time NCC `PROPOSED` (`PUT /suppliers/:id`) | LeadTimeDays 0–365 | — | 200; 400; 403; 404 |
-| Bật/tắt theo dõi cặp `PROPOSED` (`PUT /factory-materials/:id/tracking`) | isTracked, confirmDeactivate | Tắt mà còn PO Pending → cần `confirmDeactivate = true` (BR-52 `PROPOSED`) | 200; 409 thiếu xác nhận; 403; 404 |
+| Bật/tắt theo dõi cặp `PROPOSED` (`PUT /factory-materials/:id/tracking`) | isTracked, confirmDeactivate | Tắt mà còn PO Pending → cần `confirmDeactivate = true` (BR-52: hành vi `CONFIRMED`, tên tham số `PROPOSED`) | 200; 409 thiếu xác nhận; 403; 404 |
 | Xem, sửa cấu hình chung `PROPOSED` (`GET/PUT /config/system`) | Các tham số `cfg_System` | Thứ tự ngưỡng BR-12; làm ngưỡng cặp sai → BR-12b | 200; 400; 409 kèm danh sách cặp (BR-12b); 403 |
 | Ngưỡng theo cặp `PROPOSED` (`GET/PUT/DELETE /config/thresholds`) | Warning, Overstock, SafetyDays 0–365, DeliveryDays 1–365, DeliveryQtyKg > 0, Note | BR-12a ở `domain/`; cảnh báo mềm BR-12c | 200/204; 400; 403; 404 |
 

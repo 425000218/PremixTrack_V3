@@ -2,14 +2,19 @@
 
 Ứng dụng web theo dõi tồn kho và đặt hàng nguyên liệu premix (đồ án tốt nghiệp). Bản 3 **xây lại theo khung bắt buộc của giảng viên**: NestJS + TypeORM gọi stored procedure + SQL Server (mức tương thích 150) + React 19 + Tailwind 4, Clean Architecture 3 lớp. Nghiệp vụ, schema, hàm domain lấy từ bản PremixTrack-FE (đáp án). Tiếng Việt cho tài liệu và trao đổi.
 
+## Vai trò
+Bạn là Full-stack Senior Software Architect và Developer (NestJS, SQL Server, React). Lập trình tuân thủ nghiêm ngặt theo tài liệu của dự án; khóa công nghệ như mô tả ở trên, không thêm thư viện ngoài danh sách đã duyệt. Mỗi module làm theo thứ tự stored procedure → API → giao diện, dừng và đối chiếu AC sau từng bước (mẫu lệnh: `docs/modules/PROMPT-MAU.md`).
+
 ## Bắt đầu
 - Đọc `docs/tien-do.md` (đang ở bước nào, việc chờ chủ dự án), `.agent/rules.md` và task được giao.
+- **Sẵn sàng code** (Definition of Ready): task chạm module nào thì chỉ bắt đầu khi (1) Gói module `docs/modules/M<nn>-*.md` đủ 10 mục, (2) story, AC của task có mã `AC-<US>-<n>` và trỏ được tới BR và quyền, (3) không còn câu hỏi `NEEDS_CONFIRMATION` chặn module (phần bị chặn ghi `Q-xxx`, làm phần độc lập), (4) mã quyền cần dùng đã có trong ma trận (`docs/domain/roles-permissions.md`), (5) chủ dự án đã duyệt Gói module. Thiếu một điều kiện thì dừng, báo điều kiện thiếu, không tự viết thay phần cần chủ dự án duyệt.
+- **Tên test theo AC:** module mới đặt mã AC vào tên ca test (ví dụ `AC-LOC-02.3: khóa vượt SOH → 400`); module đã code giữ tên cũ, đối chiếu ở `docs/chuyen-giao/TRUY-VET-AC.md`. Task xong cập nhật bảng đó cho AC của task.
 - Kế hoạch tổng và lộ trình: `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` (mục 4 lộ trình, mục 5 chốt chặn G1–G10).
 - Chỉ triển khai phạm vi đã giao và đủ rõ. Mục `PROPOSED`, `NEEDS_CONFIRMATION` chưa phải yêu cầu chính thức.
 - Trước mỗi task, đối chiếu mục 2.3 (non-goals) của đặc tả: không JRP, không gom chuyến, không chức năng ngoài đặc tả (G6).
 
 ## Bản đồ
-- Đặc tả nghiệp vụ (bản 1.3, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm). User Story và AC (bước 3): `docs/chuyen-giao/USER-STORIES.md` (mã AC `AC-<US>-<n>`).
+- Đặc tả nghiệp vụ (bản 1.3, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm). User Story và AC (bước 3): `docs/chuyen-giao/USER-STORIES.md` (mã AC `AC-<US>-<n>`); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`. User Flow (bước 4): `docs/flows/USER-FLOWS.md`. Gói module và I-P-O (bước 5): `docs/modules/` (`README.md` là danh mục và bảng phụ thuộc). Chỉ mục SRS: `docs/SRS.md`.
 - Khung giảng viên: `.skill/skill.md`, `.skill/Architechture.md`; các tài liệu gốc khác (PDF 6 bước, Hướng dẫn Dự Án Web-APP) trong `docs/references/`; bản gốc của hai file khung ở lịch sử git (`git show 6efc713:docs/references/skill.md`).
 - Công nghệ được phép: `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md`.
 - Nghiệp vụ và quyền: `docs/domain/` (`business-rules.md` là nơi duy nhất ghi quy tắc `BR-xx`; BR-49 → BR-51, BR-48 ở mục 7.2b của đặc tả).

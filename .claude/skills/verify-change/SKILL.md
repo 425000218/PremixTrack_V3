@@ -13,7 +13,7 @@ Cuối mỗi task, hoặc trước khi chủ dự án review một phần việc
 Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại; lệnh trong `docs/operations/local-development.md` và `package.json` của `server/`, `client/`.
 
 ## Quy trình
-1. Liệt kê AC của task và kiểm tra cần cho từng AC (unit, API, CSDL, kiểm tay, đối chiếu đáp án tính tay).
+1. Liệt kê AC của task (mã `AC-<US>-<n>`) và kiểm tra cần cho từng AC (unit, API, CSDL, kiểm tay, đối chiếu đáp án tính tay). Mỗi AC phải trỏ tới một ca test cụ thể (tên ca chứa mã AC với module mới; module cũ dùng `docs/chuyen-giao/TRUY-VET-AC.md`). AC không có ca test là `NOT_RUN` kèm lý do, không báo PASS.
 2. Chạy lệnh thật đang có: `server/`: `npm run build`, `npm test` (và `npm run test:db` khi DB đã tạo, được duyệt); `client/`: `npm run build`. Không bịa lệnh chưa tồn tại.
 3. Đọc kết quả; lỗi trong phạm vi task thì sửa nguyên nhân và chạy lại.
 4. Với công thức: chạy test đối chiếu `server/tests/fixtures/*-expected.json`; so số trên màn hình với bản FE cùng dữ liệu khi có.
@@ -37,7 +37,7 @@ Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại;
    - Không có secret, IP nội bộ, chuỗi kết nối, dữ liệu thật trong diff.
    - Không có thay đổi ngoài phạm vi task; không có module nghiệp vụ, SP, schema, seed chép từ `Premix_GE`.
 8. Đối chiếu E.4 (User Story, AC, SP, DTO, Guard, phân trang, audit, Swagger, test) cho module của task.
-9. Kiểm docs bị ảnh hưởng đã cập nhật (`docs/tien-do.md` luôn cập nhật).
+9. Kiểm docs bị ảnh hưởng đã cập nhật (`docs/tien-do.md` luôn cập nhật; `docs/chuyen-giao/TRUY-VET-AC.md` cập nhật dòng AC của task: test, trạng thái; `USER-STORIES.md` đổi nhãn `CHƯA LÀM` → `ĐÃ CÓ` khi story xong).
 10. Viết bàn giao theo mẫu dưới. Bản bàn giao chính là **mô tả PR** (quy trình PR ở `.agent/rules.md` mục Git); lưu tạm ở thư mục nháp, không commit.
 11. Mở PR: commit lên nhánh con (`feat/bNN-<mô-tả>` hoặc `chore/<mô-tả>`, không phải `dev`), `git push -u origin <nhánh>`, rồi `gh pr create --base dev --title "Bước NN (Fxx): <tóm tắt>" --body-file <file bàn giao>`. Không approve, không bật auto-merge, không push thẳng `dev`. Chỉ merge khi CI xanh và các AC đã PASS hoặc NOT_RUN có lý do (`.agent/rules.md` mục Git).
 12. Đọc CI của PR (`gh pr checks <số PR>`); CI đỏ thì sửa nguyên nhân trên nhánh con rồi push lại. Ghi link PR và trạng thái CI vào `docs/tien-do.md`, báo chủ dự án.
@@ -46,7 +46,7 @@ Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại;
 ```
 Task: <bước / TASK-xxx>
 Thay đổi: <hành vi và thành phần chính>
-AC: <từng AC: PASS / FAIL / NOT_RUN, kèm bằng chứng>
+AC: <từng mã AC-<US>-<n>: PASS / FAIL / NOT_RUN, kèm tên ca test hoặc bằng chứng>
 Kiểm tra đã chạy: <lệnh, môi trường, kết quả trên máy dev>
 CI: <GitHub Actions: build + npm test (gồm test quét bí mật) + lint ở server/, build ở client/, npm audit chỉ cảnh báo; ghi "chờ CI" khi vừa mở PR>
 SP thay đổi: <từng `usp_…`: thêm / sửa tham số, cột trả về gì; repository nào trong server/src/modules/*/repositories phải đổi theo; kết quả `npm run test:db` do chủ dự án chạy ở máy rồi dán vào PR (CI không có SQL Server) — hoặc "không có"; đổi schema thì ghi migration và việc backup DB trước khi chạy>
