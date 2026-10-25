@@ -1,8 +1,9 @@
 // Trang chủ tạm (bước 1–2): thông tin tài khoản của mình (GET /auth/me) và trạng thái hệ thống.
-// Bảng điều khiển F05 thay trang này ở bước 7.
+// Bảng điều khiển F05 thay trang này ở bước 7. Thanh "dữ liệu cũ" (BR-48) đặt ở đây tạm, sẽ chuyển sang Bảng điều khiển và bảng Vị thế.
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
+import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { HealthCard, Row } from '../health/HealthCard';
 import { ALERT_ERROR, CARD } from '../ui/styles';
 
@@ -20,6 +21,7 @@ export function HomePage() {
   if (!user) return null;
   return (
     <div className="flex max-w-xl flex-col gap-6">
+      <StaleDataBanner />
       {error && (
         <p role="alert" className={ALERT_ERROR}>
           {error}
