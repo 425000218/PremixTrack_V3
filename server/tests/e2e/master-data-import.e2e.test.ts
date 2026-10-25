@@ -26,15 +26,9 @@ import {
   TOKEN_SERVICE,
 } from '../../src/modules/auth/ports.js';
 import { IMPORT_CONTROLLERS, IMPORT_SERVICES } from '../../src/modules/import/import.module.js';
-import { XlsxMasterDataFileReader } from '../../src/modules/import/infrastructure/xlsx-master-data-file-reader.js';
-import {
-  IMPORT_BATCH_LOOKUP,
-  MASTER_DATA_FILE_READER,
-  MASTER_DATA_IMPORT_REPOSITORY,
-  RAW_FILE_STORAGE,
-} from '../../src/modules/import/ports.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
-import { FakeImportBatchLookup, FakeMasterDataImportRepository, MemoryRawFileStorage } from '../support/importFakes.js';
+import { createImportFakes, importProviders } from '../support/importTestProviders.js';
+import type { FakeMasterDataImportRepository, MemoryRawFileStorage } from '../support/importFakes.js';
 import { masterWorkbookRows, toXlsx } from '../support/masterDataWorkbook.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-abcdef';
@@ -52,6 +46,7 @@ const PREVIEW = '/api/v1/imports/master-data/preview';
 const COMMIT = '/api/v1/imports/master-data';
 
 let app: INestApplication;
+const fakes = createImportFakes();
 let repo: FakeMasterDataImportRepository;
 let storage: MemoryRawFileStorage;
 let audit: RecordingAuditWriter;
@@ -75,8 +70,8 @@ beforeAll(async () => {
   const base = fakeUser(ID.assignedImporter, USERNAME.assignedImporter, 'FACTORY', hash, [2]);
   auth.users.set(ID.assignedImporter, { ...base, user: { ...base.user, role: 'NHAP_NM', roleName: 'Nạp tại NM', permissions: ['import.view', 'import.run'] } });
 
-  repo = new FakeMasterDataImportRepository();
-  storage = new MemoryRawFileStorage();
+  repo = fakes.master;
+  storage = fakes.storage;
   audit = new RecordingAuditWriter();
 
   @Module({
@@ -89,10 +84,7 @@ beforeAll(async () => {
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
       { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
-      { provide: MASTER_DATA_FILE_READER, useClass: XlsxMasterDataFileReader },
-      { provide: IMPORT_BATCH_LOOKUP, useValue: new FakeImportBatchLookup() },
-      { provide: MASTER_DATA_IMPORT_REPOSITORY, useValue: repo },
-      { provide: RAW_FILE_STORAGE, useValue: storage },
+      ...importProviders(fakes),
       ...AUTH_SERVICES,
       ...IMPORT_SERVICES,
     ],
@@ -264,13 +256,11 @@ describe('Ứng dụng thật (AppModule)', () => {
     for (const url of [PREVIEW, COMMIT]) await request(real.getHttpServer()).post(url).expect(401);
   });
 
-  it('Swagger có 2 đường dẫn nạp Master, chỉ POST multipart, cần Bearer', async () => {
+  it('Swagger có 2 đường dẫn nạp Master, chỉ POST multipart, cần Bearer (đường dẫn F03b kiểm ở daily-set-import.e2e)', async () => {
     const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
       paths: Record<string, Record<string, { security?: unknown[]; requestBody?: { content: Record<string, unknown> } }>>;
     };
-    const paths = Object.keys(spec.paths).filter((p) => p.startsWith('/api/v1/imports'));
-    expect(paths.sort()).toEqual([COMMIT, PREVIEW]);
-    for (const p of paths) {
+    for (const p of [COMMIT, PREVIEW]) {
       expect(Object.keys(spec.paths[p])).toEqual(['post']);
       expect(spec.paths[p].post.security).toEqual([{ bearer: [] }]);
       expect(Object.keys(spec.paths[p].post.requestBody?.content ?? {})).toEqual(['multipart/form-data']);

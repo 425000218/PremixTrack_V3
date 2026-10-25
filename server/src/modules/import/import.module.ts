@@ -1,24 +1,61 @@
-// Module F03 Nạp dữ liệu. Bước 4: nạp Master Data (plan TASK-B04). Bước 5 thêm bộ 5 file ngày chốt, Forecast, lịch sử.
+// Module F03 Nạp dữ liệu. Bước 4: nạp Master Data (F03a). Bước 5 (F03b): bộ 5 file ngày chốt, Forecast, lịch sử nạp.
 import { Module, type Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration.js';
+import { DailySetImportController } from './controllers/daily-set-import.controller.js';
+import { ForecastImportController } from './controllers/forecast-import.controller.js';
+import { ImportHistoryController } from './controllers/import-history.controller.js';
 import { MasterDataImportController } from './controllers/master-data-import.controller.js';
 import { LocalRawFileStorage } from './infrastructure/local-raw-file-storage.js';
+import { XlsxImportFileReader } from './infrastructure/xlsx-import-file-reader.js';
 import { XlsxMasterDataFileReader } from './infrastructure/xlsx-master-data-file-reader.js';
-import { IMPORT_BATCH_LOOKUP, MASTER_DATA_FILE_READER, MASTER_DATA_IMPORT_REPOSITORY, RAW_FILE_STORAGE } from './ports.js';
+import {
+  IMPORT_BATCH_LOOKUP,
+  IMPORT_FILE_READER,
+  IMPORT_HISTORY_REPOSITORY,
+  IMPORT_LOOKUP_REPOSITORY,
+  IMPORT_UNIT_OF_WORK,
+  MASTER_DATA_FILE_READER,
+  MASTER_DATA_IMPORT_REPOSITORY,
+  RAW_FILE_STORAGE,
+} from './ports.js';
 import { SqlImportBatchRepository } from './repositories/sql-import-batch.repository.js';
+import { SqlImportHistoryRepository } from './repositories/sql-import-history.repository.js';
+import { SqlImportLookupRepository } from './repositories/sql-import-lookup.repository.js';
+import { SqlImportUnitOfWork } from './repositories/sql-import-unit-of-work.js';
 import { SqlMasterDataImportRepository } from './repositories/sql-master-data-import.repository.js';
+import { DailySetAnalyzer } from './services/daily-set-analyzer.js';
+import { ForecastAnalyzer } from './services/forecast-analyzer.js';
+import { ImportDailySetService } from './services/import-daily-set.service.js';
+import { ImportForecastService, PreviewForecastService } from './services/import-forecast.service.js';
+import { GetImportBatchService, ListImportBatchesService } from './services/import-history.services.js';
 import { ImportMasterDataService } from './services/import-master-data.service.js';
+import { PreviewDailySetService } from './services/preview-daily-set.service.js';
 import { PreviewMasterDataService } from './services/preview-master-data.service.js';
 
-export const IMPORT_SERVICES: Provider[] = [PreviewMasterDataService, ImportMasterDataService];
-export const IMPORT_CONTROLLERS = [MasterDataImportController];
+export const IMPORT_SERVICES: Provider[] = [
+  PreviewMasterDataService,
+  ImportMasterDataService,
+  DailySetAnalyzer,
+  ForecastAnalyzer,
+  PreviewDailySetService,
+  ImportDailySetService,
+  PreviewForecastService,
+  ImportForecastService,
+  ListImportBatchesService,
+  GetImportBatchService,
+];
+export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportController, ForecastImportController, ImportHistoryController];
 
 @Module({
   controllers: IMPORT_CONTROLLERS,
   providers: [
     { provide: MASTER_DATA_FILE_READER, useClass: XlsxMasterDataFileReader },
+    { provide: IMPORT_FILE_READER, useClass: XlsxImportFileReader },
     { provide: IMPORT_BATCH_LOOKUP, useClass: SqlImportBatchRepository },
+    { provide: IMPORT_LOOKUP_REPOSITORY, useClass: SqlImportLookupRepository },
+    { provide: IMPORT_UNIT_OF_WORK, useClass: SqlImportUnitOfWork },
+    { provide: IMPORT_HISTORY_REPOSITORY, useClass: SqlImportHistoryRepository },
     { provide: MASTER_DATA_IMPORT_REPOSITORY, useClass: SqlMasterDataImportRepository },
     {
       provide: RAW_FILE_STORAGE,

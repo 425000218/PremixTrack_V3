@@ -2,7 +2,7 @@
 // Lớp Controller dùng: multer giữ file trong bộ nhớ, giới hạn cỡ (quá cỡ → 413 PAYLOAD_TOO_LARGE qua Exception Filter);
 // hàm ở đây kiểm thêm: có file, không rỗng, đuôi .xlsx, và NỘI DUNG đúng là file ZIP (xlsx là gói ZIP), để file đổi đuôi
 // (vd .exe đặt tên .xlsx) bị từ chối trước khi tới bộ đọc Excel (skill.md mục 5: upload file độc hại).
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ValidationError } from '../errors.js';
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -40,4 +40,29 @@ export function requireXlsxUpload(file: UploadedFileLike | undefined): XlsxUploa
   if (!/\.xlsx$/i.test(f.originalname)) fail('Chỉ nhận file .xlsx');
   if (!hasZipSignature(f.buffer)) fail('Nội dung không phải file Excel .xlsx');
   return { fileName: f.originalname, content: f.buffer };
+}
+
+/** Số file tối đa của một lần gửi bộ ngày chốt: 5 file hợp lệ, dư vài file để báo "có thừa / trùng loại" thay vì lỗi multer. */
+export const MAX_DAILY_SET_FILES = 10;
+
+/** FilesInterceptor cho nhiều file trong trường "files" (bộ 5 file ngày chốt), giữ trong bộ nhớ. */
+export const XlsxFilesInterceptor = FilesInterceptor('files', MAX_DAILY_SET_FILES, {
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: MAX_DAILY_SET_FILES, fields: 5 },
+  defParamCharset: 'utf8',
+});
+
+/** Kiểm từng file như requireXlsxUpload; không có file nào → 400. Tên file lỗi nêu trong thông báo. */
+export function requireXlsxUploads(files: UploadedFileLike[] | undefined): XlsxUpload[] {
+  if (!files || files.length === 0) {
+    throw new ValidationError('Chưa chọn file', [{ field: 'files', message: 'Chưa chọn file' }]);
+  }
+  return files.map((f) => {
+    const fail = (message: string): never => {
+      throw new ValidationError(`${f.originalname}: ${message}`, [{ field: f.originalname, message }]);
+    };
+    if (f.size === 0) fail('File rỗng');
+    if (!/\.xlsx$/i.test(f.originalname)) fail('Chỉ nhận file .xlsx');
+    if (!hasZipSignature(f.buffer)) fail('Nội dung không phải file Excel .xlsx');
+    return { fileName: f.originalname, content: f.buffer };
+  });
 }

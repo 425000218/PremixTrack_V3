@@ -1,10 +1,10 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 25/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 26/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
-**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, các PR quy trình.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
+**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền). Đang làm: bước 5 (F03b), nhánh `feat/b08-nap-ngay-chot`, mục 3m.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
 
 PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
@@ -21,6 +21,12 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | #12 | BR-48 "Dữ liệu cũ": `GET /data-freshness`, SP `usp_DataFreshness_Get`, thanh cảnh báo; cập nhật tiến độ | 25/10 |
 | #13 | Dọn file thừa (việc F): bỏ `TASK-B01..B04-plan.md`, `docs/references/skill.md`, `Architechture.md`; link sang lịch sử git (`git show 6efc713:...`) | 25/10 |
 | #14 | Rà quy trình 6 bước: `USER-STORIES.md` 1.1, đặc tả 1.3, ma trận quyền mới, BR-52, BR-53 (chỉ tài liệu; mục 3i) | 25/10 |
+| #15 | Plan quy trình 6 bước (`TASK-QUY-TRINH-6-BUOC-plan.md`) | 25/10 |
+| #16 | Cài Playwright MCP cục bộ (kiểm giao diện bằng Chrome thật) | 25/10 |
+| #17 – #25 | Quy trình 6 bước WP0 → WP8: chốt đầu vào, khả thi, actor và quyền, truy vết AC, User Flow, Gói module (I-P-O), SRS và mẫu prompt, điều kiện sẵn sàng code, nghiệm thu (chỉ tài liệu; mục 3j) | 25/10 |
+| #26 | Chủ dự án duyệt 11 Gói module, SRS, flow, bảng truy vết (Q-022) | 25/10 |
+| #27 | Bước 5a: ma trận quyền mới (seed 54 dòng, migration 003, ADMIN bộ 20 quyền cố định, `audit.view`; mục 3k) | 25/10 |
+| #28 | Quy tắc gộp việc nhỏ vào PR của task kế tiếp; ghi Playwright MCP đã chạy | 25/10 |
 
 **BR-48 "Dữ liệu cũ"** xong, PR #12 (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
 
@@ -33,7 +39,9 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `DONE` (ở `dev` qua PR #5; `test:db` PASS 46/46 18/10/2026) |
 | TO | Tra cứu Điều chuyển nội bộ: `GET /transfers`, chi tiết; 2 SP; migration 001, 002; màn hình "Điều chuyển" | `DONE` (PR #8; `test:db` PASS 62/62 25/10/2026) |
 | BR-48 | Dữ liệu cũ: `GET /data-freshness`, SP `usp_DataFreshness_Get`; thanh cảnh báo | `READY_FOR_REVIEW` (PR #12; `test:db` PASS 65/65 25/10/2026; mục 3h) |
-| 5 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 5a | Ma trận quyền mới: seed 54 dòng, migration 003, `audit.view`, ADMIN bộ 20 quyền cố định | `DONE` (PR #27; `test:db` PASS 65/65 sau migration 26/10/2026; mục 3k) |
+| 5 | F03b: bộ 5 file ngày chốt (một transaction, nạp bù BR-38), Forecast, lịch sử nạp; 9 kiểu TVP + 15 SP mới; 4 tab giao diện | `READY_FOR_REVIEW` chờ `test:db`: `npm test` PASS, build PASS; SP chưa chạy lên DB (mục 3m) |
+| 6 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -461,6 +469,20 @@ Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QU
 - **Playwright MCP đã chạy (26/10/2026, sau merge):** `.mcp.json` cục bộ (Chrome thật, `--isolated`); đăng nhập 4 vai trò qua form, số quyền 20/18/10/6, menu và trang `/imports` đúng ma trận.
 - **`NOT_RUN`:** giao diện bật/tắt theo dõi cặp, sửa kế hoạch giao, sửa nhu cầu (chưa có màn hình, F02b, F06, F07).
 
+
+## 3m. Bước 5 — F03b: bộ 5 file ngày chốt, Forecast, lịch sử nạp (26/10/2026, nhánh `feat/b08-nap-ngay-chot`)
+
+Gói module `docs/modules/M03-import.md`; story US-SUP-03, US-SUP-04, US-SUP-08 (9 AC). Q-004 chưa chốt: làm theo phương án (a), mọi cảnh báo kiểm chéo BR-15d là `WARNING` như bản FE (một hằng `QUALITY_SEVERITY`, đổi mức sau chỉ sửa một chỗ).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** 9 kiểu TVP `database/procedures/_types/Import*List.sql`; 15 SP ở `database/procedures/import/`: ghi `CreateBatch`, `OnHand`, `Movement`, `PoPending`, `PoReceipt`, `Transfer`, `Forecast`, `WriteQualityIssues`; đọc `GetReference`, `LookupReceipts`, `GetLatest`, `GetPreviousMovement`, `GetReceiptsBetween`, `ListBatches`, `ListIssues`. Không đổi schema (bảng, cột, ràng buộc giữ nguyên): không cần migration, ERD, baseline. SP trả số đếm thô; công thức (nạp bù, kiểm chéo, làm tròn) ở domain.
+- **Server:** controller `daily-set-import`, `forecast-import`, `import-history`; service `DailySetAnalyzer`, `PreviewDailySetService`, `ImportDailySetService`, `ForecastAnalyzer`, `Preview/ImportForecastService`, `ListImportBatchesService`, `GetImportBatchService`, `daily-set-quality.ts` (BR-15d), `backfill.ts` (BR-38); repository `SqlImportUnitOfWork` (một transaction), `SqlImportLookupRepository`, `SqlImportHistoryRepository`; 6 parser Excel chép từ FE (chỉ đổi import) + `XlsxImportFileReader`; domain `importChanges.ts` (`isBackfill`, `joinNotes` chép từ FE, bỏ phần quyết định thêm NL / cặp vì BR-21 của V3 là lỗi dòng).
+- **API:** `POST /imports/daily-set/preview` (200), `POST /imports/daily-set` (201; 400; 409 nạp bù thiếu `confirmBackfill`), `POST /imports/forecast/preview`, `POST /imports/forecast`, `GET /imports`, `GET /imports/:batch` (phân trang Tất cả/50/20/10, sắp xếp, lọc, tìm). Quyền `import.run` (phạm vi ALL) và `import.view`.
+- **Giao diện:** màn hình "Nạp dữ liệu" có 4 tab: Bộ ngày chốt, Forecast, Master Data, Lịch sử nạp (bảng lỗi và lịch sử dùng DataTable; panel cảnh báo của một lần nạp).
+- **Quyết định trong task:** (1) xem trước thiếu file trả 200 + `canCommit=false` + `setErrors` (như xem trước Master khi thiếu cột), ghi trả 400; M03 ghi "400 thiếu file, cột" ở dòng xem trước: **chờ chủ dự án xác nhận cách hiểu**; (2) tra cứu mã không lọc `IsActive` (như FE; mã ngưng dùng vẫn nhận ở file giao dịch, cặp ngưng dùng không bị cảnh báo ngoài Plant Items): chờ xác nhận nếu muốn khác; (3) "ngày chốt mới nhất" của BR-38 lấy theo `sys_Import_Batch` (cùng `usp_DataFreshness_Get`), không theo bảng dữ liệu như AG7 của FE (lần nạp bị hoàn tác không để lại dòng nào nên hai cách cho cùng kết quả); (4) bộ 5 file ghi audit `import.daily-set` (khóa = ngày chốt) và Forecast `import.forecast` (khóa = lần nạp) trong cùng transaction với dữ liệu.
+- **Lỗi bắt được nhờ test hợp đồng SQL ↔ code:** `table.columns.add` của `mssql` ghi tên cột vào chính đối tượng kiểu truyền vào; dùng chung một hằng `sql.Decimal` cho nhiều cột làm mọi cột mang tên cột cuối → đã đổi sang hàm `kg()` tạo kiểu mới cho từng cột (`repositories/tvp.ts`).
+- **Kiểm tra đã chạy (26/10/2026, máy dev Windows 11, Node 24):** `server/`: `npm test` **PASS 57 file / 1250 test** (trước bước này 909); `npx tsc --noEmit`, `npm run build` PASS; `npm run lint` không lỗi mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Giao diện kiểm bằng Playwright MCP trên client 5173 với API tạm (controller, Guard, service, bộ đọc Excel thật; repository giả): xem trước 4 file → nêu thiếu file TO, nút Ghi khóa; đủ 5 file → Ghi → bảng 5 lần nạp #500 → #504; tab Lịch sử 23 dòng, 2 trang, mở cảnh báo lần nạp #23; Forecast file có mã NL lạ → bảng lỗi. Server tạm và file tạm đã xóa.
+- **`NOT_RUN`:** (a) 9 kiểu TVP, 15 SP chưa chạy lên `PremixTrack_V3`, nên `npm run test:db` ca mới (`tests/db/importDailySet.db.test.ts`, 11 ca) chưa chạy; kiểm tra tĩnh `unit/importSqlContract.test.ts` (tên SP, tên tham số, cột TVP khớp file SQL) PASS; (b) execution plan của SP lớn (`usp_Import_ListBatches`, `usp_Import_GetReceiptsBetween`): chờ chủ dự án duyệt chạy, chưa có số đo nên chưa thêm chỉ mục (quy tắc "đo trước khi tối ưu"); (c) đo thời gian nạp ≤ 60 giây (Q-019): chưa có bộ file thật; (d) nạp bù (tick xác nhận) trên giao diện: chỉ kiểm bằng test e2e, chưa bấm tay; (e) tab Lịch sử với ADMIN (chỉ có `import.view`): kiểm bằng e2e, chưa mở giao diện.
+- **Chờ chủ dự án (trước khi merge PR):** sao lưu DB, chạy script SP (`docs/operations/local-development.md` mục 8), chạy `npm run test:db`, dán kết quả vào PR; xác nhận hai cách hiểu (1), (2) ở trên.
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 

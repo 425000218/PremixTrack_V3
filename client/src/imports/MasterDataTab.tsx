@@ -1,30 +1,17 @@
 // Tab "Master Data" (F03a, plan TASK-B04): chọn file → Xem trước (không ghi) → Ghi (gửi lại file, server kiểm lại).
 // Nút Ghi chỉ bật khi bản xem trước của ĐÚNG file đang chọn không có lỗi. Màn hình không tính gì: chỉ hiện số server trả.
 import { useRef, useState, type ChangeEvent } from 'react';
-import { ApiError } from '../api/client';
 import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD } from '../ui/styles';
+import { describeError, ErrorAlert, FILE_INPUT_CLASS, formatDate, formatDateTime, NUMBER, type ErrorView } from './importUi';
 import { importMasterData, previewMasterData, type ImportMasterDataResult, type MasterDataPreview } from './importsApi';
 import { IssueTable } from './IssueTable';
 
-const NUMBER = new Intl.NumberFormat('en-US');
 const ENTITY_LABEL: Record<keyof ImportMasterDataResult['counts'], string> = {
   factories: 'Nhà máy',
   materials: 'Nguyên liệu',
   suppliers: 'Nhà cung cấp',
   factoryMaterials: 'Cặp nhà máy – NL',
 };
-
-/** Giờ UTC từ server → dd/MM/yyyy HH:mm theo giờ máy (đặc tả mục 9). */
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-function formatDate(ymd: string): string {
-  const [y, m, d] = ymd.split('-');
-  return `${d}/${m}/${y}`;
-}
 
 type Busy = 'preview' | 'commit' | null;
 
@@ -33,7 +20,7 @@ export function MasterDataTab() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<MasterDataPreview | null>(null);
   const [result, setResult] = useState<ImportMasterDataResult | null>(null);
-  const [error, setError] = useState<{ message: string; details: string[] } | null>(null);
+  const [error, setError] = useState<ErrorView | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
 
   function onPick(e: ChangeEvent<HTMLInputElement>) {
@@ -58,15 +45,8 @@ export function MasterDataTab() {
         if (inputRef.current) inputRef.current.value = '';
       }
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) return; // AuthProvider đưa về trang đăng nhập
-      if (err instanceof ApiError) {
-        const details = err.details
-          .map((d) => (d.field && d.field !== 'file' ? `${d.field}: ${d.message}` : d.message))
-          .filter((d) => d !== err.message); // lỗi file (vd "Chỉ nhận file .xlsx") đã nằm ở dòng tiêu đề
-        setError({ message: err.message, details });
-      } else {
-        setError({ message: 'Không gọi được server', details: [] });
-      }
+      const view = describeError(err); // 401: AuthProvider đưa về trang đăng nhập
+      if (view) setError(view);
     } finally {
       setBusy(null);
     }
@@ -87,7 +67,7 @@ export function MasterDataTab() {
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={onPick}
             disabled={busy !== null}
-            className="max-w-full text-sm file:mr-3 file:rounded file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-100"
+            className={FILE_INPUT_CLASS}
             aria-label="Chọn file Master Data"
           />
           <button type="button" className={BUTTON} disabled={!file || busy !== null} onClick={() => run('preview')}>
@@ -100,22 +80,7 @@ export function MasterDataTab() {
         {file && !preview && !error && <p className="text-xs text-slate-500 dark:text-slate-400">Bấm "Xem trước" để kiểm file trước khi ghi.</p>}
       </section>
 
-      {error && (
-        <div className={ALERT_ERROR} role="alert">
-          <p className="font-semibold">{error.message}</p>
-          {error.details.length > 0 && (
-            <ul className="mt-1 list-disc pl-5">
-              {error.details.slice(0, 20).map((d, i) => (
-                <li key={i}>{d}</li>
-              ))}
-              {error.details.length > 20 && <li>… và {error.details.length - 20} lỗi khác (bấm "Xem trước" để xem đủ)</li>}
-            </ul>
-          )}
-          <button type="button" className={`${BUTTON} mt-2`} disabled={!file || busy !== null} onClick={() => run('preview')}>
-            Thử lại
-          </button>
-        </div>
-      )}
+      {error && <ErrorAlert error={error} onRetry={() => run('preview')} disabled={!file || busy !== null} />}
 
       {preview && (
         <section className={`${CARD} flex flex-col gap-3 p-4`}>

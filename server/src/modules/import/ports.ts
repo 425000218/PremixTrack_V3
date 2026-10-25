@@ -1,7 +1,17 @@
 // Interface lớp Repository của module F03 Nạp dữ liệu (Controller → Service ← Repository, đặc tả E.0).
 // Bước 4: nạp Master Data (plan TASK-B04). Bước 5 thêm bộ 5 file ngày chốt, Forecast, lịch sử nạp.
+import type { AuditEntry } from '../../common/audit/audit-writer.js';
+import type { DateRange } from './domain/dates.js';
+import type { ForecastRecord, ForecastRow } from './domain/forecast.js';
 import type { MasterData } from './domain/masterData.js';
+import type { MovementRecord, MovementRow } from './domain/movement.js';
+import type { OnHandRow, SohRecord, TransitRow } from './domain/onHand.js';
+import type { NewSupplier, PoPendingRecord, PoPendingRow } from './domain/poPending.js';
+import type { PoReceiptRecord, PoReceiptRow } from './domain/poReceipt.js';
+import type { PairQty } from './domain/qualityChecks.js';
+import type { ReferenceData } from './domain/referenceData.js';
 import type { RowIssue } from './domain/rowIssue.js';
+import type { TransferRecord, TransferRow } from './domain/transfer.js';
 
 /** Loại lần nạp (CHECK CK_Batch_Type của sys_Import_Batch). */
 export const BATCH_TYPES = ['MASTER', 'ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER', 'FORECAST'] as const;
@@ -100,3 +110,222 @@ export interface RawFileStorage {
 }
 
 export const RAW_FILE_STORAGE = Symbol('RawFileStorage');
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Bước 5 (F03b): bộ 5 file ngày chốt, Forecast, lịch sử nạp. Plan: docs/modules/M03-import.md.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** 5 loại file của một ngày chốt (domain/dailySet.ts DailySetType) và Forecast. */
+export type DatedBatchType = 'ONHAND' | 'MOVEMENT' | 'PO_PENDING' | 'POR' | 'TRANSFER';
+
+/** Kết quả đọc một file giao dịch hoặc Forecast: dòng thô, lỗi cấp file / ô, số dòng, SHA-256 của file gốc. */
+export interface OnHandFile {
+  rows: OnHandRow[];
+  transitRows: TransitRow[];
+  issues: RowIssue[];
+  totalRows: number;
+  skippedRows: number;
+  checksum: string;
+}
+export interface MovementFile {
+  rows: MovementRow[];
+  issues: RowIssue[];
+  totalRows: number;
+  checksum: string;
+}
+export interface PoPendingFile {
+  rows: PoPendingRow[];
+  issues: RowIssue[];
+  totalRows: number;
+  checksum: string;
+}
+export interface PoReceiptFile {
+  rows: PoReceiptRow[];
+  issues: RowIssue[];
+  totalRows: number;
+  checksum: string;
+}
+export interface TransferFile {
+  rows: TransferRow[];
+  issues: RowIssue[];
+  totalRows: number;
+  checksum: string;
+}
+export interface ForecastFile {
+  sheet: string;
+  rows: ForecastRow[];
+  issues: RowIssue[];
+  /** Số ô có số liệu (đơn vị của totalRows, validRows). */
+  totalRows: number;
+  materialRows: number;
+  checksum: string;
+}
+
+/** Đọc 6 loại file Excel. Không ném lỗi với file hỏng: trả issues (vd "Không đọc được file Excel"). */
+export interface ImportFileReader {
+  readOnHand(content: Uint8Array): OnHandFile;
+  readMovement(content: Uint8Array): MovementFile;
+  readPoPending(content: Uint8Array): PoPendingFile;
+  readPoReceipt(content: Uint8Array): PoReceiptFile;
+  readTransfer(content: Uint8Array): TransferFile;
+  readForecast(content: Uint8Array): ForecastFile;
+}
+
+export const IMPORT_FILE_READER = Symbol('ImportFileReader');
+
+/** Mã tra cứu để kiểm dòng (usp_Import_GetReference): domain ReferenceData + mã NCC + kg mỗi bao. */
+export interface ImportReference {
+  data: ReferenceData;
+  /** Mã NCC đã có (viết hoa). */
+  supplierCodes: Set<string>;
+  /** MaterialID → kg mỗi bao, chỉ NL có Bao (kg). */
+  bagKgByMaterial: Map<number, number>;
+}
+
+/** Đọc ngoài transaction, ở bước phân tích (xem trước và trước khi ghi). */
+export interface ImportLookupRepository {
+  /** usp_Import_GetReference. */
+  loadReference(): Promise<ImportReference>;
+  /** usp_Import_LookupReceipts: `receiptKey(số POR, MaterialID)` → ngày nhận đã lưu, chỉ các số POR trong danh sách. */
+  storedReceiptDates(receiptNumbers: string[]): Promise<Map<string, string>>;
+  /** usp_Import_GetLatest: ngày chốt mới nhất đã nạp theo từng loại; loại chưa nạp không có khóa (BR-38). */
+  latestSnapshotDates(): Promise<Partial<Record<BatchType, string>>>;
+}
+
+export const IMPORT_LOOKUP_REPOSITORY = Symbol('ImportLookupRepository');
+
+/** Thông tin một lần nạp (usp_Import_CreateBatch). */
+export interface NewImportBatch {
+  batchType: Exclude<BatchType, 'MASTER'>;
+  /** Ngày chốt C (bộ 5 file) hoặc ngày lập (Forecast), YYYY-MM-DD. */
+  snapshotDate: string;
+  cutoffDate: string | null;
+  /** Ngày 1 của tháng nhu cầu; chỉ FORECAST. */
+  periodMonth: string | null;
+  fileName: string;
+  fileChecksum: string;
+  totalRows: number;
+  validRows: number;
+  importedBy: number;
+  notes: string | null;
+}
+
+/** Số đếm thô của SP ghi theo "xóa rồi chèn". */
+export interface ReplaceCounts {
+  replacedRows: number;
+  insertedRows: number;
+}
+
+/** Cảnh báo chất lượng ghi xuống usp_Import_WriteQualityIssues (Q-004 chưa chốt: severity luôn WARNING). */
+export interface QualityIssueWrite {
+  ruleCode: string;
+  severity: 'INFO' | 'WARNING' | 'ERROR';
+  factoryId: number | null;
+  materialId: number | null;
+  detail: string;
+}
+
+/** Mọi thao tác ghi, đọc trong MỘT transaction của lần nạp (lỗi ở bất kỳ bước nào → hoàn tác toàn bộ). */
+export interface ImportTransaction {
+  createBatch(batch: NewImportBatch): Promise<number>;
+  writeOnHand(batchId: number, rows: SohRecord[]): Promise<ReplaceCounts>;
+  writeMovement(batchId: number, rows: MovementRecord[]): Promise<ReplaceCounts>;
+  writePoPending(batchId: number, rows: PoPendingRecord[], newSuppliers: NewSupplier[]): Promise<ReplaceCounts & { newSuppliers: number }>;
+  writePoReceipt(batchId: number, range: DateRange, rows: PoReceiptRecord[]): Promise<ReplaceCounts>;
+  writeTransfer(batchId: number, rows: TransferRecord[]): Promise<{ insertedRows: number; updatedRows: number; keptNewerRows: number }>;
+  writeForecast(batchId: number, week: number | null, rows: ForecastRecord[]): Promise<ReplaceCounts>;
+  writeQualityIssues(batchId: number, issues: QualityIssueWrite[]): Promise<number>;
+  /** usp_Import_GetPreviousMovement: ngày chốt Movement liền trước và số của ngày đó. */
+  getPreviousMovement(snapshotDate: string): Promise<{ previousDate: string | null; rows: MovementRecord[] }>;
+  /** usp_Import_GetReceiptsBetween: phiếu nhận có ngày nhận trong khoảng (thấy cả phiếu vừa ghi). */
+  getReceiptsBetween(fromDate: string, toDate: string): Promise<PairQty[]>;
+  /** Nhật ký thao tác (usp_Audit_Write) trong cùng transaction với dữ liệu. */
+  writeAudit(entry: AuditEntry): Promise<void>;
+}
+
+export interface ImportUnitOfWork {
+  run<T>(work: (tx: ImportTransaction) => Promise<T>): Promise<T>;
+}
+
+export const IMPORT_UNIT_OF_WORK = Symbol('ImportUnitOfWork');
+
+/** Một lần nạp trong lịch sử (usp_Import_ListBatches, usp_Import_ListIssues). */
+export interface ImportBatchRow {
+  batchId: number;
+  batchType: BatchType;
+  snapshotDate: string;
+  cutoffDate: string | null;
+  periodMonth: string | null;
+  fileName: string;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  importedByUsername: string;
+  importedByName: string;
+  /** ISO 8601 UTC. */
+  importedAt: string;
+  notes: string | null;
+}
+
+export interface ImportBatchListRow extends ImportBatchRow {
+  issueCount: number;
+}
+
+export interface ImportIssueRow {
+  issueId: number;
+  ruleCode: string;
+  severity: string;
+  factoryId: number | null;
+  factoryCode: string | null;
+  materialId: number | null;
+  materialCode: string | null;
+  materialName: string | null;
+  detail: string | null;
+}
+
+export const IMPORT_BATCH_SORT_COLUMNS = [
+  'batchId',
+  'batchType',
+  'snapshotDate',
+  'fileName',
+  'totalRows',
+  'validRows',
+  'errorRows',
+  'importedBy',
+  'importedAt',
+  'issueCount',
+] as const;
+export type ImportBatchSortColumn = (typeof IMPORT_BATCH_SORT_COLUMNS)[number];
+
+export const IMPORT_ISSUE_SORT_COLUMNS = ['issueId', 'ruleCode', 'severity', 'factoryCode', 'materialCode'] as const;
+export type ImportIssueSortColumn = (typeof IMPORT_ISSUE_SORT_COLUMNS)[number];
+
+export interface ImportBatchListFilter {
+  search?: string;
+  batchType?: BatchType;
+  snapshotFrom?: string;
+  snapshotTo?: string;
+  importedBy?: string;
+  sort: ImportBatchSortColumn;
+  order: 'asc' | 'desc';
+  offset: number;
+  /** null = lấy tất cả. */
+  limit: number | null;
+}
+
+export interface ImportIssueListFilter {
+  search?: string;
+  ruleCode?: string;
+  sort: ImportIssueSortColumn;
+  order: 'asc' | 'desc';
+  offset: number;
+  limit: number | null;
+}
+
+export interface ImportHistoryRepository {
+  listBatches(filter: ImportBatchListFilter): Promise<{ items: ImportBatchListRow[]; totalItems: number }>;
+  /** batch = null khi không có lần nạp với id này (→ 404). */
+  listIssues(batchId: number, filter: ImportIssueListFilter): Promise<{ batch: ImportBatchRow | null; items: ImportIssueRow[]; totalItems: number }>;
+}
+
+export const IMPORT_HISTORY_REPOSITORY = Symbol('ImportHistoryRepository');
