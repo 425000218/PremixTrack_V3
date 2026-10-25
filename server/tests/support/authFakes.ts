@@ -24,7 +24,7 @@ export function fakeUser(userId: number, username: string, role: SeedRole, passw
       factoryScope: SEED_SCOPE[role],
       isActive: true,
       factoryIds,
-      // Như SqlAuthUserRepository: quyền từ dòng CSDL qua resolvePermissions (ADMIN đủ danh mục).
+      // Như SqlAuthUserRepository: quyền từ dòng CSDL qua resolvePermissions (ADMIN bộ cố định).
       permissions: resolvePermissions(role, seedPermissions(role)),
     },
   };

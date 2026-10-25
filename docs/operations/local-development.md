@@ -209,3 +209,16 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/import.db.test.ts` có 6 test; workbook ảo mã `ZZ…` ghi trong transaction rồi hoàn tác. Lưu ý: trong transaction đó BR-31a tạm đánh dấu ngưng dùng mọi mã đang có mà không nằm trong file thử; ROLLBACK trả lại như cũ.
 2. **Backup `PremixTrack_V3` trước khi nạp file Master thật** (ghi thật vào 4 bảng danh mục).
 3. Đăng nhập ADMIN hoặc PLANNER → menu "Nạp dữ liệu" → tab Master Data → chọn file Master mẫu → Xem trước → Ghi. Đáp án AC-03.01: 6 nhà máy, 26 NL, 14 NCC, 72 cặp. Nạp lại cùng file: mọi bảng 0 thêm, 0 cập nhật. Mở "Danh mục" để xem dữ liệu.
+
+## 11. Migration 003 — ma trận quyền mới (bước 5a, chờ chủ dự án duyệt và chạy)
+
+DB `PremixTrack_V3` đã dựng đang có 59 dòng quyền. Migration `database/migrations/003_permission_matrix_5a.sql` đưa về 54 dòng (ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6): chỉ xóa 9 dòng nghiệp vụ của ADMIN, thêm 4 dòng (`audit.view` cho ADMIN, `factory-material.edit` cho PLANNER, `delivery-plan.edit` và `demand-override.edit` cho FACTORY). Chạy lại được. DB dựng mới sau này đã có ma trận mới từ `seed/02_sys_Role.sql`, không cần migration.
+
+Có ghi vào dữ liệu nên **backup trước** (đường dẫn `<thư mục backup>` do chủ dự án chọn), rồi chạy:
+
+```powershell
+sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'<thư mục backup>\PremixTrack_V3_truoc_003.bak' WITH INIT, COMPRESSION"
+sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -i database/migrations/003_permission_matrix_5a.sql
+```
+
+Kết quả mong đợi: bảng đếm cuối script ADMIN 20, FACTORY 10, PLANNER 18, VIEWER 6. Sau đó `cd server; npm run test:db` (ca `schema.db.test.ts` "seed … 54 quyền" chỉ qua sau migration) và dán kết quả vào PR. Hoàn tác: khôi phục bản backup (hoặc chạy lại 59 dòng cũ từ lịch sử git của `02_sys_Role.sql`).

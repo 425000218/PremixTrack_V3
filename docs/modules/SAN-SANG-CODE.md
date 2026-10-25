@@ -9,7 +9,7 @@ Phiên bản: 1.0 · Ngày: 26/10/2026 (WP7). Điều kiện đã ghi vào `AGEN
 | 1 | Gói module `docs/modules/M<nn>-*.md` đủ 10 mục | Đọc mục lục của file; không có mục trống hoặc "chưa" không kèm lý do |
 | 2 | Mọi AC của task có mã `AC-<US>-<n>` và trỏ được tới BR, quyền | `USER-STORIES.md`, `TRUY-VET-AC.md` |
 | 3 | Không còn câu hỏi `NEEDS_CONFIRMATION` **chặn** module | `docs/open-questions.md`; phần bị chặn ghi `Q-xxx`, làm phần độc lập |
-| 4 | Mã quyền task dùng đã có trong ma trận | `docs/domain/roles-permissions.md` (seed cũ chưa đổi thì cần bước 5a) |
+| 4 | Mã quyền task dùng đã có trong ma trận | `docs/domain/roles-permissions.md` (bước 5a đã đổi seed và code; DB cũ cần migration 003) |
 | 5 | Chủ dự án đã duyệt Gói module | Ghi "đã duyệt ngày …" ở đầu Gói module khi duyệt |
 
 Thiếu điều kiện nào thì dừng, báo điều kiện thiếu. Không tự viết thay phần cần chủ dự án duyệt.

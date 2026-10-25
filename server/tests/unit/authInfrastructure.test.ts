@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
+import { ADMIN_PERMISSIONS, PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
 import { BCRYPT_ROUNDS, BcryptPasswordHasher } from '../../src/modules/auth/infrastructure/bcrypt-password-hasher.js';
 import { InMemoryLoginAttemptStore, InMemoryTokenRevocationStore } from '../../src/modules/auth/infrastructure/in-memory-stores.js';
 import { splitIds, toSessionUser, type SessionUserRow } from '../../src/modules/auth/repositories/sql-auth-user.repository.js';
@@ -79,8 +79,11 @@ describe('SqlAuthUserRepository: đổi dòng CSDL', () => {
     expect(Object.keys(u)).not.toContain('passwordHash');
   });
 
-  it('ADMIN luôn đủ 28 quyền kể cả khi dòng CSDL thiếu (A4)', () => {
-    expect(toSessionUser(row({ RoleCode: 'ADMIN', FactoryScope: 'ALL', Permissions: null }))!.permissions).toEqual([...PERMISSIONS]);
+  it('AC-ADM-04.4: ADMIN luôn đúng bộ 20 quyền cố định, bỏ qua dòng CSDL thiếu hay thừa (A4)', () => {
+    expect(toSessionUser(row({ RoleCode: 'ADMIN', FactoryScope: 'ALL', Permissions: null }))!.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
+    const thua = row({ RoleCode: 'ADMIN', FactoryScope: 'ALL', Permissions: 'import.run,block.create,audit.view' });
+    expect(toSessionUser(thua)!.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
+    expect(toSessionUser(thua)!.permissions).not.toContain('import.run');
   });
 
   it('phạm vi nhà máy lạ → null (mặc định từ chối, G5); không có nhà máy → []', () => {
@@ -101,7 +104,7 @@ describe('đáp án 4 vai trò khởi tạo khớp database/seed/02_sys_Role.sql
     expect(seed).toMatch(new RegExp(`N'${role}',[^\\n]*N'${SEED_SCOPE[role]}'`));
   });
 
-  it('tổng 59 dòng quyền (28 + 17 + 8 + 6)', () => {
-    expect(pairs).toHaveLength(59);
+  it('tổng 54 dòng quyền (20 + 18 + 10 + 6)', () => {
+    expect(pairs).toHaveLength(54);
   });
 });

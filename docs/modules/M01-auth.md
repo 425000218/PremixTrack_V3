@@ -26,7 +26,7 @@ UF-01 (đăng nhập, đặc tả 6.2), UF-10 (tài khoản), UF-12 (vai trò).
 | Tạo, sửa, xóa vai trò (`POST/PUT/DELETE /roles`) `PROPOSED` | mã, tên, phạm vi, mã quyền | A1 → A4; một transaction (TVP) | 201/200/204; 400; 403 (ADMIN hệ thống); 409 (trùng, còn người dùng); 404 |
 
 ## 4. SP và migration
-Đã có: `usp_Auth_GetUserForLogin`, `usp_Auth_GetCurrentUser`, `usp_Auth_ChangePassword`, `usp_Auth_CreateInitialAdmin`, `usp_User_*` (7), `usp_Role_List`. Chưa có (F01c): `usp_Role_Create`, `usp_Role_Update`, `usp_Role_Delete`, `usp_Role_SetPermissions`. Migration bước 5a: seed ma trận mới (59 dòng → 54), mã `audit.view`; đổi A4 (ADMIN bộ quyền cố định trong code).
+Đã có: `usp_Auth_GetUserForLogin`, `usp_Auth_GetCurrentUser`, `usp_Auth_ChangePassword`, `usp_Auth_CreateInitialAdmin`, `usp_User_*` (7), `usp_Role_List`. Chưa có (F01c): `usp_Role_Create`, `usp_Role_Update`, `usp_Role_Delete`, `usp_Role_SetPermissions`. Bước 5a (xong 26/10/2026): seed ma trận mới (59 → 54 dòng) và migration `003_permission_matrix_5a.sql` (chờ chủ dự án chạy), mã `audit.view`, A4 đổi (ADMIN bộ 20 quyền cố định trong code, `ADMIN_PERMISSIONS`).
 
 ## 5. Quyền và phạm vi nhà máy
 `user.view/create/update/delete`, `role.view`, `role.manage`; `GET /roles` mở cho `role.view` hoặc `user.view`. Tài khoản ASSIGNED: danh sách nhà máy theo phạm vi (A5). A6: quyền đọc từ CSDL mỗi request. A7 và tự thao tác: `domain/userRules.ts` (chép FE).

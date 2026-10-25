@@ -8,7 +8,7 @@ import { ChangePasswordService, WRONG_CURRENT_PASSWORD } from '../../src/modules
 import { CreateInitialAdminService } from '../../src/modules/auth/services/create-initial-admin.service.js';
 import { issuedAfterForLogin, LOGIN_FAILED, LOGIN_THROTTLED, LoginService } from '../../src/modules/auth/services/login.service.js';
 import { LogoutService } from '../../src/modules/auth/services/logout.service.js';
-import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
+import { ADMIN_PERMISSIONS, PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
 import { FakeAuthUserRepository, FakeClock, FakeHasher, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 
 const T0 = Date.UTC(2026, 9, 16, 1, 0, 0);
@@ -73,7 +73,7 @@ describe('LoginService', () => {
   it('đúng tên, mật khẩu → token + người dùng có quyền; không có hash; ghi nhật ký SUCCESS', async () => {
     const r = await s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP });
     expect(r).toMatchObject({ accessToken: 't1', tokenType: 'Bearer', expiresIn: 28_800 });
-    expect(r.user.permissions).toEqual([...PERMISSIONS]);
+    expect(r.user.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
     expect(JSON.stringify(r)).not.toMatch(/passwordHash|h:matkhau/);
     expect(s.audit.entries).toEqual([expect.objectContaining({ userId: 1, action: 'auth.login', result: 'SUCCESS', ipAddress: IP })]);
   });

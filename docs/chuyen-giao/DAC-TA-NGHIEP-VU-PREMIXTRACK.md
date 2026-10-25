@@ -139,7 +139,7 @@ Một người một vai trò. 4 vai trò trên chỉ là **dữ liệu khởi t
 - **A7** *(chốt 13/10/2026 khi làm TASK-039)* Chỉ tài khoản vai trò ADMIN được: gán vai trò ADMIN cho người khác; sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa **tài khoản ADMIN**. Người khác làm → 403. Lý do: một vai trò tự tạo có quyền `user.update` sẽ tự nâng mình (hoặc đồng bọn) lên ADMIN được.
 - **Q-052** ADMIN (người có `user.update`) đặt lại mật khẩu cho người khác: mật khẩu tạm ≥ 8 ký tự, nhập lại khớp; không trả mật khẩu, hash ra API; không đặt cho chính mình (dùng "Đổi mật khẩu").
 
-**Danh mục 27 mã quyền (9 nhóm) và dữ liệu khởi tạo.** ADMIN luôn đủ, không ghi trong bảng.
+**Danh mục 27 mã quyền (9 nhóm) và dữ liệu khởi tạo — bản trước bước 5a, giữ làm lịch sử.** Ma trận hiện hành (29 mã, ADMIN bộ 20 mã cố định, kể cả `transfer.view`, `audit.view`) ở 3.3b và `docs/domain/roles-permissions.md`.
 
 | Nhóm | Mã | Việc | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|
@@ -177,7 +177,7 @@ Không có mã (mọi người đã đăng nhập): đổi mật khẩu của m�
 
 ### 3.3b. Thay đổi ma trận quyền (chủ dự án chốt 25/10/2026: Q2, Q3, Q4, Q7) `CONFIRMED` phần quyết định; chi tiết ADMIN `CONFIRMED` (Q-018, 26/10/2026)
 
-Bảng ở 3.3 là dữ liệu khởi tạo **trước** ngày này. Task "cập nhật ma trận quyền" (bước 5a, E.3) sửa seed, code và test theo bảng dưới.
+Bảng ở 3.3 là dữ liệu khởi tạo **trước** ngày này. Task "cập nhật ma trận quyền" (bước 5a, E.3) đã sửa seed, migration `003`, code và test theo bảng dưới (26/10/2026).
 
 | Thay đổi | Nội dung |
 |---|---|

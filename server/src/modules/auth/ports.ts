@@ -17,7 +17,7 @@ export interface SessionUser {
   isActive: boolean;
   /** Nhà máy được gán (sys_User_Factory), tăng dần. */
   factoryIds: number[];
-  /** Quyền thật của vai trò (resolvePermissions: ADMIN đủ danh mục). */
+  /** Quyền thật của vai trò (resolvePermissions: ADMIN bộ cố định). */
   permissions: Permission[];
 }
 
@@ -185,7 +185,7 @@ export interface RoleSummary {
   description: string | null;
   factoryScope: FactoryScope;
   isSystem: boolean;
-  /** Quyền thật (resolvePermissions: ADMIN đủ danh mục, A4). */
+  /** Quyền thật (resolvePermissions: ADMIN bộ cố định, A4). */
   permissions: Permission[];
   userCount: number;
 }

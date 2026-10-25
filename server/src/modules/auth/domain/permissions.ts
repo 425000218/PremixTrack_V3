@@ -1,6 +1,7 @@
 // RBAC động (TASK-039, plans/TASK-039-plan.md mục 3): DANH MỤC mã quyền nằm ở code (A1) — mỗi mã gắn với chỗ code
 // kiểm (requirePermission ở route, hasPermission ở service, CLI). Vai trò nào có mã nào lưu ở CSDL (sys_Role_Permission,
-// DM-27), đọc kèm người dùng mỗi request. ADMIN luôn đủ mọi quyền, tính ở đây, không phụ thuộc dòng CSDL (A4).
+// DM-27), đọc kèm người dùng mỗi request. ADMIN là vai trò hệ thống với bộ 20 quyền cố định tính ở đây (ADMIN_PERMISSIONS),
+// không phụ thuộc dòng CSDL và không còn "đủ mọi quyền" (A4 đổi 25/10/2026, Q2).
 // Đọc dữ liệu tra cứu dùng chung (nhà máy, NL, NCC, cấu hình) không có mã quyền: mọi người đã đăng nhập (A5).
 
 /** Nhóm quyền theo module (thứ tự hiển thị ở màn hình Phân quyền). */
@@ -47,6 +48,7 @@ export const PERMISSIONS = [
   'role.view', //                màn hình Phân quyền, danh sách vai trò, danh mục quyền
   'role.manage', //              tạo, sửa, xóa vai trò và quyền của vai trò
   'api-docs.view', //            tài liệu API /api/docs/
+  'audit.view', //               màn hình Nhật ký thao tác, API xem nhật ký (Q7, chỉ ADMIN)
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -61,6 +63,7 @@ const GROUP_OF: Readonly<Partial<Record<Permission, PermissionGroup>>> = {
   'role.view': 'user',
   'role.manage': 'user',
   'api-docs.view': 'system',
+  'audit.view': 'system',
 };
 
 export function permissionGroup(permission: Permission): PermissionGroup {
@@ -71,15 +74,42 @@ export function isPermission(value: unknown): value is Permission {
   return typeof value === 'string' && (PERMISSIONS as readonly string[]).includes(value);
 }
 
-/** Mã vai trò hệ thống: luôn đủ quyền, phạm vi mọi nhà máy, không sửa quyền, không xóa (A4). */
+/** Mã vai trò hệ thống: bộ quyền cố định (ADMIN_PERMISSIONS), phạm vi mọi nhà máy, không sửa quyền, không xóa (A4). */
 export const ADMIN_ROLE = 'ADMIN';
 
 /**
- * Quyền thật của một vai trò từ các dòng CSDL: ADMIN → đủ danh mục; vai trò khác → các mã có trong danh mục
- * (mã lạ còn sót trong CSDL bị bỏ qua), theo thứ tự danh mục.
+ * Bộ 20 quyền cố định của ADMIN (đặc tả 3.3b, Q2, Q7): xem, quản trị danh mục, người dùng, phân quyền, nhật ký.
+ * Không có mã nghiệp vụ điều phối (nạp file, khóa tồn, kế hoạch giao, đề nghị mua, nhu cầu sửa tay, theo dõi cặp).
+ */
+export const ADMIN_PERMISSIONS: readonly Permission[] = [
+  'dashboard.view',
+  'position.view',
+  'import.view',
+  'catalog.view',
+  'material.edit',
+  'supplier.edit',
+  'threshold.edit',
+  'system-config.edit',
+  'block.view',
+  'delivery-plan.view',
+  'purchase-request.view',
+  'transfer.view',
+  'user.view',
+  'user.create',
+  'user.update',
+  'user.delete',
+  'role.view',
+  'role.manage',
+  'api-docs.view',
+  'audit.view',
+];
+
+/**
+ * Quyền thật của một vai trò từ các dòng CSDL: ADMIN → bộ cố định ADMIN_PERMISSIONS (bỏ qua dòng CSDL, A4);
+ * vai trò khác → các mã có trong danh mục (mã lạ còn sót trong CSDL bị bỏ qua), theo thứ tự danh mục.
  */
 export function resolvePermissions(roleCode: string, stored: readonly string[]): Permission[] {
-  if (roleCode === ADMIN_ROLE) return [...PERMISSIONS];
+  if (roleCode === ADMIN_ROLE) return PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p));
   const set = new Set(stored);
   return PERMISSIONS.filter((p) => set.has(p));
 }

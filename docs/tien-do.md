@@ -450,6 +450,16 @@ Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QU
 - **`NOT_RUN`:** xem đồ họa Mermaid và kiểm cú pháp 5 sơ đồ cũ ở đặc tả mục 6; đo thật 60 giây và 10 người đồng thời.
 - **Kế tiếp (sau khi duyệt):** bước 5a, rồi F03b, F04a, F05, F06, F08, F02b, F04b, F07 (chờ Q-003), F04c, F01c, F08b (mục 6 của nghiệm thu).
 
+## 3k. Bước 5a — ma trận quyền mới (26/10/2026, nhánh `feat/b07-ma-tran-quyen`)
+
+Đổi quyền theo đặc tả 3.3b (Q2, Q3, Q4, Q7). Không API mới, không màn hình.
+
+- **Đã làm:** seed `02_sys_Role.sql` 59 → 54 dòng (ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6); migration `003_permission_matrix_5a.sql` cho DB đã dựng (xóa đúng 9 dòng nghiệp vụ của ADMIN, thêm 4 dòng; chạy lại được); `permissions.ts` thêm `audit.view` (29 mã), `ADMIN_PERMISSIONS` (bộ 20 mã cố định) và `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL (A4 mới); đáp án `seedRoles.ts` đổi theo; test "ADMIN đủ quyền" ở 4 file đổi thành bộ 20 mã (tên chứa `AC-ADM-04.4`); test mới `unit/permissionMatrix.test.ts` so ma trận ở `roles-permissions.md`, seed, migration và đáp án; ca `AC-ADM-04.4` ADMIN nạp Master → 403.
+- **Tài liệu:** `roles-permissions.md` (bỏ ghi chú "seed cũ"), đặc tả 3.3 và 3.3b, `M01-auth.md`, `TRUY-VET-AC.md`, `local-development.md` mục 11. BR-26c đã được sửa từ trước (PLANNER, FACTORY nhà máy được gán); BR-52 (`confirmDeactivate`, thiếu → 409) và BR-53 (khóa JSON nhật ký) đã chốt, phần API thuộc F02b, F06, F04b, F07, F01c, không làm ở 5a. Client không có danh mục quyền (`can()` chỉ so chuỗi từ `/auth/me`) nên không đổi.
+- **Kiểm tra:** `npm test` (server) 909/909; build server và client qua; lint không lỗi mới.
+- **`NOT_RUN`:** chạy migration 003 trên `PremixTrack_V3` và `npm run test:db` (cần chủ dự án duyệt lệnh, `local-development.md` mục 11); ca `schema.db.test.ts` (54 dòng) và `auth.db.test.ts` chỉ qua sau migration.
+- **Lưu ý:** trước khi migration chạy, API trên DB cũ vẫn cho ADMIN chỉ 20 quyền (code tính cố định), nhưng PLANNER chưa có `factory-material.edit` và FACTORY chưa có hai mã mới.
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
@@ -463,3 +473,4 @@ Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QU
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
 11. ~~Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt)~~ (PR #4, đã merge 17/10/2026).
 12. Bước 4 (PR #5, `feat/b04-nap-master`): ~~chạy 4 kiểu TVP + 2 SP, `test:db`~~ (xong 18/10/2026, 46/46); đọc diff, merge PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
+13. Bước 5a (nhánh `feat/b07-ma-tran-quyen`): sao lưu `PremixTrack_V3`, duyệt và chạy migration 003 (`local-development.md` mục 11), chạy `npm run test:db`, dán kết quả vào PR rồi mới merge.
