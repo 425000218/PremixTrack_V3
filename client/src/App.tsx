@@ -12,6 +12,7 @@ import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
 import { PositionDetailPage } from './position/PositionDetailPage';
 import { PositionPage } from './position/PositionPage';
+import { BlocksPage } from './blocks/BlocksPage';
 import { TransferDetailPage } from './transfers/TransferDetailPage';
 import { TransferListPage } from './transfers/TransferListPage';
 import { UsersPage } from './users/UsersPage';
@@ -67,6 +68,14 @@ function Shell() {
           element={
             <RequirePermission permission="position.view">
               <PositionDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="blocks"
+          element={
+            <RequirePermission permission="block.view">
+              <BlocksPage />
             </RequirePermission>
           }
         />

@@ -275,3 +275,24 @@ EXEC dbo.usp_Position_LoadSnapshot @SnapshotDate = '2026-10-23', @FactoryID = 14
 EXEC dbo.usp_Position_ListSnapshotDates;
 SET STATISTICS IO, TIME OFF;
 ```
+
+## 13. Bước 8 (F06): tồn bị khóa (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 3 SP ở `database/procedures/block/`: `usp_Block_List`, `usp_Block_Create`, `usp_Block_Release`. Không đổi schema, không migration. `CREATE OR ALTER` nên chạy lại được; nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng ba file (luôn `-f 65001`, G1):
+
+```powershell
+foreach ($f in 'usp_Block_List','usp_Block_Create','usp_Block_Release') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/block/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/blocks.db.test.ts` có 14 ca (ngày chốt ảo 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
+2. Đăng nhập PLANNER hoặc FACTORY, menu "Tồn bị khóa": khóa một lượng nhỏ trên dữ liệu demo (ngày chốt 23/10/2026), xem Vị thế đổi khả dụng, rồi **mở khóa để dọn lại**.
+3. Execution plan của `usp_Block_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.

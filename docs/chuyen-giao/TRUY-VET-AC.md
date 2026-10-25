@@ -54,6 +54,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.5 | đặc tả 5.4, FEATURE-04 | Test thật: `unit/positionServices.test.ts` AC-POS-01.5 (404 "chưa nạp"); giao diện: Playwright MCP `kq-vithe-trong.png` (PLANNER thấy liên kết sang Nạp dữ liệu) | Trạng thái trống ở giao diện chưa có test tự động |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`; module vị thế không có route ghi → 404) | **API ghi trả 403: NOT_RUN** vì các route ghi (sửa nhu cầu, khóa, kế hoạch giao) chưa có; kiểm khi bước 8, 10, 12 |
+| VIE-03.1 (phần khóa) | `block.view` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.1 (VIEWER thấy mọi nhà máy, trạng thái suy ra từ EndDate, chỉ đọc) | |
+| VIE-03.2 (phần khóa) | `block.create`, `block.release` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.2 (VIEWER khóa, mở khóa → 403, không tạo lệnh) | |
 | VIE-01.1 | BR-10, BR-48, đặc tả 5.5 (AC-05.01) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.1 (đếm theo 5 mức, ma trận NL × NM, NL mức nặng nhất lên trước, mỗi ô giữ mức và DOI của dòng vị thế); `unit/dashboardService.test.ts` AC-VIE-01.1 (chưa nạp → `hasData = false`, 404 khi chỉ định ngày chưa nạp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.1 (401, 403 thiếu `dashboard.view`, 4 vai trò 200; số theo mức khớp đáp án tính tay 4/1/2/2/1; mức và DOI mỗi ô khớp `GET /position`) | Giao diện: Playwright MCP `kq-dashboard-admin/planner/factory/viewer/375px.png` PASS (`docs/tien-do.md` mục 3o). Trạng thái trống ở giao diện chưa chạy |
 | VIE-01.2 | BR-04, Q-017, đặc tả 5.5 | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.2 (cờ dữ liệu không đếm cờ thông tin `DEMAND_OVERRIDE`; tồn bị khóa = số cặp + tổng kg, không có tỷ lệ); `unit/dashboardService.test.ts` AC-VIE-01.2 (khóa 100 + 250,5 = 350,5 kg trên 2 cặp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.2 (cờ, tồn bị khóa, 6 loại file ở "lần nạp gần nhất") | **Bấm ô mức / ô cặp → bảng vị thế đã lọc**: chỉ ở giao diện (liên kết `/position?level=…&factoryId=…&category=…&materialGroup=…&snapshotDate=…`, ô cặp → `/position/detail`); Playwright MCP PASS (`kq-dashboard-sang-vithe.png`: Premix + Cảnh báo 14 = 14 dòng Vị thế; ô cặp → chi tiết); chưa có test tự động |
 | VIE-01.3 | đặc tả 5.5 (AC-05.03) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.3 (tổng các mức = số cặp); `unit/dashboardService.test.ts` AC-VIE-01.3 (lọc Category + Nhóm); `e2e/dashboard.e2e.test.ts` AC-VIE-01.3 (7 bộ lọc: tổng các ô mức = `meta.totalItems` của `GET /position` cùng bộ lọc; số ô ma trận bằng nhau) | Dùng chung `LoadPositionRowsService` với bảng vị thế nên hai màn hình không tính hai lần (G3) |
@@ -80,11 +82,11 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-01.3 | BR-26d | — | Domain cảnh báo vượt PO (đáp án tính tay) |
 | LOC-01.4 | BR-26c | Domain: `unit/deliveryPlanRules.test.ts` (AC-T28.02 trùng PO) | API 400/409 |
 | LOC-01.5 | BR-26b | — | API đã nhận / còn thiếu |
-| LOC-02.1 | BR-28 | Domain: `unit/blockRules.test.ts` | API, `db/` |
-| LOC-02.2 | BR-28 | Domain: `unit/blockRules.test.ts` (AC-06.04, AC-T27.02) | API |
-| LOC-02.3 | BR-28a | Domain: `unit/blockRules.test.ts` (AC-06.05) | API 400 kèm kg tối đa |
-| LOC-02.4 | BR-28 | — | API 409, 404 |
-| LOC-02.5 | BR-35, G5 | — | API 403 |
+| LOC-02.1 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.1 (khóa 2.000 kg trên SOH 8.170 → khả dụng 6.170, DOI giảm, mức BALANCED → WARNING qua `/position`; nhật ký old/new BR-53); `unit/blockServices.test.ts`; `db/blocks.db.test.ts` (cần chạy `test:db`) | Giao diện: NOT_RUN |
+| LOC-02.2 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.2 (EndDate = ngày chốt: hết hiệu lực tại C, còn tại C−1; cùng ngày bắt đầu được; thiếu hoặc sai ngày → 400); domain `unit/blockRules.test.ts`; `db/blocks.db.test.ts` | |
+| LOC-02.3 | BR-28a | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.3 (vượt SOH → 400 kèm 4231 kg, chưa có SOH → 400); `unit/blockServices.test.ts` (184,8 tấn − 66 − 33 → tối đa 85,8 tấn); `unit/blockSqlContract.test.ts`; `db/blocks.db.test.ts` | **Hai lệnh khóa cạnh tranh thật (hai kết nối): NOT_RUN** (G8: test ghi chỉ trong transaction) |
+| LOC-02.4 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.4 (409 mở lần hai, 404); `db/blocks.db.test.ts` (50409, 50404) | |
+| LOC-02.5 | BR-35, G5 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.5 (FACTORY ngoài phạm vi → 403; ADMIN → 403; danh sách chỉ nhà máy gán); `db/blocks.db.test.ts` | |
 
 ## 3. Story chưa code, chưa có test
 
@@ -102,8 +104,8 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | SUP-09.1 → .3 (ngưỡng theo cặp) | BR-12a, BR-12c, BR-35 | Domain `thresholdRules` (chưa có test), API, `db/` |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
-| VIE-03.1 (phần khóa, kế hoạch) | `block.view`, `delivery-plan.view` | API; phần TO đã có test (mục 1, LOC-04) |
-| VIE-03.2 | `block.create`, `delivery-plan.edit` | API 403 |
+| VIE-03.1 (phần kế hoạch giao) | `delivery-plan.view` | API; phần TO và phần khóa đã có test (mục 1) |
+| VIE-03.2 (phần kế hoạch giao) | `delivery-plan.edit` | API 403 |
 
 ## 4. Kết quả rà (WP3)
 
