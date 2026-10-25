@@ -1,6 +1,6 @@
 # User Stories và Acceptance Criteria — PremixTrack V3 (bước 3 của quy trình 6 bước)
 
-Phiên bản: 1.1 · Ngày: 25/10/2026 · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
+Phiên bản: 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
 Nguồn: bản nháp 1.0 của chủ dự án (`docs/MOCK_DT/USER-STORIES.md`, 15 story) đã rà theo đặc tả, `docs/domain/business-rules.md`, ma trận quyền và schema hiện có; thêm story còn thiếu; đổi mã AC.
 Đây là **nguồn chính thức cho bước 3** (User Story, AC). Quy tắc nghiệp vụ vẫn ở `docs/domain/business-rules.md` (mã `BR-xx`) và đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md`; file này không chép lại quy tắc, chỉ dẫn mã.
 
@@ -82,7 +82,7 @@ Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04
 - **AC-POS-02.1 (Happy, BR-48):** Given hôm nay (`APP_TIMEZONE`) − ngày chốt mới nhất > `StaleDataDays` (mặc định 2); When mở màn hình; Then hiện thanh "Dữ liệu cũ" kèm ngày chốt đang có; chỉ hiển thị, không đổi mức (BR-10).
 - **AC-POS-02.2 (Edge):** Given chênh đúng bằng `StaleDataDays` hoặc chưa nạp lần nào hoặc ngày chốt ở tương lai; When mở màn hình; Then không hiện thanh (chưa nạp: màn hình có trạng thái trống riêng).
 - **AC-POS-02.3 (Happy, BR-19c):** Given dòng PO Pending có tuổi tính theo `PoAgeReference`; When quá `PoLateMonths`; Then cặp gắn cờ "PO trễ hạn nhận" kèm tuổi (tháng, ngày).
-- **AC-POS-02.4 (Happy, BR-49 → BR-51):** Given dữ liệu đủ điều kiện; When mở bảng vị thế; Then hiện cờ "Tồn không sử dụng", "Cần đặt hàng", "Tiêu hao lệch dự báo" (giá trị mặc định 60 ngày, 20 ngày, 30%: `PROPOSED`, chờ chủ dự án chốt, việc C).
+- **AC-POS-02.4 (Happy, BR-49 → BR-51):** Given dữ liệu đủ điều kiện; When mở bảng vị thế; Then hiện cờ "Tồn không sử dụng", "Cần đặt hàng", "Tiêu hao lệch dự báo" (giá trị mặc định 60 ngày, 20 ngày, 30%: `CONFIRMED`, chủ dự án chốt 26/10/2026, Q-021 mục C).
 Nguồn: BR-48 (`CONFIRMED`, Q-014); AC-48.01 → AC-48.05 của `docs/plans/TASK-B06-plan.md` đã đạt (PR #12).
 
 ### PHÂN HỆ 1: QUẢN TRỊ HỆ THỐNG (`ADMIN`)
@@ -246,7 +246,7 @@ Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md`.
 - **AC-VIE-01.2 (Happy):** Given ma trận; When bấm ô mức hoặc ô cặp; Then bảng vị thế lọc theo mức hoặc cặp (giữ bộ lọc).
 - **AC-VIE-01.3 (Consistency):** Given cùng bộ lọc; When so tổng các ô mức với bảng vị thế; Then bằng nhau.
 - **AC-VIE-01.4 (Security):** Given `VIEWER`; When gửi API thêm, sửa, xóa; Then 403 (nút tương ứng không hiện).
-Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiến độ tiếp nhận xe hàng" (Q9). "Tỷ lệ hàng bị khóa" chưa đưa vào (câu hỏi mở Q-017).
+Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiến độ tiếp nhận xe hàng" (Q9). "Tỷ lệ hàng bị khóa" không đưa vào (Q-017 `CONFIRMED` 26/10/2026).
 
 #### US-VIE-02: Xem bảng vị thế (chỉ đọc) · `CHƯA LÀM` (bước 6)
 **As a** cấp quản lý, **I want to** xem bảng vị thế và chi tiết cặp của mọi nhà máy, **So that** tôi kiểm chứng số liệu sau khi xem tổng quan.
@@ -259,6 +259,8 @@ Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiế
 - **AC-VIE-03.2 (Security):** Given `VIEWER`; When khóa hàng, lưu kế hoạch hoặc gọi API ghi; Then 403.
 
 ## IV. Bảng truy vết: story → chức năng → quyền → bước
+
+Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 
 | Story | Chức năng (đặc tả) | Mã quyền | Bước lộ trình (E.3) |
 |---|---|---|---|
@@ -314,4 +316,5 @@ Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiế
 | Q15 | Hợp nhất vào đặc tả bản 1.3; đổi mã AC thành `AC-<US>-<n>` | Đặc tả, mục 0 |
 | Q16 | Tách task "cập nhật ma trận quyền và BR" làm trước F04, F05; hoãn việc A (Hybrid) | `KE-HOACH-XAY-DUNG-LAI.md` |
 
-Điểm còn mở (ghi ở `docs/open-questions.md`): Q-017 "tỷ lệ hàng bị khóa" có đưa vào Bảng điều khiển không; Q-018 chi tiết ma trận quyền sau khi tách ADMIN (ADMIN giữ quyền xem); Q-019 số liệu cho đánh giá khả thi (thời gian nạp tối đa, số người dùng đồng thời, số nguyên liệu).
+Đã chốt ngày 26/10/2026 (WP0, `docs/open-questions.md`): Q-017 không đưa "tỷ lệ hàng bị khóa" vào Bảng điều khiển; Q-018 duyệt ma trận quyền (ADMIN giữ quyền xem); Q-019 nạp một bộ 5 file ≤ 60 giây, 10 người dùng đồng thời; Q-021 mặc định BR-49 → BR-51 là 60 ngày, 20 ngày, 30%.
+Còn mở: thời gian dự phòng debug (Q-019); số nguyên liệu bản thật (Q-009, chốt khi có file Master thật); BR-52 và US-SUP-10 vẫn `PROPOSED`.
