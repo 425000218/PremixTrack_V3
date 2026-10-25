@@ -20,6 +20,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | #11 | Thêm `docs/nhat-ky-prompt.md` (nhật ký prompt, bước 0 → 3; chưa bổ sung bước 4 trở đi) | 25/10 |
 | #12 | BR-48 "Dữ liệu cũ": `GET /data-freshness`, SP `usp_DataFreshness_Get`, thanh cảnh báo; cập nhật tiến độ | 25/10 |
 | #13 | Dọn file thừa (việc F): bỏ `TASK-B01..B04-plan.md`, `docs/references/skill.md`, `Architechture.md`; link sang lịch sử git (`git show 6efc713:...`) | 25/10 |
+| #14 | Rà quy trình 6 bước: `USER-STORIES.md` 1.1, đặc tả 1.3, ma trận quyền mới, BR-52, BR-53 (chỉ tài liệu; mục 3i) | 25/10 |
 
 **BR-48 "Dữ liệu cũ"** xong, PR #12 (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
 
@@ -417,6 +418,15 @@ Plan: `docs/plans/TASK-B06-plan.md`. Nhánh `feat/b06-du-lieu-cu` từ `dev`. Qu
 - **NOT_RUN:** thanh ở trạng thái "dữ liệu mới" (chỉ có test thuần và e2e).
 - **Quyết định trong task:** chưa nạp lần nào → `hasData = false`, không báo (Bảng điều khiển có trạng thái trống riêng, FEATURE-05); ngày chốt ở tương lai → không báo; Master và Forecast không tính vào ngày chốt (cùng BR-38).
 - **Chưa làm (đúng phạm vi):** thanh nằm ở Bảng điều khiển và bảng Vị thế khi hai màn hình đó có (các bước sau); chưa có màn hình sửa `StaleDataDays` (giá trị đổi qua CSDL).
+
+## 3i. Rà quy trình theo PDF "6 bước" và `USER-STORIES.md` (25/10/2026, PR #14)
+
+Chỉ tài liệu, không code. Chủ dự án chốt Q1 → Q16 theo đề xuất (ghi ở `docs/open-questions.md` Q-016).
+
+- **Đã làm:** `docs/chuyen-giao/USER-STORIES.md` 1.1 (26 story, mã AC `AC-<US>-<n>`, bảng truy vết); đặc tả 1.3 (mục 1.1 đánh giá khả thi, 3.3b ma trận quyền mới, luồng 6.7 → 6.9, bước 5a ở E.3); BR-26c, BR-52, BR-53; `roles-permissions.md` (ma trận 29 mã: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6).
+- **Chưa làm (cố ý):** seed, code và test của ma trận mới. Làm ở **bước 5a** (task riêng, trước F04 và F05): ADMIN tách nghiệp vụ (đổi A4, test "ADMIN đủ quyền"), FACTORY thêm `delivery-plan.edit` và `demand-override.edit`, PLANNER thêm `factory-material.edit`, mã `audit.view`, cảnh báo hai bước BR-52; cần migration cho DB đã có (59 dòng quyền hiện tại).
+- **Hoãn:** việc đăng nhập Hybrid (Q-012) sau bước 5a (Q16).
+- **Còn mở:** Q-017 (tỷ lệ hàng bị khóa), Q-018 (chi tiết ma trận ADMIN), Q-019 (số liệu khả thi: thời gian nạp tối đa, người dùng đồng thời).
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
