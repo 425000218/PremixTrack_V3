@@ -44,7 +44,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 | Góc nhìn | Đánh giá | Bằng chứng, rủi ro |
 |---|---|---|
 | Kỹ thuật | **Khả thi.** Stack theo khung giảng viên: NestJS + TypeORM gọi stored procedure, SQL Server 2019 (mức tương thích 150), React 19 + Tailwind 4; thư viện trong `DANH-SACH-CONG-NGHE-XIN-DUYET.md`. | Đã chạy được các bước 0 → 4, tra cứu TO và BR-48 trên DB thật: `npm test` 893 ca, `npm run test:db` 65 ca (25/10/2026). Nạp Master mẫu đúng 6 NM, 26 NL, 14 NCC, 72 cặp. Rủi ro còn lại: bộ đọc 7 loại file Excel; máy chủ là SQL Server 2022 trong khi thầy yêu cầu 2019 (G10, chốt chặn grep hàm 2022). |
-| Thời gian | **Khả thi nếu cắt đúng ưu tiên.** Đóng băng code 09/11/2026, nộp khoảng 25/11/2026. | Lộ trình 16 bước (E.3, kế hoạch mục 4); bước 15 (Danh sách cần mua) cắt đầu tiên khi trễ. Việc nhóm A (đăng nhập Hybrid) hoãn sau bước 5a (Q16). Còn thời gian dự phòng debug và kiểm thử: `NEEDS_CONFIRMATION` (Q-019). |
+| Thời gian | **Khả thi nếu cắt đúng ưu tiên.** Đóng băng code 09/11/2026, nộp khoảng 25/11/2026. | Lộ trình 16 bước (E.3, kế hoạch mục 4); bước 15 (Danh sách cần mua) cắt đầu tiên khi trễ. Việc nhóm A (đăng nhập Hybrid) hoãn sau bước 5a (Q16). Thời gian dự phòng debug và kiểm thử chưa có số: `NEEDS_CONFIRMATION` (Q-019). |
 | Nguồn lực | **Khả thi với một người cộng agent lập trình AI.** | Chủ dự án làm một mình; agent viết code theo `AGENTS.md`, `.agent/rules.md`; CI GitHub Actions; máy chủ LXC 101, 102. Không có API bên thứ ba: ERP D365 chỉ qua file Excel người dùng xuất. |
 
 **Kết quả mong đợi, có số đo** (dùng nghiệm thu mục 14):
@@ -55,8 +55,9 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 | Độ chính xác công thức | Mọi đại lượng khớp đáp án tính tay đến 0,01 kg và 0,1 ngày | `CONFIRMED` (AC-04.01) |
 | Nạp bộ 5 file | Một transaction, lỗi giữa chừng hoàn tác toàn bộ | `CONFIRMED` (mục 5.3) |
 | Bảo mật theo vai trò, nhà máy | 100% API kiểm quyền ở server; ngoài phạm vi → 403 | `CONFIRMED` (mục 3.4) |
-| Thời gian nạp tối đa một bộ 5 file | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
-| Số người dùng đồng thời | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
+| Thời gian nạp tối đa một bộ 5 file | ≤ 60 giây (từ lúc bấm "Ghi dữ liệu" đến khi có kết quả) | `CONFIRMED` (Q-019, 26/10/2026); chưa đo trên bộ file thật (`NOT_RUN`, WP8) |
+| Số người dùng đồng thời | 10 người | `CONFIRMED` (Q-019, 26/10/2026); chưa đo (`NOT_RUN`, WP8) |
+| Thời gian dự phòng debug, kiểm thử | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
 
 ## 2. Phạm vi
 
@@ -817,8 +818,8 @@ Quy ước:
 
 ## 13. Chất lượng và quy mô
 
-- 6 nhà máy, 26 NL, 72 cặp. Một tiến trình, ít người dùng đồng thời.
-- Sai số chấp nhận khoảng 5%; NL dùng ít cần chính xác hơn. Không có cam kết hiệu năng định lượng.
+- 6 nhà máy, 26 NL, 72 cặp. Một tiến trình, 10 người dùng đồng thời (Q-019, mục 1.1).
+- Sai số chấp nhận khoảng 5%; NL dùng ít cần chính xác hơn. Hiệu năng định lượng duy nhất: nạp một bộ 5 file ≤ 60 giây (Q-019, mục 1.1); chưa đo.
 - Kiểm thử: unit test cho Domain (đáp án tính tay), test tích hợp cho API và CSDL; test ghi CSDL chạy trong transaction rồi hoàn tác. Dự án cũ kết thúc với **868 test** (`test:db`, gồm test SQL thật), lint và build qua.
 - Kiểm theo vai trò: test route 401/403/200 cho từng mã quyền; ở dự án cũ giao diện mới kiểm bằng ADMIN, giao diện VIEWER, FACTORY, PLANNER còn `NOT_RUN` — dự án mới nên có tài khoản thử cho cả 4 vai trò ngay từ đầu.
 
