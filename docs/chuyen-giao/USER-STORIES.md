@@ -1,0 +1,315 @@
+# User Stories và Acceptance Criteria — PremixTrack V3 (bước 3 của quy trình 6 bước)
+
+Phiên bản: 1.1 · Ngày: 25/10/2026 · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
+Nguồn: bản nháp 1.0 của chủ dự án (`docs/MOCK_DT/USER-STORIES.md`, 15 story) đã rà theo đặc tả, `docs/domain/business-rules.md`, ma trận quyền và schema hiện có; thêm story còn thiếu; đổi mã AC.
+Đây là **nguồn chính thức cho bước 3** (User Story, AC). Quy tắc nghiệp vụ vẫn ở `docs/domain/business-rules.md` (mã `BR-xx`) và đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md`; file này không chép lại quy tắc, chỉ dẫn mã.
+
+## 0. Cách đọc
+
+- Mã story: `US-<nhóm>-<số>`; nhóm: `ALL` (mọi vai trò), `POS` (vị thế), `ADM`, `SUP` (PLANNER), `LOC` (FACTORY), `VIE` (VIEWER).
+- Mã AC: `AC-<mã story không có "US-">.<số>`, ví dụ `AC-LOC-01.3` là AC thứ 3 của `US-LOC-01`. Mã này dùng làm tên ca test. Mã AC của đặc tả cũ (`AC-03.01`, `AC-T39.xx`, `AC-T36.xx`) vẫn giữ trong đặc tả; cột "Nguồn" ghi chúng khi có.
+- Trạng thái mỗi story: `ĐÃ CÓ` (đã làm và merge vào `dev`), `CHƯA LÀM` (có bước trong lộ trình), `ĐỔI QUYỀN` (cần task sửa ma trận quyền trước, mục II).
+- Trạng thái nội dung: `CONFIRMED` (chủ dự án chốt), `PROPOSED` (đề xuất, chưa là yêu cầu chính thức). Mục `PROPOSED` ghi rõ tại chỗ.
+- Danh sách (bảng) nào cũng có: phân trang (Tất cả, 50, 20, 10), sắp xếp, lọc, tìm kiếm (`.skill/skill.md` mục 8). Không lặp lại ở từng story trừ khi có điểm riêng.
+
+## I. Actor
+
+### I.1. Actor người dùng
+
+| Mã vai trò (DB, code) | Tên nghiệp vụ trong file này | Phạm vi nhà máy | Trách nhiệm |
+|---|---|---|---|
+| `ADMIN` | Quản trị hệ thống | `ALL` | Tài khoản, vai trò và quyền, cấu hình chung, thuộc tính danh mục, nhật ký. **Không làm nghiệp vụ điều phối hàng** (Q2). |
+| `PLANNER` | Điều phối trưởng chuỗi cung ứng (SUP Execution) | `ALL` | Nạp Master, Forecast, bộ 5 file; bật/tắt theo dõi cặp; đề xuất và lập kế hoạch giao cho **mọi nhà máy** (kể cả thay nhà máy khi vắng); đề nghị mua; khóa hàng, sửa nhu cầu. |
+| `FACTORY` | Điều phối viên nhà máy (Local Execution) | `ASSIGNED` | Lập kế hoạch giao, sửa tay nhu cầu, khóa/mở khóa hàng, xem vị thế và TO của **nhà máy được gán** (Q3). |
+| `VIEWER` | Cấp quản lý, giám sát | `ALL` | Chỉ xem: Bảng điều khiển, vị thế, tồn bị khóa, kế hoạch giao, TO. |
+
+Mã vai trò giữ `PLANNER`, `FACTORY` (Q1). Tên "SUP Execution", "Local Execution" chỉ là tên nghiệp vụ trong tài liệu và tên hiển thị có thể đặt ở màn hình Phân quyền; không đổi mã trong CSDL, code, test.
+
+### I.2. Actor hệ thống và bên ngoài (Secondary, Q12)
+
+| Actor | Loại | Hành vi |
+|---|---|---|
+| ERP D365 (qua file Excel người dùng xuất) | Secondary System | Cung cấp Master Data và 5 file mỗi ngày chốt (On Hand, Movement, PO Pending, PO receipt, Transfer Order). Không có kết nối trực tiếp. |
+| Bộ phận lập Forecast | Secondary (ngoài hệ thống) | Gửi file "RM Usage", cuối mỗi tuần một version. |
+| Bộ phận mua hàng | Secondary (ngoài hệ thống) | Nhận file Excel đề nghị mua, tạo PO trên D365 và ghi mã đề nghị vào ghi chú PO (BR-27, BR-27b). |
+
+## II. Ma trận quyền sau Q1 → Q4 (`PROPOSED` ở phần chi tiết ghi trong cột Ghi chú)
+
+Chi tiết từng mã: `docs/domain/roles-permissions.md`. Tóm tắt thay đổi so với seed hiện tại (59 dòng quyền, 28 mã):
+
+| Thay đổi | Từ | Thành | Ghi chú |
+|---|---|---|---|
+| Q2: ADMIN bỏ quyền nghiệp vụ | ADMIN có đủ 28 mã | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export` | ADMIN vẫn giữ các mã xem (`*.view`), `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (`PROPOSED`: giữ quyền xem để hỗ trợ người dùng; chủ dự án duyệt khi làm task quyền) |
+| Q4: bật/tắt theo dõi cặp | `factory-material.edit` chỉ ADMIN | Chuyển sang PLANNER (ADMIN bỏ) | |
+| Q3: FACTORY lập kế hoạch, sửa nhu cầu | FACTORY không có | FACTORY thêm `delivery-plan.edit`, `demand-override.edit` (chỉ nhà máy được gán) | Nút "Đề xuất" của FACTORY chỉ áp cho cặp trong nhà máy được gán (BR-36b đã lọc theo phạm vi) |
+| Q7: xem nhật ký | Chưa có mã | Mã mới `audit.view` cho ADMIN | |
+| A4 (đặc tả 3.3) | "ADMIN luôn đủ mọi quyền, tính trong code" | ADMIN là vai trò hệ thống với **bộ quyền cố định theo bảng trên**, tính trong code, không sửa, không xóa | Ảnh hưởng AC-T39.04, D1, A4 và test ADMIN đủ quyền; sửa ở task quyền |
+
+Kết quả: ADMIN 20 mã, PLANNER 18, FACTORY 10, VIEWER 6 (tổng 54 dòng, 29 mã). Số liệu `PROPOSED` đến khi chủ dự án duyệt khi làm task quyền.
+
+## III. User Stories
+
+### PHÂN HỆ 0: DÙNG CHUNG (mọi vai trò)
+
+#### US-ALL-01: Đăng nhập (F01a) · `ĐÃ CÓ`
+**As a** người dùng đã có tài khoản, **I want to** đăng nhập bằng tên đăng nhập và mật khẩu, **So that** tôi vào đúng chức năng và phạm vi nhà máy của mình.
+- **AC-ALL-01.1 (Happy):** Given tài khoản đang hoạt động; When nhập đúng tên đăng nhập và mật khẩu; Then vào Trang chủ, menu và nút chỉ hiện theo quyền của vai trò.
+- **AC-ALL-01.2 (Error):** Given tên đăng nhập hoặc mật khẩu sai; When bấm "Đăng nhập"; Then hệ thống báo **một thông báo chung**, không nói sai phần nào.
+- **AC-ALL-01.3 (Security):** Given một IP đã sai quá 5 lần trong 15 phút; When thử tiếp; Then bị chặn tạm.
+- **AC-ALL-01.4 (Security):** Given tài khoản đã khóa (`IsActive = 0`); When đăng nhập đúng mật khẩu; Then không vào được (cùng thông báo chung).
+Nguồn: đặc tả 5.1, 6.2; AC-01.01, AC-01.02.
+
+#### US-ALL-02: Đổi mật khẩu của mình và đăng xuất (F01a) · `ĐÃ CÓ`
+**As a** người dùng, **I want to** đổi mật khẩu và đăng xuất, **So that** tôi giữ an toàn tài khoản.
+- **AC-ALL-02.1 (Happy):** Given đã đăng nhập; When nhập mật khẩu cũ đúng và mật khẩu mới ≥ 8 ký tự; Then đổi thành công, mật khẩu mới dùng được.
+- **AC-ALL-02.2 (Error):** Given mật khẩu cũ sai; When bấm đổi; Then 400, mật khẩu cũ vẫn dùng được.
+- **AC-ALL-02.3 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then phiên hủy, gọi API sau đó → 401.
+Nguồn: đặc tả 5.1.
+
+#### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `CHƯA LÀM` (bước 6)
+**As a** người dùng có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** xem mức cảnh báo, số ngày tồn (DOI) và chi tiết từng cặp (nhà máy, nguyên liệu), **So that** tôi biết cặp nào sắp thiếu hoặc tồn dư để hành động.
+- **AC-POS-01.1 (Happy):** Given đã nạp bộ ngày chốt; When mở bảng vị thế; Then mặc định ngày chốt mới nhất, một dòng cho mỗi cặp đang theo dõi trong phạm vi (dữ liệu mẫu 72 dòng), có mức theo BR-10 và số khớp đáp án tính tay.
+- **AC-POS-01.2 (Happy):** Given bảng vị thế; When lọc theo nhà máy, Category, Nhóm, mức, tìm, sắp xếp, đổi 50/20/10/Tất cả; Then kết quả đúng bộ lọc.
+- **AC-POS-01.3 (Happy):** Given một dòng; When mở chi tiết; Then thấy từng thành phần tính, ngưỡng đang áp dụng, dòng PO (tuổi, tô đỏ dòng trễ), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt.
+- **AC-POS-01.4 (Security):** Given người dùng `ASSIGNED`; When gọi vị thế; Then chỉ nhận dòng nhà máy được gán; gọi nhà máy khác → 403.
+- **AC-POS-01.5 (Empty):** Given chưa có lần nạp nào; When mở trang; Then trạng thái trống có hướng dẫn nạp file (với người có `import.run`).
+Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04.03.
+
+#### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` phần BR-48; còn lại `CHƯA LÀM` (bước 12)
+**As a** người dùng xem vị thế hoặc Bảng điều khiển, **I want to** thấy thanh "dữ liệu cũ" và các cờ cảnh báo, **So that** tôi không quyết định theo số liệu đã quá hạn hoặc bỏ sót cặp bất thường.
+- **AC-POS-02.1 (Happy, BR-48):** Given hôm nay (`APP_TIMEZONE`) − ngày chốt mới nhất > `StaleDataDays` (mặc định 2); When mở màn hình; Then hiện thanh "Dữ liệu cũ" kèm ngày chốt đang có; chỉ hiển thị, không đổi mức (BR-10).
+- **AC-POS-02.2 (Edge):** Given chênh đúng bằng `StaleDataDays` hoặc chưa nạp lần nào hoặc ngày chốt ở tương lai; When mở màn hình; Then không hiện thanh (chưa nạp: màn hình có trạng thái trống riêng).
+- **AC-POS-02.3 (Happy, BR-19c):** Given dòng PO Pending có tuổi tính theo `PoAgeReference`; When quá `PoLateMonths`; Then cặp gắn cờ "PO trễ hạn nhận" kèm tuổi (tháng, ngày).
+- **AC-POS-02.4 (Happy, BR-49 → BR-51):** Given dữ liệu đủ điều kiện; When mở bảng vị thế; Then hiện cờ "Tồn không sử dụng", "Cần đặt hàng", "Tiêu hao lệch dự báo" (giá trị mặc định 60 ngày, 20 ngày, 30%: `PROPOSED`, chờ chủ dự án chốt, việc C).
+Nguồn: BR-48 (`CONFIRMED`, Q-014); AC-48.01 → AC-48.05 của `docs/plans/TASK-B06-plan.md` đã đạt (PR #12).
+
+### PHÂN HỆ 1: QUẢN TRỊ HỆ THỐNG (`ADMIN`)
+
+#### US-ADM-01: Quản lý tài khoản và gán nhà máy (F01b) · `ĐÃ CÓ`
+**As a** quản trị viên, **I want to** tạo tài khoản, chỉ định vai trò và gán nhà máy phụ trách, **So that** nhân viên có định danh và chỉ thao tác đúng địa bàn được giao.
+- **AC-ADM-01.1 (Happy):** Given ADMIN ở màn hình Tài khoản; When nhập thông tin hợp lệ, chọn vai trò `FACTORY`, gán nhà máy Bình Dương, đặt **mật khẩu tạm** (≥ 8 ký tự) và bấm "Lưu"; Then tài khoản được tạo (201) và màn hình báo thành công. Hệ thống **không gửi email** (Q8); ADMIN tự chuyển mật khẩu tạm cho người dùng.
+- **AC-ADM-01.2 (Error):** Given vai trò phạm vi `ASSIGNED`; When không chọn nhà máy mà bấm "Lưu"; Then 400, không tạo dòng.
+- **AC-ADM-01.3 (Security, A7):** Given người không phải ADMIN; When gửi yêu cầu gán vai trò `ADMIN`; Then 403.
+- **AC-ADM-01.4 (Happy):** Given danh sách tài khoản; When lọc, tìm, sắp xếp, phân trang; Then đúng kết quả, không trả mật khẩu hoặc hash.
+Nguồn: đặc tả 5.1, 3.4; AC-01.05; AC-T39.07, AC-T39.08.
+
+#### US-ADM-02: Khóa tài khoản và thu hồi quyền tức thời (F01b) · `ĐÃ CÓ`
+**As a** quản trị viên, **I want to** khóa tài khoản nhân viên nghỉ việc hoặc có rủi ro, **So that** họ bị ngắt truy cập ngay.
+- **AC-ADM-02.1 (Happy):** Given tài khoản đang hoạt động; When ADMIN chuyển sang khóa và xác nhận; Then request tiếp theo của tài khoản đó bị từ chối (401), không cần đợi hết phiên (A6).
+- **AC-ADM-02.2 (Safety):** Given ADMIN đăng nhập; When tự khóa, tự hạ quyền hoặc tự đổi vai trò mình; Then 403 (đặc tả 3.4), nhờ đó luôn còn ít nhất một ADMIN.
+- **AC-ADM-02.3 (Safety):** Given tài khoản đã có dữ liệu; When xóa; Then 409 nêu loại dữ liệu và số dòng, gợi ý khóa (D3).
+Nguồn: đặc tả 3.3 (A6, D3), 3.4.
+
+#### US-ADM-03: Xem nhật ký thao tác (F01c) · `CHƯA LÀM` (bước 14), mã quyền mới `audit.view`
+**As a** quản trị viên, **I want to** tra cứu nhật ký thao tác sửa số liệu, khóa hàng, nạp file, đổi quyền, **So that** tôi truy vết trách nhiệm khi có tranh chấp.
+- **AC-ADM-03.1 (Happy):** Given đã có thao tác thay đổi dữ liệu; When ADMIN mở "Nhật ký" và lọc theo ngày, người, hành động; Then thấy thời điểm, tài khoản, IP, hành động, đối tượng, kết quả, chi tiết.
+- **AC-ADM-03.2 (Happy, Q7 `PROPOSED`):** Given các hành động **sửa tay nhu cầu, khóa/mở khóa hàng, lưu kế hoạch giao, đổi quyền**; When xem chi tiết; Then thấy giá trị cũ và mới trong `Detail` dạng JSON (≤ 1000 ký tự). Với lưu kế hoạch giao ghi **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì giới hạn độ dài. Không đổi schema.
+- **AC-ADM-03.3 (Security):** Given màn hình nhật ký; When có thao tác nhằm sửa hoặc xóa dòng nhật ký; Then không có nút giao diện và mọi API như vậy bị chặn (bảng chỉ thêm dòng, G2a).
+- **AC-ADM-03.4 (Security):** Given người không có `audit.view`; When gọi API nhật ký; Then 403.
+Nguồn: bảng `sys_Audit_Log`; đặc tả E.3 bước 14; G2a.
+
+#### US-ADM-04: Phân quyền động: vai trò và ma trận quyền (F01c) · `CHƯA LÀM` (bước 14, API vai trò đã có một phần)
+**As a** quản trị viên, **I want to** tạo vai trò mới và tick quyền, **So that** tôi cấp quyền đúng việc mà không đổi code.
+- **AC-ADM-04.1 (Happy):** Given ADMIN ở "Phân quyền"; When tạo vai trò, đặt mã, tên, phạm vi và tick quyền rồi Lưu; Then vai trò và quyền ghi trong một transaction và gán được ở màn hình Tài khoản.
+- **AC-ADM-04.2 (Happy):** Given một người dùng thuộc vai trò đó; When ADMIN bỏ một quyền; Then request kế tiếp của người đó bị 403 (A6).
+- **AC-ADM-04.3 (Error):** Given mã vai trò sai mẫu, trùng mã hoặc tên, hoặc mã quyền lạ; When Lưu; Then 400 hoặc 409, không ghi gì.
+- **AC-ADM-04.4 (Security):** Given vai trò hệ thống ADMIN; When sửa quyền, phạm vi hoặc xóa; Then 403.
+- **AC-ADM-04.5 (Error):** Given vai trò còn người dùng; When xóa; Then 409 kèm số người.
+Nguồn: đặc tả 3.3 (A1 → A4); AC-T39.02 → AC-T39.06, AC-T40.xx.
+
+#### US-ADM-05: Sửa cấu hình chung và thuộc tính danh mục (F02b) · `CHƯA LÀM` (bước 9)
+**As a** quản trị viên, **I want to** sửa tham số chung (`cfg_System`) và thuộc tính danh mục, **So that** ngưỡng và quy tắc theo đúng thực tế mà không đổi code.
+- **AC-ADM-05.1 (Happy):** Given ADMIN có `system-config.edit`; When lưu cấu hình hợp lệ (Critical < Warning < Overstock ≤ OverstockLowUsage); Then lưu, ghi người sửa và thời điểm; mức của cặp đổi theo.
+- **AC-ADM-05.2 (Error):** Given Warning ≤ Critical; When lưu; Then 400, không đổi.
+- **AC-ADM-05.3 (Error, BR-12b):** Given sửa làm ngưỡng ghi đè của một cặp sai thứ tự; When lưu; Then không lưu, nêu danh sách cặp cần sửa.
+- **AC-ADM-05.4 (Happy):** Given `StaleDataDays`, `TransitAlertDays` và các tham số khác; When ADMIN đổi giá trị; Then các màn hình dùng ngay (BR-48, BR-44).
+- **AC-ADM-05.5 (Happy):** Given ADMIN có `material.edit`, `supplier.edit`; When sửa PIC, số lẻ hiển thị, lead time NCC; Then lưu và nạp lại Master không ghi đè (BR-31).
+Nguồn: đặc tả 5.2, 8.5; AC-02.02, AC-02.03, AC-02.05.
+
+### PHÂN HỆ 2: ĐIỀU PHỐI TRƯỞNG CHUỖI CUNG ỨNG (`PLANNER`, SUP Execution)
+
+#### US-SUP-01: Nạp Master Data (F03a) · `ĐÃ CÓ`
+**As a** PLANNER, **I want to** nạp file Master Data khi có nguyên liệu, nhà cung cấp, cặp mới, **So that** toàn hệ thống dùng một danh mục chuẩn.
+- **AC-SUP-01.1 (Happy):** Given file Master hợp lệ; When tải lên, xem trước rồi "Ghi dữ liệu"; Then mã mới được thêm, mã đã có cập nhật theo mã, thuộc tính riêng (ngưỡng, PIC, lead time, theo dõi) giữ nguyên (BR-31).
+- **AC-SUP-01.2 (Error):** Given file thiếu sheet hoặc cột bắt buộc (ví dụ `Item code`, `Bao (kg)`, `Org code`); When xem trước hoặc nạp; Then báo đúng tên sheet, cột thiếu, **không ghi** gì.
+- **AC-SUP-01.3 (Edge):** Given nạp lại cùng file; When ghi; Then không thêm dòng mới (idempotent).
+Nguồn: đặc tả 5.3, 8.4; AC-03.01, AC-03.04.
+
+#### US-SUP-02: Bật/tắt theo dõi cặp (nhà máy, nguyên liệu) (F02) · `ĐỔI QUYỀN` (`factory-material.edit` sang PLANNER)
+**As a** PLANNER, **I want to** bật hoặc tắt cờ theo dõi của một cặp, **So that** hệ thống chỉ tính và cảnh báo nguyên liệu đang chạy sản xuất.
+- **AC-SUP-02.1 (Happy):** Given cặp ngừng sản xuất; When PLANNER tắt theo dõi và Lưu; Then cặp ẩn khỏi vị thế và đề xuất giao, lịch sử dữ liệu vẫn giữ.
+- **AC-SUP-02.2 (Warning, BR-52 `PROPOSED`):** Given cặp còn PO Pending > 0 (tổng còn lại ở ngày chốt mới nhất); When PLANNER tắt theo dõi; Then hệ thống báo "Cặp này vẫn còn đơn mua hàng đang chờ nhận, bạn có chắc chắn?" và chỉ lưu khi gửi xác nhận (thiếu xác nhận → 409, không ghi, cùng kiểu `confirmBackfill` của BR-38).
+- **AC-SUP-02.3 (Security):** Given FACTORY hoặc VIEWER; When gọi API đổi theo dõi; Then 403.
+Nguồn: đặc tả 5.2; BR-31, BR-52 (mới).
+
+#### US-SUP-03: Nạp Forecast (F03b) · `CHƯA LÀM` (bước 5)
+**As a** PLANNER, **I want to** nạp file RM Usage mới nhất, **So that** mọi nhà máy tính DOI trên cùng một phiên bản dự báo.
+- **AC-SUP-03.1 (Happy):** Given file Forecast hợp lệ; When tải lên và nạp; Then lưu một version (mặc định tháng chứa ngày lập, đổi được), nạp lại cùng version thì thay (BR-15b); vị thế dùng dự báo mới.
+- **AC-SUP-03.2 (Error):** Given file có nhà máy hoặc nguyên liệu không có trong Master; When xem trước; Then lỗi dòng nêu rõ dòng vi phạm, từ chối ghi.
+Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
+
+#### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `CHƯA LÀM` (bước 5)
+**As a** PLANNER, **I want to** nạp bộ 5 file ERP của một ngày chốt, **So that** hệ thống có số tồn thực tế, giao dịch, PO và TO của ngày đó.
+- **AC-SUP-04.1 (Happy):** Given đủ 5 file (On Hand, Movement, PO Pending, PO receipt, Transfer Order); When bấm "Ghi dữ liệu"; Then ghi trong **một transaction** (lỗi giữa chừng → hoàn tác toàn bộ), lưu file gốc, kiểm chéo ghi cảnh báo. Số tồn khả dụng, DOI, mức **được tính khi xem** từ dữ liệu đã nạp (không lưu số tính sẵn, DEC-04).
+- **AC-SUP-04.2 (Error):** Given chỉ 4 file; When xem trước hoặc nạp; Then từ chối và nêu file thiếu (BR-17).
+- **AC-SUP-04.3 (Warning):** Given file có ngày chốt cũ hơn ngày chốt mới nhất của cùng loại; When xem trước; Then báo "nạp bù" kèm hai ngày; ghi phải gửi `confirmBackfill = true`, thiếu → 409 (BR-38).
+- **AC-SUP-04.4 (Edge):** Given nạp lại cùng ngày chốt; When ghi; Then thay dữ liệu, không nhân đôi.
+Nguồn: đặc tả 5.3, 6.3; BR-15e, BR-17, BR-22, BR-38; AC-03.02, AC-03.03.
+
+#### US-SUP-05: Đề xuất lịch giao hàng (F07, F04c) · `CHƯA LÀM` (bước 13)
+**As a** PLANNER, **I want to** bấm "Đề xuất" để hệ thống điền nháp lịch giao theo tồn và tiêu hao, **So that** tôi nhanh phân bổ PO mở về các nhà máy sắp hết hàng.
+- **AC-SUP-05.1 (Happy):** Given có PO còn lại và cặp sắp thiếu; When bấm "Đề xuất" trên lưới tuần; Then điền **dòng hoặc ô nháp** cho mọi cặp trong bộ lọc và phạm vi, tránh Chủ nhật, dòng đã lưu giữ nguyên; chưa lưu thì chưa ghi (BR-36, BR-36b).
+- **AC-SUP-05.2 (Warning):** Given tổng PO còn lại không đủ; When bấm "Đề xuất"; Then phân bổ tối đa số có, hiện khung "thiếu nguồn" kèm lượng thiếu và nút "Đưa vào danh sách cần mua" theo từng cặp. Hệ thống **không tự tạo đề nghị mua** (đặc tả 5.9).
+- **AC-SUP-05.3 (Edge):** Given tuần đã qua hoặc chưa có ngày chốt; When bấm "Đề xuất"; Then báo "Tuần đã qua" hoặc "chưa có ngày chốt", không điền gì.
+Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
+
+#### US-SUP-06: Lập và sửa kế hoạch giao thay nhà máy (backup) (F07) · `CHƯA LÀM` (bước 10)
+**As a** PLANNER, **I want to** sửa và lưu kế hoạch giao của bất kỳ nhà máy nào khi người ở nhà máy vắng hoặc có sự cố, **So that** kế hoạch tiếp nhận không bị đứt.
+- **AC-SUP-06.1 (Happy):** Given phạm vi `ALL`; When mở lưới tuần của nhà máy Bình Dương và lưu; Then ghi thành công, đường dự phóng cập nhật.
+- **AC-SUP-06.2 (Audit):** Given kế hoạch của nhà máy Bình Dương do PLANNER lưu; When xem nhật ký; Then thấy tài khoản PLANNER và thời điểm (người tạo dòng ở `CreatedBy`; người sửa cuối ghi ở nhật ký, không thêm cột).
+- **AC-SUP-06.3 (Error):** Given lỗi ở một dòng của lưới; When lưu; Then không dòng nào được ghi (cả lưới một transaction).
+Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
+
+#### US-SUP-07: Đề nghị mua (F08) · `CHƯA LÀM` (bước 11)
+**As a** PLANNER, **I want to** xem gợi ý, tạo, xuất Excel và cập nhật trạng thái đề nghị mua, **So that** bộ phận mua hàng tạo PO đúng cặp, đúng số lượng, đúng hạn.
+- **AC-SUP-07.1 (Happy):** Given cặp có DOI 6,9, tiêu hao 100 kg/ngày, không có PO; When mở gợi ý; Then gợi ý 1.000 kg (BR-25, BR-25a).
+- **AC-SUP-07.2 (Happy):** Given chọn nhiều gợi ý; When tạo và xuất Excel; Then mỗi đề nghị có mã duy nhất, trạng thái SENT; file đọc lại đúng số dòng và kg.
+- **AC-SUP-07.3 (Happy):** Given đề nghị SENT; When đổi sang MATCHED kèm số PO; Then lưu; MATCHED, EXPIRED, CANCELLED là trạng thái cuối (BR-27a).
+- **AC-SUP-07.4 (Error):** Given đổi sang MATCHED không có số PO hoặc đổi từ trạng thái cuối; When lưu; Then từ chối.
+Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
+
+#### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `CHƯA LÀM` (bước 5)
+**As a** PLANNER, **I want to** xem danh sách các lần nạp và cảnh báo kiểm chéo, **So that** tôi biết dữ liệu nào đã nạp, ai nạp, có vấn đề gì.
+- **AC-SUP-08.1 (Happy):** Given đã có lần nạp; When mở "Lịch sử nạp"; Then thấy loại, ngày chốt, người nạp, thời điểm, số dòng đọc, hợp lệ, lỗi; lọc, tìm, sắp xếp, phân trang.
+- **AC-SUP-08.2 (Happy):** Given một lần nạp có cảnh báo; When mở chi tiết; Then thấy từng cảnh báo.
+- **AC-SUP-08.3 (Security):** Given người thiếu `import.view`; When gọi; Then 403.
+Nguồn: đặc tả 5.3.
+
+#### US-SUP-09: Ghi đè ngưỡng theo cặp (F02b) · `CHƯA LÀM` (bước 9)
+**As a** PLANNER, **I want to** ghi đè ngưỡng cảnh báo, số ngày an toàn, định mức một chuyến cho từng cặp, **So that** mức cảnh báo phản ánh đặc thù của cặp.
+- **AC-SUP-09.1 (Happy):** Given cặp A; When ghi đè Overstock = 60 và lưu; Then vị thế dùng 60 cho cặp A; xóa ghi đè → về mặc định.
+- **AC-SUP-09.2 (Error):** Given giá trị vi phạm (BR-12a, SafetyDays 0–365, DeliveryDays 1–365, DeliveryQtyKg > 0); When lưu; Then 400, không ghi.
+- **AC-SUP-09.3 (Warning, BR-12c):** Given `DeliveryQtyKg` lớn hơn nhu cầu tháng hiệu lực; When lưu; Then cảnh báo mềm, vẫn lưu.
+Nguồn: đặc tả 5.2; BR-12, BR-12a, BR-12c, BR-35, BR-36a.
+
+#### US-SUP-10: Danh sách cần mua (F08b) · `CHƯA LÀM` (bước 15, cắt nếu trễ) · `PROPOSED`
+**As a** PLANNER, **I want to** ghi lại cặp thiếu nguồn từ nút "Đề xuất" vào một danh sách xem lại, **So that** không quên các cặp cần mua thêm.
+- **AC-SUP-10.1 (Happy):** Given khung báo thiếu nguồn; When bấm "Đưa vào danh sách cần mua" cho một cặp; Then thêm dòng CHỜ với lượng thiếu tới hết 28 ngày dự phóng + mức an toàn.
+- **AC-SUP-10.2 (Edge):** Given cặp đang CHỜ; When thêm lại; Then cập nhật lượng, không thêm dòng.
+- **AC-SUP-10.3 (Happy):** Given dòng CHỜ; When đổi sang ĐÃ CHUYỂN hoặc BỎ; Then lưu trạng thái.
+Chi tiết bảng, mã quyền (`purchase-need.view`, `purchase-need.edit`): `PROPOSED`, soạn khi làm. Nguồn: đặc tả 5.9.
+
+### PHÂN HỆ 3: ĐIỀU PHỐI VIÊN NHÀ MÁY (`FACTORY`, Local Execution)
+
+#### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`)
+**As a** điều phối viên nhà máy, **I want to** nhập và lưu số lượng tiếp nhận theo ngày trên lưới tuần cho nhà máy mình, **So that** nhà cung cấp biết lịch giao và nhà máy bố trí bến bãi.
+- **AC-LOC-01.1 (Happy):** Given được gán nhà máy Bình Dương; When nhập lượng (tấn, tối đa 3 số lẻ) vào các ngày Thứ 2 → Thứ 7 và bấm "Lưu kế hoạch"; Then ghi cả lưới trong một transaction, đường dự phóng 28 ngày cập nhật.
+- **AC-LOC-01.2 (Security):** Given chỉ được gán Bình Dương; When gửi API lưu kế hoạch nhà máy Đồng Nai; Then 403.
+- **AC-LOC-01.3 (Warning, BR-26d):** Given PO còn lại 3.000 kg; When tổng kế hoạch sau ngày chốt vượt 3.000 kg; Then **cảnh báo** vượt hạn mức, **vẫn cho lưu** (chủ dự án chốt 10/10/2026, giữ BR-26d; Q5).
+- **AC-LOC-01.4 (Error):** Given lượng ≤ 0 hoặc quá 3 số lẻ hoặc trùng khóa khi có PO; When lưu; Then 400 hoặc 409, không dòng nào được ghi.
+- **AC-LOC-01.5 (Happy):** Given dòng đã lưu và đã có phiếu nhận; When tải lại; Then thấy đã nhận theo ngày nhận thực tế và còn thiếu (BR-26b).
+Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01 → AC-07.04. Ghi chú: BR-26c phải đổi "sửa: ADMIN, PLANNER" thành "sửa: PLANNER, FACTORY (nhà máy được gán)".
+
+#### US-LOC-02: Khóa hàng nghi ngờ chất lượng và mở khóa (F06) · `CHƯA LÀM` (bước 8)
+**As a** điều phối viên nhà máy, **I want to** khóa số lượng nguyên liệu nghi ngờ chất lượng kèm lý do và mở khóa khi kiểm định đạt, **So that** hàng lỗi không bị xuất nhầm và tồn khả dụng phản ánh đúng.
+- **AC-LOC-02.1 (Happy):** Given tồn thực tế (SOH) 4.000 kg, khả dụng 4.000 kg; When khóa 1.000 kg kèm lý do; Then lưu lệnh, khả dụng còn 3.000 kg, DOI và mức tính lại.
+- **AC-LOC-02.2 (Happy):** Given lệnh khóa 1.000 kg; When mở khóa với ngày kết thúc (≥ ngày bắt đầu) và ghi chú; Then giải phóng, hoàn tồn khả dụng, ghi người mở và thời điểm (BR-28).
+- **AC-LOC-02.3 (Error, BR-28a):** Given SOH chỉ còn 600 kg; When khóa 1.000 kg (tổng lệnh đang khóa cộng lệnh mới vượt SOH); Then 400 kèm số kg tối đa còn khóa được, không tạo lệnh. Chưa có số tồn → không khóa.
+- **AC-LOC-02.4 (Error):** Given lệnh đã mở khóa; When mở khóa lần nữa; Then 409. Lệnh không tồn tại → 404.
+- **AC-LOC-02.5 (Security):** Given nhà máy ngoài phạm vi; When khóa; Then 403.
+Nguồn: đặc tả 5.6, 6.5; BR-28, BR-28a; AC-06.01 → AC-06.05.
+
+#### US-LOC-03: Sửa tay nhu cầu tháng (F04b) · `ĐỔI QUYỀN` (FACTORY thêm `demand-override.edit`)
+**As a** điều phối viên nhà máy, **I want to** ghi đè nhu cầu tháng cho nhà máy mình khi có sự cố hoặc tăng ca đột xuất, **So that** DOI phản ánh đúng tiêu thụ thực tế.
+- **AC-LOC-03.1 (Happy):** Given nhà máy có thay đổi sản xuất; When nhập nhu cầu tháng (kg ≥ 0), **lý do** và ngày áp dụng rồi Lưu; Then DOI tính lại, có cờ "nhu cầu sửa tay", lưu người sửa và thời điểm (BR-05a, BR-05b).
+- **AC-LOC-03.2 (Error):** Given giá trị âm; When Lưu; Then 400 "Nhu cầu phải là số không âm", không ghi.
+- **AC-LOC-03.3 (Error):** Given thiếu lý do; When Lưu; Then 400 (lý do bắt buộc).
+- **AC-LOC-03.4 (Edge):** Given mỗi lần sửa hoặc bỏ; When xem lịch sử; Then mỗi lần là một dòng mới, không sửa dòng cũ (G2a).
+- **AC-LOC-03.5 (Security):** Given nhà máy ngoài phạm vi; When sửa; Then 403.
+Nguồn: đặc tả 5.4; BR-05a, BR-05b.
+
+#### US-LOC-04: Theo dõi điều chuyển nội bộ (TO) · `ĐÃ CÓ` (PR #8)
+**As a** điều phối viên nhà máy, **I want to** xem các TO mà nhà máy tôi là kho đi hoặc kho đến, **So that** tôi nắm hàng đang đi đường để chủ động tiếp nhận.
+- **AC-LOC-04.1 (Happy, BR-45, BR-46):** Given TO từ Bình Dương sang Đồng Nai; When điều phối viên Bình Dương hoặc Đồng Nai mở "Điều chuyển"; Then thấy số TO, nguyên liệu, kho đi, kho đến, trạng thái, ngày xuất, ngày nhận, Kg xuất, Kg nhận, ở chế độ chỉ đọc.
+- **AC-LOC-04.2 (Security):** Given người chỉ được gán nhà máy khác; When xem chi tiết TO không liên quan; Then 403.
+- **AC-LOC-04.3 (Tracking, BR-44):** Given TO đã xuất, chưa nhận, tuổi đi đường ≥ `TransitAlertDays` (mặc định 7); When xem danh sách; Then gắn cờ "Đi đường lâu".
+- **AC-LOC-04.4 (Rule, BR-47):** Given dữ liệu TO; When hiển thị; Then chỉ dùng Kg xuất và Kg nhận (không hao hụt); không hiển thị `PostedQtyKg`, `ScrappedQtyKg`.
+Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md`.
+
+### PHÂN HỆ 4: CẤP QUẢN LÝ (`VIEWER`)
+
+#### US-VIE-01: Giám sát tổng thể Bảng điều khiển (F05) · `CHƯA LÀM` (bước 7)
+**As a** cấp quản lý, **I want to** xem tổng quan số cặp theo mức, ma trận Nhà máy × Nguyên liệu và tồn bị khóa, **So that** tôi nắm nguy cơ đứt hoặc dư hàng để chỉ đạo.
+- **AC-VIE-01.1 (Happy):** Given đăng nhập `VIEWER`; When mở Bảng điều khiển; Then thấy số cặp theo mức (Nguy cấp, Cảnh báo, Cân bằng, Tồn dư), ma trận tô màu theo mức kèm DOI, ô "Tồn bị khóa" (số cặp, tổng kg), cờ dữ liệu, ngày chốt và lần nạp gần nhất; tất cả chỉ đọc.
+- **AC-VIE-01.2 (Happy):** Given ma trận; When bấm ô mức hoặc ô cặp; Then bảng vị thế lọc theo mức hoặc cặp (giữ bộ lọc).
+- **AC-VIE-01.3 (Consistency):** Given cùng bộ lọc; When so tổng các ô mức với bảng vị thế; Then bằng nhau.
+- **AC-VIE-01.4 (Security):** Given `VIEWER`; When gửi API thêm, sửa, xóa; Then 403 (nút tương ứng không hiện).
+Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiến độ tiếp nhận xe hàng" (Q9). "Tỷ lệ hàng bị khóa" chưa đưa vào (câu hỏi mở Q-017).
+
+#### US-VIE-02: Xem bảng vị thế (chỉ đọc) · `CHƯA LÀM` (bước 6)
+**As a** cấp quản lý, **I want to** xem bảng vị thế và chi tiết cặp của mọi nhà máy, **So that** tôi kiểm chứng số liệu sau khi xem tổng quan.
+- **AC-VIE-02.1 (Happy):** Given `VIEWER`; When mở vị thế; Then thấy mọi nhà máy, lọc, tìm, sắp xếp, phân trang.
+- **AC-VIE-02.2 (Security):** Given chi tiết cặp; When `VIEWER` xem; Then không có nút sửa nhu cầu, khóa, kế hoạch; API ghi trả 403.
+
+#### US-VIE-03: Xem tồn bị khóa, kế hoạch giao và TO (chỉ đọc) · `ĐÃ CÓ` phần TO; còn lại `CHƯA LÀM` (bước 8, 10)
+**As a** cấp quản lý, **I want to** xem tồn bị khóa, kế hoạch giao và điều chuyển nội bộ, **So that** tôi theo dõi hàng bị giữ, lịch tiếp nhận và hàng đang đi đường.
+- **AC-VIE-03.1 (Happy):** Given `VIEWER`; When mở "Tồn bị khóa", "Kế hoạch giao", "Điều chuyển"; Then thấy dữ liệu mọi nhà máy, chỉ đọc.
+- **AC-VIE-03.2 (Security):** Given `VIEWER`; When khóa hàng, lưu kế hoạch hoặc gọi API ghi; Then 403.
+
+## IV. Bảng truy vết: story → chức năng → quyền → bước
+
+| Story | Chức năng (đặc tả) | Mã quyền | Bước lộ trình (E.3) |
+|---|---|---|---|
+| ALL-01, ALL-02 | F01 Xác thực | (mọi người đã đăng nhập) | 1 (đã có) |
+| POS-01 | F04 Vị thế | `position.view` | 6 |
+| POS-02 | F04 cờ, BR-48 → BR-51 | `position.view`, `dashboard.view` | BR-48 đã có; 12 |
+| ADM-01, ADM-02 | F01 Tài khoản | `user.view`, `user.create`, `user.update`, `user.delete` | 2 (đã có) |
+| ADM-03 | Nhật ký | `audit.view` (mới) | 14 |
+| ADM-04 | F01c Phân quyền | `role.view`, `role.manage` | 14 |
+| ADM-05 | F02b Cấu hình, thuộc tính | `system-config.edit`, `material.edit`, `supplier.edit` | 9 |
+| SUP-01 | F03a Nạp Master | `import.run` | 4 (đã có) |
+| SUP-02 | F02 Theo dõi cặp | `factory-material.edit` | 9 |
+| SUP-03, SUP-04, SUP-08 | F03b Nạp ngày chốt, Forecast, lịch sử | `import.run`, `import.view` | 5 |
+| SUP-05 | F07, F04c Đề xuất lịch | `delivery-plan.edit` | 13 |
+| SUP-06, LOC-01 | F07 Kế hoạch giao | `delivery-plan.view`, `delivery-plan.edit` | 10 |
+| SUP-07 | F08 Đề nghị mua | `purchase-request.*` | 11 |
+| SUP-09 | F02b Ngưỡng theo cặp | `threshold.edit` | 9 |
+| SUP-10 | F08b Danh sách cần mua | `purchase-need.*` (đề xuất) | 15 |
+| LOC-02 | F06 Tồn bị khóa | `block.view`, `block.create`, `block.release` | 8 |
+| LOC-03 | F04b Sửa tay nhu cầu | `demand-override.edit` | 12 |
+| LOC-04, VIE-03 (TO) | TO | `transfer.view` | Đã có (PR #8) |
+| VIE-01 | F05 Bảng điều khiển | `dashboard.view` | 7 |
+| VIE-02, VIE-03 | F04, F06, F07 chỉ đọc | `position.view`, `block.view`, `delivery-plan.view` | 6, 8, 10 |
+
+## V. Kiểm tra theo chuẩn của PDF "6 bước"
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Mỗi actor có 3 đến 5 story | ADMIN 5, PLANNER 10 (vượt 5: nhiều chức năng; SUP-10 `PROPOSED`), FACTORY 4, VIEWER 3, dùng chung 4 (ALL, POS) |
+| Đúng mẫu "As a, I want to, So that" | Đạt, 100% |
+| 100% có AC Given-When-Then, có Happy và Error | Đạt: mọi story có ít nhất 1 Happy và 1 Error hoặc Security hoặc Edge |
+| Có actor hệ thống (Secondary) | Đạt: mục I.2 |
+| Mỗi story truy vết được tới chức năng và quyền | Đạt: mục IV |
+
+## VI. Quyết định chủ dự án đã chốt (25/10/2026) và điểm còn mở
+
+| Q | Quyết định | Áp vào |
+|---|---|---|
+| Q1 | Giữ mã `PLANNER`, `FACTORY`; SUP/LOCAL Execution chỉ là tên nghiệp vụ | Mục I.1 |
+| Q2 | ADMIN tách khỏi nghiệp vụ điều phối | Mục II, A4 |
+| Q3 | FACTORY lập kế hoạch giao, sửa nhu cầu, bấm "Đề xuất" trong nhà máy được gán; PLANNER vẫn sửa mọi nhà máy | US-LOC-01, US-LOC-03 |
+| Q4 | PLANNER bật/tắt theo dõi cặp; cảnh báo hai bước khi còn PO Pending (BR-52) | US-SUP-02 |
+| Q5 | Giao vượt PO: cảnh báo vẫn lưu (giữ BR-26d) | US-LOC-01 |
+| Q6 | Nạp xong, màn hình tính từ dữ liệu thô | US-SUP-04 |
+| Q7 | Nhật ký cũ/mới ghi JSON trong `Detail`, cho 4 nhóm hành động; không đổi schema | US-ADM-03 |
+| Q8 | Mật khẩu tạm hiện trên giao diện, không gửi email | US-ADM-01 |
+| Q9 | Bỏ "tiến độ xe hàng"; "tỷ lệ bị khóa" chưa đưa vào | US-VIE-01 |
+| Q10 | Thêm story cho VIEWER (xem vị thế, xem khóa, kế hoạch, TO) | US-VIE-02, US-VIE-03 |
+| Q11 | Agent soạn nháp story còn thiếu, chủ dự án duyệt | File này |
+| Q12 | Thêm 3 actor Secondary | Mục I.2 |
+| Q13 | Bổ sung đánh giá khả thi 3 góc và kết quả mong đợi có số đo (còn chờ số liệu) | Đặc tả 1.1 |
+| Q14 | Thêm 3 sơ đồ luồng: kế hoạch giao, khóa/mở khóa hàng, TO | Đặc tả 6.7 → 6.9 |
+| Q15 | Hợp nhất vào đặc tả bản 1.3; đổi mã AC thành `AC-<US>-<n>` | Đặc tả, mục 0 |
+| Q16 | Tách task "cập nhật ma trận quyền và BR" làm trước F04, F05; hoãn việc A (Hybrid) | `KE-HOACH-XAY-DUNG-LAI.md` |
+
+Điểm còn mở (ghi ở `docs/open-questions.md`): Q-017 "tỷ lệ hàng bị khóa" có đưa vào Bảng điều khiển không; Q-018 chi tiết ma trận quyền sau khi tách ADMIN (ADMIN giữ quyền xem); Q-019 số liệu cho đánh giá khả thi (thời gian nạp tối đa, số người dùng đồng thời, số nguyên liệu).
