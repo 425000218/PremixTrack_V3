@@ -4,7 +4,7 @@ Cập nhật: 25/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con +
 
 ## 1. Đang ở đâu
 
-**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, các PR quy trình.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 62/62 (25/10/2026, trước bước BR-48).
+**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, các PR quy trình.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
 
 PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
@@ -19,7 +19,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | #10 | Rule: agent tự merge PR khi CI xanh và `verify-change` đạt | 25/10 |
 | #11 | Thêm `docs/nhat-ky-prompt.md` (nhật ký prompt, bước 0 → 3; chưa bổ sung bước 4 trở đi) | 25/10 |
 
-**Đang làm: BR-48 "Dữ liệu cũ"** (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
+**BR-48 "Dữ liệu cũ"** xong, PR #12 (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
@@ -29,7 +29,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #3) |
 | 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `DONE` (ở `dev` qua PR #5; `test:db` PASS 46/46 18/10/2026) |
 | TO | Tra cứu Điều chuyển nội bộ: `GET /transfers`, chi tiết; 2 SP; migration 001, 002; màn hình "Điều chuyển" | `DONE` (PR #8; `test:db` PASS 62/62 25/10/2026) |
-| BR-48 | Dữ liệu cũ: `GET /data-freshness`, SP `usp_DataFreshness_Get`; thanh cảnh báo | Đang làm (mục 3h) |
+| BR-48 | Dữ liệu cũ: `GET /data-freshness`, SP `usp_DataFreshness_Get`; thanh cảnh báo | `READY_FOR_REVIEW` (PR #12; `test:db` PASS 65/65 25/10/2026; mục 3h) |
 | 5 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
@@ -411,7 +411,8 @@ Plan và quyết định T1–T5: `docs/plans/TASK-TO-plan.md`. Nhánh `feat/b05
 Plan: `docs/plans/TASK-B06-plan.md`. Nhánh `feat/b06-du-lieu-cu` từ `dev`. Quy tắc ở `docs/domain/business-rules.md` (BR-48, chốt Q-014: có báo, N = 2).
 
 - **Đã làm:** SP `usp_DataFreshness_Get` (chỉ trả ngày chốt mới nhất của bộ 5 file và `StaleDataDays`); domain `data-freshness/domain/dataFreshness.ts` (`evaluateDataFreshness`: báo khi hôm nay − ngày chốt > N); module `data-freshness` (`GET /api/v1/data-freshness`, quyền `dashboard.view` hoặc `position.view`); client `StaleDataBanner`, đặt tạm ở Trang chủ; test thuần, e2e và `test:db`.
-- **Kiểm tra:** `npm test` 893/893, build server và client qua. `test:db` cho SP mới: xem mô tả PR.
+- **Kiểm tra:** `npm test` 893/893, build server và client qua; `test:db` PASS 65/65 (chủ dự án áp SP và chạy, 25/10/2026); kiểm tay với dữ liệu demo (ngày chốt 21/10, hôm nay 25/10): API 4 vai trò báo cũ (chênh 4 ngày), giao diện VIEWER hiện thanh cảnh báo.
+- **NOT_RUN:** thanh ở trạng thái "dữ liệu mới" (chỉ có test thuần và e2e).
 - **Quyết định trong task:** chưa nạp lần nào → `hasData = false`, không báo (Bảng điều khiển có trạng thái trống riêng, FEATURE-05); ngày chốt ở tương lai → không báo; Master và Forecast không tính vào ngày chốt (cùng BR-38).
 - **Chưa làm (đúng phạm vi):** thanh nằm ở Bảng điều khiển và bảng Vị thế khi hai màn hình đó có (các bước sau); chưa có màn hình sửa `StaleDataDays` (giá trị đổi qua CSDL).
 
