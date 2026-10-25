@@ -4,7 +4,7 @@ Cập nhật: 26/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con +
 
 ## 1. Đang ở đâu
 
-**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền), bước 5 (F03b). Đang làm: bước 6 (F04a Vị thế), nhánh `feat/b09-vi-the`, mục 3n.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
+**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền), bước 5 (F03b). Bước 6 (F04a Vị thế) xong ở PR #33, mục 3n.** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
 
 PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
@@ -41,7 +41,7 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | BR-48 | Dữ liệu cũ: `GET /data-freshness`, SP `usp_DataFreshness_Get`; thanh cảnh báo | `READY_FOR_REVIEW` (PR #12; `test:db` PASS 65/65 25/10/2026; mục 3h) |
 | 5a | Ma trận quyền mới: seed 54 dòng, migration 003, `audit.view`, ADMIN bộ 20 quyền cố định | `DONE` (PR #27; `test:db` PASS 65/65 sau migration 26/10/2026; mục 3k) |
 | 5 | F03b: bộ 5 file ngày chốt (một transaction, nạp bù BR-38), Forecast, lịch sử nạp; 9 kiểu TVP + 15 SP mới; 4 tab giao diện | `READY_FOR_REVIEW` (PR #29; `test:db` PASS 77/77 ngày 26/10/2026, mục 3m) |
-| 6 | F04a: bảng vị thế, chi tiết cặp, ngày chốt; 2 SP mới; màn hình "Vị thế" | `BLOCKED` chờ chủ dự án chạy SP và `test:db` (mục 3n) |
+| 6 | F04a: bảng vị thế, chi tiết cặp, ngày chốt; 2 SP mới; màn hình "Vị thế" | `DONE` (PR #33; `test:db` PASS 84/84 ngày 26/10/2026, mục 3n) |
 | 7 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
@@ -498,7 +498,8 @@ Gói module `docs/modules/M04-position.md`; story US-POS-01, US-VIE-02 (7 AC), t
 - **Kiểm tra đã chạy (26/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 61 file / 1324 test (trước bước này 1250), `npm run build`, `npx tsc --noEmit` PASS, `npm run lint` không cảnh báo mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Test mới: `unit/positionServices.test.ts`, `unit/positionSqlContract.test.ts`, `e2e/position.e2e.test.ts`, `db/position.db.test.ts`.
 - **Kiểm chỉ đọc trên dữ liệu demo thật:** chạy thân `usp_Position_LoadSnapshot` như một batch SELECT (biến bảng thay bảng tạm) bằng login chỉ đọc, ngày chốt 23/10/2026: 11 tập, **72 cặp**, ~330 ms; qua `calculatePosition`: 30 Nguy cấp, 18 Cảnh báo, 18 Cân đối, 6 Không nhu cầu; mọi cặp có cờ "Thiếu dự báo" (DB demo chưa nạp Forecast). Một ca tính tay: BD/3300350, MTD 767 kg, 5 ngày chạy máy → 153,4 kg/ngày, SOH 1.038 → DOI 6,8: khớp.
 - **Giao diện (Playwright MCP, ảnh ở `docs/playwright-mcp/kq-vithe-*.png`):** máy chủ API tạm (Guard, service, domain thật; repository đọc bản kết xuất dữ liệu demo thật; người dùng giả; **chèn thêm 1 lệnh khóa, 1 phiếu nhận sau C, 1 PO cũ 5 tháng, 1 số sửa tay cho cặp BD/2300138 để kiểm khung chi tiết**; file tạm đã xóa). ADMIN: 72 dòng, 4 trang, chi tiết đủ mục, PO cũ tô đỏ "Trễ hạn nhận"; FACTORY (gán BD): chỉ 12 dòng BD; VIEWER: lọc Cảnh báo ra 18 dòng, 5 nhà máy, không có nút ghi; PLANNER: sắp xếp DOI giảm dần, 10 dòng/trang, 8 trang; trạng thái trống (chưa nạp): hướng dẫn và liên kết "nạp bộ ngày chốt"; 375px không cuộn ngang. Ô lọc Nhà máy trống vì máy chủ tạm không có `GET /factories` (không phải lỗi sản phẩm).
-- **`NOT_RUN`:** (a) chạy 2 SP lên SQL Server và `npm run test:db` (`db/position.db.test.ts` 7 ca): chờ chủ dự án; (b) execution plan của `usp_Position_LoadSnapshot`: chờ chủ dự án duyệt chạy (lệnh ở `docs/operations/local-development.md` mục 12), chưa có số đo nên chưa thêm chỉ mục; (c) dự phóng 28 ngày trong AC-POS-01.3 (bước 13); (d) API ghi trả 403 cho VIEWER (AC-VIE-02.2): chưa có route ghi; (e) giao diện với API và DB thật (SP chưa có trên DB); (f) cờ BR-49 → BR-51, PO trễ đã có ở domain nhưng cờ BR-49 → BR-51 là bước 12.
+- **`test:db` (chủ dự án chạy 26/10/2026 sau khi chạy script SP): PASS 10 file / 84 ca**, gồm 7 ca `position.db.test.ts`; kiểm DB bằng login chỉ đọc: 2 SP có trên DB, G1 trên `sys.sql_modules` 0 SP hỏng chữ.
+- **`NOT_RUN`:** (b) execution plan của `usp_Position_LoadSnapshot`: chờ chủ dự án duyệt chạy (lệnh ở `docs/operations/local-development.md` mục 12), chưa có số đo nên chưa thêm chỉ mục; (c) dự phóng 28 ngày trong AC-POS-01.3 (bước 13); (d) API ghi trả 403 cho VIEWER (AC-VIE-02.2): chưa có route ghi; (e) giao diện với API và DB thật (SP chưa có trên DB); (f) cờ BR-49 → BR-51, PO trễ đã có ở domain nhưng cờ BR-49 → BR-51 là bước 12.
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
@@ -519,5 +520,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
 11. ~~Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt)~~ (PR #4, đã merge 17/10/2026).
 12. Bước 4 (PR #5, `feat/b04-nap-master`): ~~chạy 4 kiểu TVP + 2 SP, `test:db`~~ (xong 18/10/2026, 46/46); đọc diff, merge PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
-14. Bước 6 (nhánh `feat/b09-vi-the`): sao lưu `PremixTrack_V3`, chạy 2 SP vị thế, `npm run test:db`, (tùy chọn) đo execution plan; lệnh ở `docs/operations/local-development.md` mục 12. Dán kết quả `test:db` vào PR rồi mới merge.
+14. ~~Bước 6 (nhánh `feat/b09-vi-the`): sao lưu `PremixTrack_V3`, chạy 2 SP vị thế, `npm run test:db`, (tùy chọn) đo execution plan; lệnh ở `docs/operations/local-development.md` mục 12. Dán kết quả `test:db` vào PR rồi mới merge.~~ (xong 26/10/2026, 84/84)
 13. Bước 5a (nhánh `feat/b07-ma-tran-quyen`): sao lưu `PremixTrack_V3`, duyệt và chạy migration 003 (`local-development.md` mục 11), chạy `npm run test:db`, dán kết quả vào PR rồi mới merge.
