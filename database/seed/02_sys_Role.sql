@@ -1,5 +1,5 @@
 -- ============================================================================
--- SEED 02 — 4 vai trò khởi tạo và 55 dòng quyền (27 + 16 + 7 + 5; đặc tả mục 3.3, DM-27 của FE).
+-- SEED 02 — 4 vai trò khởi tạo và 59 dòng quyền (28 + 17 + 8 + 6; có transfer.view, plan TASK-TO; đặc tả mục 3.3, DM-27 của FE).
 -- Nguồn: PremixTrack-FE database/lean/PremixTrack_Lean_Schema.sql, tách khỏi schema ở bản 3 (Phụ lục A.3).
 -- Đáp án đối chiếu: server/src/modules/auth/domain/permissions.ts (27 mã); test FE tests/fixtures/seedRoles.ts.
 -- Chạy lại được: chỉ chèn vai trò, quyền còn thiếu; KHÔNG sửa, KHÔNG xóa vai trò/quyền người dùng đã đổi.
@@ -35,18 +35,18 @@ BEGIN TRY
         (N'ADMIN', N'delivery-plan.edit'), (N'ADMIN', N'purchase-request.view'), (N'ADMIN', N'purchase-request.create'),
         (N'ADMIN', N'purchase-request.status'), (N'ADMIN', N'purchase-request.export'), (N'ADMIN', N'user.view'),
         (N'ADMIN', N'user.create'), (N'ADMIN', N'user.update'), (N'ADMIN', N'user.delete'),
-        (N'ADMIN', N'role.view'), (N'ADMIN', N'role.manage'), (N'ADMIN', N'api-docs.view'),
+        (N'ADMIN', N'role.view'), (N'ADMIN', N'role.manage'), (N'ADMIN', N'api-docs.view'), (N'ADMIN', N'transfer.view'),
         (N'PLANNER', N'dashboard.view'), (N'PLANNER', N'position.view'), (N'PLANNER', N'demand-override.edit'),
         (N'PLANNER', N'import.view'), (N'PLANNER', N'import.run'), (N'PLANNER', N'catalog.view'),
         (N'PLANNER', N'threshold.edit'), (N'PLANNER', N'block.view'), (N'PLANNER', N'block.create'),
         (N'PLANNER', N'block.release'), (N'PLANNER', N'delivery-plan.view'), (N'PLANNER', N'delivery-plan.edit'),
         (N'PLANNER', N'purchase-request.view'), (N'PLANNER', N'purchase-request.create'), (N'PLANNER', N'purchase-request.status'),
-        (N'PLANNER', N'purchase-request.export'),
+        (N'PLANNER', N'purchase-request.export'), (N'PLANNER', N'transfer.view'),
         (N'FACTORY', N'dashboard.view'), (N'FACTORY', N'position.view'), (N'FACTORY', N'catalog.view'),
         (N'FACTORY', N'block.view'), (N'FACTORY', N'block.create'), (N'FACTORY', N'block.release'),
-        (N'FACTORY', N'delivery-plan.view'),
+        (N'FACTORY', N'delivery-plan.view'), (N'FACTORY', N'transfer.view'),
         (N'VIEWER', N'dashboard.view'), (N'VIEWER', N'position.view'), (N'VIEWER', N'catalog.view'),
-        (N'VIEWER', N'block.view'), (N'VIEWER', N'delivery-plan.view')
+        (N'VIEWER', N'block.view'), (N'VIEWER', N'delivery-plan.view'), (N'VIEWER', N'transfer.view')
     ) AS v (RoleCode, PermissionCode)
     WHERE NOT EXISTS (SELECT 1 FROM dbo.sys_Role_Permission p WITH (UPDLOCK, HOLDLOCK) WHERE p.RoleCode = v.RoleCode);
 

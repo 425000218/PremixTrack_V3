@@ -468,7 +468,7 @@ Nơi duy nhất ghi quy tắc trong dự án mới nên là `docs/domain/busines
 | BR-12b | Sửa cấu hình chung mà làm ghi đè của cặp nào sai thứ tự BR-12a → không lưu, báo danh sách cặp cần sửa hoặc xóa ghi đè trước | CONFIRMED |
 | BR-14 | Dự báo dùng cho C là version mới nhất của tháng M có `VersionDate ≤ C` | CONFIRMED |
 | BR-20 | Hàng đi đường đến NM X tại C = tổng `ShippedQtyKg` của TO đến X có trạng thái khác Created, `ShippedDate ≤ C`, và (`ReceivedDate` rỗng hoặc > C). TO Created chỉ là kế hoạch, không tính | CONFIRMED |
-| BR-20a | Tồn nhà máy nhận tăng theo `Posted Qty to onhand`, không theo `Received quantity` | CONFIRMED |
+| BR-20a | Tồn nhà máy nhận tăng theo `ReceivedQtyKg` (Received quantity); `Posted Qty to onhand` là của kế toán, không dùng (chủ dự án 25/10/2026, BR-47) | CONFIRMED |
 | BR-16 | Xem ngày chốt cũ: PO Pending dùng **đúng bản của C**; phiếu nhận sau C **chỉ hiển thị** (`receivedAfterKg`), không cộng vào tồn (tránh đếm hai lần với PO Pending) | CONFIRMED |
 | BR-16a | Số ngày được bảo vệ = (tồn khả dụng + đi đường + PO đang về) ÷ tiêu hao/ngày; chỉ hiển thị, không dùng xếp mức | CONFIRMED |
 | BR-34 | Dự phóng tồn theo ngày cho t = C+1 … C+28. Mọi ngày dùng một tiêu hao/ngày d của C (BR-08). tồn(C) = tồn khả dụng; tồn(t) = tồn(t−1) + về(t) − d. **Tầng 1 "đã lên lịch"**: về(t) = kế hoạch giao ngày t của cặp + TO đi đường (xếp ở C+1). **Tầng 2 "theo đề xuất"** = tầng 1 + các lần giao đề xuất theo BR-36 với E = C+1, H = C+28 (nguồn là PO còn lại bản C; không theo ngày trên PO; không phụ thuộc hôm nay). Phần PO đã có kế hoạch sau C chỉ tính theo kế hoạch, không đếm hai lần. Chỉ hiển thị, **không** dùng xếp mức | CONFIRMED |

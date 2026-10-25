@@ -135,6 +135,7 @@ erDiagram
         DECIMAL ReorderCoverDays "20, BR-50 (ban 3)"
         DECIMAL UsageDeviationPct "30 %, BR-51 (ban 3)"
         SMALLINT StaleDataDays "2, BR-48 (ban 3)"
+        SMALLINT TransitAlertDays "7, BR-44 (plan TASK-TO): TO di duong lau"
         INT UpdatedBy FK
         DATETIME2 UpdatedAt
     }
@@ -224,7 +225,7 @@ erDiagram
         DATE ShippedDate
         DATE ReceivedDate
         DECIMAL ShippedQtyKg
-        DECIMAL PostedQtyKg "vao ton kho nhan"
+        DECIMAL PostedQtyKg "ke toan, khong dung"
         DECIMAL ScrappedQtyKg
         INT BatchID FK
     }

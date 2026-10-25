@@ -10,6 +10,7 @@ export const PERMISSION_GROUPS = [
   'import',
   'catalog',
   'block',
+  'transfer',
   'delivery-plan',
   'purchase-request',
   'user',
@@ -38,6 +39,7 @@ export const PERMISSIONS = [
   'purchase-request.create', //  tạo đề nghị mua
   'purchase-request.status', //  đổi trạng thái đề nghị
   'purchase-request.export', //  xuất Excel đề nghị
+  'transfer.view', //             tra cứu TO: danh sách, lọc, chi tiết (plan TASK-TO)
   'user.view', //                màn hình Tài khoản, danh sách
   'user.create', //              tạo tài khoản
   'user.update', //              sửa tài khoản, gán vai trò, nhà máy, khóa, đặt lại mật khẩu

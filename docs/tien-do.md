@@ -380,6 +380,17 @@ Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow
 - `sp_getapplock` dùng quyền mặc định của `public`; `test:db` chạy bằng login test nên chưa chứng minh với login ứng dụng — kiểm khi nạp thật trên giao diện.
 - File gốc lưu trước khi gọi SP; SP lỗi thì còn file thừa (tên theo SHA-256, vô hại).
 
+## 3g. TASK-TO — tra cứu Điều chuyển nội bộ (24–25/10/2026)
+
+Plan và quyết định T1–T5: `docs/plans/TASK-TO-plan.md`. Nhánh `feat/b05-transfer`, PR #8 vào `dev`.
+
+- **Đã làm:** 2 SP `usp_Transfer_List`, `usp_Transfer_GetByNumber`; migration 001 (`cfg_System.TransitAlertDays`) và 002 (quyền `transfer.view`); domain `transferStatus.ts` (BR-43, BR-44); module `transfer` (2 service, controller, DTO); giao diện danh sách, chi tiết, route và menu; BR-42 → BR-47 vào `docs/domain/business-rules.md`.
+- **Chốt 25/10/2026:** BR-47 (chỉ dùng Shipped và Received, không hao hụt, Posted bỏ qua, màn hình bỏ cột Posted, thêm cột "Kg nhận"); BR-20a sửa theo `ReceivedQtyKg` (Q-015).
+- **Kiểm tra:** `npm test` 859/859, build server và client qua; `npm run test:db` **PASS 62/62** (chủ dự án áp migration 001, 002 và 2 SP lên `PremixTrack_V3`; dựng lại bảng `cfg_System` đúng thứ tự cột; xóa `sysdiagrams` do SSMS tạo). Kiểm tay bằng dữ liệu mẫu `docs/MOCK_DT`: API 4 vai trò (ADMIN, PLANNER, VIEWER 54 dòng; FACTORY gán BD 21 dòng; ngoài phạm vi 403), giao diện FACTORY (danh sách, chi tiết).
+- **NOT_RUN:** giao diện với PLANNER, VIEWER; TO đi đường từ 7 ngày trở lên (dữ liệu mẫu không có).
+- **Dữ liệu demo trong `PremixTrack_V3`** (môi trường test của dự án): Master mẫu (6 nhà máy, 26 nguyên liệu, 14 NCC, 72 cặp); 54 dòng TO ngày 22/10 nạp trực tiếp (V3 chưa có bộ nạp TO; ngày chốt lưu lệch một ngày do múi giờ của script nạp một lần, không phải lỗi sản phẩm); tài khoản `demo_planner`, `demo_factory` (gán BD), `demo_viewer`.
+- **Chưa làm:** liên kết sang màn hình Vị thế (V3 chưa có); bộ nạp 5 file ngày chốt.
+
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).

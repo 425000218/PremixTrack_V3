@@ -308,6 +308,7 @@ CREATE TABLE dbo.cfg_System (
     ReorderCoverDays       DECIMAL(6,1)  NOT NULL CONSTRAINT DF_cfg_ReorderCover   DEFAULT 20,         -- BR-50
     UsageDeviationPct      DECIMAL(5,1)  NOT NULL CONSTRAINT DF_cfg_UsageDev       DEFAULT 30,         -- BR-51 (%)
     StaleDataDays          SMALLINT      NOT NULL CONSTRAINT DF_cfg_StaleData      DEFAULT 2,          -- BR-48
+    TransitAlertDays       SMALLINT      NOT NULL CONSTRAINT DF_cfg_TransitAlert   DEFAULT 7,          -- BR-44 (plan TASK-TO T3): TO đi đường từ N ngày thì gắn cờ
     UpdatedBy              INT           NULL,
     UpdatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_cfg_Updated        DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_cfg_System        PRIMARY KEY (ConfigID),
@@ -325,7 +326,8 @@ CREATE TABLE dbo.cfg_System (
     CONSTRAINT CK_cfg_UnusedStock   CHECK (UnusedStockDays >= 1),
     CONSTRAINT CK_cfg_ReorderCover  CHECK (ReorderCoverDays > 0),
     CONSTRAINT CK_cfg_UsageDev      CHECK (UsageDeviationPct > 0),
-    CONSTRAINT CK_cfg_StaleData     CHECK (StaleDataDays >= 1)
+    CONSTRAINT CK_cfg_StaleData     CHECK (StaleDataDays >= 1),
+    CONSTRAINT CK_cfg_TransitAlert  CHECK (TransitAlertDays BETWEEN 1 AND 365)
 );
 
 -- 3.2 Ngưỡng riêng cho từng cặp (nhà máy, nguyên liệu). CHỈ lưu phần người dùng ghi đè;
@@ -501,7 +503,7 @@ CREATE NONCLUSTERED INDEX IX_POR_FacMat ON dbo.fact_PO_Receipt (FactoryID, Mater
 
 -- 5.2 Điều chuyển nội bộ giữa các nhà máy (TransferOrderInquiryTmp_*.xlsx).
 --     Nạp theo kiểu CẬP NHẬT theo khóa (TransferNumber, MaterialID) (BR-19a).
---     Tồn kho nhà máy nhận tăng theo PostedQtyKg (BR-20a). Đang đi đường tại C: BR-20.
+--     Tồn kho nhà máy nhận tăng theo ReceivedQtyKg (BR-20a, BR-47); PostedQtyKg của kế toán, không dùng. Đang đi đường tại C: BR-20.
 --     TO có một đầu ngoài các nhà máy của Master: bộ nạp từ chối dòng, báo lỗi (Q-003).
 --     File không có số dòng -> giả định mỗi nguyên liệu xuất hiện một lần trong một TO.
 CREATE TABLE dbo.fact_Internal_Transfer (
