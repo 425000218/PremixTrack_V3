@@ -24,6 +24,17 @@ $ErrorActionPreference = 'Stop'
 $DatabaseName = 'PremixTrack_V3'
 $Root = Split-Path -Parent $PSScriptRoot   # thư mục database/
 
+# Kết nối có thể đặt trong database/scripts/.env.sql (mỗi dòng KEY=VALUE, đã bị .gitignore chặn; mẫu: sqlcmd.example.env).
+# Biến môi trường đã đặt sẵn trong cửa sổ PowerShell được ưu tiên hơn file.
+$EnvFile = Join-Path $PSScriptRoot '.env.sql'
+if (Test-Path $EnvFile) {
+  foreach ($line in Get-Content $EnvFile -Encoding UTF8) {
+    if ($line -match '^\s*(SQLCMDSERVER|SQLCMDUSER|SQLCMDPASSWORD|SQLCMDDBNAME|PT_APP_LOGIN|PT_APP_PASSWORD)\s*=\s*(.*?)\s*$' -and -not [Environment]::GetEnvironmentVariable($Matches[1])) {
+      [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim('"').Trim("'"), 'Process')
+    }
+  }
+}
+
 function Get-StepFiles([string]$name) {
   switch ($name) {
     'schema' { return @(Join-Path $Root 'schema/PremixTrack_V3_Schema.sql') }
