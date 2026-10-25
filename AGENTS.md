@@ -45,9 +45,9 @@
 ## Phiên làm việc
 - **Mỗi task một phiên** (một cuộc trò chuyện), **mỗi task một nhánh + một PR**. Xong task (bàn giao, mở PR) thì mở phiên mới cho task kế tiếp.
 - Đầu phiên: đọc `docs/tien-do.md` thay vì dựa vào lịch sử trò chuyện cũ; `git switch dev && git pull`, rồi tạo nhánh con `feat/bNN-<mô-tả>` (việc quy trình, tài liệu: `chore/<mô-tả>`).
-- Cuối task: chạy skill `verify-change` → commit lên nhánh con → push nhánh con → `gh pr create --base dev` với mô tả là phần bàn giao. Khi CI xanh và `verify-change` đạt, tác giả tự merge PR vào `dev` (quy định 24/10/2026). Không push thẳng `dev`, không approve, không bật auto-merge. Ngoài các việc này, không commit, push khi chủ dự án chưa yêu cầu (`.agent/rules.md` mục Git).
+- Cuối task: chạy skill `verify-change`, rồi làm theo `.agent/rules.md` mục Git (commit, push, PR, điều kiện merge). Đó là nơi duy nhất ghi quy trình PR.
 - Cuối phiên: cập nhật `docs/tien-do.md` (bước, ngày, kết quả, `NOT_RUN` kèm lý do).
 - Chỉ compact khi một task kéo dài quá dung lượng; trước khi compact, ghi phần đang làm dở vào `docs/tien-do.md`.
 
 ## Bàn giao
-Nêu: thay đổi; AC đạt hoặc chưa đạt kèm bằng chứng; kiểm tra đã chạy và kết quả; kiểm tra chưa chạy (`NOT_RUN` và lý do); chốt chặn G1–G10 đã kiểm; docs đã cập nhật; vấn đề còn lại; trạng thái đề xuất (`READY_FOR_REVIEW` hoặc `BLOCKED`). Viết theo mẫu bàn giao của skill `verify-change`; bản này là mô tả PR, kèm link PR và trạng thái CI khi báo lại chủ dự án.
+Viết theo mẫu bàn giao của skill `verify-change` (thay đổi, AC kèm bằng chứng, kiểm tra đã chạy, `NOT_RUN` kèm lý do, G1–G10, docs đã cập nhật, vấn đề còn lại, `READY_FOR_REVIEW` hoặc `BLOCKED`). Bản này là mô tả PR; khi báo lại chủ dự án kèm link PR và trạng thái CI.

@@ -48,6 +48,9 @@ Quy trình Pull Request bản nhẹ (chủ dự án chốt ngày 17/10/2026; s�
 - SHOULD lập plan cho thay đổi nhiều thành phần, schema, quyền hoặc API.
 - MAY tự quyết chi tiết nhỏ, đảo ngược được (tên hàm, tách file) trong phạm vi task.
 - Chủ dự án phải hiểu được code: SHOULD giữ code đơn giản, giải thích ngắn khi bàn giao những chỗ không hiển nhiên.
+- MUST phản biện thẳng: khi yêu cầu mâu thuẫn với đặc tả, `BR-xx` hoặc quy tắc này, nói rõ mâu thuẫn và dừng phần đó (ghi `Q-xxx` nếu cần), không làm theo ngầm.
+- MUST nêu ngắn TẠI SAO cho mỗi thay đổi không hiển nhiên khi bàn giao, không chỉ nêu cái gì.
+- MUST đo trước khi tối ưu hiệu suất. SP mới hoặc đổi truy vấn lớn kèm kiểm tra execution plan (`skill.md` mục 4, chạy SQL cần chủ dự án duyệt); danh sách phân trang, lọc, sắp xếp ở SP. Không thêm cache hay chỉ mục khi chưa có số đo.
 
 ## Kiểm chứng
 - MUST kiểm từng AC của task và chạy kiểm tra phù hợp (skill `verify-change`, gồm chốt G1–G10).
