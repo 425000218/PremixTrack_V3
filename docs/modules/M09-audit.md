@@ -32,7 +32,7 @@ Chính module này. Danh sách hành động phải ghi (4 nhóm có giá trị 
 `GET /audit-logs` (dự kiến).
 
 ## 9. Test phải có
-CSDL: `usp_Audit_Write` chỉ INSERT (đã có `sqlGuards` G2a); `usp_Audit_List` đọc đúng, lọc đúng. API: 401, 403 thiếu `audit.view`, không có route sửa hoặc xóa. Log không chứa mật khẩu, token (đã có ở `e2e/auth`).
+CSDL: `usp_Audit_Write` chỉ INSERT (đã có `unit/sqlGuards.test.ts`, G2a); `usp_Audit_List` đọc đúng, lọc đúng. API: 401, 403 thiếu `audit.view`, không có route sửa hoặc xóa. Log không chứa mật khẩu, token (đã có ở `e2e/auth.e2e.test.ts`).
 
 ## 10. Phụ thuộc
 Không phụ thuộc module nghiệp vụ; mọi module gọi `common/audit`. Khóa ngoại `UserID` tới `sys_User` (D1 bước 2: tài khoản đã có nhật ký không xóa được).

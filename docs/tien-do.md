@@ -426,8 +426,28 @@ Chỉ tài liệu, không code. Chủ dự án chốt Q1 → Q16 theo đề xu�
 - **Đã làm:** `docs/chuyen-giao/USER-STORIES.md` 1.1 (26 story, mã AC `AC-<US>-<n>`, bảng truy vết); đặc tả 1.3 (mục 1.1 đánh giá khả thi, 3.3b ma trận quyền mới, luồng 6.7 → 6.9, bước 5a ở E.3); BR-26c, BR-52, BR-53; `roles-permissions.md` (ma trận 29 mã: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6).
 - **Chưa làm (cố ý):** seed, code và test của ma trận mới. Làm ở **bước 5a** (task riêng, trước F04 và F05): ADMIN tách nghiệp vụ (đổi A4, test "ADMIN đủ quyền"), FACTORY thêm `delivery-plan.edit` và `demand-override.edit`, PLANNER thêm `factory-material.edit`, mã `audit.view`, cảnh báo hai bước BR-52; cần migration cho DB đã có (59 dòng quyền hiện tại).
 - **Hoãn:** việc đăng nhập Hybrid (Q-012) sau bước 5a (Q16).
-- **Kế tiếp:** plan làm đúng quy trình 6 bước trước khi code tiếp (`docs/plans/TASK-QUY-TRINH-6-BUOC-plan.md`, các gói WP0 → WP8, time-box 3 ngày 26 → 28/10) và prompt cho phiên mới (`docs/plans/PROMPT-QUY-TRINH-6-BUOC.md`); chờ chủ dự án duyệt plan.
+- **Kế tiếp:** làm đúng quy trình 6 bước trước khi code tiếp: xem mục 3j (WP0 → WP8, 26/10/2026).
 - **Còn mở:** Q-017 (tỷ lệ hàng bị khóa), Q-018 (chi tiết ma trận ADMIN), Q-019 (số liệu khả thi: thời gian nạp tối đa, người dùng đồng thời).
+
+## 3j. Quy trình 6 bước WP0 → WP8 (26/10/2026, PR #17 → #25)
+
+Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QUY-TRINH-6-BUOC-plan.md`. Nghiệm thu: `docs/nghiem-thu-6-buoc.md`.
+
+| Gói | PR | Kết quả |
+|---|---|---|
+| WP0 | #17 | Chốt Q-017 (không đưa tỷ lệ khóa), Q-018 (duyệt ma trận), Q-019 (nạp ≤ 60 giây, 10 người), Q-020 mới (thiếu `transfer.view`), Q-021 (D1 → D4, C, D) |
+| WP1 | #18 | Đặc tả 1.1 và mục 13 ghi số Q-019 |
+| WP2 | #19 | Actor Secondary gắn story, quyền; thêm `transfer.view` vào ma trận; Q-018 CONFIRMED |
+| WP3 | #20 | `docs/chuyen-giao/TRUY-VET-AC.md` (95 AC: 23 test thật, 15 test domain, 57 chưa); BR-49 → BR-51 mặc định CONFIRMED |
+| WP4 | #21 | `docs/flows/USER-FLOWS.md`: 8 flow mới (UF-06 → UF-13), 9 sơ đồ qua `mermaid.parse` |
+| WP5 | #22 | `docs/modules/`: 11 Gói module, bảng phụ thuộc không vòng |
+| WP6 | #23 | `docs/SRS.md` (chỉ mục), `docs/modules/PROMPT-MAU.md` |
+| WP7 | #24 | Điều kiện sẵn sàng code (`AGENTS.md`, `docs/modules/SAN-SANG-CODE.md`), sửa skill `implement-feature`, `verify-change` |
+| WP8 | #25 | Nghiệm thu, bảng truy vết story → AC → flow → module → SP → test |
+
+- **Chờ chủ dự án:** duyệt Gói module, SRS, bảng truy vết, flow (ghi "đã duyệt ngày …" ở đầu mỗi Gói module); thời gian dự phòng debug (Q-019); Q-003, Q-004; hỏi giảng viên về lưới không phân trang; tên tham số `confirmDeactivate` và khóa JSON nhật ký (chốt khi bắt đầu bước 5a).
+- **`NOT_RUN`:** xem đồ họa Mermaid và kiểm cú pháp 5 sơ đồ cũ ở đặc tả mục 6; đo thật 60 giây và 10 người đồng thời.
+- **Kế tiếp (sau khi duyệt):** bước 5a, rồi F03b, F04a, F05, F06, F08, F02b, F04b, F07 (chờ Q-003), F04c, F01c, F08b (mục 6 của nghiệm thu).
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
