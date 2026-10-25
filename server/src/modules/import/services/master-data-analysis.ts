@@ -17,9 +17,10 @@ export interface MasterDataAnalysis {
 
 export const MASTER_SCOPE_REQUIRED = 'Nạp Master Data cần vai trò có phạm vi tất cả nhà máy';
 
-export function requireAllFactoriesScope(user: SessionUser): void {
+/** Nạp (Master, bộ 5 file, Forecast) ghi dữ liệu của MỌI nhà máy nên cần phạm vi ALL; `subject` chỉ để đổi thông báo. */
+export function requireAllFactoriesScope(user: SessionUser, subject = 'Master Data'): void {
   // factoryScope trả null khi phạm vi ALL; trả danh sách nhà máy khi ASSIGNED.
-  if (factoryScope(toAuthUser(user)) !== null) throw new ForbiddenError(MASTER_SCOPE_REQUIRED);
+  if (factoryScope(toAuthUser(user)) !== null) throw new ForbiddenError(`Nạp ${subject} cần vai trò có phạm vi tất cả nhà máy`);
 }
 
 export function analyzeMasterData(reader: MasterDataFileReader, fileName: string, content: Uint8Array): MasterDataAnalysis {

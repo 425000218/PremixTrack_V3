@@ -12,6 +12,7 @@ import {
   type MasterEntityCounts,
   type MasterImportBatchInfo,
 } from '../ports.js';
+import { tvp } from './tvp.js';
 
 interface ResultRow {
   BatchID: number;
@@ -21,14 +22,6 @@ interface ResultRow {
   Updated: number;
   Reactivated: number;
   Deactivated: number;
-}
-
-/** Dựng TVP: tên kiểu (dbo.<Type>), cột (tên, kiểu), các dòng. */
-function tvp(typeName: string, columns: [string, sql.ISqlType][], rows: (string | number | null)[][]): sql.Table {
-  const table = new sql.Table(typeName);
-  for (const [name, type] of columns) table.columns.add(name, type as never, { nullable: true });
-  for (const row of rows) table.rows.add(...row);
-  return table;
 }
 
 export function buildMasterTvps(data: MasterDataWrite) {

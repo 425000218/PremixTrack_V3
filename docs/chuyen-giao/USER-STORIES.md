@@ -144,13 +144,13 @@ Nguồn: đặc tả 5.3, 8.4; AC-03.01, AC-03.04.
 - **AC-SUP-02.3 (Security):** Given FACTORY hoặc VIEWER; When gọi API đổi theo dõi; Then 403.
 Nguồn: đặc tả 5.2; BR-31, BR-52 (mới).
 
-#### US-SUP-03: Nạp Forecast (F03b) · `CHƯA LÀM` (bước 5)
+#### US-SUP-03: Nạp Forecast (F03b) · `ĐÃ CÓ`
 **As a** PLANNER, **I want to** nạp file RM Usage mới nhất, **So that** mọi nhà máy tính DOI trên cùng một phiên bản dự báo.
 - **AC-SUP-03.1 (Happy):** Given file Forecast hợp lệ; When tải lên và nạp; Then lưu một version (mặc định tháng chứa ngày lập, đổi được), nạp lại cùng version thì thay (BR-15b); vị thế dùng dự báo mới.
 - **AC-SUP-03.2 (Error):** Given file có nhà máy hoặc nguyên liệu không có trong Master; When xem trước; Then lỗi dòng nêu rõ dòng vi phạm, từ chối ghi.
 Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
 
-#### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `CHƯA LÀM` (bước 5)
+#### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `ĐÃ CÓ`
 **As a** PLANNER, **I want to** nạp bộ 5 file ERP của một ngày chốt, **So that** hệ thống có số tồn thực tế, giao dịch, PO và TO của ngày đó.
 - **AC-SUP-04.1 (Happy):** Given đủ 5 file (On Hand, Movement, PO Pending, PO receipt, Transfer Order); When bấm "Ghi dữ liệu"; Then ghi trong **một transaction** (lỗi giữa chừng → hoàn tác toàn bộ), lưu file gốc, kiểm chéo ghi cảnh báo. Số tồn khả dụng, DOI, mức **được tính khi xem** từ dữ liệu đã nạp (không lưu số tính sẵn, DEC-04).
 - **AC-SUP-04.2 (Error):** Given chỉ 4 file; When xem trước hoặc nạp; Then từ chối và nêu file thiếu (BR-17).
@@ -180,7 +180,7 @@ Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 - **AC-SUP-07.4 (Error):** Given đổi sang MATCHED không có số PO hoặc đổi từ trạng thái cuối; When lưu; Then từ chối.
 Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 
-#### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `CHƯA LÀM` (bước 5)
+#### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `ĐÃ CÓ`
 **As a** PLANNER, **I want to** xem danh sách các lần nạp và cảnh báo kiểm chéo, **So that** tôi biết dữ liệu nào đã nạp, ai nạp, có vấn đề gì.
 - **AC-SUP-08.1 (Happy):** Given đã có lần nạp; When mở "Lịch sử nạp"; Then thấy loại, ngày chốt, người nạp, thời điểm, số dòng đọc, hợp lệ, lỗi; lọc, tìm, sắp xếp, phân trang.
 - **AC-SUP-08.2 (Happy):** Given một lần nạp có cảnh báo; When mở chi tiết; Then thấy từng cảnh báo.

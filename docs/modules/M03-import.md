@@ -1,9 +1,9 @@
 # M03 — `import` (F03 Nạp dữ liệu)
 
-Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) đã có; F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp) chưa. Nguồn: đặc tả 5.3, 8.3, 8.4.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01 (`ĐÃ CÓ`); SUP-03, SUP-04, SUP-08 (`CHƯA LÀM`, bước 5). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -19,7 +19,7 @@ UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (
 | Lịch sử nạp `PROPOSED` (`GET /imports`, `GET /imports/:batch`) | page, pageSize, sort, loại file, ngày chốt, người nạp | `usp_Import_ListBatches`, `usp_Import_ListIssues` | 200 + meta; 403 (`import.view`); 404 |
 
 ## 4. SP và migration
-Đã có: kiểu `Master{Plant,Item,PlantItem,Vendor}List`; `usp_Import_MasterData`, `usp_Import_FindByChecksum`. Chưa có (E.2): `usp_Import_CreateBatch`, `usp_Import_OnHand`, `usp_Import_Movement`, `usp_Import_PoPending`, `usp_Import_PoReceipt`, `usp_Import_Transfer`, `usp_Import_Forecast` (mỗi cái nhận TVP), `usp_Import_WriteQualityIssues`, `usp_Import_ListBatches`, `usp_Import_ListIssues`, `usp_Import_GetLatest`. Không đổi schema. Dữ liệu TO hiện nạp tay trong DB demo: bộ nạp TO là một phần của bộ 5 file (bước 5).
+F03a: kiểu `Master{Plant,Item,PlantItem,Vendor}List`; `usp_Import_MasterData`, `usp_Import_FindByChecksum`. F03b (bước 5, **soạn xong, chờ chủ dự án chạy lên DB**): 9 kiểu TVP `Import{Soh,Movement,PoPending,NewSupplier,PoReceipt,Transfer,Forecast,QualityIssue,ReceiptNumber}List`; ghi: `usp_Import_CreateBatch`, `usp_Import_OnHand`, `usp_Import_Movement`, `usp_Import_PoPending`, `usp_Import_PoReceipt`, `usp_Import_Transfer`, `usp_Import_Forecast` (nhận TVP), `usp_Import_WriteQualityIssues`; đọc: `usp_Import_GetReference`, `usp_Import_LookupReceipts`, `usp_Import_GetLatest`, `usp_Import_GetPreviousMovement`, `usp_Import_GetReceiptsBetween`, `usp_Import_ListBatches`, `usp_Import_ListIssues`. Bộ 5 file: Service mở MỘT transaction (`ProcedureService.withTransaction`) rồi gọi lần lượt các SP. Không đổi schema.
 
 ## 5. Quyền và phạm vi nhà máy
 `import.view` (ADMIN, PLANNER), `import.run` (PLANNER sau bước 5a; ADMIN bỏ). Nạp cần phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403, F7). Phạm vi mặc định từ chối khi không xác định (G5).

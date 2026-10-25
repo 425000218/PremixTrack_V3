@@ -1,5 +1,5 @@
 // Gọi API nạp dữ liệu (F03). Trình duyệt chỉ gửi file (multipart), không đọc Excel (DEC-05): mọi kiểm tra ở server.
-import { apiRequest } from '../api/client';
+import { apiGet, apiRequest, type ApiSuccess } from '../api/client';
 
 export interface RowIssue {
   sheet: string;
@@ -35,9 +35,116 @@ export interface ImportMasterDataResult {
   counts: Record<'factories' | 'materials' | 'suppliers' | 'factoryMaterials', MasterEntityResult>;
 }
 
+export type DatedBatchType = 'ONHAND' | 'MOVEMENT' | 'PO_PENDING' | 'POR' | 'TRANSFER';
+export type BatchType = 'MASTER' | DatedBatchType | 'FORECAST';
+export const BATCH_TYPES: BatchType[] = ['MASTER', 'ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER', 'FORECAST'];
+
+/** Bản xem trước của một file giao dịch hoặc Forecast (server không trả records hay checksum). */
+export interface FilePreview {
+  batchType: DatedBatchType | 'FORECAST';
+  fileName: string;
+  snapshotDate: string | null;
+  cutoffDate: string | null;
+  periodMonth?: string | null;
+  totalRows: number;
+  validRows: number;
+  skippedRows: number;
+  errorRows: number;
+  errors: RowIssue[];
+  warnings: RowIssue[];
+  canCommit: boolean;
+  alreadyImported: { batchId: number; importedAt: string } | null;
+}
+
+export interface Backfill {
+  latestSnapshotDate: string;
+  snapshotDate: string;
+}
+
+export interface DailySetPreview {
+  snapshotDate: string | null;
+  setErrors: { message: string }[];
+  files: FilePreview[];
+  canCommit: boolean;
+  backfill: Backfill | null;
+}
+
+export interface ImportedFile {
+  batchType: DatedBatchType;
+  batchId: number;
+  fileName: string;
+  insertedRows: number;
+  replacedRows: number;
+}
+
+export interface ImportDailySetResult {
+  snapshotDate: string;
+  backfill: boolean;
+  batches: ImportedFile[];
+  transferKeptNewerRows: number;
+  newSuppliers: number;
+  pairWarnings: number;
+  quality: { warnings: number; byRule: Record<string, number>; skipped: string[] };
+}
+
+export interface ForecastPreview extends FilePreview {
+  week: number | null;
+}
+
+export interface ImportForecastResult {
+  batchId: number;
+  periodMonth: string;
+  versionDate: string;
+  week: number;
+  replacedRows: number;
+  insertedRows: number;
+  warnings: number;
+}
+
+export interface ImportBatch {
+  batchId: number;
+  batchType: BatchType;
+  snapshotDate: string;
+  cutoffDate: string | null;
+  periodMonth: string | null;
+  fileName: string;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  importedByUsername: string;
+  importedByName: string;
+  importedAt: string;
+  notes: string | null;
+  issueCount: number;
+}
+
+export interface ImportIssue {
+  issueId: number;
+  ruleCode: string;
+  severity: string;
+  factoryId: number | null;
+  factoryCode: string | null;
+  materialId: number | null;
+  materialCode: string | null;
+  materialName: string | null;
+  detail: string | null;
+}
+
+export interface ImportBatchDetail {
+  batch: Omit<ImportBatch, 'issueCount'>;
+  issues: ImportIssue[];
+}
+
 function formOf(file: File): FormData {
   const form = new FormData();
   form.append('file', file);
+  return form;
+}
+
+function setFormOf(files: File[], fields: Record<string, string> = {}): FormData {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  for (const f of files) form.append('files', f);
   return form;
 }
 
@@ -48,4 +155,37 @@ export async function previewMasterData(file: File): Promise<MasterDataPreview> 
 /** Gửi lại đúng file đã xem trước; server đọc, kiểm lại từ đầu (không dùng kết quả xem trước). */
 export async function importMasterData(file: File): Promise<ImportMasterDataResult> {
   return (await apiRequest<ImportMasterDataResult>('POST', '/imports/master-data', { body: formOf(file) })).data;
+}
+
+export async function previewDailySet(files: File[]): Promise<DailySetPreview> {
+  return (await apiRequest<DailySetPreview>('POST', '/imports/daily-set/preview', { body: setFormOf(files) })).data;
+}
+
+/** Gửi lại đủ 5 file; `confirmBackfill` chỉ đặt true khi người dùng đã xác nhận nạp bù (BR-38). */
+export async function importDailySet(files: File[], confirmBackfill: boolean): Promise<ImportDailySetResult> {
+  const form = setFormOf(files, confirmBackfill ? { confirmBackfill: 'true' } : {});
+  return (await apiRequest<ImportDailySetResult>('POST', '/imports/daily-set', { body: form })).data;
+}
+
+function forecastFormOf(file: File, periodMonth: string): FormData {
+  const form = new FormData();
+  if (periodMonth) form.append('periodMonth', periodMonth);
+  form.append('file', file);
+  return form;
+}
+
+export async function previewForecast(file: File, periodMonth: string): Promise<ForecastPreview> {
+  return (await apiRequest<ForecastPreview>('POST', '/imports/forecast/preview', { body: forecastFormOf(file, periodMonth) })).data;
+}
+
+export async function importForecast(file: File, periodMonth: string): Promise<ImportForecastResult> {
+  return (await apiRequest<ImportForecastResult>('POST', '/imports/forecast', { body: forecastFormOf(file, periodMonth) })).data;
+}
+
+export function listImportBatches(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ImportBatch[]>> {
+  return apiGet<ImportBatch[]>(`/imports?${queryString}`, signal);
+}
+
+export function getImportBatch(batchId: number, queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ImportBatchDetail>> {
+  return apiGet<ImportBatchDetail>(`/imports/${batchId}?${queryString}`, signal);
 }

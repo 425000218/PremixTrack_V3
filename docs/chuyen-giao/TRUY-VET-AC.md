@@ -32,6 +32,15 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-01.1 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.02; `db/import.db.test.ts` AC-03a.02 | |
 | SUP-01.2 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.06, AC-03a.07; `unit/masterDataParser.test.ts` | |
 | SUP-01.3 | BR-31 (idempotent) | Test thật: `db/import.db.test.ts` AC-03a.03 (AC-03.01) | |
+| SUP-03.1 | BR-14, BR-15b | Test thật: `unit/importForecastHistoryServices.test.ts` "AC-SUP-03.1: …" (3 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-03.1: …" (2 ca); Domain: `unit/forecastDomain.test.ts`; `db/importDailySet.db.test.ts` AC-SUP-03.1 (PASS 26/10/2026) | Một file = một version; nạp lại thay |
+| SUP-03.2 | BR-21, BR-22a | Test thật: `unit/importForecastHistoryServices.test.ts` "AC-SUP-03.2: …" (3 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-03.2: …" | |
+| SUP-04.1 | BR-15, BR-15d, BR-17; đặc tả 8.3 | Test thật: `unit/importDailySetServices.test.ts` "AC-SUP-04.1: …" (4 ca) + "AC-03.08", "BR-15d", "BR-21a"; `e2e/daily-set-import.e2e.test.ts` "AC-SUP-04.1: …"; Domain: `unit/qualityChecksDomain.test.ts`, `unit/dailySetDomain.test.ts`, `unit/poReceiptDomain.test.ts`, `unit/transferImportDomain.test.ts`; `db/importDailySet.db.test.ts` AC-SUP-04.1 (PASS 26/10/2026) | Kiểm chéo ghi `WARNING` (Q-004 phương án a) |
+| SUP-04.2 | BR-17, BR-22 | Test thật: `unit/importDailySetServices.test.ts` "AC-SUP-04.2: …" (4 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-04.2: …" | Xem trước trả 200 + `canCommit=false` + `setErrors` (như xem trước Master); ghi trả 400 |
+| SUP-04.3 | BR-38, BR-15e | Test thật: `unit/importDailySetServices.test.ts` "AC-SUP-04.3: …" (3 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-04.3: …" (409 → 201); Domain: `unit/importChangesAndIssues.test.ts` | |
+| SUP-04.4 | BR-15 (xóa rồi chèn) | Test thật: `unit/importDailySetServices.test.ts` "AC-SUP-04.4: …"; `db/importDailySet.db.test.ts` AC-SUP-04.4 (PASS 26/10/2026) | Hành vi "không nhân đôi" do SP: chỉ `db/` chứng minh |
+| SUP-08.1 | đặc tả 5.3 | Test thật: `unit/importForecastHistoryServices.test.ts` "AC-SUP-08.1: …" (2 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-08.1: …" (2 ca); `db/importDailySet.db.test.ts` AC-SUP-08.1 (PASS 26/10/2026) | |
+| SUP-08.2 | đặc tả 5.3 | Test thật: `unit/importForecastHistoryServices.test.ts` "AC-SUP-08.2: …" (2 ca); `e2e/daily-set-import.e2e.test.ts` "AC-SUP-08.2: …" (2 ca) | |
+| SUP-08.3 | đặc tả 3.3 (`import.view`) | Test thật: `e2e/daily-set-import.e2e.test.ts` "AC-SUP-08.3 và quyền: …" | |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |
@@ -84,9 +93,6 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | ADM-05.4 | BR-48, BR-44 | API + e2e đổi giá trị |
 | ADM-05.5 | BR-31 | API + `db/` (nạp lại Master không ghi đè) |
 | SUP-02.1 → .3 | BR-31, BR-52 (hai bước, `PROPOSED`), `factory-material.edit` sang PLANNER (xong ở 5a: `unit/permissionMatrix.test.ts`) | Bước 9 (API, `confirmDeactivate` thiếu → 409) |
-| SUP-03.1, .2 (Forecast) | BR-14, BR-15b | Domain `import/forecast` (13 file domain chưa có test: `docs/tien-do.md` mục 3), API, `db/` |
-| SUP-04.1 → .4 (bộ 5 file) | BR-15e, BR-17, BR-22, BR-38, BR-15d; `unit/importDates.test.ts` chỉ phần ngày | API, `db/` một transaction + rollback, nạp bù `confirmBackfill` |
-| SUP-08.1 → .3 (lịch sử nạp) | đặc tả 5.3, `import.view` | API danh sách đủ bộ lọc, 403 |
 | SUP-09.1 → .3 (ngưỡng theo cặp) | BR-12a, BR-12c, BR-35 | Domain `thresholdRules` (chưa có test), API, `db/` |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
@@ -100,11 +106,11 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | Chỉ tiêu | Kết quả |
 |---|---|
 | AC có BR hoặc nguồn đặc tả | 95/95: mọi mã BR nêu trong `USER-STORIES.md` đều có thật trong `business-rules.md` (đối chiếu danh sách mã ngày 26/10/2026) |
-| AC của story `ĐÃ CÓ` trỏ tới test thật | 23/23 (mục 1) |
+| AC của story `ĐÃ CÓ` trỏ tới test thật | 32/32 (mục 1; bước 5 thêm 9 AC; `db/` của F03b PASS 26/10/2026) |
 | AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 15 (mục 2, các dòng có "Domain") |
-| AC chưa code, chưa có test | 57 = 12 (mục 2, dòng "—") + 45 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
-| Domain còn thiếu test (G4) | 13 file đã liệt kê ở `docs/tien-do.md` mục 3; viết khi tới module tương ứng |
-| Cộng | 23 + 15 + 57 = 95 |
+| AC chưa code, chưa có test | 48 = 12 (mục 2, dòng "—") + 36 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
+| Domain còn thiếu test (G4) | 7 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import); viết khi tới module tương ứng |
+| Cộng | 32 + 15 + 48 = 95 |
 
 Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.

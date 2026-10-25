@@ -210,6 +210,29 @@ Kiểm tra sau khi chạy:
 2. **Backup `PremixTrack_V3` trước khi nạp file Master thật** (ghi thật vào 4 bảng danh mục).
 3. Đăng nhập ADMIN hoặc PLANNER → menu "Nạp dữ liệu" → tab Master Data → chọn file Master mẫu → Xem trước → Ghi. Đáp án AC-03.01: 6 nhà máy, 26 NL, 14 NCC, 72 cặp. Nạp lại cùng file: mọi bảng 0 thêm, 0 cập nhật. Mở "Danh mục" để xem dữ liệu.
 
+## 8. Bước 5 (F03b): bộ 5 file ngày chốt, Forecast, lịch sử nạp (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 9 kiểu TVP ở `_types/` (`ImportSohList`, `ImportMovementList`, `ImportPoPendingList`, `ImportNewSupplierList`, `ImportPoReceiptList`, `ImportTransferList`, `ImportForecastList`, `ImportQualityIssueList`, `ImportReceiptNumberList`; chỉ tạo khi chưa có) và 15 SP ở `import/`. **Không đổi bảng** nên không cần migration. Chạy SP không ghi dữ liệu; **sao lưu trước khi nạp dữ liệu thật**.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước: _types/ trước, rồi SP theo thư mục
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Nếu chạy tay từng file: kiểu trước, SP sau, luôn `-f 65001` (G1):
+
+```powershell
+foreach ($f in 'ImportSohList','ImportMovementList','ImportPoPendingList','ImportNewSupplierList','ImportPoReceiptList','ImportTransferList','ImportForecastList','ImportQualityIssueList','ImportReceiptNumberList') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/_types/$f.sql" }
+foreach ($f in 'CreateBatch','OnHand','Movement','PoPending','PoReceipt','Transfer','Forecast','WriteQualityIssues','GetReference','LookupReceipts','GetLatest','GetPreviousMovement','GetReceiptsBetween','ListBatches','ListIssues') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/import/usp_Import_$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/importDailySet.db.test.ts` có 11 ca (ngày chốt ảo 2031-03-05, mã `ZZ…`, ghi trong transaction rồi hoàn tác): một transaction cho 5 file, nạp lại không nhân đôi, hoàn tác khi lỗi giữa chừng, NCC mới, POR theo khoảng ngày, TO Shipped → Received, Forecast thay đúng version, lịch sử và cảnh báo. Dán số ca PASS vào PR.
+2. Đăng nhập PLANNER → "Nạp dữ liệu" → tab Bộ ngày chốt: chọn đủ 5 file → Xem trước → Ghi dữ liệu. **Backup `PremixTrack_V3` trước khi nạp bộ file thật.** Nạp Master trước (mã NM, NL phải có trong Master, BR-21).
+3. Nạp lại cùng bộ: số dòng các bảng dữ liệu không đổi (thay, không nhân đôi). Thử bộ có ngày chốt cũ hơn ngày mới nhất: phải tick "Tôi xác nhận nạp bù". Mở tab Lịch sử nạp xem cảnh báo kiểm chéo.
+4. Execution plan (skill.md mục 4): với dữ liệu thật, bật "Include Actual Execution Plan" trong SSMS cho `EXEC dbo.usp_Import_ListBatches` và `EXEC dbo.usp_Import_GetReceiptsBetween`, ghi số đo vào `docs/tien-do.md`; chưa có số đo thì chưa thêm chỉ mục.
+
 ## 11. Migration 003 — ma trận quyền mới (bước 5a, chờ chủ dự án duyệt và chạy)
 
 DB `PremixTrack_V3` đã dựng đang có 59 dòng quyền. Migration `database/migrations/003_permission_matrix_5a.sql` đưa về 54 dòng (ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6): chỉ xóa 9 dòng nghiệp vụ của ADMIN, thêm 4 dòng (`audit.view` cho ADMIN, `factory-material.edit` cho PLANNER, `delivery-plan.edit` và `demand-override.edit` cho FACTORY). Chạy lại được. DB dựng mới sau này đã có ma trận mới từ `seed/02_sys_Role.sql`, không cần migration.
