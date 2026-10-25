@@ -20,8 +20,9 @@ BEGIN TRY
 
     IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_cfg_TransitAlert')
     BEGIN
-        ALTER TABLE dbo.cfg_System
-            ADD CONSTRAINT CK_cfg_TransitAlert CHECK (TransitAlertDays BETWEEN 1 AND 365);
+        -- Dùng SQL động: ALTER TABLE ... ADD CONSTRAINT phân giải tên cột lúc biên dịch lô, khi cột mới chưa có (Msg 207).
+        EXEC (N'ALTER TABLE dbo.cfg_System
+            ADD CONSTRAINT CK_cfg_TransitAlert CHECK (TransitAlertDays BETWEEN 1 AND 365);');
     END;
 
     COMMIT TRANSACTION;
