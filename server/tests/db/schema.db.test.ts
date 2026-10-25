@@ -67,17 +67,17 @@ describe.skipIf(!dbConfigured)('PremixTrack_V3 trên SQL Server', () => {
     expect(bad).toEqual([]);
   });
 
-  it('seed: một dòng cfg_System, 4 vai trò, 55 quyền (27 + 16 + 7 + 5)', async () => {
+  it('seed: một dòng cfg_System, 4 vai trò, 59 quyền (28 + 17 + 8 + 6, gồm transfer.view)', async () => {
     const [cfg] = await q<{ n: number; stale: number }>('SELECT COUNT(*) AS n, MAX(StaleDataDays) AS stale FROM dbo.cfg_System');
     expect(cfg).toEqual({ n: 1, stale: 2 });
     const perms = await q<{ r: string; n: number }>(
       'SELECT RoleCode AS r, COUNT(*) AS n FROM dbo.sys_Role_Permission GROUP BY RoleCode ORDER BY RoleCode',
     );
     expect(perms).toEqual([
-      { r: 'ADMIN', n: 27 },
-      { r: 'FACTORY', n: 7 },
-      { r: 'PLANNER', n: 16 },
-      { r: 'VIEWER', n: 5 },
+      { r: 'ADMIN', n: 28 },
+      { r: 'FACTORY', n: 8 },
+      { r: 'PLANNER', n: 17 },
+      { r: 'VIEWER', n: 6 },
     ]);
     const [role] = await q<{ name: string }>(`SELECT RoleName AS name FROM dbo.sys_Role WHERE RoleCode = 'ADMIN'`);
     expect(role.name).toBe('Quản trị hệ thống');
