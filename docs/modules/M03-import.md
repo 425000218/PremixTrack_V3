@@ -34,7 +34,7 @@ Mỗi lần nạp (loại, ngày chốt, số dòng, kết quả; `import.master
 Đã có 2 đường dẫn POST multipart của Master (cần Bearer). Bước 5 thêm các đường dẫn ở mục 3.
 
 ## 9. Test phải có
-Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` (hiện chưa có test: viết khi làm bước 5, đáp án tính tay); `dates` đã có (`importDates`). Parser: workbook ảo dựng trong code, không dùng file thật. API: 401/403, 400 thiếu cột, 409 nạp bù. CSDL (`withRollback`): một transaction hoàn tác khi lỗi giữa chừng, nạp lại cùng ngày không nhân đôi, nạp TO lần hai cập nhật (AC-03.10). Đo thời gian nạp ≤ 60 giây (Q-019) khi có bộ file thật.
+Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` (hiện chưa có test: viết khi làm bước 5, đáp án tính tay); `dates` đã có (`importDates`). Parser: workbook ảo dựng trong code, không dùng file thật. API: 401/403, 400 thiếu cột, 409 nạp bù. CSDL (`withRollback`): một transaction hoàn tác khi lỗi giữa chừng, nạp lại cùng ngày không nhân đôi, nạp TO lần hai cập nhật (AC-03.10). Đo thời gian nạp ≤ 20 giây (Q-019) khi có bộ file thật.
 
 ## 10. Phụ thuộc
 `auth`. Dữ liệu: ghi các bảng mà `position`, `blocks` (SOH), `delivery-plan` (PO, phiếu nhận), `transfer`, `data-freshness` đọc. Không import mã `position`.

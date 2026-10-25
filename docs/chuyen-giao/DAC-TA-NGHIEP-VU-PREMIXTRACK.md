@@ -55,7 +55,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 | Độ chính xác công thức | Mọi đại lượng khớp đáp án tính tay đến 0,01 kg và 0,1 ngày | `CONFIRMED` (AC-04.01) |
 | Nạp bộ 5 file | Một transaction, lỗi giữa chừng hoàn tác toàn bộ | `CONFIRMED` (mục 5.3) |
 | Bảo mật theo vai trò, nhà máy | 100% API kiểm quyền ở server; ngoài phạm vi → 403 | `CONFIRMED` (mục 3.4) |
-| Thời gian nạp tối đa một bộ 5 file | ≤ 60 giây (từ lúc bấm "Ghi dữ liệu" đến khi có kết quả) | `CONFIRMED` (Q-019, 26/10/2026); chưa đo trên bộ file thật (`NOT_RUN`, WP8) |
+| Thời gian nạp tối đa một bộ 5 file | ≤ 20 giây (từ lúc bấm "Ghi dữ liệu" đến khi có kết quả) | `CONFIRMED` (Q-019, 26/10/2026); chưa đo trên bộ file thật (`NOT_RUN`, WP8) |
 | Số người dùng đồng thời | 10 người | `CONFIRMED` (Q-019, 26/10/2026); chưa đo (`NOT_RUN`, WP8) |
 | Thời gian dự phòng debug, kiểm thử | Chưa có số | `NEEDS_CONFIRMATION` (Q-019) |
 
@@ -821,7 +821,7 @@ Quy ước:
 ## 13. Chất lượng và quy mô
 
 - 6 nhà máy, 26 NL, 72 cặp. Một tiến trình, 10 người dùng đồng thời (Q-019, mục 1.1).
-- Sai số chấp nhận khoảng 5%; NL dùng ít cần chính xác hơn. Hiệu năng định lượng duy nhất: nạp một bộ 5 file ≤ 60 giây (Q-019, mục 1.1); chưa đo.
+- Sai số chấp nhận khoảng 5%; NL dùng ít cần chính xác hơn. Hiệu năng định lượng duy nhất: nạp một bộ 5 file ≤ 20 giây (Q-019, mục 1.1); chưa đo.
 - Kiểm thử: unit test cho Domain (đáp án tính tay), test tích hợp cho API và CSDL; test ghi CSDL chạy trong transaction rồi hoàn tác. Dự án cũ kết thúc với **868 test** (`test:db`, gồm test SQL thật), lint và build qua.
 - Kiểm theo vai trò: test route 401/403/200 cho từng mã quyền; ở dự án cũ giao diện mới kiểm bằng ADMIN, giao diện VIEWER, FACTORY, PLANNER còn `NOT_RUN` — dự án mới nên có tài khoản thử cho cả 4 vai trò ngay từ đầu.
 
