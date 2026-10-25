@@ -406,6 +406,8 @@ Chi tiết cột, tên bảng, AC: `PROPOSED`, soạn khi làm task ở dự án
 
 ## 6. Quy trình và trạng thái
 
+User Flow bổ sung (UF-06 → UF-13) và chỉ mục flow ↔ story: `docs/flows/USER-FLOWS.md` (WP4, 26/10/2026). Mục này giữ UF-01 → UF-05.
+
 ### 6.1. Luồng làm việc hằng ngày
 
 1. Sáng ngày D, PLANNER xuất từ D365 bộ 5 file "Cut off 06h D" (số cuối ngày D−1).

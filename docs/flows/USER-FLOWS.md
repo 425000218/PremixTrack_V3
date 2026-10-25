@@ -1,0 +1,242 @@
+# User Flow — PremixTrack V3 (bước 4 của quy trình 6 bước)
+
+Phiên bản: 1.0 · Ngày: 26/10/2026 (WP4) · Mẫu theo PDF "6 bước": hình oval = Start/End, hình chữ nhật = màn hình hoặc tác vụ, hình thoi = Decision, mũi tên = hướng đi; mỗi flow có điểm rẽ nhánh và vòng lặp lỗi. Sơ đồ là Mermaid (`flowchart TD`), dán được vào bất kỳ trình xem Mermaid.
+
+Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/business-rules.md`), không chép lại. Story và AC: `docs/chuyen-giao/USER-STORIES.md`. Mã flow `UF-nn` (User Flow n); `UF-01 → UF-05` nằm ở đặc tả mục 6 (không chép sang đây), `UF-06 → UF-13` viết ở file này.
+
+## 1. Chỉ mục: flow ↔ story ↔ trạng thái
+
+**Quy tắc:** mỗi story có chuỗi thao tác nhiều bước hoặc rẽ nhánh phải trỏ tới ít nhất một flow. Story chỉ đọc hoặc một thao tác đơn không cần flow riêng (cột "Lý do").
+
+| Flow | Tên | Story | Nguồn | Module chưa code? |
+|---|---|---|---|---|
+| UF-01 | Đăng nhập | ALL-01 | đặc tả 6.2 | Đã có |
+| UF-02 | Nạp bộ 5 file ngày chốt | SUP-04 (kèm UF-11b) | đặc tả 6.3 | Chưa (bước 5) |
+| UF-03 | Lập kế hoạch giao tuần, nút "Đề xuất" | SUP-05, SUP-06, LOC-01, VIE-03 | đặc tả 6.7 | Chưa (bước 10, 13) |
+| UF-04 | Khóa và mở khóa hàng | LOC-02, VIE-03 | đặc tả 6.8 | Chưa (bước 8) |
+| UF-05 | Theo dõi điều chuyển TO | LOC-04, VIE-03 | đặc tả 6.9 | Đã có |
+| UF-06 | Nạp Master Data | SUP-01 | file này, mục 2 | Đã có |
+| UF-07 | Nạp Forecast | SUP-03 | mục 3 | Chưa (bước 5) |
+| UF-08 | Đề nghị mua | SUP-07 | mục 4 | Chưa (bước 11) |
+| UF-09 | Vị thế → chi tiết cặp → sửa nhu cầu | POS-01, LOC-03, VIE-01, VIE-02 | mục 5 | Chưa (bước 6, 7, 12) |
+| UF-10 | Tài khoản: tạo, khóa, xóa | ADM-01, ADM-02 | mục 6 | Đã có |
+| UF-11 | Dữ liệu cũ (11a) và nạp bù (11b) | POS-02, SUP-04.3 | mục 7 | 11a: đã có; 11b: chưa |
+| UF-12 | Vai trò và ma trận quyền | ADM-04 | mục 8 | Chưa (bước 14) |
+| UF-13 | Theo dõi cặp, ngưỡng, cấu hình chung | SUP-02, SUP-09, ADM-05 | mục 9 | Chưa (bước 9) |
+
+Story không có flow riêng và lý do:
+
+| Story | Lý do |
+|---|---|
+| ALL-02 (đổi mật khẩu, đăng xuất) | Hai thao tác một bước; AC đã nêu đủ rẽ nhánh (sai mật khẩu cũ → 400) |
+| ADM-03 (nhật ký) | Chỉ đọc: lọc rồi xem; không có thao tác ghi |
+| SUP-08 (lịch sử nạp) | Chỉ đọc, đi tiếp từ UF-02, UF-06, UF-07 |
+| SUP-10 (danh sách cần mua, `PROPOSED`) | Chờ chủ dự án chốt; cắt đầu tiên khi trễ |
+
+## 2. UF-06 Nạp Master Data (US-SUP-01; BR-31, BR-31a)
+
+Quyền `import.run` và phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403). File `.xlsx` ≤ 20 MB.
+
+```mermaid
+flowchart TD
+  A(["Mở Nạp dữ liệu, tab Master Data"]) --> B["Chọn file Master .xlsx"]
+  B --> C{"Đuôi .xlsx, dưới 20 MB, nội dung đúng là Excel?"}
+  C -- "Không" --> D["Báo lỗi file, chưa đọc gì"] --> B
+  C -- "Có" --> E["Bấm Xem trước, server đọc và kiểm, không ghi"]
+  E --> F{"Đủ sheet và cột bắt buộc?"}
+  F -- "Không" --> G["Báo đúng tên sheet, cột thiếu"] --> B
+  F -- "Có" --> H{"Có lỗi dòng chặn ghi?"}
+  H -- "Có" --> I["Hiện bảng lỗi theo sheet, dòng, cột"] --> B
+  H -- "Không" --> J["Hiện số dòng từng sheet, nếu file đã nạp thì báo nạp lúc nào"]
+  J --> K["Bấm Ghi dữ liệu, gửi lại file"]
+  K --> L{"Có import.run và phạm vi ALL?"}
+  L -- "Không" --> M["403 kèm lý do"] --> B
+  L -- "Có" --> N["Server kiểm lại, một transaction: thêm mã mới, cập nhật theo mã, giữ thuộc tính riêng"]
+  N --> O{"Sheet Plants rỗng hoặc mã kho đang thuộc nhà máy khác?"}
+  O -- "Có" --> P["Hoàn tác toàn bộ, báo 400 hoặc 409"] --> B
+  O -- "Không" --> Q["Mã vắng trong file thì ngưng dùng, lưu file gốc, ghi nhật ký, commit"]
+  Q --> R(["Hiện bảng số đếm: thêm, sửa, ngưng dùng"])
+```
+
+## 3. UF-07 Nạp Forecast (US-SUP-03; BR-14, BR-15b)
+
+```mermaid
+flowchart TD
+  A(["Mở Nạp dữ liệu, tab Forecast"]) --> B["Chọn file RM Usage"]
+  B --> C["Hệ thống đề xuất tháng nhu cầu là tháng chứa ngày lập, người dùng đổi được"]
+  C --> D["Bấm Xem trước, không ghi"]
+  D --> E{"Đủ sheet, cột; mã nhà máy và mã NL đều có trong Master?"}
+  E -- "Không" --> F["Hiện lỗi dòng nêu rõ dòng vi phạm, từ chối ghi"] --> B
+  E -- "Có" --> G{"Đã có version cùng tháng và cùng ngày lập?"}
+  G -- "Có" --> H["Báo: nạp lại sẽ thay version cũ"] --> I
+  G -- "Không" --> I["Bấm Ghi, gửi lại file"]
+  I --> J{"Có import.run?"}
+  J -- "Không" --> K["403"] --> B
+  J -- "Có" --> L["Server kiểm lại, ghi một version trong một transaction, lưu file gốc, ghi nhật ký"]
+  L --> M{"Lỗi khi ghi?"}
+  M -- "Có" --> N["Hoàn tác, báo lỗi, version cũ giữ nguyên"] --> B
+  M -- "Không" --> O(["Vị thế dùng dự báo mới"])
+```
+
+## 4. UF-08 Đề nghị mua (US-SUP-07; BR-25, BR-25a, BR-27, BR-27a, BR-27b)
+
+Trạng thái: bảng ở đặc tả 6.4. Vòng đời đề nghị: SENT → MATCHED hoặc EXPIRED hoặc CANCELLED (trạng thái cuối).
+
+```mermaid
+flowchart TD
+  A(["Mở Đề nghị mua, chọn ngày chốt"]) --> B["Hiện danh sách gợi ý lớn hơn 0 theo BR-25"]
+  B --> C{"Có cặp nào cần mua?"}
+  C -- "Không" --> D(["Báo không có gợi ý"])
+  C -- "Có" --> E["Chọn dòng, sửa lượng, NCC và ngày cần điền sẵn"]
+  E --> F{"Mọi dòng có lượng lớn hơn 0 và ngày cần không trước ngày tạo?"}
+  F -- "Không" --> G["Báo lỗi dòng, không ghi dòng nào"] --> E
+  F -- "Có" --> H["Tạo: mỗi đề nghị có mã duy nhất, trạng thái SENT, ghi nhật ký"]
+  H --> I{"Xuất Excel?"}
+  I -- "Có" --> J["Tải file: mã, nhà máy, NL, NCC, kg, ngày cần"] --> K
+  I -- "Không" --> K["Danh sách đề nghị, chọn một đề nghị SENT để cập nhật"]
+  K --> L{"Hành động?"}
+  L -- "Đã có PO" --> M{"Có nhập số PO?"}
+  M -- "Không" --> N["400, không đổi trạng thái"] --> K
+  M -- "Có" --> O["MATCHED"]
+  L -- "Hết hạn" --> P["EXPIRED"]
+  L -- "Hủy" --> Q{"Xác nhận hủy?"}
+  Q -- "Không" --> K
+  Q -- "Có" --> R["CANCELLED"]
+  O --> S(["Trạng thái cuối, đổi tiếp trả 409"])
+  P --> S
+  R --> S
+```
+
+## 5. UF-09 Vị thế → chi tiết cặp → sửa nhu cầu (US-POS-01, US-LOC-03, US-VIE-01, US-VIE-02; BR-03 → BR-16a, BR-05a, BR-05b)
+
+Điểm vào có hai cách: mở thẳng "Vị thế", hoặc bấm một ô mức hoặc ô cặp trên Bảng điều khiển (AC-VIE-01.2).
+
+```mermaid
+flowchart TD
+  A(["Mở Vị thế hoặc bấm ô trên Bảng điều khiển"]) --> B{"Đã có lần nạp ngày chốt nào?"}
+  B -- "Chưa" --> C["Trạng thái trống, hướng dẫn nạp file nếu có import.run"] --> Z1(["Kết thúc"])
+  B -- "Có" --> D["Hiện bảng vị thế ngày chốt mới nhất, thanh dữ liệu cũ nếu có (UF-11a)"]
+  D --> E["Lọc theo nhà máy, Category, Nhóm, mức; tìm; sắp xếp; đổi 50, 20, 10, Tất cả"]
+  E --> F["Chọn một dòng, mở chi tiết cặp"]
+  F --> G{"Cặp thuộc phạm vi nhà máy của người dùng?"}
+  G -- "Không" --> H["403, không hiện dữ liệu"] --> E
+  G -- "Có" --> I["Hiện thành phần tính, ngưỡng, PO, TO, lệnh khóa, dự phóng 28 ngày"]
+  I --> J{"Người dùng muốn sửa nhu cầu tháng?"}
+  J -- "Không" --> Z2(["Quay lại danh sách hoặc kết thúc"])
+  J -- "Có" --> K{"Có demand-override.edit và nhà máy trong phạm vi?"}
+  K -- "Không" --> L["Không có nút sửa; API ghi trả 403"] --> Z2
+  K -- "Có" --> M["Nhập kg, lý do, ngày áp dụng"]
+  M --> N{"kg không âm, có lý do, nhà máy và NL còn hoạt động?"}
+  N -- "Không" --> O["400, nêu lỗi, không ghi"] --> M
+  N -- "Có" --> P["Thêm một dòng mới (không sửa dòng cũ), ghi nhật ký giá trị cũ và mới"]
+  P --> Q["Tính lại DOI, mức; hiện cờ nhu cầu sửa tay"] --> I
+```
+
+## 6. UF-10 Tài khoản: tạo, khóa, xóa (US-ADM-01, US-ADM-02; A6, A7, D3)
+
+```mermaid
+flowchart TD
+  A(["Mở Tài khoản (user.view)"]) --> B["Lọc, tìm, sắp xếp, phân trang danh sách"]
+  B --> C{"Chọn việc"}
+  C -- "Tạo" --> D["Nhập tên đăng nhập, họ tên, vai trò, nhà máy nếu có, mật khẩu tạm từ 8 ký tự"]
+  D --> E{"Gán vai trò ADMIN mà người thao tác không phải ADMIN (A7)?"}
+  E -- "Có" --> F["403, ghi nhật ký FAILURE"] --> B
+  E -- "Không" --> G{"Vai trò ASSIGNED mà chưa chọn nhà máy, hoặc dữ liệu sai?"}
+  G -- "Có" --> H["400, không tạo dòng"] --> D
+  G -- "Không" --> I{"Trùng tên đăng nhập?"}
+  I -- "Có" --> J["409"] --> D
+  I -- "Không" --> K["201, hiện mật khẩu tạm trên màn hình, không gửi email"] --> Z1(["Quản trị viên chuyển mật khẩu tạm cho người dùng"])
+  C -- "Khóa" --> L{"Tự khóa mình, hoặc đụng tài khoản ADMIN khi không phải ADMIN?"}
+  L -- "Có" --> M["403"] --> B
+  L -- "Không" --> N["Xác nhận, đặt IsActive = 0"] --> Z2(["Request kế tiếp của người đó bị 401 (A6)"])
+  C -- "Xóa" --> O{"Tài khoản đã có dữ liệu?"}
+  O -- "Có" --> P["409 nêu loại dữ liệu và số dòng, gợi ý khóa"] --> B
+  O -- "Không" --> Q{"Tự xóa mình hoặc vi phạm A7?"}
+  Q -- "Có" --> M
+  Q -- "Không" --> R["204, xóa"] --> Z3(["Kết thúc"])
+```
+
+## 7. UF-11 Dữ liệu cũ (11a) và nạp bù (11b) (US-POS-02, US-SUP-04; BR-48, BR-38)
+
+**UF-11a** chạy mỗi khi mở Trang chủ, Bảng điều khiển hoặc Vị thế (hiện thanh ở Trang chủ).
+
+```mermaid
+flowchart TD
+  A(["Mở màn hình có thanh dữ liệu cũ"]) --> B["Lấy hôm nay theo APP_TIMEZONE và ngày chốt mới nhất của bộ 5 file"]
+  B --> C{"Đã từng nạp bộ ngày chốt?"}
+  C -- "Chưa" --> D["Không hiện thanh, màn hình có trạng thái trống riêng"] --> Z(["Kết thúc"])
+  C -- "Có" --> E{"Ngày chốt ở tương lai?"}
+  E -- "Có" --> F["Không hiện thanh"] --> Z
+  E -- "Không" --> G{"Hôm nay trừ ngày chốt lớn hơn StaleDataDays?"}
+  G -- "Không" --> F
+  G -- "Có" --> H["Hiện thanh Dữ liệu cũ kèm ngày chốt đang có, không đổi mức cảnh báo"] --> Z
+```
+
+**UF-11b** là nhánh nạp bù của UF-02.
+
+```mermaid
+flowchart TD
+  A(["Xem trước bộ 5 file (từ UF-02)"]) --> B{"Ngày chốt cũ hơn ngày chốt mới nhất của cùng loại file?"}
+  B -- "Không" --> C["Ghi bình thường theo UF-02"] --> Z(["Kết thúc"])
+  B -- "Có" --> D["Báo nạp bù kèm hai ngày"]
+  D --> E{"Người dùng xác nhận nạp bù?"}
+  E -- "Không" --> F["Quay lại chọn file"] --> A
+  E -- "Có" --> G["Bấm Ghi, gửi confirmBackfill = true"]
+  G --> H{"Server nhận confirmBackfill = true?"}
+  H -- "Không" --> I["409, không ghi gì"] --> E
+  H -- "Có" --> J["Ghi một transaction, lưu file gốc"] --> Z
+```
+
+## 8. UF-12 Vai trò và ma trận quyền (US-ADM-04; A1 → A4)
+
+```mermaid
+flowchart TD
+  A(["Mở Phân quyền (role.view)"]) --> B["Danh sách vai trò, ma trận quyền"]
+  B --> C{"Chọn việc"}
+  C -- "Tạo hoặc sửa" --> D{"Vai trò là ADMIN hệ thống?"}
+  D -- "Có" --> E["403, không sửa quyền, phạm vi"] --> B
+  D -- "Không" --> F["Nhập mã, tên, phạm vi, tick quyền"]
+  F --> G{"Mã đúng mẫu, không trùng mã hoặc tên, mã quyền hợp lệ?"}
+  G -- "Không" --> H["400 hoặc 409, không ghi gì"] --> F
+  G -- "Có" --> I["Ghi vai trò và quyền trong một transaction, ghi nhật ký"] --> J(["Request kế tiếp của người dùng thuộc vai trò dùng quyền mới (A6)"])
+  C -- "Xóa" --> K{"Là ADMIN hệ thống?"}
+  K -- "Có" --> E
+  K -- "Không" --> L{"Vai trò còn người dùng?"}
+  L -- "Có" --> M["409 kèm số người"] --> B
+  L -- "Không" --> N["Xóa vai trò, dòng quyền xóa theo"] --> J
+```
+
+## 9. UF-13 Theo dõi cặp, ngưỡng, cấu hình chung (US-SUP-02, US-SUP-09, US-ADM-05; BR-12, BR-12a, BR-12b, BR-12c, BR-52 `PROPOSED`)
+
+```mermaid
+flowchart TD
+  A(["Mở Danh mục"]) --> B{"Chọn việc"}
+  B -- "Tắt hoặc bật theo dõi cặp (PLANNER)" --> C{"Tắt mà cặp còn PO Pending lớn hơn 0 (BR-52)?"}
+  C -- "Không" --> D["Lưu cờ, cặp ẩn khỏi vị thế và đề xuất giao, lịch sử giữ nguyên"] --> Z(["Kết thúc"])
+  C -- "Có" --> E["Hỏi lần hai: cặp vẫn còn đơn mua chờ nhận, chắc chắn?"]
+  E --> F{"Người dùng xác nhận?"}
+  F -- "Không" --> B
+  F -- "Có" --> G["Gửi confirmDeactivate = true"] --> D
+  B -- "Ghi đè ngưỡng của cặp" --> H["Nhập Critical, Warning, Overstock, SafetyDays, DeliveryDays, DeliveryQtyKg"]
+  H --> I{"Đúng thứ tự BR-12a và trong dải cho phép?"}
+  I -- "Không" --> J["400, không ghi"] --> H
+  I -- "Có" --> K{"DeliveryQtyKg lớn hơn nhu cầu tháng hiệu lực (BR-12c)?"}
+  K -- "Có" --> L["Cảnh báo mềm, vẫn lưu"] --> M["Lưu ghi đè"] --> Z
+  K -- "Không" --> M
+  B -- "Sửa cấu hình chung (ADMIN)" --> N["Nhập giá trị, ví dụ Critical, Warning, Overstock, StaleDataDays"]
+  N --> O{"Critical nhỏ hơn Warning nhỏ hơn Overstock?"}
+  O -- "Không" --> P["400, không đổi"] --> N
+  O -- "Có" --> Q{"Làm ngưỡng ghi đè của cặp nào sai thứ tự (BR-12b)?"}
+  Q -- "Có" --> R["Không lưu, báo danh sách cặp cần sửa hoặc xóa ghi đè"] --> N
+  Q -- "Không" --> S["Lưu, ghi người sửa và thời điểm"] --> Z
+```
+
+## 10. Kiểm theo chuẩn của PDF
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Ít nhất 2 sơ đồ luồng chính | 13 flow: 5 ở đặc tả 6.2 → 6.9, 8 ở file này (kèm UF-11 có hai sơ đồ) |
+| Ký hiệu đúng (Start/End oval, Decision thoi) | Mọi sơ đồ dùng `([ ])` cho Start/End và `{ }` cho Decision |
+| Có điểm rẽ nhánh và vòng lặp lỗi | Mọi flow có ít nhất một Decision; vòng lỗi quay về bước nhập (mũi tên về `B`, `D`, `E`…) |
+| Mỗi story chính trỏ tới ít nhất một flow | Mục 1; 4 story không có flow riêng kèm lý do |
+| Mermaid chạy được | PASS: cả 9 sơ đồ của file này qua `mermaid.parse` (mermaid 11.4.1, trình duyệt tích hợp, 26/10/2026). 5 sơ đồ ở đặc tả mục 6 chưa kiểm lại trong gói này (`NOT_RUN`); CI không kiểm Mermaid |
