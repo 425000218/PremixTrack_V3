@@ -1,6 +1,6 @@
 # M05 — `dashboard` (F05 Bảng điều khiển)
 
-Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/summarizeByLevel.ts`, chưa có test). Nguồn: đặc tả 5.5. Chỉ đọc, **không tính lại** DOI, mức (G3).
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **Đã code ngày 26/10/2026 (bước 7)**; `domain/summarizeByLevel.ts` có test đáp án tính tay (`unit/dashboardDomain.test.ts`). Nguồn: đặc tả 5.5. Chỉ đọc, **không tính lại** DOI, mức (G3).
 
 ## 1. Story và AC
 VIE-01. AC: `AC-VIE-01.1 → .4`. Q-017: không đưa "tỷ lệ hàng bị khóa"; chỉ "Tồn bị khóa: số cặp, tổng kg".
@@ -11,11 +11,11 @@ UF-09 (điểm vào từ ô mức, ô cặp), UF-11a (thanh dữ liệu cũ, BR-
 ## 3. I-P-O (HTTP)
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|
-| Tổng quan `PROPOSED` (`GET /dashboard/summary`) | snapshotDate (mặc định mới nhất), factoryId, category, group | Lấy kết quả của `position` tại C sau lọc; `summarizeByLevel` đếm theo mức, dựng ma trận NL × NM, đếm tồn bị khóa (số cặp, tổng kg), cờ dữ liệu (không đếm cờ thông tin), lần nạp gần nhất | 200: số cặp theo 4 mức (+ không nhu cầu), ma trận, tồn bị khóa, cờ, ngày chốt, lần nạp gần nhất; 404 hoặc trạng thái trống khi chưa nạp; 403 ngoài phạm vi; 400 |
+| Tổng quan (`GET /dashboard/summary`) | snapshotDate (mặc định mới nhất), factoryId, category, materialGroup (tên tham số giống `GET /position`) | Lấy kết quả của `position` tại C qua `LoadPositionRowsService` (dùng chung với bảng vị thế), lọc Category, Nhóm; `summarizeByLevel` đếm theo mức, dựng ma trận NL × NM, đếm tồn bị khóa (số cặp, tổng kg), cờ dữ liệu (không đếm cờ thông tin), lần nạp gần nhất | 200: số cặp theo 4 mức (+ không nhu cầu), ma trận, tồn bị khóa, cờ, ngày chốt, lần nạp gần nhất; **chưa nạp lần nào: 200 với `hasData = false`** (trạng thái trống); 404 khi chỉ định ngày chưa nạp; 403 ngoài phạm vi; 400 |
 | Bấm ô mức, ô cặp | — | Giao diện chuyển sang bảng vị thế với bộ lọc (không gọi API mới) | Bộ lọc giữ NM, Category, Nhóm |
 
 ## 4. SP và migration
-Dùng lại `usp_Position_LoadSnapshot`; thêm `usp_Import_GetLatest` (lần nạp mới nhất mọi loại file). Không đổi schema.
+Dùng lại `usp_Position_LoadSnapshot` (qua module `position`) và `usp_Import_GetLatest` (đã có từ F03b: lần nạp mới nhất của 6 loại file, ngày chốt + thời điểm nạp). **Không có SP mới, không đổi schema.**
 
 ## 5. Quyền và phạm vi nhà máy
 `dashboard.view` (4 vai trò, Q-010). FACTORY chỉ thấy cột nhà máy của mình (AC-05.03). API ghi không có; gọi ghi với VIEWER → 403.
@@ -27,10 +27,10 @@ Không có danh sách quản lý (ma trận, ô tổng): đặc tả E.2. Bảng
 Không (chỉ đọc).
 
 ## 8. Swagger
-`GET /dashboard/summary` (dự kiến).
+`GET /dashboard/summary`, tag "Bảng điều khiển".
 
 ## 9. Test phải có
-Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô mức = số dòng bảng vị thế cùng bộ lọc, AC-VIE-01.3). API: 401, 403 ngoài phạm vi, FACTORY chỉ thấy NM mình. Giao diện: trạng thái trống, ma trận tô màu, cuộn 375px không ngang.
+Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô mức = số dòng bảng vị thế cùng bộ lọc, AC-VIE-01.3). API: 401, 403 ngoài phạm vi, FACTORY chỉ thấy NM mình. Giao diện: trạng thái trống, ma trận tô màu, cuộn 375px không ngang (ma trận cuộn ngang bên trong khung của nó, trang không cuộn).
 
 ## 10. Phụ thuộc
 `position` (hàm tính, SP). Không phụ thuộc module khác. `data-freshness` (thanh BR-48) dùng chung ở giao diện.

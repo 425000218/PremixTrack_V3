@@ -9,7 +9,7 @@ export const LEVEL_LABEL: Record<AlertLevel, string> = {
   NO_DEMAND: 'Không nhu cầu',
 };
 
-const LEVEL_CLASS: Record<AlertLevel, string> = {
+export const LEVEL_CLASS: Record<AlertLevel, string> = {
   CRITICAL: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
   WARNING: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200',
   OVERSTOCK: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200',
@@ -31,7 +31,7 @@ export const FLAG_LABEL: Record<PositionFlag, string> = {
 };
 
 /** Cờ chỉ để biết (không phải vấn đề dữ liệu): hiện màu trung tính. */
-const INFO_FLAGS: readonly PositionFlag[] = ['DEMAND_OVERRIDE'];
+export const INFO_FLAGS: readonly PositionFlag[] = ['DEMAND_OVERRIDE'];
 
 export const FLAG_OPTIONS = FLAGS;
 

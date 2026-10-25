@@ -2,7 +2,7 @@
 // Lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã, tên NL; sắp xếp; phân trang Tất cả / 50 / 20 / 10 đều do API xử lý SAU khi
 // tính. Chỉ xem: nút sửa nhu cầu, khóa, kế hoạch giao thuộc các bước sau. Thanh "dữ liệu cũ" (BR-48) nằm ở đầu trang.
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -22,16 +22,33 @@ interface Filters {
   flag: string;
 }
 
-const NO_FILTERS: Filters = { snapshotDate: '', factoryId: '', category: '', materialGroup: '', level: '', flag: '' };
 const GROUPS = ['Premix', 'Ngoài premix'];
+/** Bộ lọc mở sẵn từ Bảng điều khiển (UF-09): giá trị lạ bị bỏ, server vẫn kiểm lại. */
+function filtersFromUrl(params: URLSearchParams): Filters {
+  const level = params.get('level') ?? '';
+  const flag = params.get('flag') ?? '';
+  const group = params.get('materialGroup') ?? '';
+  const factoryId = params.get('factoryId') ?? '';
+  const date = params.get('snapshotDate') ?? '';
+  return {
+    snapshotDate: /^d{4}-d{2}-d{2}$/.test(date) ? date : '',
+    factoryId: /^d+$/.test(factoryId) ? factoryId : '',
+    category: params.get('category') ?? '',
+    materialGroup: GROUPS.includes(group) ? group : '',
+    level: (LEVELS as readonly string[]).includes(level) ? level : '',
+    flag: (FLAG_OPTIONS as readonly string[]).includes(flag) ? flag : '',
+  };
+}
+
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
 export function PositionPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
   const [dates, setDates] = useState<string[] | null>(null);
   const [datesError, setDatesError] = useState<string | null>(null);
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'level' });
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params));
   const [factories, setFactories] = useState<Factory[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [rows, setRows] = useState<PositionRow[]>([]);
