@@ -21,7 +21,7 @@ DB_HOST=<địa chỉ SQL Server được cấp>
 DB_PORT=<cổng SQL Server, mặc định 1433>
 DB_NAME=PremixTrack_V3
 DB_USER=<SQL login ứng dụng>
-DB_PASSWORD=<mật khẩu SQL login ứng dụng>
+DB_PASSWORD=  # điền mật khẩu SQL login ứng dụng
 DB_ENCRYPT=false
 DB_TRUST_SERVER_CERTIFICATE=true
 ```
