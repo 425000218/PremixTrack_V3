@@ -1,6 +1,6 @@
 # M03 — `import` (F03 Nạp dữ liệu)
 
-Gói module v1.0 (26/10/2026). F03a (nạp Master) đã có; F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp) chưa. Nguồn: đặc tả 5.3, 8.3, 8.4.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) đã có; F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp) chưa. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
 SUP-01 (`ĐÃ CÓ`); SUP-03, SUP-04, SUP-08 (`CHƯA LÀM`, bước 5). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`.

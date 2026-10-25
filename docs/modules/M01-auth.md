@@ -1,6 +1,6 @@
 # M01 — `auth` (F01 Xác thực, tài khoản, phân quyền)
 
-Gói module v1.0 (26/10/2026). Phạm vi: F01a, F01b đã có; F01c (phân quyền động, màn hình vai trò) chưa. Nguồn I-P-O đầy đủ: đặc tả 5.1.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Phạm vi: F01a, F01b đã có; F01c (phân quyền động, màn hình vai trò) chưa. Nguồn I-P-O đầy đủ: đặc tả 5.1.
 
 ## 1. Story và AC
 ALL-01, ALL-02 (`ĐÃ CÓ`); ADM-01, ADM-02 (`ĐÃ CÓ`); ADM-03 nhật ký (xem M09); ADM-04 phân quyền (`CHƯA LÀM`, bước 14). AC: `AC-ALL-01.1 → .4`, `AC-ALL-02.1 → .3`, `AC-ADM-01.1 → .4`, `AC-ADM-02.1 → .3`, `AC-ADM-04.1 → .5`. Truy vết test: `TRUY-VET-AC.md`.

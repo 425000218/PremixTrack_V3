@@ -1,6 +1,6 @@
 # User Flow — PremixTrack V3 (bước 4 của quy trình 6 bước)
 
-Phiên bản: 1.0 · Ngày: 26/10/2026 (WP4) · Mẫu theo PDF "6 bước": hình oval = Start/End, hình chữ nhật = màn hình hoặc tác vụ, hình thoi = Decision, mũi tên = hướng đi; mỗi flow có điểm rẽ nhánh và vòng lặp lỗi. Sơ đồ là Mermaid (`flowchart TD`), dán được vào bất kỳ trình xem Mermaid.
+Phiên bản: 1.0 · Ngày: 26/10/2026 (WP4). **Đã duyệt ngày 26/10/2026 (chủ dự án).** · Mẫu theo PDF "6 bước": hình oval = Start/End, hình chữ nhật = màn hình hoặc tác vụ, hình thoi = Decision, mũi tên = hướng đi; mỗi flow có điểm rẽ nhánh và vòng lặp lỗi. Sơ đồ là Mermaid (`flowchart TD`), dán được vào bất kỳ trình xem Mermaid.
 
 Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/business-rules.md`), không chép lại. Story và AC: `docs/chuyen-giao/USER-STORIES.md`. Mã flow `UF-nn` (User Flow n); `UF-01 → UF-05` nằm ở đặc tả mục 6 (không chép sang đây), `UF-06 → UF-13` viết ở file này.
 

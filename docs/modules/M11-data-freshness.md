@@ -1,6 +1,6 @@
 # M11 — `data-freshness` (BR-48 Dữ liệu cũ)
 
-Gói module v1.0 (26/10/2026). **Đã code** (PR #12). Nguồn: BR-48, Q-014, `docs/plans/TASK-B06-plan.md`.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **Đã code** (PR #12). Nguồn: BR-48, Q-014, `docs/plans/TASK-B06-plan.md`.
 
 ## 1. Story và AC
 POS-02 (phần BR-48). AC: `AC-POS-02.1`, `AC-POS-02.2` (`ĐÃ CÓ`); `AC-POS-02.3`, `.4` thuộc M04.

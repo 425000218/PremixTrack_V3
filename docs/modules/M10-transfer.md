@@ -1,6 +1,6 @@
 # M10 — `transfer` (Tra cứu Điều chuyển nội bộ, TO)
 
-Gói module v1.0 (26/10/2026). **Đã code** (PR #8). Nguồn: BR-42 → BR-47, `docs/plans/TASK-TO-plan.md`. Gói này ghi lại hiện trạng để đủ 10 mục; chi tiết triển khai ở plan.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **Đã code** (PR #8). Nguồn: BR-42 → BR-47, `docs/plans/TASK-TO-plan.md`. Gói này ghi lại hiện trạng để đủ 10 mục; chi tiết triển khai ở plan.
 
 ## 1. Story và AC
 LOC-04 (`ĐÃ CÓ`), VIE-03 (phần TO). AC: `AC-LOC-04.1 → .4`, `AC-VIE-03.1`.

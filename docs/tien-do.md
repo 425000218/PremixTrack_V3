@@ -445,7 +445,8 @@ Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QU
 | WP7 | #24 | Điều kiện sẵn sàng code (`AGENTS.md`, `docs/modules/SAN-SANG-CODE.md`), sửa skill `implement-feature`, `verify-change` |
 | WP8 | #25 | Nghiệm thu, bảng truy vết story → AC → flow → module → SP → test |
 
-- **Chờ chủ dự án:** duyệt Gói module, SRS, bảng truy vết, flow (ghi "đã duyệt ngày …" ở đầu mỗi Gói module); thời gian dự phòng debug (Q-019); Q-003, Q-004; hỏi giảng viên về lưới không phân trang; tên tham số `confirmDeactivate` và khóa JSON nhật ký (chốt khi bắt đầu bước 5a).
+- **Đã duyệt 26/10/2026 (Q-022):** 11 Gói module, SRS, flow, bảng truy vết; tên `confirmDeactivate` và khóa JSON nhật ký (BR-52, BR-53).
+- **Còn chờ chủ dự án:** thời gian dự phòng debug (Q-019); Q-003 (trước bước 10), Q-004 (trước bước 5); hỏi giảng viên về lưới không phân trang.
 - **`NOT_RUN`:** xem đồ họa Mermaid và kiểm cú pháp 5 sơ đồ cũ ở đặc tả mục 6; đo thật 60 giây và 10 người đồng thời.
 - **Kế tiếp (sau khi duyệt):** bước 5a, rồi F03b, F04a, F05, F06, F08, F02b, F04b, F07 (chờ Q-003), F04c, F01c, F08b (mục 6 của nghiệm thu).
 

@@ -1,6 +1,6 @@
 # M09 — `audit` (Nhật ký thao tác; dùng chung `server/src/common/audit/`)
 
-Gói module v1.0 (26/10/2026). **Ghi** nhật ký: đã có (`usp_Audit_Write`, cổng `AuditWriter`, mọi module gọi). **Xem** nhật ký (màn hình, API): chưa, bước 14 (F01c). Nguồn: đặc tả E.2 ("Hệ thống"), E.3 bước 14, GV-09.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **Ghi** nhật ký: đã có (`usp_Audit_Write`, cổng `AuditWriter`, mọi module gọi). **Xem** nhật ký (màn hình, API): chưa, bước 14 (F01c). Nguồn: đặc tả E.2 ("Hệ thống"), E.3 bước 14, GV-09.
 
 ## 1. Story và AC
 ADM-03. AC: `AC-ADM-03.1 → .4`.

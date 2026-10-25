@@ -1,5 +1,7 @@
 # Bảng truy vết AC → BR → test (WP3, 26/10/2026)
 
+**Đã duyệt ngày 26/10/2026 (chủ dự án).**
+
 Đi kèm `USER-STORIES.md` 1.1 (26 story, 95 AC). File này **không chép nội dung quy tắc**: cột "BR / nguồn" chỉ dẫn mã tới `docs/domain/business-rules.md` hoặc mục đặc tả; mô tả AC nằm ở `USER-STORIES.md`.
 
 Cách đọc cột "Test hiện có" (đường dẫn tính từ `server/tests/`):

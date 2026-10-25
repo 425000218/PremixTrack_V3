@@ -1,6 +1,6 @@
 # M02 — `master-data` (F02 Danh mục, cấu hình)
 
-Gói module v1.0 (26/10/2026). F02a (xem danh mục) đã có; F02b (sửa cấu hình, ngưỡng, thuộc tính, bật/tắt theo dõi) chưa. Nguồn: đặc tả 5.2.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F02a (xem danh mục) đã có; F02b (sửa cấu hình, ngưỡng, thuộc tính, bật/tắt theo dõi) chưa. Nguồn: đặc tả 5.2.
 
 ## 1. Story và AC
 F02a: không có story riêng, phục vụ US-ALL, ghi ở `AC-ADM-05.5` (đọc); F02b: SUP-02, SUP-09, ADM-05. AC: `AC-SUP-02.1 → .3`, `AC-SUP-09.1 → .3`, `AC-ADM-05.1 → .5`.

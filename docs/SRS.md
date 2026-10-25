@@ -1,6 +1,6 @@
 # SRS — PremixTrack V3 (chỉ mục và tóm tắt bước 1 → 5)
 
-Phiên bản: 1.0 · Ngày: 26/10/2026 (WP6, phương án D1-A: **chỉ mục và tóm tắt, trỏ tới nguồn, không chép `BR-xx`**). File này là "SRS.md" theo GV-15 và PDF "6 bước" (khâu 2 của Vibe Coding: nối bước 1 → 5 thành một tài liệu đưa cho AI). Nội dung đầy đủ nằm ở nguồn; khi nguồn đổi, kiểm danh sách ở mục 8.
+Phiên bản: 1.0 · Ngày: 26/10/2026 (WP6, phương án D1-A: **chỉ mục và tóm tắt, trỏ tới nguồn, không chép `BR-xx`**). **Đã duyệt ngày 26/10/2026 (chủ dự án).**. File này là "SRS.md" theo GV-15 và PDF "6 bước" (khâu 2 của Vibe Coding: nối bước 1 → 5 thành một tài liệu đưa cho AI). Nội dung đầy đủ nằm ở nguồn; khi nguồn đổi, kiểm danh sách ở mục 8.
 
 ## 1. Bước 1 — Ý tưởng và khả thi
 Nguồn: đặc tả `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` mục 1, 1.1.

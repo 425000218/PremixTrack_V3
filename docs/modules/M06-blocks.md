@@ -1,6 +1,6 @@
 # M06 — `blocks` (F06 Tồn bị khóa)
 
-Gói module v1.0 (26/10/2026). Chưa code (có `domain/blockRules.ts` và test). Nguồn: đặc tả 5.6, 6.5, 6.8.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/blockRules.ts` và test). Nguồn: đặc tả 5.6, 6.5, 6.8.
 
 ## 1. Story và AC
 LOC-02, VIE-03 (phần khóa). AC: `AC-LOC-02.1 → .5`, `AC-VIE-03.1, .2`.

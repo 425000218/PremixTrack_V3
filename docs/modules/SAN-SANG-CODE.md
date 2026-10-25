@@ -24,17 +24,17 @@ M11 đã code và merge (PR #12). Đối chiếu ngược để kiểm "điều 
 | 2 | PASS | `AC-POS-02.1`, `.2` có BR-48; `TRUY-VET-AC.md` mục 1 trỏ tới `e2e/dataFreshness.e2e.test.ts`, `unit/dataFreshness.test.ts`, `db/dataFreshness.db.test.ts` |
 | 3 | PASS | Q-014 `CONFIRMED` (có báo, N = 2) |
 | 4 | PASS | Quyền `dashboard.view` hoặc `position.view` có trong ma trận |
-| 5 | Chưa có ghi "đã duyệt" | Gói module mới viết ở WP5; chủ dự án duyệt ở WP8 |
+| 5 | PASS | Dòng "Đã duyệt ngày 26/10/2026" ở đầu `M11-data-freshness.md` |
 
 Điểm rút ra: điều kiện 2 kiểm được hoàn toàn bằng tài liệu; điều kiện 5 cần một dòng "đã duyệt ngày …" mới kiểm được. Quy ước: chủ dự án ghi dòng đó vào đầu Gói module khi duyệt.
 
 ## 3. Đối chiếu các module chưa code (26/10/2026)
 
-Điều kiện 1 và 2: đạt cho cả M01 → M11 (WP5). Điều kiện 5: chưa module nào, chờ chủ dự án duyệt.
+Điều kiện 1 và 2: đạt cho cả M01 → M11 (WP5). Điều kiện 5: chủ dự án đã duyệt cả 11 Gói module ngày 26/10/2026; cột dưới chỉ còn điều kiện 3, 4.
 
 | Module (bước E.3) | Điều kiện 3, 4: còn thiếu gì | Làm được ngay sau khi duyệt? |
 |---|---|---|
-| 5a: M01 ma trận quyền, mã `audit.view`, BR-52, BR-53 | Hành vi BR-52, BR-53 đã `CONFIRMED`; **tên tham số** (`confirmDeactivate`) và **khóa JSON** của nhật ký là `PROPOSED`: chốt khi bắt đầu 5a | Có, sau khi chốt tên |
+| 5a: M01 ma trận quyền, mã `audit.view`, BR-52, BR-53 | Hành vi BR-52, BR-53 đã `CONFIRMED`; **tên tham số** (`confirmDeactivate`) và **khóa JSON** của nhật ký là `PROPOSED`: chốt khi bắt đầu 5a | **Có, đã chốt tên tham số và khóa JSON (26/10/2026, `business-rules.md` BR-52, BR-53)** |
 | M03 F03b (bước 5) | Q-004 (mức kiểm chéo): chưa chốt thì làm theo (a) giữ `WARNING`, ghi rõ khi bàn giao | Có, kèm chấp nhận (a) |
 | M04 F04a (bước 6), M05 F05 (bước 7) | Cần 5a trước (Q16); BR-49 → BR-51 mặc định đã chốt, thuộc bước 12 | Có sau 5a |
 | M06 F06 (bước 8) | Cần 5a (FACTORY thêm `block.create`, `block.release` đã có; ADMIN bỏ) | Có sau 5a |
