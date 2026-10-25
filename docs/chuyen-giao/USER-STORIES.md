@@ -27,25 +27,27 @@ Mã vai trò giữ `PLANNER`, `FACTORY` (Q1). Tên "SUP Execution", "Local Execu
 
 ### I.2. Actor hệ thống và bên ngoài (Secondary, Q12)
 
-| Actor | Loại | Hành vi |
-|---|---|---|
-| ERP D365 (qua file Excel người dùng xuất) | Secondary System | Cung cấp Master Data và 5 file mỗi ngày chốt (On Hand, Movement, PO Pending, PO receipt, Transfer Order). Không có kết nối trực tiếp. |
-| Bộ phận lập Forecast | Secondary (ngoài hệ thống) | Gửi file "RM Usage", cuối mỗi tuần một version. |
-| Bộ phận mua hàng | Secondary (ngoài hệ thống) | Nhận file Excel đề nghị mua, tạo PO trên D365 và ghi mã đề nghị vào ghi chú PO (BR-27, BR-27b). |
+| Actor | Loại | Hành vi | Story liên quan, quyền |
+|---|---|---|---|
+| ERP D365 (qua file Excel người dùng xuất) | Secondary System | Cung cấp Master Data và 5 file mỗi ngày chốt (On Hand, Movement, PO Pending, PO receipt, Transfer Order). Không có kết nối trực tiếp. | US-SUP-01 (Master), US-SUP-04 (5 file), US-LOC-04 (xem TO sau khi nạp). PLANNER nạp file; quyền `import.run` |
+| Bộ phận lập Forecast | Secondary (ngoài hệ thống) | Gửi file "RM Usage", cuối mỗi tuần một version. | US-SUP-03. PLANNER nạp file; `import.run` |
+| Bộ phận mua hàng | Secondary (ngoài hệ thống) | Nhận file Excel đề nghị mua, tạo PO trên D365 và ghi mã đề nghị vào ghi chú PO (BR-27, BR-27b). | US-SUP-07 (xuất Excel, đổi trạng thái); PLANNER dùng `purchase-request.export`, `purchase-request.status`. Bộ phận này không đăng nhập hệ thống nên không có mã quyền riêng |
 
-## II. Ma trận quyền sau Q1 → Q4 (`PROPOSED` ở phần chi tiết ghi trong cột Ghi chú)
+Actor Secondary không có tài khoản: mọi hành vi của họ đi vào hệ thống qua file, do một người dùng có quyền tương ứng thực hiện.
+
+## II. Ma trận quyền sau Q1 → Q4 (`CONFIRMED` ngày 26/10/2026, Q-018; đã đối chiếu số mã với seed, Q-020)
 
 Chi tiết từng mã: `docs/domain/roles-permissions.md`. Tóm tắt thay đổi so với seed hiện tại (59 dòng quyền, 28 mã):
 
 | Thay đổi | Từ | Thành | Ghi chú |
 |---|---|---|---|
-| Q2: ADMIN bỏ quyền nghiệp vụ | ADMIN có đủ 28 mã | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export` | ADMIN vẫn giữ các mã xem (`*.view`), `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (`PROPOSED`: giữ quyền xem để hỗ trợ người dùng; chủ dự án duyệt khi làm task quyền) |
+| Q2: ADMIN bỏ quyền nghiệp vụ | ADMIN có đủ 28 mã | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export` | ADMIN vẫn giữ các mã xem (`*.view`), `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (`CONFIRMED` Q-018: giữ quyền xem để hỗ trợ người dùng) |
 | Q4: bật/tắt theo dõi cặp | `factory-material.edit` chỉ ADMIN | Chuyển sang PLANNER (ADMIN bỏ) | |
 | Q3: FACTORY lập kế hoạch, sửa nhu cầu | FACTORY không có | FACTORY thêm `delivery-plan.edit`, `demand-override.edit` (chỉ nhà máy được gán) | Nút "Đề xuất" của FACTORY chỉ áp cho cặp trong nhà máy được gán (BR-36b đã lọc theo phạm vi) |
 | Q7: xem nhật ký | Chưa có mã | Mã mới `audit.view` cho ADMIN | |
 | A4 (đặc tả 3.3) | "ADMIN luôn đủ mọi quyền, tính trong code" | ADMIN là vai trò hệ thống với **bộ quyền cố định theo bảng trên**, tính trong code, không sửa, không xóa | Ảnh hưởng AC-T39.04, D1, A4 và test ADMIN đủ quyền; sửa ở task quyền |
 
-Kết quả: ADMIN 20 mã, PLANNER 18, FACTORY 10, VIEWER 6 (tổng 54 dòng, 29 mã). Số liệu `PROPOSED` đến khi chủ dự án duyệt khi làm task quyền.
+Kết quả: ADMIN 20 mã, PLANNER 18, FACTORY 10, VIEWER 6 (tổng 54 dòng, 29 mã). Mã `transfer.view` (PR #8) có sẵn và giữ nguyên cho cả 4 vai trò; trước WP2 bảng ở `roles-permissions.md` bỏ sót mã này. Seed, code, test làm ở bước 5a.
 
 ## III. User Stories
 

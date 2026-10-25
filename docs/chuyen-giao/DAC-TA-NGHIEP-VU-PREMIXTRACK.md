@@ -174,13 +174,13 @@ Không có mã (mọi người đã đăng nhập): đổi mật khẩu của m�
 
 **Thêm mã quyền mới** (ở dự án mới): thêm vào danh mục mã ở server **và** giao diện (test so hai danh mục), thêm dòng ở bảng trên, sửa đáp án dữ liệu khởi tạo; vai trò nào có mã mới thì ADMIN tick ở màn hình Phân quyền.
 
-### 3.3b. Thay đổi ma trận quyền (chủ dự án chốt 25/10/2026: Q2, Q3, Q4, Q7) `CONFIRMED` phần quyết định; chi tiết ADMIN `PROPOSED`
+### 3.3b. Thay đổi ma trận quyền (chủ dự án chốt 25/10/2026: Q2, Q3, Q4, Q7) `CONFIRMED` phần quyết định; chi tiết ADMIN `CONFIRMED` (Q-018, 26/10/2026)
 
 Bảng ở 3.3 là dữ liệu khởi tạo **trước** ngày này. Task "cập nhật ma trận quyền" (bước 5a, E.3) sửa seed, code và test theo bảng dưới.
 
 | Thay đổi | Nội dung |
 |---|---|
-| ADMIN tách khỏi nghiệp vụ điều phối (Q2) | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export`. Giữ các mã xem, `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (giữ quyền xem: `PROPOSED`) |
+| ADMIN tách khỏi nghiệp vụ điều phối (Q2) | ADMIN bỏ 8 mã: `import.run`, `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`, `purchase-request.create`, `purchase-request.status`, `purchase-request.export`. Giữ các mã xem, `catalog.view`, `material.edit`, `supplier.edit`, `threshold.edit`, `system-config.edit`, `user.*`, `role.*`, `api-docs.view` (giữ quyền xem: `CONFIRMED`, Q-018) |
 | PLANNER bật/tắt theo dõi cặp (Q4) | `factory-material.edit` chuyển từ ADMIN sang PLANNER |
 | FACTORY lập kế hoạch, sửa nhu cầu (Q3) | FACTORY thêm `delivery-plan.edit`, `demand-override.edit`, chỉ trong nhà máy được gán; PLANNER vẫn sửa mọi nhà máy |
 | Nhật ký (Q7) | Mã mới `audit.view`, chỉ ADMIN |
