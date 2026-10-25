@@ -30,7 +30,7 @@ Năm điểm đã được chủ dự án chốt theo đề xuất ngày 24/10/2
 | T1 | Đơn vị hiển thị danh sách | **Theo dòng (TO, nguyên liệu).** Chi tiết gộp theo số TO |
 | T2 | Quyền xem | Mã mới `transfer.view`. ADMIN, PLANNER, VIEWER: xem tất cả. FACTORY: theo phạm vi (BR-45). Đây là đề xuất, khác bảng quyền FE cập nhật 23/10 (VIEWER không có `position.view`); xem mục 9 |
 | T3 | Ngưỡng "đi đường lâu" | **N = 7 ngày**, lưu trong `cfg_System` (tham số mới, mục 6). Chỉ hiển thị cờ |
-| T4 | Ý nghĩa `ScrappedQtyKg` | **Chưa chốt.** Plan không hiển thị cột này. Dữ liệu vẫn được lưu nguyên như nạp |
+| T4 | Ý nghĩa `ScrappedQtyKg` | **Đã chốt (25/10/2026, BR-47).** Không hao hụt trong phạm vi dự án (xuất = nhận), không hiển thị cột này. `PostedQtyKg` là của kế toán, bỏ qua. Dữ liệu vẫn được lưu nguyên như nạp |
 | T5 | Lịch sử theo ngày chốt | **Chỉ bản mới nhất** (BR-42) |
 
 ## 3. Quy tắc nghiệp vụ
@@ -42,7 +42,7 @@ Năm điểm đã được chủ dự án chốt theo đề xuất ngày 24/10/2
 | BR-44 | Tuổi đi đường (ngày) = ngày chốt mới nhất − `ShippedDate`. Tuổi ≥ N ngày (N = 7) thì gắn cờ "đi đường lâu". Chỉ hiển thị, không đổi mức cảnh báo và không đổi BR-20 | T3 | CONFIRMED (24/10/2026), N trong `cfg_System` |
 | BR-45 | Phạm vi nhà máy: người có phạm vi `ASSIGNED` thấy TO khi kho đi **hoặc** kho đến nằm trong nhà máy được gán. Người có phạm vi `ALL` thấy tất cả. Vượt phạm vi khi xem chi tiết → 403; không có TO → 404 | Mục 3.4 của đặc tả; T2 | CONFIRMED (24/10/2026) |
 | BR-46 | Màn hình chỉ đọc. Không có API ghi trên TO. TO chỉ đổi qua nạp file (BR-19a) | BR-19a | CONFIRMED (24/10/2026) |
-| BR-47 | Ý nghĩa `ScrappedQtyKg` và quan hệ giữa `ShippedQtyKg`, `PostedQtyKg`, `ReceivedQtyKg` chưa được định nghĩa | T4 | **NEEDS_CONFIRMATION**, không hiển thị đến khi chốt |
+| BR-47 | Chỉ dùng `ShippedQtyKg` và `ReceivedQtyKg`; không hao hụt; `PostedQtyKg` bỏ qua | T4 | **CONFIRMED** (25/10/2026), nội dung ở `business-rules.md` |
 
 Kiểm tra dữ liệu khi đọc (không đổi dữ liệu): nếu một dòng không hợp lệ với CHECK của schema (ví dụ `ReceivedDate` trống khi đã `Received`) thì không xảy ra, vì CSDL đã chặn. Plan không thêm kiểm tra lại ở tầng đọc.
 
@@ -128,7 +128,7 @@ Không sửa `import/` và không sửa schema bảng `fact_Internal_Transfer`.
 ## 9. Việc cần chủ dự án duyệt hoặc quyết định trước khi code
 
 1. **Duyệt plan** này và thứ tự (đánh số bước hay đặt sau bước 5).
-2. **Điểm T4 (`ScrappedQtyKg`):** chốt ý nghĩa, hoặc giữ không hiển thị. Plan hiện giữ không hiển thị.
+2. ~~Điểm T4 (`ScrappedQtyKg`)~~: đã chốt 25/10/2026 (BR-47): không hao hụt, không hiển thị.
 3. **Bảng quyền VIEWER:** đề xuất cho VIEWER `transfer.view` (xem tất cả). Bảng quyền FE cập nhật 23/10 bỏ `position.view` của VIEWER. Cần chốt để hai hệ thống nhất quán, hoặc ghi rõ khác biệt.
 4. **Thay đổi DB:** thêm `TransitAlertDays` vào `cfg_System` và mã quyền `transfer.view` vào seed. Mỗi lệnh ghi lên `PremixTrackDB`/`PremixTrack_V3` do chủ dự án duyệt riêng (CLAUDE.md: không chạy lệnh ghi khi chưa duyệt từng lệnh). Plan này không chạy lệnh nào.
 5. **Phân trang:** `skill.md` ghi Tất cả / 50 / 20 / 10. FE hiện dùng 20 / 50 / Tất cả. Plan theo `skill.md`; xác nhận nếu muốn giữ FE.
@@ -162,4 +162,4 @@ Không sửa `import/` và không sửa schema bảng `fact_Internal_Transfer`.
 2. Chạy `npm run test:db` và dán kết quả vào mô tả PR (mục "SP thay đổi").
 3. Kiểm trên trình duyệt với ADMIN, PLANNER, FACTORY, VIEWER trên dữ liệu bộ mẫu.
 4. Xử lý `docs/operations/local-development.md`: bản đang sửa dở (chưa commit) có dòng `DB_PASSWORD=` kèm giá trị. Test `noSecretsInRepo` báo lỗi vì dòng này. Không commit file này khi còn giá trị đó.
-5. Chủ dự án chốt T4 (ý nghĩa `ScrappedQtyKg`) khi có quyết định.
+5. ~~Chủ dự án chốt T4~~: đã chốt 25/10/2026. Còn Q-015 (BR-20a so với BR-47 về `PostedQtyKg`).
