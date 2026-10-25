@@ -26,7 +26,10 @@ import { ProcedureService } from './procedure.service.js';
           entities: [],
           manualInitialization: true,
           connectionTimeout: db.connectTimeoutMs,
-          options: { encrypt: db.encrypt, trustServerCertificate: db.trustServerCertificate },
+          // useUTC: true là BẮT BUỘC. TypeORM tự đặt useUTC = false khi không thấy giá trị thật; khi đó driver dựng Date theo giờ
+          // máy (UTC+7) nên cột DATE trả về 17:00 UTC của ngày hôm trước và `toISOString()` ra lệch một ngày, DATETIME2 (UTC) lệch 7 giờ.
+          // Mọi repository (dateOnly, instant) đều giả định useUTC = true; test:db dùng kết nối riêng nên không tự bắt được lỗi này.
+          options: { encrypt: db.encrypt, trustServerCertificate: db.trustServerCertificate, useUTC: true },
         };
       },
     }),
