@@ -316,5 +316,5 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | Q15 | Hợp nhất vào đặc tả bản 1.3; đổi mã AC thành `AC-<US>-<n>` | Đặc tả, mục 0 |
 | Q16 | Tách task "cập nhật ma trận quyền và BR" làm trước F04, F05; hoãn việc A (Hybrid) | `KE-HOACH-XAY-DUNG-LAI.md` |
 
-Đã chốt ngày 26/10/2026 (WP0, `docs/open-questions.md`): Q-017 không đưa "tỷ lệ hàng bị khóa" vào Bảng điều khiển; Q-018 duyệt ma trận quyền (ADMIN giữ quyền xem); Q-019 nạp một bộ 5 file ≤ 60 giây, 10 người dùng đồng thời; Q-021 mặc định BR-49 → BR-51 là 60 ngày, 20 ngày, 30%.
+Đã chốt ngày 26/10/2026 (WP0, `docs/open-questions.md`): Q-017 không đưa "tỷ lệ hàng bị khóa" vào Bảng điều khiển; Q-018 duyệt ma trận quyền (ADMIN giữ quyền xem); Q-019 nạp một bộ 5 file ≤ 20 giây, 10 người dùng đồng thời; Q-021 mặc định BR-49 → BR-51 là 60 ngày, 20 ngày, 30%.
 Còn mở: thời gian dự phòng debug (Q-019); số nguyên liệu bản thật (Q-009, chốt khi có file Master thật); BR-52 và US-SUP-10 vẫn `PROPOSED`.

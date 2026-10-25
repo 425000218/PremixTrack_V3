@@ -6,7 +6,7 @@ Phiên bản: 1.0 · Ngày: 26/10/2026 (WP8). **Đã duyệt ngày 26/10/2026 (c
 
 | # | Tiêu chí của PDF | Kết quả | Bằng chứng |
 |---|---|---|---|
-| 1 | Ý tưởng và phạm vi: 4 thành tố rõ ràng, đã đánh giá 3 góc khả thi | PASS | Đặc tả mục 1 (4 thành tố), 1.1 (3 góc, kết quả có số đo: ≤ 60 giây, 10 người, Q-019); `docs/SRS.md` mục 1 |
+| 1 | Ý tưởng và phạm vi: 4 thành tố rõ ràng, đã đánh giá 3 góc khả thi | PASS | Đặc tả mục 1 (4 thành tố), 1.1 (3 góc, kết quả có số đo: ≤ 20 giây, 10 người, Q-019); `docs/SRS.md` mục 1 |
 | 2 | Bảng Actor: tối thiểu 2-3 tác nhân, phân rõ Primary và Secondary | PASS | `USER-STORIES.md` mục I: 4 Primary (ADMIN, PLANNER, FACTORY, VIEWER), 3 Secondary (ERP D365, bộ phận lập Forecast, bộ phận mua hàng), mỗi Secondary gắn story và quyền (WP2) |
 | 3 | User Stories và AC: đúng mẫu "As a… I want to… So that…"; 100% kèm Given-When-Then (Happy và Error) | PASS, có ngoại lệ ghi nhận | 26 story, 95 AC, mọi story có ít nhất 1 Happy và 1 Error/Security/Edge (`USER-STORIES.md` mục V). Ngoại lệ: PLANNER 10 story (vượt "3 đến 5 mỗi actor" vì nhiều chức năng), VIEWER 3, ADMIN 5, FACTORY 4 |
 | 4 | User Flow: ít nhất 2 sơ đồ luồng chính ký hiệu đúng, có rẽ nhánh và vòng lặp lỗi | PASS | 13 flow (5 ở đặc tả mục 6, 8 ở `docs/flows/USER-FLOWS.md`); 9 sơ đồ mới qua `mermaid.parse` (WP4). Chưa kiểm cú pháp 5 sơ đồ cũ và chưa xem đồ họa bằng mắt: `NOT_RUN` |
@@ -79,7 +79,7 @@ Kiểm tổng: số AC cột "Test" của các dòng theo bảng này cộng đ�
 | Việc | Lý do | Ai |
 |---|---|---|
 | Xem đồ họa các sơ đồ Mermaid; kiểm cú pháp 5 sơ đồ ở đặc tả mục 6 | Chưa có bộ kiểm trong CI; WP4 chỉ kiểm cú pháp 9 sơ đồ mới | Chủ dự án mở thử, hoặc agent kiểm ở phiên sau |
-| Đo thật nạp ≤ 60 giây, 10 người đồng thời | Chưa có bộ file thật | Khi nạp bộ 5 file thật (bước 5) |
+| Đo thật nạp ≤ 20 giây, 10 người đồng thời | Chưa có bộ file thật | Khi nạp bộ 5 file thật (bước 5) |
 | ~~Duyệt Gói module~~ | **Đã duyệt 26/10/2026** (dòng "Đã duyệt ngày …" ở đầu mỗi gói) | Xong |
 | ~~Duyệt `SRS.md`, bảng truy vết, flow~~ | **Đã duyệt 26/10/2026** | Xong |
 | Thời gian dự phòng debug (Q-019 phần còn lại) | Chưa có số | **Chủ dự án** |
