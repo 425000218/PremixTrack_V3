@@ -14,4 +14,6 @@ export const CARD = 'rounded-lg border border-slate-200 bg-white shadow-sm dark:
 
 export const ALERT_ERROR = 'rounded bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-300';
 
+export const ALERT_WARN = 'rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200';
+
 export const ALERT_OK = 'rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300';

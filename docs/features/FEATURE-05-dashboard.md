@@ -35,6 +35,7 @@ Chưa có lần nạp nào → trạng thái trống có hướng dẫn nạp fi
 - AC-05.02: Bấm ô CRITICAL → bảng vị thế chỉ còn các dòng CRITICAL.
 - AC-05.03: Người FACTORY chỉ thấy cột nhà máy của mình.
 - AC-05.04: Trang hiện ngày chốt đang xem và thời điểm lần nạp gần nhất.
+- AC-05.04b (BR-48): hôm nay − ngày chốt mới nhất > `StaleDataDays` → thanh "Dữ liệu cũ" kèm ngày chốt. Dữ liệu từ `GET /data-freshness`, component `StaleDataBanner` (plan `docs/plans/TASK-B06-plan.md`).
 
 ## Quyết định khi làm TASK-023 (chủ dự án, 10/10/2026)
 - Bấm ô ma trận: chưa có trang chi tiết (C) → mở bảng vị thế lọc theo nhà máy + mã NL và tự mở khung chi tiết cặp.
