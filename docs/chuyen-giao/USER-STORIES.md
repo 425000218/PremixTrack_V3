@@ -172,7 +172,7 @@ Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
 - **AC-SUP-06.3 (Error):** Given lỗi ở một dòng của lưới; When lưu; Then không dòng nào được ghi (cả lưới một transaction).
 Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 
-#### US-SUP-07: Đề nghị mua (F08) · `CHƯA LÀM` (bước 11)
+#### US-SUP-07: Đề nghị mua (F08) · `ĐÃ CÓ` (bước 11, 26/10/2026)
 **As a** PLANNER, **I want to** xem gợi ý, tạo, xuất Excel và cập nhật trạng thái đề nghị mua, **So that** bộ phận mua hàng tạo PO đúng cặp, đúng số lượng, đúng hạn.
 - **AC-SUP-07.1 (Happy):** Given cặp có DOI 6,9, tiêu hao 100 kg/ngày, không có PO; When mở gợi ý; Then gợi ý 1.000 kg (BR-25, BR-25a).
 - **AC-SUP-07.2 (Happy):** Given chọn nhiều gợi ý; When tạo và xuất Excel; Then mỗi đề nghị có mã duy nhất, trạng thái SENT; file đọc lại đúng số dòng và kg.

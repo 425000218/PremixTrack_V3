@@ -1,6 +1,6 @@
 # M08 — `purchase-request` (F08 Đề nghị mua, F08b Danh sách cần mua)
 
-Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** Chưa code (có `domain/` và test cho gợi ý, quy tắc đề nghị). Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ; còn `PROPOSED`.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F08 đã code ở bước 11 (26/10/2026; route đúng như mục 3, không đổi); F08b chưa. Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ; còn `PROPOSED`.
 
 ## 1. Story và AC
 SUP-07 (F08, bước 11); SUP-10 (F08b, `PROPOSED`, bước 15). AC: `AC-SUP-07.1 → .4`, `AC-SUP-10.1 → .3`.
@@ -19,7 +19,7 @@ UF-08 (đề nghị mua). F08b: chưa có flow (chờ chốt).
 | Danh sách cần mua, F08b `PROPOSED` (`/purchase-needs`: `GET`, `POST` thêm, `PUT /:id/status`) | factoryId, materialId, lượng thiếu, status | Mỗi cặp một dòng CHỜ (cập nhật lượng khi thêm lại); CHỜ → ĐÃ CHUYỂN hoặc BỎ | 200/201; 400; 403; 404 |
 
 ## 4. SP và migration
-Chưa có: `usp_PurchaseRequest_List`, `_Create` (TVP, sinh mã, khóa), `_ChangeStatus`, `_GetForExport`. F08b: `usp_PurchaseNeed_List`, `_Upsert` (`UPDLOCK, HOLDLOCK`), `_ChangeStatus` và **bảng mới** (migration, ERD, `baseline.json`, qua skill `change-database`, chỉ khi chủ dự án chốt F08b).
+F08 (đã soạn, chờ chủ dự án chạy): `usp_PurchaseRequest_List`, `_Create` (TVP `dbo.PurchaseRequestLineList`, sinh mã dưới khóa dải), `_ChangeStatus`, `_GetForExport`. Không đổi schema. F08b chưa có: `usp_PurchaseNeed_List`, `_Upsert` (`UPDLOCK, HOLDLOCK`), `_ChangeStatus` và **bảng mới** (migration, ERD, `baseline.json`, qua skill `change-database`, chỉ khi chủ dự án chốt F08b).
 
 ## 5. Quyền và phạm vi nhà máy
 `purchase-request.view` (ADMIN, PLANNER), `.create`, `.status`, `.export` (PLANNER sau bước 5a; ADMIN chỉ `.view`). F08b: `purchase-need.view`, `purchase-need.edit` `PROPOSED`. Phạm vi `ALL` theo vai trò PLANNER.

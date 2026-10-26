@@ -13,6 +13,7 @@ import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
 import { PositionDetailPage } from './position/PositionDetailPage';
 import { PositionPage } from './position/PositionPage';
 import { BlocksPage } from './blocks/BlocksPage';
+import { PurchaseRequestsPage } from './purchase-requests/PurchaseRequestsPage';
 import { TransferDetailPage } from './transfers/TransferDetailPage';
 import { TransferListPage } from './transfers/TransferListPage';
 import { UsersPage } from './users/UsersPage';
@@ -76,6 +77,14 @@ function Shell() {
           element={
             <RequirePermission permission="block.view">
               <BlocksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="purchase-requests"
+          element={
+            <RequirePermission permission="purchase-request.view">
+              <PurchaseRequestsPage />
             </RequirePermission>
           }
         />

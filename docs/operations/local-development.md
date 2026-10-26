@@ -317,3 +317,24 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/config.db.test.ts` (ngày PO thử 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác; có ca sửa tạm `cfg_System` rồi hoàn tác). Dán số ca PASS vào mô tả PR.
 2. Giao diện `/catalog`: ADMIN sửa PIC, số lẻ, lead time, Cấu hình chung; PLANNER tắt/bật theo dõi cặp, ghi đè ngưỡng. Kiểm tay có ghi thật thì **hoàn lại giá trị cũ** sau khi kiểm (đổi ngưỡng, bật lại cặp, trả cấu hình về giá trị cũ).
 3. Execution plan của `usp_Threshold_List`, `usp_Config_Update` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
+
+## 15. Bước 11 (F08): đề nghị mua (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 1 kiểu TVP và 4 SP: `_types/PurchaseRequestLineList`, `purchase-request/usp_PurchaseRequest_List`, `_Create`, `_ChangeStatus`, `_GetForExport`. Không đổi schema (bảng `fact_Purchase_Request` đã có), không migration. `CREATE OR ALTER` nên chạy lại được; kiểu TVP tạo khi chưa có. Nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng năm file (luôn `-f 65001`, G1; kiểu TVP trước SP):
+
+```powershell
+foreach ($f in '_types/PurchaseRequestLineList','purchase-request/usp_PurchaseRequest_List','purchase-request/usp_PurchaseRequest_Create','purchase-request/usp_PurchaseRequest_ChangeStatus','purchase-request/usp_PurchaseRequest_GetForExport') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/purchaseRequest.db.test.ts` (ngày tạo thử 2099-03-10 và 2099-03-11, mã `PR9903…`, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
+2. Giao diện `/purchase-requests`: PLANNER tạo, đổi trạng thái, xuất Excel; ADMIN chỉ xem. Kiểm tay có ghi thật thì **đổi các đề nghị thử sang CANCELLED** (đề nghị không xóa được).
+3. Execution plan của `usp_PurchaseRequest_List`, `_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
