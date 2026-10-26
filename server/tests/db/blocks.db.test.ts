@@ -189,9 +189,9 @@ describe.skipIf(!dbConfigured)('stored procedure tồn bị khóa trên PremixTr
     expect((await list(tx, { search: 'ZZLD' })).rows.map((r) => r.blockId)).toEqual([a]);
     expect((await list(tx, { search: 'ZZ31' })).rows).toHaveLength(3);
     expect((await list(tx, { factoryId: s.f2 })).rows).toHaveLength(0);
-    const sorted = await list(tx, { sort: 'blockedKg', desc: false });
+    const sorted = await list(tx, { search: 'ZZ31', sort: 'blockedKg', desc: false });
     expect(sorted.rows.map((r) => r.blockedKg)).toEqual([100, 200, 300]);
-    const paged = await list(tx, { sort: 'blockedKg', desc: false, offset: 1, limit: 1 });
+    const paged = await list(tx, { search: 'ZZ31', sort: 'blockedKg', desc: false, offset: 1, limit: 1 });
     expect(paged.rows.map((r) => r.blockedKg)).toEqual([200]);
     for (const column of BLOCK_SORT_COLUMNS) expect((await list(tx, { sort: column })).rows).toHaveLength(3);
   }));

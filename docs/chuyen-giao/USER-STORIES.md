@@ -119,7 +119,7 @@ Nguồn: bảng `sys_Audit_Log`; đặc tả E.3 bước 14; G2a.
 - **AC-ADM-04.5 (Error):** Given vai trò còn người dùng; When xóa; Then 409 kèm số người.
 Nguồn: đặc tả 3.3 (A1 → A4); AC-T39.02 → AC-T39.06, AC-T40.xx.
 
-#### US-ADM-05: Sửa cấu hình chung và thuộc tính danh mục (F02b) · `CHƯA LÀM` (bước 9)
+#### US-ADM-05: Sửa cấu hình chung và thuộc tính danh mục (F02b) · `ĐÃ CÓ` (bước 9, 26/10/2026)
 **As a** quản trị viên, **I want to** sửa tham số chung (`cfg_System`) và thuộc tính danh mục, **So that** ngưỡng và quy tắc theo đúng thực tế mà không đổi code.
 - **AC-ADM-05.1 (Happy):** Given ADMIN có `system-config.edit`; When lưu cấu hình hợp lệ (Critical < Warning < Overstock ≤ OverstockLowUsage); Then lưu, ghi người sửa và thời điểm; mức của cặp đổi theo.
 - **AC-ADM-05.2 (Error):** Given Warning ≤ Critical; When lưu; Then 400, không đổi.
@@ -137,7 +137,7 @@ Nguồn: đặc tả 5.2, 8.5; AC-02.02, AC-02.03, AC-02.05.
 - **AC-SUP-01.3 (Edge):** Given nạp lại cùng file; When ghi; Then không thêm dòng mới (idempotent).
 Nguồn: đặc tả 5.3, 8.4; AC-03.01, AC-03.04.
 
-#### US-SUP-02: Bật/tắt theo dõi cặp (nhà máy, nguyên liệu) (F02) · `ĐỔI QUYỀN` (`factory-material.edit` sang PLANNER)
+#### US-SUP-02: Bật/tắt theo dõi cặp (nhà máy, nguyên liệu) (F02) · `ĐÃ CÓ` (bước 9, 26/10/2026; `factory-material.edit` sang PLANNER ở bước 5a)
 **As a** PLANNER, **I want to** bật hoặc tắt cờ theo dõi của một cặp, **So that** hệ thống chỉ tính và cảnh báo nguyên liệu đang chạy sản xuất.
 - **AC-SUP-02.1 (Happy):** Given cặp ngừng sản xuất; When PLANNER tắt theo dõi và Lưu; Then cặp ẩn khỏi vị thế và đề xuất giao, lịch sử dữ liệu vẫn giữ.
 - **AC-SUP-02.2 (Warning, BR-52 `PROPOSED`):** Given cặp còn PO Pending > 0 (tổng còn lại ở ngày chốt mới nhất); When PLANNER tắt theo dõi; Then hệ thống báo "Cặp này vẫn còn đơn mua hàng đang chờ nhận, bạn có chắc chắn?" và chỉ lưu khi gửi xác nhận (thiếu xác nhận → 409, không ghi, cùng kiểu `confirmBackfill` của BR-38).
@@ -187,7 +187,7 @@ Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 - **AC-SUP-08.3 (Security):** Given người thiếu `import.view`; When gọi; Then 403.
 Nguồn: đặc tả 5.3.
 
-#### US-SUP-09: Ghi đè ngưỡng theo cặp (F02b) · `CHƯA LÀM` (bước 9)
+#### US-SUP-09: Ghi đè ngưỡng theo cặp (F02b) · `ĐÃ CÓ` (bước 9, 26/10/2026)
 **As a** PLANNER, **I want to** ghi đè ngưỡng cảnh báo, số ngày an toàn, định mức một chuyến cho từng cặp, **So that** mức cảnh báo phản ánh đặc thù của cặp.
 - **AC-SUP-09.1 (Happy):** Given cặp A; When ghi đè Overstock = 60 và lưu; Then vị thế dùng 60 cho cặp A; xóa ghi đè → về mặc định.
 - **AC-SUP-09.2 (Error):** Given giá trị vi phạm (BR-12a, SafetyDays 0–365, DeliveryDays 1–365, DeliveryQtyKg > 0); When lưu; Then 400, không ghi.

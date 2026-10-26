@@ -25,9 +25,11 @@ import {
   TOKEN_SERVICE,
 } from '../../src/modules/auth/ports.js';
 import { MASTER_DATA_CONTROLLERS, MASTER_DATA_SERVICES } from '../../src/modules/master-data/master-data.module.js';
-import { CATALOG_REPOSITORY, FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { CATALOG_REPOSITORY, CATALOG_WRITE_REPOSITORY, CONFIG_REPOSITORY, FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { LoadPositionRowsService } from '../../src/modules/position/services/load-position-rows.service.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { FakeCatalogRepository, fakeMaterials, fakePairs, fakeSuppliers } from '../support/catalogFakes.js';
+import { FakeCatalogWriteRepository, FakeConfigRepository } from '../support/configFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-abcdef';
@@ -72,6 +74,10 @@ beforeAll(async () => {
       { provide: AUTH_USER_REPOSITORY, useValue: auth },
       { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(5), assigned) },
       { provide: CATALOG_REPOSITORY, useValue: catalog },
+      // F02b có test riêng (config.e2e.test.ts); ở đây chỉ để module dựng được.
+      { provide: CATALOG_WRITE_REPOSITORY, useValue: new FakeCatalogWriteRepository([]) },
+      { provide: CONFIG_REPOSITORY, useValue: new FakeConfigRepository() },
+      { provide: LoadPositionRowsService, useValue: { execute: async () => null } },
       { provide: AUDIT_WRITER, useValue: new RecordingAuditWriter() },
       { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
@@ -83,7 +89,7 @@ beforeAll(async () => {
   })
   class CatalogTestModule {}
 
-  app = configureApp(await NestFactory.create(CatalogTestModule, { logger: false }));
+  app = configureApp(await NestFactory.create(CatalogTestModule, { logger: false, abortOnError: false }));
   await app.init();
   for (const who of Object.keys(ID) as Who[]) {
     const res = await http().post('/api/v1/auth/login').send({ username: USERNAME[who], password: PASSWORD }).expect(200);
@@ -205,15 +211,32 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 3'
     for (const url of LIST_URLS) await request(real.getHttpServer()).get(url).expect(401);
   });
 
-  it('AC-02.01: Swagger có 4 đường dẫn danh mục, chỉ có GET (không có route sửa mã, tên, Category, Nhóm)', async () => {
+  it('AC-02.01: Swagger chỉ có GET trên danh sách; route sửa duy nhất của NL, NCC, cặp là PIC / số lẻ, lead time, theo dõi (F02b)', async () => {
     const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
-      paths: Record<string, Record<string, { security?: unknown[] }>>;
+      paths: Record<string, Record<string, { security?: unknown[]; requestBody?: { content: { 'application/json': { schema: { $ref: string } } } } }>>;
+      components: { schemas: Record<string, { properties: Record<string, unknown> }> };
     };
     const catalogPaths = Object.keys(spec.paths).filter((p) => /^\/api\/v1\/(materials|suppliers|factory-materials)/.test(p));
-    expect(catalogPaths.sort()).toEqual(['/api/v1/factory-materials', '/api/v1/materials', '/api/v1/materials/categories', '/api/v1/suppliers']);
-    for (const p of catalogPaths) {
-      expect(Object.keys(spec.paths[p])).toEqual(['get']);
-      expect(spec.paths[p].get.security).toEqual([{ bearer: [] }]);
-    }
+    expect(catalogPaths.sort()).toEqual([
+      '/api/v1/factory-materials',
+      '/api/v1/factory-materials/{factoryId}/{materialId}/tracking',
+      '/api/v1/materials',
+      '/api/v1/materials/categories',
+      '/api/v1/materials/{id}',
+      '/api/v1/suppliers',
+      '/api/v1/suppliers/{id}',
+    ]);
+    const methods = (p: string) => Object.keys(spec.paths[p]);
+    for (const p of ['/api/v1/factory-materials', '/api/v1/materials', '/api/v1/materials/categories', '/api/v1/suppliers']) expect(methods(p)).toEqual(['get']);
+    for (const p of ['/api/v1/materials/{id}', '/api/v1/suppliers/{id}', '/api/v1/factory-materials/{factoryId}/{materialId}/tracking']) expect(methods(p)).toEqual(['put']);
+    for (const p of catalogPaths) for (const m of methods(p)) expect(spec.paths[p][m].security).toEqual([{ bearer: [] }]);
+    // Thân yêu cầu chỉ có đúng trường web được sửa: không có mã, tên, Category, Nhóm.
+    const props = (path: string) => {
+      const ref = spec.paths[path].put.requestBody!.content['application/json'].schema.$ref.split('/').pop()!;
+      return Object.keys(spec.components.schemas[ref].properties).sort();
+    };
+    expect(props('/api/v1/materials/{id}')).toEqual(['displayDecimals', 'pic']);
+    expect(props('/api/v1/suppliers/{id}')).toEqual(['leadTimeDays']);
+    expect(props('/api/v1/factory-materials/{factoryId}/{materialId}/tracking')).toEqual(['confirmDeactivate', 'isTracked']);
   });
 });

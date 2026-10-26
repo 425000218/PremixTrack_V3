@@ -296,3 +296,24 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/blocks.db.test.ts` có 17 ca (ngày chốt ảo 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
 2. Đăng nhập PLANNER hoặc FACTORY, menu "Tồn bị khóa": khóa một lượng nhỏ trên dữ liệu demo (ngày chốt 23/10/2026), xem Vị thế đổi khả dụng, rồi **mở khóa để dọn lại**.
 3. Execution plan của `usp_Block_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
+
+## 14. Bước 9 (F02b): cấu hình chung, ngưỡng theo cặp, thuộc tính, theo dõi cặp (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 8 SP: `config/usp_Config_Get`, `config/usp_Config_Update`, `threshold/usp_Threshold_List`, `threshold/usp_Threshold_Upsert`, `threshold/usp_Threshold_Delete`, `material/usp_Material_UpdateAttributes`, `supplier/usp_Supplier_UpdateLeadTime`, `factory-material/usp_FactoryMaterial_SetTracking`. Không đổi schema, không migration. `CREATE OR ALTER` nên chạy lại được; nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng tám file (luôn `-f 65001`, G1):
+
+```powershell
+foreach ($f in 'config/usp_Config_Get','config/usp_Config_Update','threshold/usp_Threshold_List','threshold/usp_Threshold_Upsert','threshold/usp_Threshold_Delete','material/usp_Material_UpdateAttributes','supplier/usp_Supplier_UpdateLeadTime','factory-material/usp_FactoryMaterial_SetTracking') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/config.db.test.ts` (ngày PO thử 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác; có ca sửa tạm `cfg_System` rồi hoàn tác). Dán số ca PASS vào mô tả PR.
+2. Giao diện `/catalog`: ADMIN sửa PIC, số lẻ, lead time, Cấu hình chung; PLANNER tắt/bật theo dõi cặp, ghi đè ngưỡng. Kiểm tay có ghi thật thì **hoàn lại giá trị cũ** sau khi kiểm (đổi ngưỡng, bật lại cặp, trả cấu hình về giá trị cũ).
+3. Execution plan của `usp_Threshold_List`, `usp_Config_Update` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
