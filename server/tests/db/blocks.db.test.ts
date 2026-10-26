@@ -88,49 +88,64 @@ describe.skipIf(!dbConfigured)('stored procedure tồn bị khóa trên PremixTr
     expect(JSON.parse(entry.Detail)).toEqual({ old: null, new: { factoryId: s.f1, materialId: s.m1, blockedQtyKg: 1000, reason: 'Chờ kiểm nghiệm', startDate: C, endDate: null } });
   }));
 
-  it('AC-LOC-02.3: tồn 184,8 tấn, đã khóa 66 + 33 tấn, khóa thêm 100 tấn → 50400 kèm tối đa 85.800 kg (khớp domain exceedsStock), không tạo lệnh', () => withRollback(pool, async (tx) => {
+  // SP ném lỗi thì CATCH của SP ROLLBACK cả transaction bao ngoài của test: mỗi ca lỗi phải là thao tác CUỐI của một withRollback riêng.
+  // "Không tạo lệnh" được bảo đảm bởi chính ROLLBACK đó; số lệnh trước khi lỗi kiểm ở ca thành công kề bên.
+  it('AC-LOC-02.3: tồn 184,8 tấn, đã khóa 66 + 33 tấn, khóa thêm 100 tấn → 50400 kèm tối đa 85.800 kg (khớp domain exceedsStock)', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     await create(tx, s, 66_000);
     await create(tx, s, 33_000);
-    const err = bad(await create(tx, s, 100_000).catch((e: unknown) => e));
-    expect(err.number).toBe(50400);
     const max = exceedsStock({ snapshotDate: C, sohKg: 184_800, activeBlockedKg: 99_000 }, 100_000)!.maxKg;
     expect(max).toBe(85_800);
+    const err = bad(await create(tx, s, 100_000).catch((e: unknown) => e));
+    expect(err.number).toBe(50400);
     expect(err.message).toContain(`${max} kg`);
-    expect((await list(tx)).rows).toHaveLength(2);
   }));
 
-  it('AC-LOC-02.3: hai lệnh khóa liên tiếp không vượt SOH: lệnh làm vượt bị từ chối, đúng phần còn lại thì khóa được, thêm 1 kg nữa thì không', () => withRollback(pool, async (tx) => {
+  it('AC-LOC-02.3: lệnh làm vượt SOH bị từ chối (sau khi đã khóa 100.000 kg còn 84.800 kg)', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     await create(tx, s, 100_000);
-    expect(bad(await create(tx, s, 84_801).catch((e: unknown) => e)).number).toBe(50400);
+    const err = bad(await create(tx, s, 84_801).catch((e: unknown) => e));
+    expect(err.number).toBe(50400);
+    expect(err.message).toContain('84800 kg');
+  }));
+
+  it('AC-LOC-02.3: hai lệnh liên tiếp đúng bằng SOH thì khóa được, tổng đúng 184.800 kg; thêm 1 kg nữa thì từ chối', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    await create(tx, s, 100_000);
     await create(tx, s, 84_800);
+    expect((await list(tx)).rows.reduce((t, b) => t + b.blockedKg, 0)).toBe(184_800);
     const err = bad(await create(tx, s, 1).catch((e: unknown) => e));
     expect(err.number).toBe(50400);
     expect(err.message).toContain(' 0 kg');
-    expect((await list(tx)).rows.reduce((t, b) => t + b.blockedKg, 0)).toBe(184_800);
   }));
 
-  it('AC-LOC-02.3: lệnh đã mở trước ngày chốt mới nhất không tính vào tổng; mở sau ngày chốt thì vẫn tính', () => withRollback(pool, async (tx) => {
+  it('AC-LOC-02.3: lệnh đã mở trước ngày chốt mới nhất không tính vào tổng; lệnh mở sau ngày chốt vẫn tính (tối đa 134.800 kg)', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     const old = await create(tx, s, 100_000, null, '2099-03-01');
     await release(tx, s, old, '2099-03-09');
     const later = await create(tx, s, 50_000, null, '2099-03-02');
     await release(tx, s, later, '2099-03-11');
-    // Còn tính: 50.000 (EndDate 11/03 > ngày chốt 10/03). Tối đa 134.800.
-    const err = bad(await create(tx, s, 134_801).catch((e: unknown) => e));
-    expect(err.message).toContain('134800 kg');
     await create(tx, s, 134_800);
+    const err = bad(await create(tx, s, 1).catch((e: unknown) => e));
+    expect(err.number).toBe(50400);
+    expect(err.message).toContain(' 0 kg');
   }));
 
-  it('AC-LOC-02.3: chưa có SOH của cặp → 50400; cặp chưa gán, kg ≤ 0 → 50400', () => withRollback(pool, async (tx) => {
+  it('AC-LOC-02.3: chưa có SOH của cặp → 50400, không khóa', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
-    const noSoh = bad(await create(tx, s, 10, null, C, s.f2, s.m2).catch((e: unknown) => e));
-    expect(noSoh.number).toBe(50400);
-    expect(noSoh.message).toContain('Chưa có số tồn');
+    const err = bad(await create(tx, s, 10, null, C, s.f2, s.m2).catch((e: unknown) => e));
+    expect(err.number).toBe(50400);
+    expect(err.message).toContain('Chưa có số tồn');
+  }));
+
+  it('AC-LOC-02.3: nguyên liệu chưa gán cho nhà máy → 50400', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
     expect(bad(await create(tx, s, 10, null, C, s.f1, s.m2).catch((e: unknown) => e)).number).toBe(50400);
+  }));
+
+  it('AC-LOC-02.3: số kg ≤ 0 → 50400', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
     expect(bad(await create(tx, s, 0).catch((e: unknown) => e)).number).toBe(50400);
-    expect((await list(tx)).rows).toHaveLength(0);
   }));
 
   it('AC-LOC-02.2: mở khóa → ghi EndDate, người mở, thời điểm; ngày kết thúc = ngày bắt đầu được; nhật ký block.release có ghi chú', () => withRollback(pool, async (tx) => {
@@ -145,18 +160,21 @@ describe.skipIf(!dbConfigured)('stored procedure tồn bị khóa trên PremixTr
     expect(detail.new).toMatchObject({ endDate: C, releaseNote: 'Kiểm định đạt' });
   }));
 
-  it('AC-LOC-02.2: ngày kết thúc trước ngày bắt đầu → 50400, lệnh vẫn đang khóa', () => withRollback(pool, async (tx) => {
+  it('AC-LOC-02.2: ngày kết thúc trước ngày bắt đầu → 50400', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     const id = await create(tx, s, 1000);
     expect(bad(await release(tx, s, id, '2099-03-09').catch((e: unknown) => e)).number).toBe(50400);
-    expect((await list(tx, { blockId: id })).rows[0].endDate).toBeNull();
   }));
 
-  it('AC-LOC-02.4: mở lần hai → 50409; không có lệnh → 50404', () => withRollback(pool, async (tx) => {
+  it('AC-LOC-02.4: mở lần hai → 50409', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     const id = await create(tx, s, 1000);
     await release(tx, s, id, C);
     expect(bad(await release(tx, s, id, C).catch((e: unknown) => e)).number).toBe(50409);
+  }));
+
+  it('AC-LOC-02.4: không có lệnh → 50404', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
     expect(bad(await release(tx, s, 2_000_000_000, C).catch((e: unknown) => e)).number).toBe(50404);
   }));
 

@@ -293,6 +293,6 @@ foreach ($f in 'usp_Block_List','usp_Block_Create','usp_Block_Release') { sqlcmd
 
 Kiểm tra sau khi chạy:
 
-1. `cd server; npm run test:db`. File `tests/db/blocks.db.test.ts` có 14 ca (ngày chốt ảo 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
+1. `cd server; npm run test:db`. File `tests/db/blocks.db.test.ts` có 17 ca (ngày chốt ảo 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
 2. Đăng nhập PLANNER hoặc FACTORY, menu "Tồn bị khóa": khóa một lượng nhỏ trên dữ liệu demo (ngày chốt 23/10/2026), xem Vị thế đổi khả dụng, rồi **mở khóa để dọn lại**.
 3. Execution plan của `usp_Block_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
