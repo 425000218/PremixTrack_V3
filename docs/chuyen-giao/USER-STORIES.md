@@ -212,7 +212,7 @@ Chi tiết bảng, mã quyền (`purchase-need.view`, `purchase-need.edit`): `PR
 - **AC-LOC-01.5 (Happy):** Given dòng đã lưu và đã có phiếu nhận; When tải lại; Then thấy đã nhận theo ngày nhận thực tế và còn thiếu (BR-26b).
 Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01 → AC-07.04. Ghi chú: BR-26c phải đổi "sửa: ADMIN, PLANNER" thành "sửa: PLANNER, FACTORY (nhà máy được gán)".
 
-#### US-LOC-02: Khóa hàng nghi ngờ chất lượng và mở khóa (F06) · `CHƯA LÀM` (bước 8)
+#### US-LOC-02: Khóa hàng nghi ngờ chất lượng và mở khóa (F06) · `ĐÃ CÓ` (bước 8)
 **As a** điều phối viên nhà máy, **I want to** khóa số lượng nguyên liệu nghi ngờ chất lượng kèm lý do và mở khóa khi kiểm định đạt, **So that** hàng lỗi không bị xuất nhầm và tồn khả dụng phản ánh đúng.
 - **AC-LOC-02.1 (Happy):** Given tồn thực tế (SOH) 4.000 kg, khả dụng 4.000 kg; When khóa 1.000 kg kèm lý do; Then lưu lệnh, khả dụng còn 3.000 kg, DOI và mức tính lại.
 - **AC-LOC-02.2 (Happy):** Given lệnh khóa 1.000 kg; When mở khóa với ngày kết thúc (≥ ngày bắt đầu) và ghi chú; Then giải phóng, hoàn tồn khả dụng, ghi người mở và thời điểm (BR-28).
@@ -253,7 +253,7 @@ Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiế
 - **AC-VIE-02.1 (Happy):** Given `VIEWER`; When mở vị thế; Then thấy mọi nhà máy, lọc, tìm, sắp xếp, phân trang.
 - **AC-VIE-02.2 (Security):** Given chi tiết cặp; When `VIEWER` xem; Then không có nút sửa nhu cầu, khóa, kế hoạch; API ghi trả 403.
 
-#### US-VIE-03: Xem tồn bị khóa, kế hoạch giao và TO (chỉ đọc) · `ĐÃ CÓ` phần TO; còn lại `CHƯA LÀM` (bước 8, 10)
+#### US-VIE-03: Xem tồn bị khóa, kế hoạch giao và TO (chỉ đọc) · `ĐÃ CÓ` phần TO và phần khóa; kế hoạch giao `CHƯA LÀM` (bước 10)
 **As a** cấp quản lý, **I want to** xem tồn bị khóa, kế hoạch giao và điều chuyển nội bộ, **So that** tôi theo dõi hàng bị giữ, lịch tiếp nhận và hàng đang đi đường.
 - **AC-VIE-03.1 (Happy):** Given `VIEWER`; When mở "Tồn bị khóa", "Kế hoạch giao", "Điều chuyển"; Then thấy dữ liệu mọi nhà máy, chỉ đọc.
 - **AC-VIE-03.2 (Security):** Given `VIEWER`; When khóa hàng, lưu kế hoạch hoặc gọi API ghi; Then 403.
