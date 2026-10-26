@@ -60,6 +60,17 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | VIE-01.2 | BR-04, Q-017, đặc tả 5.5 | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.2 (cờ dữ liệu không đếm cờ thông tin `DEMAND_OVERRIDE`; tồn bị khóa = số cặp + tổng kg, không có tỷ lệ); `unit/dashboardService.test.ts` AC-VIE-01.2 (khóa 100 + 250,5 = 350,5 kg trên 2 cặp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.2 (cờ, tồn bị khóa, 6 loại file ở "lần nạp gần nhất") | **Bấm ô mức / ô cặp → bảng vị thế đã lọc**: chỉ ở giao diện (liên kết `/position?level=…&factoryId=…&category=…&materialGroup=…&snapshotDate=…`, ô cặp → `/position/detail`); Playwright MCP PASS (`kq-dashboard-sang-vithe.png`: Premix + Cảnh báo 14 = 14 dòng Vị thế; ô cặp → chi tiết); chưa có test tự động |
 | VIE-01.3 | đặc tả 5.5 (AC-05.03) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.3 (tổng các mức = số cặp); `unit/dashboardService.test.ts` AC-VIE-01.3 (lọc Category + Nhóm); `e2e/dashboard.e2e.test.ts` AC-VIE-01.3 (7 bộ lọc: tổng các ô mức = `meta.totalItems` của `GET /position` cùng bộ lọc; số ô ma trận bằng nhau) | Dùng chung `LoadPositionRowsService` với bảng vị thế nên hai màn hình không tính hai lần (G3) |
 | VIE-01.4 | G5, đặc tả 5.5 (AC-05.04) | Test thật: `e2e/dashboard.e2e.test.ts` AC-VIE-01.4 (FACTORY chỉ thấy cột nhà máy mình; nhà máy khác → 403 không có dữ liệu; PLANNER, VIEWER thấy 5 cột; POST, PUT, PATCH, DELETE vào `/dashboard/summary` → 404 vì không có route ghi); `unit/permissionMatrix.test.ts` (VIEWER không có quyền ghi nào) | **API ghi trả 403: NOT_RUN** vì module Bảng điều khiển không có route ghi (trả 404, không phải 403); 403 của VIEWER trên các route ghi thật kiểm ở từng module ghi (users, import…) |
+| ADM-05.1 | BR-12, BR-53 | Test thật: `e2e/config.e2e.test.ts` AC-ADM-05.1 (lưu hợp lệ → người sửa, thời điểm, nhật ký chỉ tham số đổi; PLANNER, FACTORY, VIEWER → 403); Domain: `unit/masterDataConfigDomain.test.ts` (7 < 15 < 75 ≤ 90; đổi Warning thì `resolveThresholds` đổi theo); `unit/configSqlContract.test.ts`; `db/config.db.test.ts` (cần chạy `test:db`) | Giao diện kiểm bằng Playwright 26/10/2026 trên API tạm (mục 3q của `docs/tien-do.md`): đổi Warning → bảng Vị thế đổi theo |
+| ADM-05.2 | BR-12 | Test thật: `e2e/config.e2e.test.ts` AC-ADM-05.2 (Warning = Critical, Overstock ≤ Warning, Overstock NL dùng ít < Overstock, thiếu hoặc thừa trường → 400, không đổi); Domain: `unit/masterDataConfigDomain.test.ts` | CHECK `CK_cfg_Order` là lớp an toàn: `db/config.db.test.ts` (547) |
+| ADM-05.3 | BR-12b | Test thật: `e2e/config.e2e.test.ts` AC-ADM-05.3 (hai cặp sai thứ tự → 409 kèm danh sách cặp, không lưu; sửa ghi đè rồi lưu được); Domain `findThresholdConflicts` (`unit/masterDataConfigDomain.test.ts`); `unit/configSqlContract.test.ts` (đọc mọi ngưỡng và kiểm trong cùng transaction khóa `cfg_System`) | Trả 409 theo Gói module M02 (FE trả 400) |
+| ADM-05.4 | BR-48, BR-44, BR-49 → BR-51 | Test thật: `e2e/config.e2e.test.ts` AC-ADM-05.4 (đổi StaleDataDays, TransitAlertDays, 3 tham số BR-49 → BR-51 → đọc lại thấy ngay); Domain `unit/masterDataConfigDomain.test.ts` (mặc định 60, 20, 30 khớp schema); `db/config.db.test.ts` | Màn hình BR-48, BR-44 đọc `cfg_System` mỗi lần |
+| ADM-05.5 | BR-31 | Test thật: `e2e/config.e2e.test.ts` AC-ADM-05.5 (PIC, số lẻ, lead time; ADMIN sửa được, PLANNER, FACTORY, VIEWER → 403); AC-02.01 (mã, tên, Category, Nhóm → 400) ở `e2e/catalog.e2e.test.ts`; `unit/configSqlContract.test.ts` (nạp lại Master không ghi PIC, số lẻ, lead time); `db/config.db.test.ts` | |
+| SUP-02.1 | BR-31 | Test thật: `e2e/config.e2e.test.ts` AC-SUP-02.1 (tắt cặp không còn PO → 200, bật lại; nhật ký old/new); `db/config.db.test.ts` (dữ liệu PO giữ nguyên); `unit/configSqlContract.test.ts` | Cặp ẩn khỏi vị thế: kiểm bằng Playwright 26/10/2026 (API tạm) |
+| SUP-02.2 | BR-52 | Test thật: `e2e/config.e2e.test.ts` AC-SUP-02.2 (còn PO 20.825 kg thiếu `confirmDeactivate` → 409, không ghi, không nhật ký; kèm `true` → 200, nhật ký ghi xác nhận); `unit/configSqlContract.test.ts`; `db/config.db.test.ts` (650 kg = 400 + 250, PO bản cũ không tính) | Giao diện hộp xác nhận hai bước kiểm bằng Playwright |
+| SUP-02.3 | BR-31 | Test thật: `e2e/config.e2e.test.ts` AC-SUP-02.3 (FACTORY, VIEWER, ADMIN → 403, không ghi; 401; PLANNER phạm vi ASSIGNED ngoài nhà máy → 403, G5) | |
+| SUP-09.1 | BR-12, BR-12a | Test thật: `e2e/config.e2e.test.ts` AC-SUP-09.1 (ghi đè Overstock 60, thêm / sửa / xóa → 204, về mặc định); Domain `resolveThresholds` (60 so với 75); `db/config.db.test.ts` (`usp_Position_LoadSnapshot` thấy 60, xóa → `HasThreshold = 0`) | |
+| SUP-09.2 | BR-12a, BR-35, BR-36a | Test thật: `e2e/config.e2e.test.ts` AC-SUP-09.2 (15 ca 400, biên hợp lệ, 403, 404); Domain `checkThresholdOverride` (`unit/masterDataConfigDomain.test.ts`); `db/config.db.test.ts` (CHECK 547) | |
+| SUP-09.3 | BR-12c | Test thật: `e2e/config.e2e.test.ts` AC-SUP-09.3 (1.000 kg > nhu cầu tháng 633 kg Forecast → 200 vẫn lưu kèm cảnh báo; bằng hoặc nhỏ hơn, không có Forecast → không cảnh báo); Domain `warnDeliveryQtyOverDemand` | Chưa kiểm nguồn "số sửa tay" qua API (F04b bước 12); domain có ca |
 
 ## 2. Story chưa code: một số AC đã có test domain (dòng "—" là chưa có test nào)
 
@@ -96,12 +107,6 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 |---|---|---|
 | ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` (mã và ma trận xong ở 5a: `unit/permissionMatrix.test.ts` "AC-ADM-03.4", chỉ ADMIN) | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
 | ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền). A4 (AC-ADM-04.4 phần ADMIN bộ 20 quyền cố định) xong ở bước 5a: `unit/permissionMatrix.test.ts` "AC-ADM-04.4", `e2e/auth.e2e.test.ts` "AC-ADM-04.4", `unit/authInfrastructure.test.ts`; phần sửa/xóa ADMIN → 403 chờ F01c |
-| ADM-05.1, .2 (ngưỡng chung) | BR-12, đặc tả 5.2 | Domain `systemConfigRules` (đáp án tính tay) rồi API |
-| ADM-05.3 | BR-12b | Domain, `db/` (danh sách cặp vi phạm) |
-| ADM-05.4 | BR-48, BR-44 | API + e2e đổi giá trị |
-| ADM-05.5 | BR-31 | API + `db/` (nạp lại Master không ghi đè) |
-| SUP-02.1 → .3 | BR-31, BR-52 (hai bước, `PROPOSED`), `factory-material.edit` sang PLANNER (xong ở 5a: `unit/permissionMatrix.test.ts`) | Bước 9 (API, `confirmDeactivate` thiếu → 409) |
-| SUP-09.1 → .3 (ngưỡng theo cặp) | BR-12a, BR-12c, BR-35 | Domain `thresholdRules` (chưa có test), API, `db/` |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
 | VIE-03.1 (phần kế hoạch giao) | `delivery-plan.view` | API; phần TO và phần khóa đã có test (mục 1) |
@@ -112,9 +117,9 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | Chỉ tiêu | Kết quả |
 |---|---|
 | AC có BR hoặc nguồn đặc tả | 95/95: mọi mã BR nêu trong `USER-STORIES.md` đều có thật trong `business-rules.md` (đối chiếu danh sách mã ngày 26/10/2026) |
-| AC của story `ĐÃ CÓ` trỏ tới test thật | 36/36 (mục 1; bước 5 thêm 9 AC, bước 7 thêm 4 AC VIE-01; `db/` của F03b PASS 26/10/2026) |
+| AC của story `ĐÃ CÓ` trỏ tới test thật | 47/47 (mục 1; bước 5 thêm 9 AC, bước 7 thêm 4 AC VIE-01, bước 9 thêm 11 AC ADM-05, SUP-02, SUP-09; `db/` của F03b PASS 26/10/2026; `db/config.db.test.ts` chờ `test:db`) |
 | AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 15 (mục 2, các dòng có "Domain") |
-| AC chưa code, chưa có test | 44 = 12 (mục 2, dòng "—") + 32 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC), BR-52 ở SUP-02.2 |
+| AC chưa code, chưa có test | 33 = 12 (mục 2, dòng "—") + 21 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC) |
 | Domain còn thiếu test (G4) | 6 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import; bước 7 thêm `summarizeByLevel`, `buildMatrix`); viết khi tới module tương ứng |
 | Cộng | 36 + 15 + 44 = 95 |
 

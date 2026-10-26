@@ -1,19 +1,28 @@
-// Màn hình "Danh mục" (F02a, plan TASK-B03): 4 tab chỉ xem Nhà máy, Nguyên liệu, Nhà cung cấp, Cặp theo dõi.
-// Mỗi tab dùng bảng chung (phân trang Tất cả/50/20/10, sắp xếp, tìm, lọc); lọc, cắt trang, phạm vi nhà máy đều ở server.
-// Tab đang mở giữ trên URL (?tab=). Sửa thuộc tính, bật/tắt cặp, ngưỡng, cấu hình chung là bước 9, chưa có ở đây.
+// Màn hình "Danh mục" (F02a, plan TASK-B03; F02b bước 9): 6 tab Nhà máy, Nguyên liệu, Nhà cung cấp, Cặp theo dõi, Ngưỡng theo cặp,
+// Cấu hình chung. Mỗi tab dùng bảng chung (phân trang Tất cả/50/20/10, sắp xếp, tìm, lọc); lọc, cắt trang, phạm vi nhà máy đều ở server.
+// Tab đang mở giữ trên URL (?tab=). Nút sửa (PIC và số lẻ, lead time, bật/tắt cặp, ngưỡng, cấu hình chung) chỉ hiện theo quyền;
+// server vẫn kiểm lại mọi API. Nhà máy: chỉ xem (lấy từ Master Data, BR-31).
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError, type PageMeta } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
+import { can } from '../auth/authApi';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, BUTTON, CARD, INPUT } from '../ui/styles';
 import * as api from './catalogApi';
 import type { CatalogLists, Factory, FactoryMaterial, Material, Supplier } from './catalogApi';
+import { ConfirmDeactivateDialog, EditLeadTimeDialog, EditMaterialDialog, errorText, ThresholdDialog } from './CatalogDialogs';
+import { getSystemConfig, setTracking, type SystemConfig } from './catalogWriteApi';
+import { ConfigTab } from './ConfigTab';
+import { ThresholdsTab } from './ThresholdsTab';
 
 const TABS = [
   { key: 'factories', label: 'Nhà máy' },
   { key: 'materials', label: 'Nguyên liệu' },
   { key: 'suppliers', label: 'Nhà cung cấp' },
   { key: 'pairs', label: 'Cặp theo dõi' },
+  { key: 'thresholds', label: 'Ngưỡng theo cặp' },
+  { key: 'config', label: 'Cấu hình chung' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
@@ -125,10 +134,17 @@ function CatalogTable<T>(props: {
   filters: Filters;
   searchPlaceholder: string;
   filterControls: ReactNode;
+  /** Kết quả của thao tác sửa vừa xong. */
+  notice?: string | null;
 }) {
   const { list } = props;
   return (
     <div className="flex flex-col gap-3">
+      {props.notice && (
+        <p role="status" className={ALERT_OK}>
+          {props.notice}
+        </p>
+      )}
       {list.error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{list.error}</span>
@@ -203,10 +219,14 @@ function useCategories() {
 }
 
 function MaterialsTab() {
+  const { user } = useAuth();
+  const canEdit = can(user, 'material.edit');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'materialCode' });
   const { filters, set } = useFilters({ category: '', materialGroup: '', isActive: '' }, setQuery);
   const list = useCatalogList('/materials', query, filters);
   const categories = useCategories();
+  const [editing, setEditing] = useState<Material | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const columns: Column<Material>[] = [
     { key: 'materialCode', label: 'Mã NL', sortKey: 'materialCode', render: (m) => <span className="font-medium">{m.materialCode}</span> },
     { key: 'materialName', label: 'Tên nguyên liệu', sortKey: 'materialName', render: (m) => m.materialName },
@@ -218,31 +238,62 @@ function MaterialsTab() {
     { key: 'pic', label: 'PIC', render: (m) => m.pic ?? dash },
     { key: 'displayDecimals', label: 'Số lẻ', className: 'text-right', render: (m) => m.displayDecimals },
     activeColumn<Material>(true),
+    ...(canEdit
+      ? [
+          {
+            key: 'actions',
+            label: 'Thao tác',
+            render: (m: Material) => (
+              <button type="button" className={BUTTON} onClick={() => setEditing(m)}>
+                Sửa PIC, số lẻ
+              </button>
+            ),
+          } satisfies Column<Material>,
+        ]
+      : []),
   ];
   return (
-    <CatalogTable
-      list={list}
-      columns={columns}
-      rowKey={(m) => m.materialId}
-      query={query}
-      setQuery={setQuery}
-      filters={filters}
-      searchPlaceholder="Mã, tên nguyên liệu"
-      filterControls={
-        <>
-          <FilterSelect label="Category" value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
-          <FilterSelect label="Nhóm" value={filters.materialGroup} onChange={set('materialGroup')} options={MATERIAL_GROUPS.map((g) => [g, g])} />
-          <FilterSelect label="Trạng thái" value={filters.isActive} onChange={set('isActive')} options={ACTIVE_OPTIONS} />
-        </>
-      }
-    />
+    <>
+      <CatalogTable
+        list={list}
+        columns={columns}
+        rowKey={(m) => m.materialId}
+        query={query}
+        setQuery={setQuery}
+        filters={filters}
+        searchPlaceholder="Mã, tên nguyên liệu"
+        notice={notice}
+        filterControls={
+          <>
+            <FilterSelect label="Category" value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
+            <FilterSelect label="Nhóm" value={filters.materialGroup} onChange={set('materialGroup')} options={MATERIAL_GROUPS.map((g) => [g, g])} />
+            <FilterSelect label="Trạng thái" value={filters.isActive} onChange={set('isActive')} options={ACTIVE_OPTIONS} />
+          </>
+        }
+      />
+      {editing && (
+        <EditMaterialDialog
+          material={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setEditing(null);
+            setNotice(message);
+            list.retry();
+          }}
+        />
+      )}
+    </>
   );
 }
 
 function SuppliersTab() {
+  const { user } = useAuth();
+  const canEdit = can(user, 'supplier.edit');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'supplierCode' });
   const { filters, set } = useFilters({ supplierType: '', isActive: '' }, setQuery);
   const list = useCatalogList('/suppliers', query, filters);
+  const [editing, setEditing] = useState<Supplier | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const columns: Column<Supplier>[] = [
     { key: 'supplierCode', label: 'Mã NCC', sortKey: 'supplierCode', render: (s) => <span className="font-medium">{s.supplierCode}</span> },
     { key: 'supplierName', label: 'Tên nhà cung cấp', sortKey: 'supplierName', render: (s) => s.supplierName },
@@ -257,35 +308,109 @@ function SuppliersTab() {
       render: (s) => (s.leadTimeDays === null ? <span className="text-slate-400">Chưa có</span> : s.leadTimeDays),
     },
     activeColumn<Supplier>(true),
+    ...(canEdit
+      ? [
+          {
+            key: 'actions',
+            label: 'Thao tác',
+            render: (s: Supplier) => (
+              <button type="button" className={BUTTON} onClick={() => setEditing(s)}>
+                Sửa lead time
+              </button>
+            ),
+          } satisfies Column<Supplier>,
+        ]
+      : []),
   ];
   return (
-    <CatalogTable
-      list={list}
-      columns={columns}
-      rowKey={(s) => s.supplierId}
-      query={query}
-      setQuery={setQuery}
-      filters={filters}
-      searchPlaceholder="Mã, tên, Vendor Group, quốc gia"
-      filterControls={
-        <>
-          <FilterSelect label="Loại" value={filters.supplierType} onChange={set('supplierType')} options={Object.entries(SUPPLIER_TYPE_LABEL)} />
-          <FilterSelect label="Trạng thái" value={filters.isActive} onChange={set('isActive')} options={ACTIVE_OPTIONS} />
-        </>
-      }
-    />
+    <>
+      <CatalogTable
+        list={list}
+        columns={columns}
+        rowKey={(s) => s.supplierId}
+        query={query}
+        setQuery={setQuery}
+        filters={filters}
+        searchPlaceholder="Mã, tên, Vendor Group, quốc gia"
+        notice={notice}
+        filterControls={
+          <>
+            <FilterSelect label="Loại" value={filters.supplierType} onChange={set('supplierType')} options={Object.entries(SUPPLIER_TYPE_LABEL)} />
+            <FilterSelect label="Trạng thái" value={filters.isActive} onChange={set('isActive')} options={ACTIVE_OPTIONS} />
+          </>
+        }
+      />
+      {editing && (
+        <EditLeadTimeDialog
+          supplier={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setEditing(null);
+            setNotice(message);
+            list.retry();
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function PairsTab() {
+/** Cặp đang chờ xác nhận bước hai của BR-52 (server đã trả 409 vì còn PO Pending). */
+interface PendingDeactivate {
+  pair: FactoryMaterial;
+  serverMessage: string;
+}
+
+function PairsTab({ config }: { config: SystemConfig | null }) {
+  const { user } = useAuth();
+  const canTrack = can(user, 'factory-material.edit');
+  const canThreshold = can(user, 'threshold.edit');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'factoryCode' });
   const { filters, set } = useFilters({ factoryId: '', category: '', materialGroup: '', isTracked: '', isActive: '' }, setQuery);
   const list = useCatalogList('/factory-materials', query, filters);
   const categories = useCategories();
   const [factories, setFactories] = useState<Factory[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingDeactivate | null>(null);
+  const [thresholdPair, setThresholdPair] = useState<FactoryMaterial | null>(null);
   useEffect(() => {
     api.listFactoryOptions().then(setFactories, () => setFactories([]));
   }, []);
+
+  /** Bật: gửi thẳng. Tắt: gửi không kèm xác nhận; còn PO Pending thì server trả 409 và hộp xác nhận bước hai hiện ra (BR-52). */
+  async function toggle(pair: FactoryMaterial) {
+    const key = `${pair.factoryId}-${pair.materialId}`;
+    setBusyKey(key);
+    setActionError(null);
+    setNotice(null);
+    try {
+      await setTracking(pair.factoryId, pair.materialId, !pair.isTracked);
+      setNotice(`${pair.isTracked ? 'Đã tắt' : 'Đã bật'} theo dõi ${pair.factoryCode}/${pair.materialCode}`);
+      list.retry();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409 && pair.isTracked) setPending({ pair, serverMessage: err.message });
+      else setActionError(errorText(err, 'Không đổi được trạng thái theo dõi'));
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  /** Trả thông báo lỗi để hộp xác nhận hiện, hoặc null khi đã tắt xong. */
+  async function confirmDeactivate(): Promise<string | null> {
+    if (!pending) return null;
+    const { pair } = pending;
+    try {
+      await setTracking(pair.factoryId, pair.materialId, false, true);
+    } catch (err) {
+      return errorText(err, 'Không tắt được theo dõi') ?? 'Phiên đã hết hiệu lực';
+    }
+    setPending(null);
+    setNotice(`Đã tắt theo dõi ${pair.factoryCode}/${pair.materialCode} (đã xác nhận cặp còn đơn mua hàng)`);
+    list.retry();
+    return null;
+  }
   const columns: Column<FactoryMaterial>[] = [
     {
       key: 'factoryCode',
@@ -309,8 +434,63 @@ function PairsTab() {
       render: (p) => <StatusBadge on={p.isTracked} onText="Đang theo dõi" offText="Đã tắt" />,
     },
     activeColumn<FactoryMaterial>(false),
+    ...(canTrack || canThreshold
+      ? [
+          {
+            key: 'actions',
+            label: 'Thao tác',
+            render: (p: FactoryMaterial) => (
+              <div className="flex flex-wrap gap-1">
+                {canTrack && (
+                  <button type="button" className={BUTTON} disabled={busyKey === `${p.factoryId}-${p.materialId}`} onClick={() => toggle(p)}>
+                    {p.isTracked ? 'Tắt theo dõi' : 'Bật theo dõi'}
+                  </button>
+                )}
+                {canThreshold && (
+                  <button type="button" className={BUTTON} onClick={() => setThresholdPair(p)}>
+                    Ngưỡng
+                  </button>
+                )}
+              </div>
+            ),
+          } satisfies Column<FactoryMaterial>,
+        ]
+      : []),
   ];
+  const pairBody = (
+    <>
+      {actionError && (
+        <div role="alert" className={ALERT_ERROR}>
+          {actionError}
+        </div>
+      )}
+      {pending && (
+        <ConfirmDeactivateDialog
+          pair={pending.pair}
+          serverMessage={pending.serverMessage}
+          onClose={() => setPending(null)}
+          onConfirm={confirmDeactivate}
+        />
+      )}
+      {thresholdPair && (
+        <ThresholdDialog
+          target={{
+            factoryId: thresholdPair.factoryId,
+            factoryCode: thresholdPair.factoryCode,
+            materialId: thresholdPair.materialId,
+            materialCode: thresholdPair.materialCode,
+            materialName: thresholdPair.materialName,
+          }}
+          config={config}
+          canDelete={canThreshold}
+          onClose={() => setThresholdPair(null)}
+          onSaved={(message) => setNotice(message)}
+        />
+      )}
+    </>
+  );
   return (
+    <>
     <CatalogTable
       list={list}
       columns={columns}
@@ -319,6 +499,7 @@ function PairsTab() {
       setQuery={setQuery}
       filters={filters}
       searchPlaceholder="Mã nhà máy, mã, tên nguyên liệu"
+      notice={notice}
       filterControls={
         <>
           <FilterSelect label="Nhà máy" value={filters.factoryId} onChange={set('factoryId')} options={factories.map((f) => [String(f.factoryId), f.factoryCode])} />
@@ -337,26 +518,37 @@ function PairsTab() {
         </>
       }
     />
+    {pairBody}
+    </>
   );
 }
-
-const TAB_CONTENT: Record<TabKey, () => ReactNode> = {
-  factories: () => <FactoriesTab />,
-  materials: () => <MaterialsTab />,
-  suppliers: () => <SuppliersTab />,
-  pairs: () => <PairsTab />,
-};
 
 export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
   const tab: TabKey = TABS.some((t) => t.key === requested) ? (requested as TabKey) : 'factories';
+  // Ngưỡng mặc định để gợi ý trong hộp thoại ghi đè; ConfigTab cập nhật lại khi ADMIN lưu.
+  const [config, setConfig] = useState<SystemConfig | null>(null);
+  useEffect(() => {
+    getSystemConfig().then(setConfig, () => setConfig(null));
+  }, []);
+
+  const content: Record<TabKey, ReactNode> = {
+    factories: <FactoriesTab />,
+    materials: <MaterialsTab />,
+    suppliers: <SuppliersTab />,
+    pairs: <PairsTab config={config} />,
+    thresholds: <ThresholdsTab config={config} />,
+    config: <ConfigTab onChanged={setConfig} />,
+  };
 
   return (
     <section className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-bold">Danh mục</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Lấy từ Master Data, chỉ xem trên web.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Nhà máy, nguyên liệu, nhà cung cấp, cặp lấy từ Master Data. Web chỉ sửa PIC, số lẻ, lead time, theo dõi cặp, ngưỡng và cấu hình chung, theo quyền của bạn.
+        </p>
       </div>
       <div role="tablist" aria-label="Danh mục" className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
         {TABS.map((t) => {
@@ -379,7 +571,7 @@ export function CatalogPage() {
       </div>
       <div role="tabpanel" className={`${CARD} p-4`}>
         {/* key: đổi tab thì bảng, bộ lọc của tab mới bắt đầu lại từ đầu. */}
-        <div key={tab}>{TAB_CONTENT[tab]()}</div>
+        <div key={tab}>{content[tab]}</div>
       </div>
     </section>
   );
