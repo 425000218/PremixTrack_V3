@@ -229,3 +229,42 @@ describe('GET /position/snapshot-dates và quyền chỉ đọc của VIEWER (US
     }
   });
 });
+
+describe('GET /position/detail — dự phóng tồn 28 ngày (F04c, BR-34, BR-34a)', () => {
+  type Proj = {
+    horizonDays: number;
+    safetyKg: number;
+    days: { date: string; stock1Kg: number; stock2Kg: number; suggestedKg: number; state1: string }[];
+    tier1: { stockoutDate: string | null; needByDate: string | null };
+    tier2: { needByDate: string | null; orderByMissing: string | null; sourceShortage: unknown };
+    deliveries: { date: string }[];
+    belowSafetyAtC: boolean;
+  };
+  const detail = async (code: string, material: string) => {
+    const res = await http().get(`/api/v1/position/detail?${idOf(code, material)}`).set(bearer(tok.viewer)).expect(200);
+    return res.body.data as { position: { dailyKg: number; availableKg: number }; projection: Proj | null };
+  };
+
+  it('AC-POS-01.3: có 28 ngày liên tiếp từ C+1; tồn(t) = khả dụng + về − t·d (tầng 1, không PO nên tầng 2 có đề xuất)', async () => {
+    const d = await detail('BD2', '3300801');
+    const p = d.projection!;
+    expect(p.horizonDays).toBe(28);
+    expect(p.days).toHaveLength(28);
+    expect(p.days[0].date).toBe('2026-10-06');
+    expect(p.days[27].date).toBe('2026-11-02');
+    // Không kế hoạch, không TO đi đường ở cặp này hoặc đã tính trong inTransitKg: kiểm nhịp trừ d mỗi ngày giữa hai ngày liền nhau không có hàng về
+    const a = p.days[5];
+    const b = p.days[6];
+    expect(Math.round((a.stock1Kg - b.stock1Kg) * 1e6) / 1e6).toBeCloseTo(d.position.dailyKg, 0);
+    expect(p.belowSafetyAtC).toBe(true); // BD2 mức CRITICAL: tồn khả dụng đã dưới mức an toàn → mốc cần hàng về là C
+    expect(p.tier1.needByDate).toBe(FAKE_C);
+  });
+
+  it('AC-LOC-01.1: VIEWER xem được dự phóng (position.view); cặp không nhu cầu (NO_DEMAND) → projection null', async () => {
+    const rows = (await http().get('/api/v1/position?pageSize=all&level=NO_DEMAND').set(bearer(tok.viewer)).expect(200)).body.data as Row[];
+    expect(rows.length).toBeGreaterThan(0);
+    const r = rows[0];
+    const d = await detail(r.factoryCode, r.materialCode);
+    expect(d.projection).toBeNull();
+  });
+});

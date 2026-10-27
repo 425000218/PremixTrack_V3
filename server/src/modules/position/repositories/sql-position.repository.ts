@@ -145,6 +145,7 @@ export function toSnapshot(sets: Row[][]): PositionSnapshot {
         demandOverrides: overrideLines.get(k) ?? [],
         override: Number(p.HasThreshold) === 1 ? { warningDays: num(p.OverrideWarningDays), overstockDays: num(p.OverrideOverstockDays) } : null,
         safetyDays: num(p.SafetyDays),
+        delivery: { deliveryDays: num(p.PairDeliveryDays), deliveryQtyKg: num(p.PairDeliveryQtyKg) },
         wipIssueHistory: history.get(k) ?? [],
         blocks: blockLines.get(k) ?? [],
         transit: transitLines.get(k) ?? [],

@@ -68,7 +68,7 @@ Nguồn: đặc tả 5.1, 6.2; AC-01.01, AC-01.02.
 - **AC-ALL-02.3 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then phiên hủy, gọi API sau đó → 401.
 Nguồn: đặc tả 5.1.
 
-#### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `ĐÃ CÓ` (bước 6, 26/10/2026; dự phóng 28 ngày ở chi tiết: bước 13)
+#### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `ĐÃ CÓ` (bước 6, 26/10/2026; dự phóng 28 ngày ở chi tiết: bước 13, 27/10/2026)
 **As a** người dùng có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** xem mức cảnh báo, số ngày tồn (DOI) và chi tiết từng cặp (nhà máy, nguyên liệu), **So that** tôi biết cặp nào sắp thiếu hoặc tồn dư để hành động.
 - **AC-POS-01.1 (Happy):** Given đã nạp bộ ngày chốt; When mở bảng vị thế; Then mặc định ngày chốt mới nhất, một dòng cho mỗi cặp đang theo dõi trong phạm vi (dữ liệu mẫu 72 dòng), có mức theo BR-10 và số khớp đáp án tính tay.
 - **AC-POS-01.2 (Happy):** Given bảng vị thế; When lọc theo nhà máy, Category, Nhóm, mức, tìm, sắp xếp, đổi 50/20/10/Tất cả; Then kết quả đúng bộ lọc.
@@ -158,14 +158,14 @@ Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
 - **AC-SUP-04.4 (Edge):** Given nạp lại cùng ngày chốt; When ghi; Then thay dữ liệu, không nhân đôi.
 Nguồn: đặc tả 5.3, 6.3; BR-15e, BR-17, BR-22, BR-38; AC-03.02, AC-03.03.
 
-#### US-SUP-05: Đề xuất lịch giao hàng (F07, F04c) · `CHƯA LÀM` (bước 13)
+#### US-SUP-05: Đề xuất lịch giao hàng (F07, F04c) · `ĐÃ CÓ` (bước 13, 27/10/2026; Q-025: làm theo domain, "PO bổ sung sau" và BR-36d để sau)
 **As a** PLANNER, **I want to** bấm "Đề xuất" để hệ thống điền nháp lịch giao theo tồn và tiêu hao, **So that** tôi nhanh phân bổ PO mở về các nhà máy sắp hết hàng.
 - **AC-SUP-05.1 (Happy):** Given có PO còn lại và cặp sắp thiếu; When bấm "Đề xuất" trên lưới tuần; Then điền **dòng hoặc ô nháp** cho mọi cặp trong bộ lọc và phạm vi, tránh Chủ nhật, dòng đã lưu giữ nguyên; chưa lưu thì chưa ghi (BR-36, BR-36b).
 - **AC-SUP-05.2 (Warning):** Given tổng PO còn lại không đủ; When bấm "Đề xuất"; Then phân bổ tối đa số có, hiện khung "thiếu nguồn" kèm lượng thiếu và nút "Đưa vào danh sách cần mua" theo từng cặp. Hệ thống **không tự tạo đề nghị mua** (đặc tả 5.9).
 - **AC-SUP-05.3 (Edge):** Given tuần đã qua hoặc chưa có ngày chốt; When bấm "Đề xuất"; Then báo "Tuần đã qua" hoặc "chưa có ngày chốt", không điền gì.
 Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
 
-#### US-SUP-06: Lập và sửa kế hoạch giao thay nhà máy (backup) (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng ở AC-SUP-06.1: bước 13)
+#### US-SUP-06: Lập và sửa kế hoạch giao thay nhà máy (backup) (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng ở AC-SUP-06.1: bước 13, 27/10/2026)
 **As a** PLANNER, **I want to** sửa và lưu kế hoạch giao của bất kỳ nhà máy nào khi người ở nhà máy vắng hoặc có sự cố, **So that** kế hoạch tiếp nhận không bị đứt.
 - **AC-SUP-06.1 (Happy):** Given phạm vi `ALL`; When mở lưới tuần của nhà máy Bình Dương và lưu; Then ghi thành công, đường dự phóng cập nhật.
 - **AC-SUP-06.2 (Audit):** Given kế hoạch của nhà máy Bình Dương do PLANNER lưu; When xem nhật ký; Then thấy tài khoản PLANNER và thời điểm (người tạo dòng ở `CreatedBy`; người sửa cuối ghi ở nhật ký, không thêm cột).
@@ -203,7 +203,7 @@ Chi tiết bảng, mã quyền (`purchase-need.view`, `purchase-need.edit`): `PR
 
 ### PHÂN HỆ 3: ĐIỀU PHỐI VIÊN NHÀ MÁY (`FACTORY`, Local Execution)
 
-#### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng 28 ngày ở AC-LOC-01.1: bước 13) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`, xong ở bước 5a)
+#### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng 28 ngày ở AC-LOC-01.1: bước 13, 27/10/2026) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`, xong ở bước 5a)
 **As a** điều phối viên nhà máy, **I want to** nhập và lưu số lượng tiếp nhận theo ngày trên lưới tuần cho nhà máy mình, **So that** nhà cung cấp biết lịch giao và nhà máy bố trí bến bãi.
 - **AC-LOC-01.1 (Happy):** Given được gán nhà máy Bình Dương; When nhập lượng (tấn, tối đa 3 số lẻ) vào các ngày Thứ 2 → Thứ 7 và bấm "Lưu kế hoạch"; Then ghi cả lưới trong một transaction, đường dự phóng 28 ngày cập nhật.
 - **AC-LOC-01.2 (Security):** Given chỉ được gán Bình Dương; When gửi API lưu kế hoạch nhà máy Đồng Nai; Then 403.

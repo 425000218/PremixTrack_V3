@@ -1,6 +1,6 @@
 # M04 — `position`, `demand-override` (F04 Vị thế, nhu cầu sửa tay, dự phóng, đề xuất lịch)
 
-Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **F04a (bước 6) đã code ngày 26/10/2026**: bảng vị thế, chi tiết cặp, ngày chốt. **F04b (bước 12) đã code ngày 27/10/2026**: nhu cầu tháng sửa tay, cờ PO trễ hạn nhận, cờ BR-49 → BR-51. F04c (bước 13) chưa code. `domain/` chép từ FE và test domain có từ bước 0. Nguồn: đặc tả 5.4. Đây là **module lõi**; M05, M07, M08 dùng lại kết quả của module này.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **F04a (bước 6) đã code ngày 26/10/2026**: bảng vị thế, chi tiết cặp, ngày chốt. **F04b (bước 12) đã code ngày 27/10/2026**: nhu cầu tháng sửa tay, cờ PO trễ hạn nhận, cờ BR-49 → BR-51. **F04c (bước 13) đã code ngày 27/10/2026**: dự phóng 28 ngày ở chi tiết cặp; đề xuất lịch giao thuộc M07 (`GET /delivery-plans/suggestions`), dùng chung `pair-projection.ts` và `domain/`. `domain/` chép từ FE và test domain có từ bước 0. Nguồn: đặc tả 5.4. Đây là **module lõi**; M05, M07, M08 dùng lại kết quả của module này.
 
 ## 1. Story và AC
 POS-01, POS-02 (phần BR-48 đã có, xem M11), LOC-03, VIE-02. AC: `AC-POS-01.1 → .5`, `AC-POS-02.3, .4`, `AC-LOC-03.1 → .5`, `AC-VIE-02.1, .2`. Chia theo E.3: bước 6 (F04a bảng, chi tiết), bước 12 (F04b sửa tay, PO trễ, cờ BR-49 → BR-51), bước 13 (F04c dự phóng 28 ngày, đề xuất lịch).
@@ -12,15 +12,17 @@ UF-09 (vị thế → chi tiết → sửa nhu cầu), UF-11a (thanh dữ liệu
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|
 | Bảng vị thế (`GET /position`, **đã code, bước 6**) | snapshotDate (mặc định mới nhất), factoryId, category, group, level, flag, search, sort, order, page, pageSize | `usp_Position_LoadSnapshot` trả dữ liệu thô; `domain/calculatePosition` tính một lần ở Service (BR-03 → BR-16a, BR-34 → BR-36a); phân trang, sắp xếp **sau khi tính** | 200 + meta, mỗi cặp theo bảng đặc tả 5.4; 404 ngày chốt chưa nạp; 403 nhà máy ngoài phạm vi; 400 |
-| Chi tiết cặp (`GET /position/detail`, **đã code, bước 6**; dự phóng 28 ngày chưa có, bước 13) | snapshotDate, factoryId, materialId | Thành phần tính, ngưỡng, dòng PO (FIFO, tuổi), TO đi đường, lệnh khóa, phiếu nhận sau C, dự phóng 28 ngày | 200; 403; 404 |
+| Chi tiết cặp (`GET /position/detail`, **đã code, bước 6**; **dự phóng 28 ngày: đã code, bước 13**, trường `projection`, null khi không có nhu cầu) | snapshotDate, factoryId, materialId | Thành phần tính, ngưỡng, dòng PO (FIFO, tuổi), TO đi đường, lệnh khóa, phiếu nhận sau C, dự phóng 28 ngày | 200; 403; 404 |
 | Ngày chốt có dữ liệu (`GET /position/snapshot-dates`, **đã code, bước 6**) | — | `usp_Position_ListSnapshotDates` | 200 (mọi người đã đăng nhập) |
 | Danh sách dòng nhu cầu sửa tay (`GET /demand-overrides`, **đã code, bước 12**) | factoryId, materialId, month (YYYY-MM), tìm, sắp xếp, phân trang Tất cả/50/20/10 | `usp_DemandOverride_List` | 200 + meta; 400; 403 |
 | Lịch sử một cặp và tháng sửa được (`GET /demand-overrides/history`, **đã code, bước 12**; đường dẫn thêm so với bản duyệt) | factoryId, materialId | `usp_DemandOverride_History`; domain `editableMonths`, `defaultEffectiveDate`, `latestOverride` | 200 (`latestSnapshotDate`, `editableMonths`, `items` có `isLatestOfMonth`); 403; 404 |
 | Sửa, bỏ nhu cầu tháng (`POST /demand-overrides`, **đã code, bước 12**) | factoryId, materialId, month (tháng của ngày chốt mới nhất hoặc tháng sau), kg ≥ 0 hoặc rỗng (bỏ), reason bắt buộc, ngày áp dụng | BR-05a, BR-05b: mỗi lần là một dòng mới; NM, NL ngừng hoạt động → 400; cờ `DEMAND_OVERRIDE` | 201; 400 (âm, thiếu lý do); 403 (thiếu `demand-override.edit` hoặc ngoài phạm vi); 404 |
-| Dự phóng 28 ngày, đề xuất lịch `PROPOSED` (`GET /delivery-plans/suggestions`, thuộc M07) | tuần (Thứ 2), bộ lọc | Dùng chung hàm tính một cặp (G3) | Xem M07 |
+| Dự phóng 28 ngày (trong `GET /position/detail`) và đề xuất lịch (`GET /delivery-plans/suggestions`, thuộc M07; **đã code, bước 13**) | tuần (Thứ 2), bộ lọc | Dùng chung hàm tính một cặp (G3) | Xem M07 |
 
 ## 4. SP và migration
 Đã soạn (bước 6, chờ chủ dự án chạy lên SQL Server): `usp_Position_LoadSnapshot` (11 tập kết quả theo thứ tự: Config, Pairs, Movement, DemandOverride, Blocks, Transit, PoLines, ReceiptsAfter, PoBatch, DeliveryPlans, LastSupplier; tham số `@SnapshotDate`, `@FactoryID`, `@MaterialID`, `@OnlyUserID`), `usp_Position_ListSnapshotDates`. Bước 12 (chờ chủ dự án chạy): `usp_DemandOverride_List`, `usp_DemandOverride_History`, `usp_DemandOverride_Create`; `usp_Position_LoadSnapshot` mở rộng lên **12 tập** (tập 1 thêm `UnusedStockDays`, `ReorderCoverDays`, `UsageDeviationPct`; tập 3 lùi ngày đầu về đầu tháng của C − `UnusedStockDays` khi sớm hơn tháng trước; tập 12 `MovementCoverage` = ngày chốt Movement sớm nhất, BR-49 "chưa đủ dữ liệu"). SP **chỉ trả dữ liệu thô** (không `/ 30`, không `ISNULL(LeadTimeDays, 7)`, G3). Kiểm execution plan cho `usp_Position_LoadSnapshot` (đọc nhiều bảng, đo trước khi thêm chỉ mục; chạy SQL cần chủ dự án duyệt). Migration: không đổi schema; `fact_Demand_Override` chỉ thêm dòng (G2a).
+
+**Bước 13 (F04c): không đổi SP.** Repository map thêm `PairDeliveryDays`, `PairDeliveryQtyKg` (SP đã trả sẵn) để tính lượng một chuyến BR-36a.
 
 ## 5. Quyền và phạm vi nhà máy
 `position.view` (4 vai trò; FACTORY chỉ nhà máy gán); `demand-override.edit` (PLANNER, FACTORY nhà máy gán) sau bước 5a. Phạm vi lạ → từ chối (G5).

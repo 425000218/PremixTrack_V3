@@ -15,10 +15,10 @@ Quy tắc: không chép nội dung `BR-xx` (chỉ dẫn mã, nguồn `docs/domai
 | M01 | `auth` | F01 Xác thực, tài khoản, phân quyền | 1, 2, 14 | F01a, F01b đã có; F01c chưa |
 | M02 | `master-data` | F02 Danh mục, cấu hình | 3, 9 | F02a đã có; F02b chưa |
 | M03 | `import` | F03 Nạp dữ liệu | 4, 5 | F03a đã có; F03b chưa |
-| M04 | `position`, `demand-override` | F04 Vị thế, nhu cầu sửa tay, dự phóng, đề xuất lịch | 6, 12, 13 | F04a (bước 6), F04b (bước 12) đã có; F04c chưa |
+| M04 | `position`, `demand-override` | F04 Vị thế, nhu cầu sửa tay, dự phóng, đề xuất lịch | 6, 12, 13 | F04a (bước 6), F04b (bước 12), F04c (bước 13, 27/10/2026) đã có |
 | M05 | `dashboard` | F05 Bảng điều khiển | 7 | Đã có (bước 7, 26/10/2026) |
 | M06 | `blocks` | F06 Tồn bị khóa | 8 | Có (bước 8; SP chờ chủ dự án chạy) |
-| M07 | `delivery-plan` | F07 Kế hoạch giao | 10, 13 | Lưới tuần: đã có (bước 10, 27/10/2026). "Đề xuất" (F04c): chưa (bước 13, Q-024) |
+| M07 | `delivery-plan` | F07 Kế hoạch giao | 10, 13 | Lưới tuần: đã có (bước 10, 27/10/2026). "Đề xuất" (F04c): đã có (bước 13, 27/10/2026) |
 | M08 | `purchase-request` | F08 Đề nghị mua, F08b Danh sách cần mua | 11, 15 | F08: đã code (bước 11); F08b: chưa |
 | M09 | `audit` (dùng chung `common/audit`) | Nhật ký thao tác (F01c) | 14 | Ghi: đã có (`usp_Audit_Write`); xem: chưa |
 | M10 | `transfer` | Tra cứu Điều chuyển nội bộ | — (PR #8) | Đã có |

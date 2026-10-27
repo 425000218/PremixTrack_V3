@@ -1,6 +1,6 @@
 // Cổng của module Vị thế (F04a, M04): Service chỉ biết giao diện này; repository gọi usp_Position_* (GV-03).
 // Dữ liệu là THÔ như SP trả về: chưa cộng dồn, chưa tính DOI hay mức (G3, DEC-04).
-import type { SystemConfig, ThresholdOverride } from '../master-data/domain/thresholds.js';
+import type { DeliveryOverride, SystemConfig, ThresholdOverride } from '../master-data/domain/thresholds.js';
 import type { DemandOverrideLine } from './domain/demandOverride.js';
 import type { DeliveryPlanLine, PurchaseOrderLine } from './domain/calculatePosition.js';
 import type { WipIssueMtd } from './domain/actualUsage.js';
@@ -70,6 +70,8 @@ export interface PositionPairData {
   override: ThresholdOverride | null;
   /** Số ngày an toàn riêng của cặp (BR-35); dùng ở bước 13. */
   safetyDays: number | null;
+  /** Lượng một chuyến riêng của cặp (BR-36a: định mức hoặc N riêng); null khi cặp không có dòng ngưỡng. */
+  delivery: DeliveryOverride | null;
   wipIssueHistory: WipIssueMtd[];
   blocks: BlockLine[];
   transit: TransitLine[];

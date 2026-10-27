@@ -88,3 +88,52 @@ export async function listPoOptions(factoryId: number, materialId: number, signa
 export async function saveWeek(input: { weekStart: string; factoryId?: number; materialId?: number; lines: SaveLine[]; lastUpdatedAt: string | null }): Promise<SaveResult> {
   return (await apiRequest<SaveResult>('PUT', '/delivery-plans', { body: input })).data;
 }
+
+/** Một lần giao đề xuất (BR-36): tấn, kèm giải thích. */
+export interface SuggestedDelivery {
+  date: string;
+  tons: number;
+  lines: { poNumber: string; supplierId: number | null; supplierCode: string | null; tons: number }[];
+  milestoneDate: string;
+  late: boolean;
+  stockBeforeTons: number;
+  needTons: number;
+  dailyTons: number;
+  unitTons: number;
+  unitSource: 'PAIR_QTY' | 'PAIR_DAYS' | 'BULK_DEFAULT' | 'DEFAULT_DAYS';
+  k: number;
+  poRemainingAfterTons: number;
+  stockAfterTons: number;
+  doiAfter: number;
+}
+
+export interface PairSuggestion {
+  factoryId: number;
+  factoryCode: string;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  deliveries: SuggestedDelivery[];
+  /** Số lần giao đề xuất trước tuần đang xem (không có dòng). */
+  beforeWeekCount: number;
+  shortage: { fromDate: string; tons: number } | null;
+}
+
+export interface PlanSuggestions {
+  weekStart: string;
+  /** PAST_WEEK, NO_SNAPSHOT: không điền gì (AC-SUP-05.3). */
+  status: 'OK' | 'PAST_WEEK' | 'NO_SNAPSHOT';
+  message: string | null;
+  snapshotDate: string | null;
+  earliestDate: string | null;
+  horizonDate: string;
+  pairs: PairSuggestion[];
+}
+
+/** Chỉ đọc: server không ghi gì; nháp chỉ vào CSDL khi bấm Lưu (BR-36b). */
+export async function getSuggestions(q: { weekStart: string; factoryId?: string; materialId?: string }): Promise<PlanSuggestions> {
+  const params = new URLSearchParams({ weekStart: q.weekStart });
+  if (q.factoryId) params.set('factoryId', q.factoryId);
+  if (q.materialId) params.set('materialId', q.materialId);
+  return (await apiGet<PlanSuggestions>(`/delivery-plans/suggestions?${params}`)).data;
+}
