@@ -6,6 +6,7 @@ import { can } from './auth/authApi';
 import { LoginPage } from './auth/LoginPage';
 import { CatalogPage } from './catalog/CatalogPage';
 import { DashboardPage } from './dashboard/DashboardPage';
+import { DeliveryPlanPage } from './delivery-plans/DeliveryPlanPage';
 import { HomePage } from './home/HomePage';
 import { ImportPage } from './imports/ImportPage';
 import { AppLayout } from './layout/AppLayout';
@@ -77,6 +78,14 @@ function Shell() {
           element={
             <RequirePermission permission="block.view">
               <BlocksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="delivery-plans"
+          element={
+            <RequirePermission permission="delivery-plan.view">
+              <DeliveryPlanPage />
             </RequirePermission>
           }
         />

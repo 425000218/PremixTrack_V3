@@ -18,7 +18,7 @@ Quy tắc: không chép nội dung `BR-xx` (chỉ dẫn mã, nguồn `docs/domai
 | M04 | `position`, `demand-override` | F04 Vị thế, nhu cầu sửa tay, dự phóng, đề xuất lịch | 6, 12, 13 | F04a (bước 6), F04b (bước 12) đã có; F04c chưa |
 | M05 | `dashboard` | F05 Bảng điều khiển | 7 | Đã có (bước 7, 26/10/2026) |
 | M06 | `blocks` | F06 Tồn bị khóa | 8 | Có (bước 8; SP chờ chủ dự án chạy) |
-| M07 | `delivery-plan` | F07 Kế hoạch giao | 10, 13 | Chưa (chỉ có `domain/`) |
+| M07 | `delivery-plan` | F07 Kế hoạch giao | 10, 13 | Lưới tuần: đã có (bước 10, 27/10/2026). "Đề xuất" (F04c): chưa (bước 13, Q-024) |
 | M08 | `purchase-request` | F08 Đề nghị mua, F08b Danh sách cần mua | 11, 15 | F08: đã code (bước 11); F08b: chưa |
 | M09 | `audit` (dùng chung `common/audit`) | Nhật ký thao tác (F01c) | 14 | Ghi: đã có (`usp_Audit_Write`); xem: chưa |
 | M10 | `transfer` | Tra cứu Điều chuyển nội bộ | — (PR #8) | Đã có |
