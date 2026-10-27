@@ -137,14 +137,14 @@ describe('F01c: quyền và 401 / 403 cho /roles, /permissions, /audit-logs', ()
     expect(t.roles.writes).toEqual([]);
   });
 
-  it('AC-ADM-04.1: GET /permissions cần role.view — member 200, PLANNER, VIEWER 403; trả đủ 29 mã, 20 mã cố định của ADMIN', async () => {
+  it('AC-ADM-04.1: GET /permissions cần role.view — member 200, PLANNER, VIEWER 403; trả đủ 31 mã, 21 mã cố định của ADMIN', async () => {
     await t.http().get('/api/v1/permissions').set(bearer(tok.planner)).expect(403);
     await t.http().get('/api/v1/permissions').set(bearer(tok.viewer)).expect(403);
     await t.http().get('/api/v1/permissions').set(bearer(tok.member)).expect(200);
     const res = await t.http().get('/api/v1/permissions').set(bearer(tok.admin)).expect(200);
     const { groups, permissions } = res.body.data as { groups: { group: string }[]; permissions: { code: string; group: string; label: string; adminFixed: boolean }[] };
     expect(permissions.map((p) => p.code)).toEqual([...PERMISSIONS]);
-    expect(permissions.filter((p) => p.adminFixed)).toHaveLength(20);
+    expect(permissions.filter((p) => p.adminFixed)).toHaveLength(21);
     expect(permissions.every((p) => p.label.length > 0 && groups.some((g) => g.group === p.group))).toBe(true);
   });
 

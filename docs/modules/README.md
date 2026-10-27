@@ -19,7 +19,7 @@ Quy tắc: không chép nội dung `BR-xx` (chỉ dẫn mã, nguồn `docs/domai
 | M05 | `dashboard` | F05 Bảng điều khiển | 7 | Đã có (bước 7, 26/10/2026) |
 | M06 | `blocks` | F06 Tồn bị khóa | 8 | Có (bước 8; SP chờ chủ dự án chạy) |
 | M07 | `delivery-plan` | F07 Kế hoạch giao | 10, 13 | Lưới tuần: đã có (bước 10, 27/10/2026). "Đề xuất" (F04c): đã có (bước 13, 27/10/2026) |
-| M08 | `purchase-request` | F08 Đề nghị mua, F08b Danh sách cần mua | 11, 15 | F08: đã code (bước 11); F08b: chưa |
+| M08 | `purchase-request` | F08 Đề nghị mua, F08b Danh sách cần mua | 11, 15 | F08: đã code (bước 11); F08b: đã duyệt 27/10/2026, CSDL soạn (bước 1), API, giao diện chưa |
 | M09 | `audit` (dùng chung `common/audit`) | Nhật ký thao tác (F01c) | 14 | Ghi: đã có (`usp_Audit_Write`); xem: đã có (bước 14) |
 | M10 | `transfer` | Tra cứu Điều chuyển nội bộ | — (PR #8) | Đã có |
 | M11 | `data-freshness` | BR-48 Dữ liệu cũ | 12 (phần BR-48) | Đã có |

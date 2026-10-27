@@ -265,14 +265,15 @@
     }
   },
   "v3": {
-    "tables": 24,
-    "columns": 225,
-    "check": 65,
-    "foreignKey": 53,
-    "unique": 16,
+    "tables": 25,
+    "columns": 233,
+    "check": 67,
+    "foreignKey": 55,
+    "unique": 17,
     "added": {
       "tables": [
-        "sys_Audit_Log"
+        "sys_Audit_Log",
+        "fact_Purchase_Need"
       ],
       "columns": [
         "dim_Factory_Material.IsActive",
@@ -289,12 +290,18 @@
         "CK_cfg_ReorderCover",
         "CK_cfg_UsageDev",
         "CK_cfg_StaleData",
-        "CK_cfg_TransitAlert"
+        "CK_cfg_TransitAlert",
+        "CK_Need_Qty",
+        "CK_Need_Status"
       ],
       "foreignKey": [
-        "FK_Audit_User"
+        "FK_Audit_User",
+        "FK_Need_Pair",
+        "FK_Need_User"
       ],
-      "unique": []
+      "unique": [
+        "UX_Need_Waiting"
+      ]
     },
     "names": {
       "check": [
@@ -362,7 +369,9 @@
         "CK_DemOv_Effective",
         "CK_DemOv_Qty",
         "CK_DemOv_Reason",
-        "CK_cfg_TransitAlert"
+        "CK_cfg_TransitAlert",
+        "CK_Need_Qty",
+        "CK_Need_Status"
       ],
       "foreignKey": [
         "FK_FacMat_Factory",
@@ -417,7 +426,9 @@
         "FK_Req_Supplier",
         "FK_Req_User",
         "FK_DemOv_Pair",
-        "FK_DemOv_User"
+        "FK_DemOv_User",
+        "FK_Need_Pair",
+        "FK_Need_User"
       ],
       "unique": [
         "UQ_dim_Factory_Code",
@@ -435,7 +446,8 @@
         "UQ_POR_Key",
         "UQ_TO_Key",
         "UQ_Req_Code",
-        "UX_Plan_Key"
+        "UX_Plan_Key",
+        "UX_Need_Waiting"
       ]
     },
     "tableColumns": {
@@ -709,6 +721,16 @@
         "EffectiveDate",
         "DemandQtyKg",
         "Reason",
+        "CreatedBy",
+        "CreatedAt"
+      ],
+      "fact_Purchase_Need": [
+        "NeedID",
+        "FactoryID",
+        "MaterialID",
+        "SnapshotDate",
+        "ShortageKg",
+        "NeedStatus",
         "CreatedBy",
         "CreatedAt"
       ]

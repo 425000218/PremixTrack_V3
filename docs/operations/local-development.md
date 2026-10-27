@@ -401,3 +401,36 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. Hai file mới: `tests/db/roles.db.test.ts` (vai trò mã `ZZ_…`, tài khoản `zz_…`, ghi trong transaction rồi hoàn tác) và `tests/db/audit.db.test.ts` (hành động tiền tố `zzaud.`, hoàn tác); `users.db.test.ts` đã sửa theo `usp_Role_List` hai tập. Dán số ca PASS vào mô tả PR.
 2. Giao diện "Phân quyền" và "Nhật ký": kiểm tay có ghi thật (tạo, sửa, xóa vai trò) thì **hoàn lại ngay** (xóa vai trò thử, trả quyền về như cũ). `sys_Audit_Log` chỉ thêm dòng nên các dòng `role.*` của lần kiểm không xóa được; ghi vào bàn giao.
 3. Execution plan của `usp_Audit_List` (lọc theo khoảng thời gian dùng `IX_Audit_At`; tìm theo `Detail` quét bảng) khi nhật ký lớn (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục. Cần quyền `SHOWPLAN`, chủ dự án duyệt lệnh.
+
+## 19. Bước 15 (F08b): danh sách cần mua (chờ chủ dự án sao lưu, duyệt và chạy)
+
+Bước 1 của F08b (CSDL) thêm **bảng mới** `dbo.fact_Purchase_Need` (migration 004), **2 mã quyền** `purchase-need.view`, `purchase-need.edit` (migration 005, ma trận 54 → 57 dòng) và 3 SP `purchase-need/usp_PurchaseNeed_List`, `_Upsert`, `_ChangeStatus`. Chưa có API, chưa có giao diện (bước 2, 3 sau khi `test:db` đạt). **Đây là lệnh ghi lên `PremixTrack_V3`: agent không tự chạy.** Thứ tự bắt buộc: sao lưu → migration 004 → migration 005 → SP → `test:db`. Mọi lệnh chạy lại được (`IF OBJECT_ID`, `NOT EXISTS`, `CREATE OR ALTER`). Không đụng `PremixTrackDB`, `PremixTrack_DB`.
+
+1. **Sao lưu** (đổi đường dẫn cho máy của bạn):
+
+```powershell
+sqlcmd -C -d master -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'D:\Backup\PremixTrack_V3_truoc_F08b.bak' WITH INIT, COMPRESSION"
+```
+
+2. **Migration 004 (bảng) rồi 005 (quyền)**:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/004_fact_Purchase_Need.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/005_permission_purchase_need.sql
+```
+
+3. **Ba SP** (hoặc `powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute` để chạy cả thư mục):
+
+```powershell
+foreach ($f in 'usp_PurchaseNeed_List','usp_PurchaseNeed_Upsert','usp_PurchaseNeed_ChangeStatus') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/purchase-need/$f.sql" }
+```
+
+4. **Kiểm tra nhanh** (chỉ đọc): bảng có 8 cột; `sys_Role_Permission` có 57 dòng (ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6).
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS Cot FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.fact_Purchase_Need'); SELECT RoleCode, COUNT(*) AS Quyen FROM dbo.sys_Role_Permission GROUP BY RoleCode ORDER BY RoleCode; SELECT name FROM sys.procedures WHERE name LIKE N'usp[_]PurchaseNeed[_]%' ORDER BY name"
+```
+
+5. **`test:db`**: `cd server; npm run test:db`. File mới `tests/db/purchaseNeed.db.test.ts` (nhà máy/NL mã `ZZ…`, ghi trong transaction rồi hoàn tác); `schema.db.test.ts` nay đòi bảng mới, 57 quyền (ADMIN 21, PLANNER 20). Dán số ca PASS vào mô tả PR. PR đổi schema và SP **chỉ merge sau khi** có kết quả này.
+6. Vai trò **tự tạo ở F01c** không bị migration 005 đụng: muốn dùng danh sách cần mua thì ADMIN thêm hai mã ở màn hình Phân quyền.
+7. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu, hoặc `DROP TABLE dbo.fact_Purchase_Need` và xóa 3 dòng `purchase-need.*` của `sys_Role_Permission`.

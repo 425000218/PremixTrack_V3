@@ -162,7 +162,7 @@ describe('Quyền và 401 / 403 cho /users, /roles, /factories', () => {
     expect(admin.body.meta).toEqual({ page: 1, pageSize: 'all', totalItems: 5, totalPages: 1 });
     expect(admin.body.data.map((r: { roleCode: string }) => r.roleCode)).toEqual(['ADMIN', 'FACTORY', 'PLANNER', 'USER_ADMIN', 'VIEWER']);
     expect(admin.body.data[0]).toMatchObject({ isSystem: true, factoryScope: 'ALL' });
-    expect(admin.body.data[0].permissions).toHaveLength(20);
+    expect(admin.body.data[0].permissions).toHaveLength(21);
     await t.http().get('/api/v1/roles').set(bearer(tok.helper)).expect(200);
     await t.http().get('/api/v1/roles').set(bearer(tok.viewer)).expect(403);
   });

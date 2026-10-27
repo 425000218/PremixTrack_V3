@@ -1,6 +1,6 @@
 // RBAC động (TASK-039, plans/TASK-039-plan.md mục 3): DANH MỤC mã quyền nằm ở code (A1) — mỗi mã gắn với chỗ code
 // kiểm (requirePermission ở route, hasPermission ở service, CLI). Vai trò nào có mã nào lưu ở CSDL (sys_Role_Permission,
-// DM-27), đọc kèm người dùng mỗi request. ADMIN là vai trò hệ thống với bộ 20 quyền cố định tính ở đây (ADMIN_PERMISSIONS),
+// DM-27), đọc kèm người dùng mỗi request. ADMIN là vai trò hệ thống với bộ 21 quyền cố định tính ở đây (ADMIN_PERMISSIONS),
 // không phụ thuộc dòng CSDL và không còn "đủ mọi quyền" (A4 đổi 25/10/2026, Q2).
 // Đọc dữ liệu tra cứu dùng chung (nhà máy, NL, NCC, cấu hình) không có mã quyền: mọi người đã đăng nhập (A5).
 
@@ -14,6 +14,7 @@ export const PERMISSION_GROUPS = [
   'transfer',
   'delivery-plan',
   'purchase-request',
+  'purchase-need',
   'user',
   'system',
 ] as const;
@@ -40,6 +41,8 @@ export const PERMISSIONS = [
   'purchase-request.create', //  tạo đề nghị mua
   'purchase-request.status', //  đổi trạng thái đề nghị
   'purchase-request.export', //  xuất Excel đề nghị
+  'purchase-need.view', //       xem danh sách cần mua (F08b, Q-028)
+  'purchase-need.edit', //       đưa cặp thiếu nguồn vào danh sách, đổi trạng thái (F08b)
   'transfer.view', //             tra cứu TO: danh sách, lọc, chi tiết (plan TASK-TO)
   'user.view', //                màn hình Tài khoản, danh sách
   'user.create', //              tạo tài khoản
@@ -78,7 +81,7 @@ export function isPermission(value: unknown): value is Permission {
 export const ADMIN_ROLE = 'ADMIN';
 
 /**
- * Bộ 20 quyền cố định của ADMIN (đặc tả 3.3b, Q2, Q7): xem, quản trị danh mục, người dùng, phân quyền, nhật ký.
+ * Bộ 21 quyền cố định của ADMIN (đặc tả 3.3b, Q2, Q7, Q-028): xem, quản trị danh mục, người dùng, phân quyền, nhật ký.
  * Không có mã nghiệp vụ điều phối (nạp file, khóa tồn, kế hoạch giao, đề nghị mua, nhu cầu sửa tay, theo dõi cặp).
  */
 export const ADMIN_PERMISSIONS: readonly Permission[] = [
@@ -93,6 +96,7 @@ export const ADMIN_PERMISSIONS: readonly Permission[] = [
   'block.view',
   'delivery-plan.view',
   'purchase-request.view',
+  'purchase-need.view',
   'transfer.view',
   'user.view',
   'user.create',

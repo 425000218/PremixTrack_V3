@@ -117,7 +117,9 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 
 | Story, AC | BR / nguồn | Test phải có khi code |
 |---|---|---|
-| SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
+| SUP-10.1 | BR-34, BR-35, BR-36, BR-53, đặc tả 5.9, Q-027 | `db/purchaseNeed.db.test.ts` AC-SUP-10.1 (thêm dòng WAITING, nhật ký `purchase-need.add`); `unit/purchaseNeedSqlContract.test.ts` | Lượng thiếu tính ở domain (API, bước 2): chưa có test; `NOT_RUN` đến khi chủ dự án chạy migration, SP |
+| SUP-10.2 | BR-53, đặc tả 5.9 | `db/purchaseNeed.db.test.ts` AC-SUP-10.2 (thêm lại → cập nhật, một dòng; nhật ký `.update`) | `NOT_RUN` đến khi chạy SP |
+| SUP-10.3 | BR-53, đặc tả 5.9 | `db/purchaseNeed.db.test.ts` AC-SUP-10.3 (CONVERTED, DROPPED; từ trạng thái cuối 409) | `NOT_RUN` đến khi chạy SP; API, giao diện: bước 2, 3 |
 | LOC-03.1 | BR-05a, BR-05b | Test thật: Domain `unit/demandOverrideDomain.test.ts` AC-LOC-03.1; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.1 (sửa 10.000 kg → 201, DOI 90,4 → 5,7, mức Nguy cấp, cờ nhu cầu sửa tay); `db/demandOverride.db.test.ts`; giao diện Playwright MCP `kq-suatay-planner-sau-luu.png` | `db/` chờ chủ dự án chạy SP |
 | LOC-03.2 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.2 (kg âm → 400, không ghi); `db/demandOverride.db.test.ts` (50400) | `db/` chờ chủ dự án chạy SP |
 | LOC-03.3 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.3 (thiếu lý do → 400); `db/demandOverride.db.test.ts` | `db/` chờ chủ dự án chạy SP |
