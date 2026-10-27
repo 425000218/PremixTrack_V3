@@ -99,6 +99,8 @@ export interface PoLineDetail {
 export interface PositionDetail {
   snapshotDate: string;
   position: PositionRow & { demandOverride: DemandOverrideInEffect | null };
+  /** Dự phóng 28 ngày (F04c); null khi không có nhu cầu. */
+  projection: Projection | null;
   poAgeBasis: { reference: 'SNAPSHOT' | 'TODAY'; refDate: string; lateMonths: number };
   lines: {
     purchaseOrders: PoLineDetail[];
@@ -123,4 +125,43 @@ export async function getPositionDetail(
   const q = new URLSearchParams({ factoryId: params.factoryId, materialId: params.materialId });
   if (params.snapshotDate) q.set('snapshotDate', params.snapshotDate);
   return (await apiGet<PositionDetail>(`/position/detail?${q.toString()}`, signal)).data;
+}
+
+export type ProjectionCellState = 'OK' | 'BELOW_SAFETY' | 'NEGATIVE';
+
+export interface ProjectionDay {
+  date: string;
+  plannedKg: number;
+  inTransitKg: number;
+  suggestedKg: number;
+  stock1Kg: number;
+  stock2Kg: number;
+  state1: ProjectionCellState;
+  state2: ProjectionCellState;
+}
+
+/** Dự phóng tồn 28 ngày hai tầng (BR-34, BR-34a). Chỉ hiển thị, không xếp mức (BR-10). */
+export interface Projection {
+  horizonDays: number;
+  safetyKg: number;
+  days: ProjectionDay[];
+  tier1: { stockoutDate: string | null; needByDate: string | null };
+  tier2: {
+    stockoutDate: string | null;
+    needByDate: string | null;
+    orderByDate: string | null;
+    orderByMissing: 'NO_SUPPLIER' | 'NO_LEAD_TIME' | 'BEYOND_HORIZON' | null;
+    sourceShortage: { fromDate: string; kg: number } | null;
+  };
+  deliveries: {
+    date: string;
+    kg: number;
+    lines: { poNumber: string; supplierCode: string | null; kg: number }[];
+    milestoneDate: string;
+    late: boolean;
+    k: number;
+    unitKg: number;
+    doiAfter: number;
+  }[];
+  belowSafetyAtC: boolean;
 }

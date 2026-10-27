@@ -12,7 +12,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 |---|---|---|---|---|
 | UF-01 | Đăng nhập | ALL-01 | đặc tả 6.2 | Đã có |
 | UF-02 | Nạp bộ 5 file ngày chốt | SUP-04 (kèm UF-11b) | đặc tả 6.3 | Chưa (bước 5) |
-| UF-03 | Lập kế hoạch giao tuần, nút "Đề xuất" | SUP-05, SUP-06, LOC-01, VIE-03 | đặc tả 6.7 | Lưới tuần, lưu, 409: đã có (bước 10); nút "Đề xuất": chưa (bước 13) |
+| UF-03 | Lập kế hoạch giao tuần, nút "Đề xuất" | SUP-05, SUP-06, LOC-01, VIE-03 | đặc tả 6.7 | Lưới tuần, lưu, 409: đã có (bước 10); nút "Đề xuất": đã có (bước 13, 27/10/2026) |
 | UF-04 | Khóa và mở khóa hàng | LOC-02, VIE-03 | đặc tả 6.8 | Đã có (bước 8) |
 | UF-05 | Theo dõi điều chuyển TO | LOC-04, VIE-03 | đặc tả 6.9 | Đã có |
 | UF-06 | Nạp Master Data | SUP-01 | file này, mục 2 | Đã có |

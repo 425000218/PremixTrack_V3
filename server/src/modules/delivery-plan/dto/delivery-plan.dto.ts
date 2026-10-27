@@ -152,3 +152,73 @@ export class PoOptionView {
   @ApiProperty({ description: 'PO còn lại (tấn)' }) remaining: number;
   @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày tạo PO, xếp FIFO theo ngày này' }) createdDate: string | null;
 }
+
+export class SuggestionsQueryDto {
+  @ApiProperty({ format: 'date', description: 'Thứ 2 của tuần đang xem, YYYY-MM-DD. Không phải Thứ 2 → 400' })
+  @IsDateString({ strict: true }, dateMessage('weekStart'))
+  weekStart: string;
+
+  @ApiPropertyOptional({ description: 'Bộ lọc nhà máy; ngoài phạm vi được giao → 403. Bỏ trống = mọi cặp trong phạm vi' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Bộ lọc nguyên liệu' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId?: number;
+}
+
+export class SuggestedPoLineView {
+  @ApiProperty() poNumber: string;
+  @ApiProperty({ type: Number, nullable: true }) supplierId: number | null;
+  @ApiProperty({ type: String, nullable: true }) supplierCode: string | null;
+  @ApiProperty({ description: 'Tấn lấy từ PO này, tối đa 3 số lẻ' }) tons: number;
+}
+
+export class SuggestedDeliveryView {
+  @ApiProperty({ format: 'date', description: 'Ngày giao đề xuất (Thứ 2–7), trong tuần đang xem' }) date: string;
+  @ApiProperty({ description: 'Tổng tấn của lần giao (tối đa 3 số lẻ)' }) tons: number;
+  @ApiProperty({ type: [SuggestedPoLineView], description: 'Mỗi PO một dòng, theo FIFO' }) lines: SuggestedPoLineView[];
+  @ApiProperty({ format: 'date', description: 'Mốc cần hàng về trước (BR-34a)' }) milestoneDate: string;
+  @ApiProperty({ description: 'true: ngày giao sau mốc ("trễ so với mốc")' }) late: boolean;
+  @ApiProperty({ description: 'Tồn cuối ngày trước giao (tấn)' }) stockBeforeTons: number;
+  @ApiProperty({ description: 'Lượng tối thiểu cần (tấn)' }) needTons: number;
+  @ApiProperty({ description: 'Tiêu hao/ngày (tấn)' }) dailyTons: number;
+  @ApiProperty({ description: 'Lượng một chuyến (tấn)' }) unitTons: number;
+  @ApiProperty({ enum: ['PAIR_QTY', 'PAIR_DAYS', 'BULK_DEFAULT', 'DEFAULT_DAYS'], description: 'Nguồn lượng một chuyến (BR-36a)' }) unitSource: string;
+  @ApiProperty({ description: 'Số chuyến k' }) k: number;
+  @ApiProperty({ description: 'Tổng PO còn lại sau lần giao (tấn)' }) poRemainingAfterTons: number;
+  @ApiProperty({ description: 'Tồn cuối ngày giao sau giao (tấn)' }) stockAfterTons: number;
+  @ApiProperty({ description: 'DOI sau giao, 1 chữ số lẻ' }) doiAfter: number;
+}
+
+export class SourceShortageView {
+  @ApiProperty({ format: 'date', description: 'Ngày bắt đầu thiếu nguồn' }) fromDate: string;
+  @ApiProperty({ description: 'Lượng thiếu (tấn)' }) tons: number;
+}
+
+export class PairSuggestionView {
+  @ApiProperty() factoryId: number;
+  @ApiProperty() factoryCode: string;
+  @ApiProperty() materialId: number;
+  @ApiProperty() materialCode: string;
+  @ApiProperty() materialName: string;
+  @ApiProperty({ type: [SuggestedDeliveryView] }) deliveries: SuggestedDeliveryView[];
+  @ApiProperty({ description: 'Số lần giao đề xuất trước tuần này (không trả dòng)' }) beforeWeekCount: number;
+  @ApiProperty({ type: SourceShortageView, nullable: true, description: 'Thiếu nguồn: PO còn lại không đủ (BR-36); null khi đủ' }) shortage: SourceShortageView | null;
+}
+
+export class SuggestPlanWeekView {
+  @ApiProperty({ format: 'date' }) weekStart: string;
+  @ApiProperty({ enum: ['OK', 'PAST_WEEK', 'NO_SNAPSHOT'], description: 'PAST_WEEK, NO_SNAPSHOT: không điền gì (AC-SUP-05.3)' }) status: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Thông báo khi status khác OK' }) message: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày chốt mới nhất (C)' }) snapshotDate: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'E = max(C+1, hôm nay)' }) earliestDate: string | null;
+  @ApiProperty({ format: 'date', description: 'H = Chủ nhật của tuần' }) horizonDate: string;
+  @ApiProperty({ type: [PairSuggestionView], description: 'Chỉ cặp có lần giao trong tuần, trước tuần hoặc thiếu nguồn' }) pairs: PairSuggestionView[];
+}

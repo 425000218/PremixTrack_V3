@@ -23,9 +23,11 @@ import { AUTH_USER_REPOSITORY, LOGIN_ATTEMPT_STORE, PASSWORD_HASHER, TOKEN_REVOC
 import { DELIVERY_PLAN_CONTROLLERS, DELIVERY_PLAN_SERVICES } from '../../src/modules/delivery-plan/delivery-plan.module.js';
 import { DELIVERY_PLAN_REPOSITORY } from '../../src/modules/delivery-plan/ports.js';
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { POSITION_REPOSITORY } from '../../src/modules/position/ports.js';
+import { POSITION_SERVICES } from '../../src/modules/position/position.module.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
 import { FakeDeliveryPlanRepository, type FakePlanPair, type FakePoPending } from '../support/deliveryPlanFakes.js';
-import { FAKE_FACTORY_IDS } from '../support/positionFakes.js';
+import { FAKE_FACTORY_IDS, FakePositionRepository } from '../support/positionFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-dp-abcdefghij';
@@ -93,6 +95,7 @@ beforeAll(async () => {
       { provide: AUTH_USER_REPOSITORY, useValue: auth },
       { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(6), assigned) },
       { provide: DELIVERY_PLAN_REPOSITORY, useValue: plans },
+      { provide: POSITION_REPOSITORY, useValue: new FakePositionRepository() }, // chỉ để Nest dựng được SuggestPlanWeekService; test đề xuất ở delivery-plan-suggestions.e2e
       { provide: AppClock, useValue: new FakeClock(Date.parse('2026-10-28T03:00:00Z')) },
       { provide: AUDIT_WRITER, useValue: audit },
       { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
@@ -100,6 +103,7 @@ beforeAll(async () => {
       { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
       ...AUTH_SERVICES,
+      ...POSITION_SERVICES,
       ...DELIVERY_PLAN_SERVICES,
     ],
   })

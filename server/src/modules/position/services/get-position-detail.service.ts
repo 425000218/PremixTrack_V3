@@ -1,15 +1,17 @@
 // Use case: chi tiết một cặp (US-POS-01, AC-POS-01.3): thành phần tính, ngưỡng đang áp dụng, dòng PO (tuổi, trễ hạn nhận),
 // TO đi đường, lệnh khóa, phiếu nhận sau C. Số liệu tính bằng CÙNG hàm với bảng vị thế (position-row.ts).
-// Dự phóng tồn 28 ngày, đề xuất lịch: bước 13 (F04c), chưa có ở đây.
+// Dự phóng tồn 28 ngày (F04c, BR-34): domain/projectStock với đầu vào ráp ở pair-projection.ts (cùng đường tính với đề xuất lịch).
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError, NotFoundError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
 import type { PoAgeReference } from '../../master-data/domain/thresholds.js';
 import { isPoLateReceipt, lineAge, poAgeRefDate, type PoAge } from '../domain/poAge.js';
+import { projectStock, type ProjectionResult } from '../domain/projectStock.js';
 import { POSITION_REPOSITORY, type BlockLine, type PoLine, type PositionRepository, type ReceiptAfterLine, type TransitLine } from '../ports.js';
 import { FACTORY_OUT_OF_SCOPE } from './list-position.service.js';
 import { buildPosition, type PositionRow } from './position-row.js';
+import { projectionInputOf } from './pair-projection.js';
 import { resolveSnapshotDate } from './resolve-snapshot-date.js';
 
 export const PAIR_NOT_FOUND = 'Cặp nhà máy – nguyên liệu không có hoặc không được theo dõi';
@@ -36,6 +38,8 @@ export interface PositionDetail {
   snapshotDate: string;
   position: PositionRow & { demandOverride: DemandOverrideInEffect | null };
   /** Mốc và ngưỡng đã dùng để tính tuổi PO (BR-19c). */
+  /** Dự phóng tồn 28 ngày hai tầng (BR-34, BR-34a); null khi không có nhu cầu (NO_DEMAND). Chỉ hiển thị, không xếp mức (BR-10). */
+  projection: ProjectionResult | null;
   poAgeBasis: { reference: PoAgeReference; refDate: string; lateMonths: number };
   lines: {
     purchaseOrders: PoLineDetail[];
@@ -91,6 +95,7 @@ export class GetPositionDetailService {
           createdAt: demandOverride.createdAt,
         },
       },
+      projection: projectStock(projectionInputOf(snapshotDate, config, pair, row)),
       poAgeBasis: { reference: config.poAgeReference, refDate, lateMonths: config.poLateMonths },
       lines: {
         purchaseOrders: pair.purchaseOrders.map((o) => ({ ...o, age: lineAge(o, refDate), lateReceipt: isPoLateReceipt(o, refDate, config.poLateMonths) })),

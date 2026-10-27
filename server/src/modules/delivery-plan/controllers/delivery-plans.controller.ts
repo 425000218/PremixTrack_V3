@@ -1,6 +1,6 @@
 // Lớp 1: /api/v1/delivery-plans — xem lưới tuần, PO còn lại, lưu cả lưới (F07, đặc tả 5.7).
 // Chỉ nhận request, gọi service, trả gói phản hồi. Không SQL, không quy tắc nghiệp vụ. Quyền delivery-plan.view / .edit kiểm ở Guard;
-// phạm vi nhà máy (G5) kiểm ở service. GET /delivery-plans/suggestions (Đề xuất lịch giao, F04c) chưa làm.
+// phạm vi nhà máy (G5) kiểm ở service. GET /delivery-plans/suggestions (Đề xuất lịch giao, F04c) chỉ đọc, quyền delivery-plan.edit.
 import { Body, Controller, Get, Inject, Put, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -8,11 +8,12 @@ import { ok, type ApiResult } from '../../../common/http/api-response.js';
 import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swagger.js';
 import { clientIp, CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
-import { DeliveryPlanWeekView, GetPlanWeekQueryDto, PoOptionsQueryDto, PoOptionView, SavePlanWeekDto, SavePlanWeekView } from '../dto/delivery-plan.dto.js';
+import { DeliveryPlanWeekView, GetPlanWeekQueryDto, PoOptionsQueryDto, PoOptionView, SavePlanWeekDto, SavePlanWeekView, SuggestionsQueryDto, SuggestPlanWeekView } from '../dto/delivery-plan.dto.js';
 import { GetPlanWeekService } from '../services/get-plan-week.service.js';
 import { ListPoOptionsService, type PlanPoOption } from '../services/list-po-options.service.js';
 import type { DeliveryPlanWeek } from '../services/plan-week.js';
 import { SavePlanWeekService, type SavePlanWeekResult } from '../services/save-plan-week.service.js';
+import { SuggestPlanWeekService, type SuggestPlanWeekResult } from '../services/suggest-plan-week.service.js';
 
 @ApiTags('Kế hoạch giao')
 @ApiBearerAuth()
@@ -23,6 +24,7 @@ export class DeliveryPlansController {
     @Inject(GetPlanWeekService) private readonly getWeek: GetPlanWeekService,
     @Inject(ListPoOptionsService) private readonly listPoOptions: ListPoOptionsService,
     @Inject(SavePlanWeekService) private readonly saveWeek: SavePlanWeekService,
+    @Inject(SuggestPlanWeekService) private readonly suggest: SuggestPlanWeekService,
   ) {}
 
   @Get()
@@ -60,6 +62,20 @@ export class DeliveryPlansController {
   @ApiError(403, 'Thiếu quyền delivery-plan.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
   async poOptions(@CurrentUser() user: SessionUser, @Query() query: PoOptionsQueryDto): Promise<ApiResult<PlanPoOption[]>> {
     return ok(await this.listPoOptions.execute({ user: toAuthUser(user), factoryId: query.factoryId, materialId: query.materialId }));
+  }
+
+  @Get('suggestions')
+  @RequirePermission('delivery-plan.edit')
+  @ApiOperation({
+    summary: 'Đề xuất lịch giao cho lưới tuần (nút "Đề xuất")',
+    description:
+      'CHỈ ĐỌC, không ghi CSDL. Quyền delivery-plan.edit (PLANNER mọi nhà máy; FACTORY nhà máy được gán; ADMIN, VIEWER không có). C = ngày chốt mới nhất; E = max(C+1, hôm nay); H = Chủ nhật của tuần (BR-36, BR-36a, BR-36b, BR-36c). Với mỗi cặp đang theo dõi trong phạm vi và bộ lọc: các lần giao có ngày trong tuần (tấn, tối đa 3 số lẻ, mỗi PO một dòng) kèm giải thích, số lần giao trước tuần, và thiếu nguồn (PO còn lại không đủ; không tự tạo đề nghị mua). Tuần đã qua hoặc chưa có ngày chốt: status PAST_WEEK / NO_SNAPSHOT, không có cặp nào.',
+  })
+  @ApiEnvelope(200, 'Đề xuất theo cặp, hoặc lý do không đề xuất', SuggestPlanWeekView)
+  @ApiError(400, 'weekStart thiếu, sai định dạng hoặc không phải Thứ 2', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền delivery-plan.edit, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
+  async suggestions(@CurrentUser() user: SessionUser, @Query() query: SuggestionsQueryDto): Promise<ApiResult<SuggestPlanWeekResult>> {
+    return ok(await this.suggest.execute({ user: toAuthUser(user), weekStart: query.weekStart, factoryId: query.factoryId, materialId: query.materialId }));
   }
 
   @Put()

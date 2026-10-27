@@ -1,12 +1,13 @@
 // Khung chi tiết một cặp (F04a, US-POS-01, AC-POS-01.3): thành phần tính, ngưỡng đang áp dụng, dòng PO (FIFO, tuổi, tô đỏ dòng
 // trễ hạn nhận), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt. Mục "Nhu cầu tháng" (F04b) cho sửa, bỏ nhu cầu khi có quyền; khóa, kế hoạch giao ở các bước sau.
-// Dự phóng tồn 28 ngày thuộc bước 13. 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi.
+// Dự phóng tồn 28 ngày (F04c) ở ProjectionSection. 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { ALERT_ERROR, BUTTON, CARD } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
+import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { FlagChips, formatAge, formatDate, formatDoi, formatKg, LevelBadge } from './positionUi';
 
@@ -140,6 +141,8 @@ export function PositionDetailPage() {
             forecastNewer={p.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE')}
             onSaved={() => setReloadKey((k) => k + 1)}
           />
+
+          <ProjectionSection projection={detail.projection} />
 
           <Section title="Ngưỡng đang áp dụng">
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

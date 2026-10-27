@@ -10,20 +10,12 @@ import { listCatalog, listFactoryOptions, type Factory, type Material, type Supp
 import { formatDate } from '../transfers/TransferListPage';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
-import { getWeek, saveWeek, type PlanLine, type PlanWarning, type PlanWeek, type SaveLine } from './deliveryPlanApi';
+import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek, type SaveLine } from './deliveryPlanApi';
+import { applySuggestions, type DraftLine } from './planDraft';
 
 const TONS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 const DAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
-
-interface DraftLine extends NewLine {
-  key: string;
-  /** Ô nhập, chuỗi tấn; '' = ô trống. */
-  cells: string[];
-  received: number[];
-  /** null = dòng mới chưa lưu. */
-  short: number[] | null;
-}
 
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -87,6 +79,10 @@ export function DeliveryPlanPage() {
   const [warnings, setWarnings] = useState<PlanWarning[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  /** Kết quả "Đề xuất" lần bấm gần nhất (khung thiếu nguồn, thông báo); bỏ khi đổi tuần, bộ lọc, tải lại. */
+  const [suggestion, setSuggestion] = useState<PlanSuggestions | null>(null);
+  const [suggestNotes, setSuggestNotes] = useState<string[]>([]);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -112,6 +108,8 @@ export function DeliveryPlanPage() {
         setSaveErrors([]);
         setCellErrors(new Set());
         setConflict(false);
+        setSuggestion(null);
+        setSuggestNotes([]);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -198,6 +196,37 @@ export function DeliveryPlanPage() {
     }
   }
 
+  /** Nút "Đề xuất" (BR-36b): chỉ chạy khi bấm, tại tuần và bộ lọc nhà máy, nguyên liệu đang xem; chỉ điền nháp, chưa ghi CSDL. */
+  async function suggest() {
+    if (!week) return;
+    setSuggesting(true);
+    setNotice(null);
+    setSaveErrors([]);
+    try {
+      const sug = await getSuggestions({ weekStart: week.weekStart, factoryId: factoryId || undefined, materialId: materialId || undefined });
+      setSuggestion(sug);
+      if (sug.status !== 'OK') {
+        setSuggestNotes([sug.message ?? (sug.status === 'PAST_WEEK' ? 'Tuần đã qua' : 'Chưa có ngày chốt')]);
+        return;
+      }
+      const name = (id: number) => suppliers.find((s) => s.supplierId === id)?.supplierName;
+      const result = applySuggestions(draft, sug, name, nextKey);
+      setDraft(result.rows);
+      const notes = [result.filled > 0 ? `Đã điền ${result.filled} ô nháp (chưa lưu, bấm "Lưu kế hoạch" để ghi)` : 'Không có đề xuất nào cho tuần này'];
+      if (result.kept.length > 0) notes.push(`Giữ số đã có, bỏ đề xuất ở ${result.kept.length} ô: ${result.kept.join('; ')}`);
+      if (result.skipped.length > 0) notes.push(`Không điền được: ${result.skipped.join('; ')}`);
+      for (const p of sug.pairs) {
+        if (p.beforeWeekCount > 0) notes.push(`${p.factoryCode} · ${p.materialCode}: có ${p.beforeWeekCount} lần giao đề xuất trước tuần này chưa lên kế hoạch`);
+      }
+      setSuggestNotes(notes);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return;
+      setSuggestNotes([err instanceof ApiError ? err.message : 'Không lấy được đề xuất lịch giao']);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
   function addLine(line: NewLine) {
     setAdding(false);
     setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
@@ -218,6 +247,9 @@ export function DeliveryPlanPage() {
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
+            <button type="button" className={BUTTON} disabled={!editable || suggesting} onClick={() => void suggest()} title="Điền nháp lịch giao cho mọi cặp trong bộ lọc (chưa ghi cho tới khi Lưu)">
+              {suggesting ? 'Đang tính…' : 'Đề xuất'}
+            </button>
             <button type="button" className={BUTTON} disabled={!editable} onClick={() => setAdding(true)}>
               Thêm dòng
             </button>
@@ -315,6 +347,16 @@ export function DeliveryPlanPage() {
           </ul>
         </div>
       )}
+      {suggestNotes.length > 0 && (
+        <div role="status" className={suggestion?.status === 'OK' ? ALERT_OK : ALERT_WARN}>
+          <ul className="list-disc pl-5">
+            {suggestNotes.map((m, i) => (
+              <li key={i}>{m}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <ShortagePanel suggestion={suggestion} />
       {saveErrors.length > 0 && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-start justify-between gap-2`}>
           <ul className="list-disc pl-5">
@@ -410,13 +452,17 @@ function PlanRows({
   onRemove(): void;
 }) {
   const muted = 'text-xs text-slate-500 dark:text-slate-400';
+  const draftRow = line.draft ? 'bg-violet-50 dark:bg-violet-950/30' : '';
   // Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi.
   const shortVisible = line.short !== null && !dirty;
   return (
     <>
-      <tr className="border-t border-slate-200 dark:border-slate-800">
+      <tr className={`border-t border-slate-200 dark:border-slate-800 ${draftRow}`}>
         <td className="px-3 py-2 align-top">
-          <div className="font-semibold">{line.factoryCode}</div>
+          <div className="font-semibold">
+            {line.factoryCode}
+            {line.draft && <span className="ml-2 rounded bg-violet-600 px-1.5 py-0.5 text-xs font-semibold text-white">Nháp</span>}
+          </div>
           <div>{line.materialCode}</div>
           <div className={muted}>{line.materialName}</div>
         </td>
@@ -427,8 +473,9 @@ function PlanRows({
         </td>
         {line.cells.map((c, d) => {
           const bad = cellErrors.has(`${line.key}:${d}`);
+          const hint = c !== '' ? line.hints?.[d] : undefined;
           return (
-            <td key={d} className="px-1 py-1 align-top">
+            <td key={d} className={`px-1 py-1 align-top ${hint ? 'bg-violet-100 dark:bg-violet-900/40' : ''}`}>
               {editable ? (
                 <input
                   inputMode="decimal"
@@ -440,6 +487,11 @@ function PlanRows({
                 />
               ) : (
                 <div className="px-2 py-2 text-right">{c === '' ? <span className="text-slate-400">—</span> : TONS.format(Number(c))}</div>
+              )}
+              {hint && (
+                <span className="block text-right text-xs text-violet-700 dark:text-violet-300" title={hint} aria-label={`Giải thích đề xuất: ${hint.split(String.fromCharCode(10)).join('; ')}`}>
+                  ⓘ đề xuất
+                </span>
               )}
             </td>
           );
@@ -478,5 +530,28 @@ function PlanRows({
         {editable && <td />}
       </tr>
     </>
+  );
+}
+
+/** Khung "thiếu nguồn" (AC-SUP-05.2): PO còn lại không đủ. Nút "Đưa vào danh sách cần mua" dành cho F08b (bước 15, chưa có): không tự tạo đề nghị mua (đặc tả 5.9). */
+function ShortagePanel({ suggestion }: { suggestion: PlanSuggestions | null }) {
+  const short = suggestion?.pairs.filter((p) => p.shortage) ?? [];
+  if (short.length === 0) return null;
+  return (
+    <div role="status" className={ALERT_WARN} aria-label="Thiếu nguồn">
+      <p className="font-semibold">Thiếu nguồn (PO còn lại không đủ), cần mua thêm:</p>
+      <ul className="mt-1 flex flex-col gap-1">
+        {short.map((p) => (
+          <li key={`${p.factoryId}|${p.materialId}`} className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {p.factoryCode} · {p.materialCode} {p.materialName}: thiếu từ {formatDate(p.shortage!.fromDate)}, {TONS.format(p.shortage!.tons)} tấn
+            </span>
+            <button type="button" className={BUTTON} disabled title="Danh sách cần mua (F08b) chưa có. Hệ thống không tự tạo đề nghị mua.">
+              Đưa vào danh sách cần mua
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

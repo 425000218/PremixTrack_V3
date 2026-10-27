@@ -101,6 +101,7 @@ export function pairFromFixture(p: ExpectedPair, index: number): PositionPairDat
     demandOverrides: [],
     override,
     safetyDays: null,
+    delivery: null,
     wipIssueHistory: history,
     blocks: i.blockedKg > 0 ? [{ blockId: 900 + index, blockedKg: i.blockedKg, reason: 'Chờ kiểm nghiệm', startDate: '2026-10-01', endDate: null }] : [],
     transit: i.inTransitKg > 0 ? [{ transferNumber: `TO-${p.stt}`, fromFactoryCode: 'BD', status: 'Shipped', shippedDate: '2026-10-03', shippedKg: i.inTransitKg }] : [],

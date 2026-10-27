@@ -58,7 +58,7 @@ Cột "Test": số AC theo `TRUY-VET-AC.md` — T = có test thật, D = chỉ c
 | SUP-02 | 2.1 → 2.3 | UF-13 | M02 | `usp_FactoryMaterial_SetTracking` (dự kiến) | 3 — | CHƯA LÀM (5a, bước 9) |
 | SUP-03 | 3.1, 3.2 | UF-07 | M03 | `usp_Import_Forecast` (dự kiến) | 2 — | CHƯA LÀM (bước 5) |
 | SUP-04 | 4.1 → 4.4 | UF-02, UF-11b | M03 | `usp_Import_*` 5 file (dự kiến) | 4 — | CHƯA LÀM (bước 5) |
-| SUP-05 | 5.1 → 5.3 | UF-03 | M07 | dùng `usp_Position_LoadSnapshot` | 3 D | CHƯA LÀM (bước 13) |
+| SUP-05 | 5.1 → 5.3 | UF-03 | M07 | dùng `usp_Position_LoadSnapshot` | 3 D | ĐÃ LÀM (bước 13, 27/10/2026; Q-025: "PO bổ sung sau", BR-36d để sau) |
 | SUP-06 | 6.1 → 6.3 | UF-03 | M07 | `usp_DeliveryPlan_*` (dự kiến) | 1 D, 2 — | CHƯA LÀM (bước 10) |
 | SUP-07 | 7.1 → 7.4 | UF-08 | M08 | `usp_PurchaseRequest_*` (dự kiến) | 3 D, 1 — | CHƯA LÀM (bước 11) |
 | SUP-08 | 8.1 → 8.3 | — (chỉ đọc) | M03 | `usp_Import_ListBatches`, `_ListIssues` (dự kiến) | 3 — | CHƯA LÀM (bước 5) |

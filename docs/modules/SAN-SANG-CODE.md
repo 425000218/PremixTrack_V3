@@ -42,6 +42,6 @@ M11 đã code và merge (PR #12). Đối chiếu ngược để kiểm "điều 
 | M07 F07 (bước 10) | **Q-003** (chống ghi đè lưới) chốt trước bước 10; lưới không phân trang cần hỏi giảng viên (đặc tả E.2) | Chưa: chờ Q-003 |
 | M08 F08 (bước 11) | Không | Có sau 5a, bước 6 |
 | M04 F04b (bước 12) | Cờ BR-49 → BR-51 cần domain và test đáp án tính tay mới (G4) | Có sau bước 6 |
-| M04 F04c (bước 13) | Phụ thuộc bước 10 | Chưa: chờ M07 |
+| M04 F04c (bước 13) | Phụ thuộc bước 10 | Đã code 27/10/2026 (Q-024, Q-025 đã chốt) |
 | M09, M01 F01c (bước 14) | Không | Có sau 5a |
 | M08 F08b (bước 15) | `PROPOSED`, cần chủ dự án chốt bảng và mã quyền `purchase-need.*` | Chưa: chờ chốt |
