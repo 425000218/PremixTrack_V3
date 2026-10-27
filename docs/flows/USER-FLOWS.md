@@ -23,6 +23,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-11 | Dữ liệu cũ (11a) và nạp bù (11b) | POS-02, SUP-04.3 | mục 7 | 11a: đã có; 11b: chưa |
 | UF-12 | Vai trò và ma trận quyền | ADM-04 | mục 8 | Đã có (bước 14, 27/10/2026) |
 | UF-13 | Theo dõi cặp, ngưỡng, cấu hình chung | SUP-02, SUP-09, ADM-05 | mục 9 | Chưa (bước 9) |
+| UF-14 | Danh sách cần mua | SUP-10 | mục 10 | Đã có (bước 15, 27/10/2026) |
 
 Story không có flow riêng và lý do:
 
@@ -31,7 +32,6 @@ Story không có flow riêng và lý do:
 | ALL-02 (đổi mật khẩu, đăng xuất) | Hai thao tác một bước; AC đã nêu đủ rẽ nhánh (sai mật khẩu cũ → 400) |
 | ADM-03 (nhật ký) | Chỉ đọc: lọc rồi xem; không có thao tác ghi |
 | SUP-08 (lịch sử nạp) | Chỉ đọc, đi tiếp từ UF-02, UF-06, UF-07 |
-| SUP-10 (danh sách cần mua, `PROPOSED`) | Chờ chủ dự án chốt; cắt đầu tiên khi trễ |
 
 ## 2. UF-06 Nạp Master Data (US-SUP-01; BR-31, BR-31a)
 
@@ -240,3 +240,31 @@ flowchart TD
 | Có điểm rẽ nhánh và vòng lặp lỗi | Mọi flow có ít nhất một Decision; vòng lỗi quay về bước nhập (mũi tên về `B`, `D`, `E`…) |
 | Mỗi story chính trỏ tới ít nhất một flow | Mục 1; 4 story không có flow riêng kèm lý do |
 | Mermaid chạy được | PASS: cả 9 sơ đồ của file này qua `mermaid.parse` (mermaid 11.4.1, trình duyệt tích hợp, 26/10/2026). 5 sơ đồ ở đặc tả mục 6 chưa kiểm lại trong gói này (`NOT_RUN`); CI không kiểm Mermaid |
+
+## 10. UF-14 Danh sách cần mua (US-SUP-10; BR-34, BR-35, BR-36, BR-53; đặc tả 5.9; Q-027)
+
+Trạng thái: CHỜ (WAITING) → ĐÃ CHUYỂN (CONVERTED) hoặc BỎ (DROPPED); hai trạng thái sau là cuối. Mỗi cặp (nhà máy, NL) chỉ một dòng CHỜ. Hệ thống không tự tạo đề nghị mua.
+
+```mermaid
+flowchart TD
+  A(["Kế hoạch giao: bấm Đề xuất"]) --> B{"Cặp thiếu nguồn?"}
+  B -- "Không" --> C(["Không có khung thiếu nguồn"])
+  B -- "Có" --> D{"Có quyền purchase-need.edit?"}
+  D -- "Không" --> E(["Nút Đưa vào danh sách cần mua bị tắt, có chú thích"])
+  D -- "Có" --> F["Bấm Đưa vào danh sách cần mua: chỉ gửi cặp"]
+  F --> G["Server tính lượng thiếu tới hết C+28 cộng mức an toàn"]
+  G --> H{"Còn thiếu?"}
+  H -- "Không" --> I(["400: cặp không còn thiếu nguồn"])
+  H -- "Có" --> J{"Cặp đang có dòng CHỜ?"}
+  J -- "Có" --> K["Cập nhật lượng và ngày chốt, không thêm dòng (200)"]
+  J -- "Không" --> L["Thêm dòng CHỜ (201)"]
+  K --> M["Ghi nhật ký purchase-need.update"]
+  L --> N["Ghi nhật ký purchase-need.add"]
+  M --> O["Đề nghị mua, tab Danh sách cần mua"]
+  N --> O
+  O --> P{"Đổi trạng thái dòng CHỜ?"}
+  P -- "Đã chuyển" --> Q["CONVERTED, nhật ký purchase-need.status"]
+  P -- "Bỏ (xác nhận)" --> R["DROPPED, nhật ký purchase-need.status"]
+  Q --> S(["Trạng thái cuối, đổi tiếp trả 409"])
+  R --> S
+```

@@ -44,4 +44,4 @@ M11 đã code và merge (PR #12). Đối chiếu ngược để kiểm "điều 
 | M04 F04b (bước 12) | Cờ BR-49 → BR-51 cần domain và test đáp án tính tay mới (G4) | Có sau bước 6 |
 | M04 F04c (bước 13) | Phụ thuộc bước 10 | Đã code 27/10/2026 (Q-024, Q-025 đã chốt) |
 | M09, M01 F01c (bước 14) | Không | Có sau 5a |
-| M08 F08b (bước 15) | Q-027, Q-028 `CONFIRMED` 27/10/2026; bảng `fact_Purchase_Need`, mã `purchase-need.*` đã duyệt | Có (đã duyệt 27/10/2026); bước 1 (CSDL) soạn xong, chờ chủ dự án chạy |
+| M08 F08b (bước 15) | Q-027, Q-028 `CONFIRMED` 27/10/2026; bảng `fact_Purchase_Need`, mã `purchase-need.*` đã duyệt | Có (đã duyệt 27/10/2026); đã code ở bước 15 (CSDL, API, giao diện) |

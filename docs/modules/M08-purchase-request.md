@@ -1,12 +1,12 @@
 # M08 — `purchase-request` (F08 Đề nghị mua, F08b Danh sách cần mua)
 
-Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F08 đã code ở bước 11 (26/10/2026; route đúng như mục 3, không đổi); F08b: **đã duyệt ngày 27/10/2026 (chủ dự án; Q-027, Q-028 `CONFIRMED`)**; CSDL (bảng, quyền, 3 SP) đã soạn ở bước 1 của F08b, chờ chủ dự án chạy; API và giao diện chưa. Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ.
+Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F08 đã code ở bước 11 (26/10/2026; route đúng như mục 3, không đổi); F08b: **đã duyệt ngày 27/10/2026 (chủ dự án; Q-027, Q-028 `CONFIRMED`)** và đã code ở bước 15 (27/10/2026: bảng, quyền, 3 SP đã chạy `test:db` 235/235; API `/purchase-needs`; tab "Danh sách cần mua"; nút ở lưới F07). Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ.
 
 ## 1. Story và AC
 SUP-07 (F08, bước 11); SUP-10 (F08b, bước 15, đã duyệt 27/10/2026). AC: `AC-SUP-07.1 → .4`, `AC-SUP-10.1 → .3`.
 
 ## 2. Flow
-UF-08 (đề nghị mua). F08b: chưa có flow riêng; soạn UF-14 ở bước giao diện.
+UF-08 (đề nghị mua); UF-14 (danh sách cần mua, F08b).
 
 ## 3. I-P-O (HTTP)
 | Chức năng | Input | Processing | Output (HTTP) |
@@ -21,7 +21,7 @@ UF-08 (đề nghị mua). F08b: chưa có flow riêng; soạn UF-14 ở bước 
 | Đổi trạng thái cần mua, F08b (`PUT /purchase-needs/:id/status`) | status ∈ CONVERTED, BỎ (DROPPED) | `usp_PurchaseNeed_ChangeStatus`: CHỜ → ĐÃ CHUYỂN hoặc BỎ; hai trạng thái sau là cuối; ĐÃ CHUYỂN chỉ là nhãn, không tự tạo đề nghị mua (5.9) | 200; 400; 403; 404; 409 từ trạng thái cuối |
 
 ## 4. SP và migration
-F08 (đã soạn, chờ chủ dự án chạy): `usp_PurchaseRequest_List`, `_Create` (TVP `dbo.PurchaseRequestLineList`, sinh mã dưới khóa dải), `_ChangeStatus`, `_GetForExport`. Không đổi schema. F08b (đã soạn, chờ chủ dự án chạy): `usp_PurchaseNeed_List`, `_Upsert` (`UPDLOCK, HOLDLOCK`), `_ChangeStatus` và **bảng mới** `fact_Purchase_Need` (migration 004; schema, ERD, `baseline.json` sửa cùng lúc: 24 → 25 bảng, 225 → 233 cột, CHECK 65 → 67, FK 53 → 55, UNIQUE 16 → 17), migration 005 (3 dòng quyền, ma trận 57 dòng). Cột `SnapshotDate` (ngày chốt đã tính) thêm ngoài danh sách cột của 5.9, đã duyệt (Q-028).
+F08 (đã soạn, chờ chủ dự án chạy): `usp_PurchaseRequest_List`, `_Create` (TVP `dbo.PurchaseRequestLineList`, sinh mã dưới khóa dải), `_ChangeStatus`, `_GetForExport`. Không đổi schema. F08b (đã chạy lên DB 27/10/2026): `usp_PurchaseNeed_List`, `_Upsert` (`UPDLOCK, HOLDLOCK`), `_ChangeStatus` và **bảng mới** `fact_Purchase_Need` (migration 004; schema, ERD, `baseline.json` sửa cùng lúc: 24 → 25 bảng, 225 → 233 cột, CHECK 65 → 67, FK 53 → 55, UNIQUE 16 → 17), migration 005 (3 dòng quyền, ma trận 57 dòng). Cột `SnapshotDate` (ngày chốt đã tính) thêm ngoài danh sách cột của 5.9, đã duyệt (Q-028).
 
 ## 5. Quyền và phạm vi nhà máy
 `purchase-request.view` (ADMIN, PLANNER), `.create`, `.status`, `.export` (PLANNER sau bước 5a; ADMIN chỉ `.view`). F08b (Q-028, 27/10/2026): `purchase-need.view` (ADMIN, PLANNER), `purchase-need.edit` (chỉ PLANNER); FACTORY, VIEWER không có. Phạm vi `ALL` theo vai trò PLANNER.

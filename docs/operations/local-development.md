@@ -404,7 +404,7 @@ Kiểm tra sau khi chạy:
 
 ## 19. Bước 15 (F08b): danh sách cần mua (chờ chủ dự án sao lưu, duyệt và chạy)
 
-Bước 1 của F08b (CSDL) thêm **bảng mới** `dbo.fact_Purchase_Need` (migration 004), **2 mã quyền** `purchase-need.view`, `purchase-need.edit` (migration 005, ma trận 54 → 57 dòng) và 3 SP `purchase-need/usp_PurchaseNeed_List`, `_Upsert`, `_ChangeStatus`. Chưa có API, chưa có giao diện (bước 2, 3 sau khi `test:db` đạt). **Đây là lệnh ghi lên `PremixTrack_V3`: agent không tự chạy.** Thứ tự bắt buộc: sao lưu → migration 004 → migration 005 → SP → `test:db`. Mọi lệnh chạy lại được (`IF OBJECT_ID`, `NOT EXISTS`, `CREATE OR ALTER`). Không đụng `PremixTrackDB`, `PremixTrack_DB`.
+Bước 1 của F08b (CSDL) thêm **bảng mới** `dbo.fact_Purchase_Need` (migration 004), **2 mã quyền** `purchase-need.view`, `purchase-need.edit` (migration 005, ma trận 54 → 57 dòng) và 3 SP `purchase-need/usp_PurchaseNeed_List`, `_Upsert`, `_ChangeStatus`. API `/purchase-needs` và giao diện (tab ở Đề nghị mua, nút ở Kế hoạch giao) đi kèm cùng PR, không cần chạy thêm lệnh nào ngoài các bước dưới. **Đây là lệnh ghi lên `PremixTrack_V3`: agent không tự chạy.** Thứ tự bắt buộc: sao lưu → migration 004 → migration 005 → SP → `test:db`. Mọi lệnh chạy lại được (`IF OBJECT_ID`, `NOT EXISTS`, `CREATE OR ALTER`). Không đụng `PremixTrackDB`, `PremixTrack_DB`.
 
 1. **Sao lưu** (đổi đường dẫn cho máy của bạn):
 

@@ -9,6 +9,8 @@ import { can } from '../auth/authApi';
 import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
 import { formatDate } from '../transfers/TransferListPage';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { addNeed } from '../purchase-requests/purchaseNeedApi';
+import { errorText } from '../purchase-requests/RequestDialogs';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek, type SaveLine } from './deliveryPlanApi';
 import { applySuggestions, type DraftLine } from './planDraft';
@@ -57,6 +59,7 @@ function parseCell(text: string): number | null {
 export function DeliveryPlanPage() {
   const { user } = useAuth();
   const canEdit = can(user, 'delivery-plan.edit');
+  const canAddNeed = can(user, 'purchase-need.edit');
   const [weekRequest, setWeekRequest] = useState('');
   const [factoryId, setFactoryId] = useState('');
   const [materialId, setMaterialId] = useState('');
@@ -356,7 +359,7 @@ export function DeliveryPlanPage() {
           </ul>
         </div>
       )}
-      <ShortagePanel suggestion={suggestion} />
+      <ShortagePanel suggestion={suggestion} canAddNeed={canAddNeed} />
       {saveErrors.length > 0 && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-start justify-between gap-2`}>
           <ul className="list-disc pl-5">
@@ -533,10 +536,30 @@ function PlanRows({
   );
 }
 
-/** Khung "thiếu nguồn" (AC-SUP-05.2): PO còn lại không đủ. Nút "Đưa vào danh sách cần mua" dành cho F08b (bước 15, chưa có): không tự tạo đề nghị mua (đặc tả 5.9). */
-function ShortagePanel({ suggestion }: { suggestion: PlanSuggestions | null }) {
+type NeedMark = { state: 'busy' } | { state: 'added' | 'updated'; kg: number } | { state: 'error'; message: string };
+
+/**
+ * Khung "thiếu nguồn" (AC-SUP-05.2): PO còn lại không đủ. Nút "Đưa vào danh sách cần mua" (F08b, AC-SUP-10.1, .2; cần purchase-need.edit) chỉ gửi cặp;
+ * lượng ghi vào danh sách do server tính tới hết 28 ngày dự phóng + mức an toàn (Q-027), khác số "thiếu" của tuần đang xem ở trên.
+ * Hệ thống không tự tạo đề nghị mua (đặc tả 5.9).
+ */
+function ShortagePanel({ suggestion, canAddNeed }: { suggestion: PlanSuggestions | null; canAddNeed: boolean }) {
+  const [marks, setMarks] = useState<Record<string, NeedMark>>({});
   const short = suggestion?.pairs.filter((p) => p.shortage) ?? [];
   if (short.length === 0) return null;
+
+  async function put(factoryId: number, materialId: number) {
+    const key = `${factoryId}|${materialId}`;
+    setMarks((m) => ({ ...m, [key]: { state: 'busy' } }));
+    try {
+      const { need, created } = await addNeed(factoryId, materialId);
+      setMarks((m) => ({ ...m, [key]: { state: created ? 'added' : 'updated', kg: need.shortageKg } }));
+    } catch (err) {
+      const message = errorText(err, 'Không đưa vào danh sách cần mua được');
+      if (message !== null) setMarks((m) => ({ ...m, [key]: { state: 'error', message } }));
+    }
+  }
+
   return (
     <div role="status" className={ALERT_WARN} aria-label="Thiếu nguồn">
       <p className="font-semibold">Thiếu nguồn (PO còn lại không đủ), cần mua thêm:</p>
@@ -546,12 +569,42 @@ function ShortagePanel({ suggestion }: { suggestion: PlanSuggestions | null }) {
             <span>
               {p.factoryCode} · {p.materialCode} {p.materialName}: thiếu từ {formatDate(p.shortage!.fromDate)}, {TONS.format(p.shortage!.tons)} tấn
             </span>
-            <button type="button" className={BUTTON} disabled title="Danh sách cần mua (F08b) chưa có. Hệ thống không tự tạo đề nghị mua.">
-              Đưa vào danh sách cần mua
-            </button>
+            <span className="flex flex-wrap items-center gap-2">
+              {mark(marks[`${p.factoryId}|${p.materialId}`])}
+              <button
+                type="button"
+                className={BUTTON}
+                disabled={!canAddNeed || marks[`${p.factoryId}|${p.materialId}`]?.state === 'busy'}
+                title={canAddNeed ? 'Ghi cặp vào danh sách cần mua (không tự tạo đề nghị mua)' : 'Cần quyền purchase-need.edit (PLANNER)'}
+                onClick={() => put(p.factoryId, p.materialId)}
+              >
+                Đưa vào danh sách cần mua
+              </button>
+            </span>
           </li>
         ))}
       </ul>
+      <p className="mt-2 text-xs">
+        Số "thiếu" ở trên tính tới hết tuần đang xem. Danh sách cần mua ghi lượng thiếu tới hết 28 ngày dự phóng + mức an toàn (server tính lại tại ngày chốt mới
+        nhất); thêm lại cặp đang chờ thì cập nhật lượng, không thêm dòng.
+      </p>
     </div>
+  );
+}
+
+function mark(m: NeedMark | undefined) {
+  if (!m) return null;
+  if (m.state === 'busy') return <span className="text-xs">Đang ghi…</span>;
+  if (m.state === 'error') {
+    return (
+      <span role="alert" className="text-xs text-red-700 dark:text-red-400">
+        {m.message}
+      </span>
+    );
+  }
+  return (
+    <span role="status" className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+      {m.state === 'added' ? 'Đã thêm' : 'Đã cập nhật'}: {TONS.format(m.kg / 1000)} tấn tới hết 28 ngày
+    </span>
   );
 }

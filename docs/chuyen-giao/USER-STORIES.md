@@ -194,7 +194,7 @@ Nguồn: đặc tả 5.3.
 - **AC-SUP-09.3 (Warning, BR-12c):** Given `DeliveryQtyKg` lớn hơn nhu cầu tháng hiệu lực; When lưu; Then cảnh báo mềm, vẫn lưu.
 Nguồn: đặc tả 5.2; BR-12, BR-12a, BR-12c, BR-35, BR-36a.
 
-#### US-SUP-10: Danh sách cần mua (F08b) · `ĐANG LÀM` (bước 15, cắt nếu trễ; chủ dự án duyệt 27/10/2026, Q-027, Q-028; CSDL soạn xong, chờ chạy)
+#### US-SUP-10: Danh sách cần mua (F08b) · `ĐÃ CÓ` (bước 15, 27/10/2026; chủ dự án duyệt Q-027, Q-028; CSDL, API, giao diện)
 **As a** PLANNER, **I want to** ghi lại cặp thiếu nguồn từ nút "Đề xuất" vào một danh sách xem lại, **So that** không quên các cặp cần mua thêm.
 - **AC-SUP-10.1 (Happy):** Given khung báo thiếu nguồn; When bấm "Đưa vào danh sách cần mua" cho một cặp; Then thêm dòng CHỜ với lượng thiếu tới hết 28 ngày dự phóng + mức an toàn (BR-34, BR-35, BR-36); lượng do server tính, không nhận từ client (Q-027).
 - **AC-SUP-10.2 (Edge):** Given cặp đang CHỜ; When thêm lại; Then cập nhật lượng, không thêm dòng.
