@@ -4,6 +4,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { ProcParams, ProcedureService } from '../../src/database/procedure.service.js';
+import { NEED_SORT_COLUMNS } from '../../src/modules/purchase-request/ports.js';
+import { SqlPurchaseNeedRepository } from '../../src/modules/purchase-request/repositories/sql-purchase-need.repository.js';
 import { summarizeSchema } from '../support/sqlSchema.js';
 
 const root = path.resolve(__dirname, '../../..');
@@ -171,5 +174,62 @@ describe('usp_PurchaseNeed_* chốt chặn', () => {
 
   it('bảng nhật ký chỉ được thêm dòng: SP F08b không UPDATE, DELETE sys_Audit_Log', () => {
     for (const [name, text] of Object.entries(all)) expect(noComments(text), name).not.toMatch(/(UPDATE|DELETE\s+FROM|TRUNCATE\s+TABLE|MERGE)\s+(INTO\s+)?dbo\.sys_Audit_Log/i);
+  });
+});
+
+describe('repository SqlPurchaseNeedRepository khớp SP (tên SP, tham số, cột trả về)', () => {
+  type Call = { procedure: string; params: ProcParams };
+  function recorder(rows: unknown[] = [{ NeedID: 5, Created: 1 }]) {
+    const calls: Call[] = [];
+    const fake = {
+      async queryMulti(procedure: string, params: ProcParams) {
+        calls.push({ procedure, params });
+        return [[{ TotalItems: 1 }], [rows[0]]];
+      },
+      async query(procedure: string, params: ProcParams) {
+        calls.push({ procedure, params });
+        return rows;
+      },
+    } as unknown as ProcedureService;
+    return { calls, repo: new SqlPurchaseNeedRepository(fake) };
+  }
+  const actor = { userId: 3, username: 'plan', ipAddress: '10.0.0.5' };
+
+  it('list: truyền đúng các tham số khai báo của usp_PurchaseNeed_List, đọc đúng cột', async () => {
+    const declared = declaredParams(list, 'usp_PurchaseNeed_List').map((d) => d[0]);
+    const { calls, repo } = recorder([{
+      NeedID: 5, FactoryID: 2, FactoryCode: 'BD', FactoryName: 'Bình Dương', MaterialID: 9, MaterialCode: 'M9', MaterialName: 'NL 9',
+      SnapshotDate: new Date('2026-10-23T00:00:00Z'), ShortageKg: 2810, NeedStatus: 'WAITING', CreatedByName: 'plan', CreatedAt: new Date('2026-10-27T01:02:03Z'),
+    }]);
+    const r = await repo.list({ search: 'M9', status: 'WAITING', factoryId: 2, onlyUserId: 9, sort: 'shortageKg', order: 'desc', offset: 20, limit: 10 });
+    expect(calls[0].procedure).toBe('usp_PurchaseNeed_List');
+    expect(Object.keys(calls[0].params)).toEqual(declared);
+    expect(calls[0].params).toMatchObject({ Status: { value: 'WAITING' }, FactoryID: { value: 2 }, OnlyUserID: { value: 9 }, SortColumn: { value: 'shortageKg' }, SortDesc: { value: true }, Offset: { value: 20 }, Limit: { value: 10 } });
+    expect(NEED_SORT_COLUMNS).toContain('shortageKg');
+    expect(r.totalItems).toBe(1);
+    expect(r.items[0]).toEqual({
+      needId: 5, factoryId: 2, factoryCode: 'BD', factoryName: 'Bình Dương', materialId: 9, materialCode: 'M9', materialName: 'NL 9',
+      snapshotDate: '2026-10-23', shortageKg: 2810, needStatus: 'WAITING', createdByName: 'plan', createdAt: '2026-10-27T01:02:03.000Z',
+    });
+  });
+
+  it('upsert: tham số đúng như khai báo, trả NeedID và cờ Created', async () => {
+    const declared = declaredParams(upsert, 'usp_PurchaseNeed_Upsert').map((d) => d[0]);
+    const { calls, repo } = recorder([{ NeedID: 5, Created: 1 }]);
+    expect(await repo.upsert(2, 9, '2026-10-23', 2810, actor)).toEqual({ needId: 5, created: true });
+    expect(calls[0].procedure).toBe('usp_PurchaseNeed_Upsert');
+    expect(Object.keys(calls[0].params)).toEqual(declared);
+    expect(calls[0].params).toMatchObject({ FactoryID: { value: 2 }, MaterialID: { value: 9 }, SnapshotDate: { value: '2026-10-23' }, ShortageKg: { value: 2810 }, ActorUserID: { value: 3 }, IpAddress: { value: '10.0.0.5' } });
+    const again = recorder([{ NeedID: 5, Created: 0 }]);
+    expect((await again.repo.upsert(2, 9, '2026-10-23', 2810, actor)).created).toBe(false);
+  });
+
+  it('changeStatus: tham số đúng như khai báo', async () => {
+    const declared = declaredParams(status, 'usp_PurchaseNeed_ChangeStatus').map((d) => d[0]);
+    const { calls, repo } = recorder([{ NeedID: 5 }]);
+    await repo.changeStatus(5, 'DROPPED', actor);
+    expect(calls[0].procedure).toBe('usp_PurchaseNeed_ChangeStatus');
+    expect(Object.keys(calls[0].params)).toEqual(declared);
+    expect(calls[0].params).toMatchObject({ NeedID: { value: 5 }, NewStatus: { value: 'DROPPED' } });
   });
 });

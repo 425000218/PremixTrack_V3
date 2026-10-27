@@ -25,9 +25,10 @@ import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { POSITION_REPOSITORY, type PositionPairData } from '../../src/modules/position/ports.js';
 import { POSITION_SERVICES } from '../../src/modules/position/position.module.js';
 import { XlsxRequestWorkbookBuilder } from '../../src/modules/purchase-request/infrastructure/excel/request-workbook.js';
-import { PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
+import { PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
 import { PURCHASE_REQUEST_CONTROLLERS, PURCHASE_REQUEST_SERVICES } from '../../src/modules/purchase-request/purchase-request.module.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
+import { FakePurchaseNeedRepository } from '../support/purchaseNeedFakes.js';
 import { FakePurchaseRequestRepository, type FakeRequestPair } from '../support/purchaseRequestFakes.js';
 import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
@@ -118,6 +119,7 @@ beforeAll(async () => {
       { provide: AUTH_USER_REPOSITORY, useValue: auth },
       { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(6), assigned) },
       { provide: PURCHASE_REQUEST_REPOSITORY, useValue: requests },
+      { provide: PURCHASE_NEED_REPOSITORY, useValue: new FakePurchaseNeedRepository([], assigned) },
       { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
       { provide: POSITION_REPOSITORY, useValue: new FakePositionRepository(undefined, ALL_PAIRS, assigned) },
       { provide: AppClock, useValue: new FakeClock(Date.parse(`${FAKE_C}T03:00:00Z`)) },
