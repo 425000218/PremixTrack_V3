@@ -49,7 +49,8 @@ async function seed(tx: Transaction) {
   await mov('2099-02-27', 800); // tháng trước (BR-06b)
   await mov('2099-03-05', 200);
   await mov(C, 450);
-  await mov('2099-01-20', 999); // trước tháng trước: không lấy
+  await mov('2098-12-15', 777); // trước đầu tháng của (C − UnusedStockDays): không lấy
+  await mov('2099-01-20', 999); // trước tháng trước nhưng trong cửa sổ BR-49 (C − 60 ngày = 09/01, lấy từ đầu tháng 01)
   await mov('2099-03-11', 999); // sau C: không lấy
   const fc = (version: string, qty: number) =>
     run(tx, `INSERT INTO dbo.fact_Demand_Forecast (PeriodMonth, VersionDate, FactoryID, MaterialID, ForecastQtyKg, BatchID) VALUES ('2099-03-01', '${version}', ${f1}, ${m1}, ${qty}, ${bFc})`);
@@ -128,10 +129,10 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect([...dates].sort().reverse()).toEqual(dates);
   }));
 
-  it('AC-POS-01.1: LoadSnapshot trả 11 tập, cặp theo dõi có SOH, dự báo version đúng, ghi đè ngưỡng', () => withRollback(pool, async (tx) => {
+  it('AC-POS-01.1: LoadSnapshot trả 12 tập, cặp theo dõi có SOH, dự báo version đúng, ghi đè ngưỡng', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const sets = await load(tx);
-    expect(sets).toHaveLength(11);
+    expect(sets).toHaveLength(12);
     expect(sets[0]).toHaveLength(1); // Config
     const pairs = sets[1].filter((p) => String(p.FactoryCode).startsWith('ZZ'));
     expect(pairs.map((p) => `${p.FactoryCode}/${p.MaterialCode}`).sort()).toEqual(['ZZP1/ZZ21', 'ZZP2/ZZ22']); // cặp IsTracked = 0 bị loại
@@ -142,11 +143,11 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect(p2).toMatchObject({ SohQtyKg: null, ForecastQtyKg: null, HasThreshold: 0 }); // không có dòng On Hand → SOH rỗng (BR-15c)
   }));
 
-  it('AC-POS-01.3: Movement từ tháng trước tới C; sửa tay ≤ C; khóa hiệu lực; TO đi đường; PO FIFO; phiếu nhận sau C; kế hoạch sau C', () => withRollback(pool, async (tx) => {
+  it('AC-POS-01.3: Movement từ đầu tháng của (C − N ngày của BR-49) tới C; sửa tay ≤ C; khóa hiệu lực; TO đi đường; PO FIFO; phiếu nhận sau C; kế hoạch sau C', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const snap = toSnapshot(await load(tx));
     const p1 = snap.pairs.find((p) => p.factoryCode === 'ZZP1')!;
-    expect(p1.wipIssueHistory.map((h) => h.snapshotDate).sort()).toEqual(['2099-02-27', '2099-03-05', '2099-03-10']);
+    expect(p1.wipIssueHistory.map((h) => h.snapshotDate).sort()).toEqual(['2099-01-20', '2099-02-27', '2099-03-05', '2099-03-10']);
     expect(p1.demandOverrides.map((o) => o.demandKg)).toEqual([3000]);
     expect(p1.blocks.map((b) => b.blockedKg)).toEqual([100]);
     expect(p1.transit.map((t) => t.transferNumber).sort()).toEqual(['ZZTO-1', 'ZZTO-2']);

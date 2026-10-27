@@ -1,11 +1,12 @@
 // Khung chi tiết một cặp (F04a, US-POS-01, AC-POS-01.3): thành phần tính, ngưỡng đang áp dụng, dòng PO (FIFO, tuổi, tô đỏ dòng
-// trễ hạn nhận), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt. Chỉ xem: nút sửa nhu cầu, khóa, kế hoạch giao thuộc các bước sau.
+// trễ hạn nhận), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt. Mục "Nhu cầu tháng" (F04b) cho sửa, bỏ nhu cầu khi có quyền; khóa, kế hoạch giao ở các bước sau.
 // Dự phóng tồn 28 ngày thuộc bước 13. 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { ALERT_ERROR, BUTTON, CARD } from '../ui/styles';
+import { DemandOverrideSection } from './DemandOverrideSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { FlagChips, formatAge, formatDate, formatDoi, formatKg, LevelBadge } from './positionUi';
 
@@ -100,7 +101,7 @@ export function PositionDetailPage() {
                 Ngày chốt {formatDate(detail.snapshotDate)} · {p.category} · {p.materialGroup}
               </span>
             </p>
-            <FlagChips flags={p.dataWarnings} />
+            <FlagChips flags={p.dataWarnings} poLateAge={p.poLateAge} usageDeviation={p.usageDeviation} />
           </header>
 
           <Section title="Tồn kho và ngày hết hàng">
@@ -132,6 +133,13 @@ export function PositionDetailPage() {
               </p>
             )}
           </Section>
+
+          <DemandOverrideSection
+            factoryId={p.factoryId}
+            materialId={p.materialId}
+            forecastNewer={p.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE')}
+            onSaved={() => setReloadKey((k) => k + 1)}
+          />
 
           <Section title="Ngưỡng đang áp dụng">
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

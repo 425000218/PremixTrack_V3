@@ -1,5 +1,5 @@
 // Nhãn, màu và định dạng dùng chung cho bảng vị thế và chi tiết cặp.
-import { FLAGS, type AlertLevel, type PoAge, type PositionFlag } from './positionApi';
+import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
 
 export const LEVEL_LABEL: Record<AlertLevel, string> = {
   CRITICAL: 'Nguy cấp',
@@ -28,6 +28,9 @@ export const FLAG_LABEL: Record<PositionFlag, string> = {
   PREV_MONTH_USAGE: 'Dùng nhịp tháng trước',
   DEMAND_OVERRIDE: 'Nhu cầu sửa tay',
   FORECAST_NEWER_THAN_OVERRIDE: 'Forecast mới hơn số sửa tay',
+  UNUSED_STOCK: 'Tồn không sử dụng',
+  REORDER_NEEDED: 'Cần đặt hàng',
+  USAGE_DEVIATION: 'Tiêu hao lệch dự báo',
 };
 
 /** Cờ chỉ để biết (không phải vấn đề dữ liệu): hiện màu trung tính. */
@@ -55,7 +58,25 @@ export function LevelBadge({ level }: { level: AlertLevel }) {
   return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}>{LEVEL_LABEL[level]}</span>;
 }
 
-export function FlagChips({ flags }: { flags: PositionFlag[] }) {
+/** Nhãn của một cờ; PO trễ hạn nhận kèm tuổi (BR-19c), tiêu hao lệch kèm chiều và % (BR-51). */
+export function flagText(flag: PositionFlag, extra: { poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null } = {}): string {
+  if (flag === 'PO_LATE_RECEIPT' && extra.poLateAge) return `${FLAG_LABEL[flag]} (${formatAge(extra.poLateAge)})`;
+  if (flag === 'USAGE_DEVIATION' && extra.usageDeviation) {
+    const { direction, percent } = extra.usageDeviation;
+    return `${FLAG_LABEL[flag]}: ${direction === 'UP' ? 'tăng' : 'giảm'} ${percent.toFixed(1)}%`;
+  }
+  return FLAG_LABEL[flag];
+}
+
+export function FlagChips({
+  flags,
+  poLateAge,
+  usageDeviation,
+}: {
+  flags: PositionFlag[];
+  poLateAge?: PoAge | null;
+  usageDeviation?: UsageDeviation | null;
+}) {
   if (flags.length === 0) return <span className="text-slate-400">—</span>;
   return (
     <span className="flex flex-wrap gap-1">
@@ -64,7 +85,7 @@ export function FlagChips({ flags }: { flags: PositionFlag[] }) {
           key={f}
           className={`rounded px-1.5 py-0.5 text-xs ${INFO_FLAGS.includes(f) ? 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300' : 'bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}
         >
-          {FLAG_LABEL[f]}
+          {flagText(f, { poLateAge, usageDeviation })}
         </span>
       ))}
     </span>

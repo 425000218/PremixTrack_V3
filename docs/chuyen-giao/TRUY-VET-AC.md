@@ -53,7 +53,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.4 | BR-35 (phạm vi), G5 | Test thật: `unit/positionServices.test.ts` AC-POS-01.4 (kể cả ASSIGNED chưa gán nhà máy); `e2e/position.e2e.test.ts` AC-POS-01.4 (danh sách, chi tiết → 403) | |
 | POS-01.5 | đặc tả 5.4, FEATURE-04 | Test thật: `unit/positionServices.test.ts` AC-POS-01.5 (404 "chưa nạp"); giao diện: Playwright MCP `kq-vithe-trong.png` (PLANNER thấy liên kết sang Nạp dữ liệu) | Trạng thái trống ở giao diện chưa có test tự động |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
-| VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có `demand-override.edit`, `block.create`, `block.release`, `delivery-plan.edit`; module vị thế không có route ghi → 404) | **API ghi trả 403: NOT_RUN** vì các route ghi (sửa nhu cầu, khóa, kế hoạch giao) chưa có; kiểm khi bước 8, 10, 12 |
+| VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có các mã ghi); `e2e/demandOverride.e2e.test.ts` AC-VIE-02.2 (VIEWER `POST /demand-overrides` → 403, không có dòng mới); giao diện Playwright MCP `kq-suatay-viewer.png` (không có nút sửa) | API ghi khóa, kế hoạch giao: 403 kiểm ở `blocks.e2e` (bước 8) và bước 10 |
 | VIE-03.1 (phần khóa) | `block.view` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.1 (VIEWER thấy mọi nhà máy, trạng thái suy ra từ EndDate, chỉ đọc) | |
 | VIE-03.2 (phần khóa) | `block.create`, `block.release` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.2 (VIEWER khóa, mở khóa → 403, không tạo lệnh) | |
 | VIE-01.1 | BR-10, BR-48, đặc tả 5.5 (AC-05.01) | Test thật: `unit/dashboardDomain.test.ts` AC-VIE-01.1 (đếm theo 5 mức, ma trận NL × NM, NL mức nặng nhất lên trước, mỗi ô giữ mức và DOI của dòng vị thế); `unit/dashboardService.test.ts` AC-VIE-01.1 (chưa nạp → `hasData = false`, 404 khi chỉ định ngày chưa nạp); `e2e/dashboard.e2e.test.ts` AC-VIE-01.1 (401, 403 thiếu `dashboard.view`, 4 vai trò 200; số theo mức khớp đáp án tính tay 4/1/2/2/1; mức và DOI mỗi ô khớp `GET /position`) | Giao diện: Playwright MCP `kq-dashboard-admin/planner/factory/viewer/375px.png` PASS (`docs/tien-do.md` mục 3o). Trạng thái trống ở giao diện chưa chạy |
@@ -76,8 +76,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 
 | AC | BR / nguồn | Test hiện có | Test phải có khi code |
 |---|---|---|---|
-| POS-02.3 | BR-19c | Domain: `unit/poAge.test.ts` | API cờ PO trễ (bước 12) |
-| POS-02.4 | BR-49, BR-50, BR-51 (mặc định 60, 20, 30%: `CONFIRMED`, Q-021 mục C) | — (domain chưa có test: ghi ở `docs/tien-do.md` mục 3 "Ghi chú cho các bước sau") | Domain đáp án tính tay (G4) rồi API; bước 12 thêm 4 tham số vào `systemConfigRules` |
+| POS-02.3 | BR-19c | Domain: `unit/poAge.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-POS-02.3 (cờ `PO_LATE_RECEIPT` trả kèm `poLateAge`); giao diện: chip "PO trễ hạn nhận (n tháng m ngày)" ở bảng vị thế, dòng PO tô đỏ ở chi tiết cặp (Playwright MCP `kq-suatay-bang-vithe-co.png`) | |
+| POS-02.4 | BR-49, BR-50, BR-51 (mặc định 60, 20, 30%: `CONFIRMED`, Q-021 mục C) | Test thật: Domain `unit/stockFlags.test.ts` AC-POS-02.4 (đáp án tính tay, kể cả biên "chưa đủ dữ liệu Movement" của BR-49, bằng ngưỡng không gắn cờ); `unit/positionSqlContract.test.ts`; `e2e/demandOverride.e2e.test.ts` (lọc theo cờ, cặp nào mang cờ); `e2e/dashboard.e2e.test.ts` (cờ vào đếm cảnh báo); `db/demandOverride.db.test.ts` (SP trả tham số và ngày chốt Movement); tham số: `unit/masterDataConfigDomain.test.ts` AC-ADM-05.4 | `db/` chờ chủ dự án chạy SP |
 | SUP-05.1 | BR-36, BR-36b | Domain: `unit/suggestDeliveries.test.ts`, `unit/suggestDeliveriesExpected.test.ts` | API, `db/` |
 | SUP-05.2 | BR-36a, BR-36c, đặc tả 5.9 | Domain: cùng hai file trên | API, giao diện khung "thiếu nguồn" |
 | SUP-05.3 | BR-36 (tuần đã qua) | Domain một phần: `unit/suggestDeliveries.test.ts` (biên) | API |
@@ -108,7 +108,11 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` (mã và ma trận xong ở 5a: `unit/permissionMatrix.test.ts` "AC-ADM-03.4", chỉ ADMIN) | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
 | ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền). A4 (AC-ADM-04.4 phần ADMIN bộ 20 quyền cố định) xong ở bước 5a: `unit/permissionMatrix.test.ts` "AC-ADM-04.4", `e2e/auth.e2e.test.ts` "AC-ADM-04.4", `unit/authInfrastructure.test.ts`; phần sửa/xóa ADMIN → 403 chờ F01c |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
-| LOC-03.1 → .5 (nhu cầu sửa tay) | BR-05a, BR-05b; G2a | Domain `overrideRules` (chưa có test), API, `db/` (chỉ thêm dòng) |
+| LOC-03.1 | BR-05a, BR-05b | Test thật: Domain `unit/demandOverrideDomain.test.ts` AC-LOC-03.1; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.1 (sửa 10.000 kg → 201, DOI 90,4 → 5,7, mức Nguy cấp, cờ nhu cầu sửa tay); `db/demandOverride.db.test.ts`; giao diện Playwright MCP `kq-suatay-planner-sau-luu.png` | `db/` chờ chủ dự án chạy SP |
+| LOC-03.2 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.2 (kg âm → 400, không ghi); `db/demandOverride.db.test.ts` (50400) | `db/` chờ chủ dự án chạy SP |
+| LOC-03.3 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.3 (thiếu lý do → 400); `db/demandOverride.db.test.ts` | `db/` chờ chủ dự án chạy SP |
+| LOC-03.4 | BR-05a, BR-05b, BR-53, G2a | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.4 (mỗi lần sửa hoặc bỏ là dòng mới, dòng cũ không đổi; nhật ký old/new); `unit/demandOverrideSqlContract.test.ts` (3 SP không UPDATE, DELETE); `db/demandOverride.db.test.ts` (3 lần sửa = 3 dòng) | `db/` chờ chủ dự án chạy SP |
+| LOC-03.5 | G5 | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.5 (FACTORY nhà máy ngoài phạm vi → 403, ADMIN → 403, lịch sử và danh sách cũng 403); `db/demandOverride.db.test.ts` (OnlyUserID) | `db/` chờ chủ dự án chạy SP |
 | VIE-03.1 (phần kế hoạch giao) | `delivery-plan.view` | API; phần TO và phần khóa đã có test (mục 1) |
 | VIE-03.2 (phần kế hoạch giao) | `delivery-plan.edit` | API 403 |
 
@@ -122,6 +126,7 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | AC chưa code, chưa có test | 32 = 11 (mục 2, dòng "—") + 21 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC) |
 | Domain còn thiếu test (G4) | 6 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import; bước 7 thêm `summarizeByLevel`, `buildMatrix`); viết khi tới module tương ứng |
 | Cộng | 51 + 12 + 32 = 95 |
+| Bước 12 (F04b, 27/10/2026) | 7 AC đã có test thật: AC-LOC-03.1 → .5, AC-POS-02.3, AC-POS-02.4 (các dòng ở mục 2, 3 đã cập nhật tại chỗ); số liệu trên là trước bước 12 (51 → 58 AC đã có test thật). Hai file domain `demand-override/overrideRules.ts`, `position/demandOverride.ts` đã có test đáp án tính tay (`unit/demandOverrideDomain.test.ts`); file mới `position/domain/stockFlags.ts` có `unit/stockFlags.test.ts` |
 
 Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.

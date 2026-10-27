@@ -74,7 +74,7 @@ export class GetPositionDetailService {
     if (!pair) throw new NotFoundError(PAIR_NOT_FOUND);
 
     const today = this.clock.today();
-    const { row, demandOverride } = buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, pair);
+    const { row, demandOverride } = buildPosition(snapshotDate, today, snapshot, pair);
     const { config } = snapshot;
     const refDate = poAgeRefDate(config, snapshotDate, today);
     return {

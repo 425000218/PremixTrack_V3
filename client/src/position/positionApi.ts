@@ -16,6 +16,9 @@ export const FLAGS = [
   'PREV_MONTH_USAGE',
   'DEMAND_OVERRIDE',
   'FORECAST_NEWER_THAN_OVERRIDE',
+  'UNUSED_STOCK',
+  'REORDER_NEEDED',
+  'USAGE_DEVIATION',
 ] as const;
 export type PositionFlag = (typeof FLAGS)[number];
 
@@ -29,6 +32,12 @@ export interface Thresholds {
 export interface PoAge {
   months: number;
   days: number;
+}
+
+/** BR-51: chiều và % lệch của cờ USAGE_DEVIATION. */
+export interface UsageDeviation {
+  direction: 'UP' | 'DOWN';
+  percent: number;
 }
 
 /** Một dòng bảng vị thế (đặc tả 5.4; dự phóng 28 ngày thêm ở bước 13). */
@@ -63,6 +72,7 @@ export interface PositionRow {
   coverDoi: number | null;
   poLateAge: PoAge | null;
   dataWarnings: PositionFlag[];
+  usageDeviation: UsageDeviation | null;
 }
 
 export interface DemandOverrideInEffect {

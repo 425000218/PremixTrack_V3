@@ -1,5 +1,5 @@
 // Hợp đồng giữa repository vị thế và SQL của F04a, kiểm TĨNH (không cần CSDL): vì SP chưa chạy trên SQL Server khi viết,
-// test này bắt lệch tên SP, tên tham số, thứ tự và tên cột của 11 tập kết quả giữa repository và file .sql.
+// test này bắt lệch tên SP, tên tham số, thứ tự và tên cột của 12 tập kết quả giữa repository và file .sql.
 // (Hành vi thật của SP kiểm ở tests/db/position.db.test.ts.) Kèm test ghép tập kết quả → snapshot (hàm thuần toSnapshot).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ function resultSetSections(sqlText: string): Record<string, string> {
 
 /** Cột mà repository đọc ở từng tập (theo thứ tự tập kết quả của SP). */
 const COLUMNS_READ: Record<string, string[]> = {
-  '1.Config': ['StandardMonthDays', 'CriticalDays', 'WarningDays', 'OverstockDays', 'OverstockDaysLowUsage', 'LowUsageKgPerMonth', 'MinActiveDays', 'ActualWindowDays', 'PoLateMonths', 'PoAgeReference', 'DeliveryDays', 'BulkDeliveryKg'],
+  '1.Config': ['StandardMonthDays', 'CriticalDays', 'WarningDays', 'OverstockDays', 'OverstockDaysLowUsage', 'LowUsageKgPerMonth', 'MinActiveDays', 'ActualWindowDays', 'PoLateMonths', 'PoAgeReference', 'DeliveryDays', 'BulkDeliveryKg', 'UnusedStockDays', 'ReorderCoverDays', 'UsageDeviationPct'],
   '2.Pairs': ['FactoryID', 'FactoryCode', 'FactoryName', 'MaterialID', 'MaterialCode', 'MaterialName', 'Category', 'MaterialGroup', 'BagKg', 'SohQtyKg', 'ForecastQtyKg', 'ForecastVersionDate', 'HasThreshold', 'OverrideWarningDays', 'OverrideOverstockDays', 'SafetyDays'],
   '3.Movement': ['FactoryID', 'MaterialID', 'SnapshotDate', 'WipIssueQtyKg'],
   '4.DemandOverride': ['OverrideID', 'FactoryID', 'MaterialID', 'PeriodMonth', 'EffectiveDate', 'DemandQtyKg', 'Reason', 'CreatedByName', 'CreatedAt'],
@@ -33,13 +33,14 @@ const COLUMNS_READ: Record<string, string[]> = {
   '9.PoBatch': ['PoBatchCount'],
   '10.DeliveryPlans': ['FactoryID', 'MaterialID', 'PlanDate', 'PONumber', 'SupplierID', 'PlannedQtyKg'],
   '11.LastSupplier': ['FactoryID', 'MaterialID', 'SupplierID', 'SupplierCode', 'SupplierName', 'LeadTimeDays'],
+  '12.MovementCoverage': ['MovementFirstDate'],
 };
 
 describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả E.2)', () => {
   const text = read('usp_Position_LoadSnapshot');
   const sections = resultSetSections(text);
 
-  it('có đúng 11 tập kết quả theo thứ tự repository đọc', () => {
+  it('có đúng 12 tập kết quả theo thứ tự repository đọc', () => {
     expect(Object.keys(sections)).toEqual(Object.keys(COLUMNS_READ));
   });
 
@@ -87,10 +88,10 @@ describe('usp_Position_ListSnapshotDates khớp repository', () => {
   });
 });
 
-describe('toSnapshot: ghép 11 tập kết quả theo cặp (nhà máy, NL)', () => {
+describe('toSnapshot: ghép 12 tập kết quả theo cặp (nhà máy, NL)', () => {
   const d = (s: string) => new Date(`${s}T00:00:00Z`);
   const sets = [
-    [{ StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: 1000, MinActiveDays: 3, ActualWindowDays: 14, PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000 }],
+    [{ StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: 1000, MinActiveDays: 3, ActualWindowDays: 14, PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000, UnusedStockDays: 60, ReorderCoverDays: '20.0', UsageDeviationPct: '30.0' }],
     [
       { FactoryID: 1, FactoryCode: 'DN', FactoryName: 'Đồng Nai', MaterialID: 10, MaterialCode: 'A1', MaterialName: 'Vitamin A', Category: 'Vitamin', MaterialGroup: 'Premix', BagKg: 25, SohQtyKg: 1000, ForecastQtyKg: 2800, ForecastVersionDate: d('2026-10-01'), HasThreshold: 1, OverrideWarningDays: 20, OverrideOverstockDays: null, SafetyDays: null },
       { FactoryID: 1, FactoryCode: 'DN', FactoryName: null, MaterialID: 11, MaterialCode: 'A2', MaterialName: 'Khoáng B', Category: 'Khoáng', MaterialGroup: 'Ngoài premix', BagKg: null, SohQtyKg: null, ForecastQtyKg: null, ForecastVersionDate: null, HasThreshold: 0, OverrideWarningDays: null, OverrideOverstockDays: null, SafetyDays: null },
@@ -104,6 +105,7 @@ describe('toSnapshot: ghép 11 tập kết quả theo cặp (nhà máy, NL)', ()
     [{ PoBatchCount: 1 }],
     [{ FactoryID: 1, MaterialID: 10, PlanDate: d('2026-10-08'), PONumber: null, SupplierID: 7, PlannedQtyKg: 100 }],
     [{ FactoryID: 1, MaterialID: 10, SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC 7', LeadTimeDays: null }],
+    [{ MovementFirstDate: d('2026-08-10') }],
   ];
 
   it('mỗi cặp nhận đúng dòng của mình; ngày thành YYYY-MM-DD; số thành number; NULL giữ NULL', () => {

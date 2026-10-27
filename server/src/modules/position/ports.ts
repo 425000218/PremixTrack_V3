@@ -4,6 +4,7 @@ import type { SystemConfig, ThresholdOverride } from '../master-data/domain/thre
 import type { DemandOverrideLine } from './domain/demandOverride.js';
 import type { DeliveryPlanLine, PurchaseOrderLine } from './domain/calculatePosition.js';
 import type { WipIssueMtd } from './domain/actualUsage.js';
+import type { StockFlagConfig } from './domain/stockFlags.js';
 
 /** Một dòng nhu cầu sửa tay kèm người sửa (BR-05a). */
 export interface DemandOverrideRecord extends DemandOverrideLine {
@@ -78,8 +79,16 @@ export interface PositionPairData {
   lastSupplier: LastSupplier | null;
 }
 
+/** Dữ liệu thô cho ba cờ BR-49 → BR-51 (domain/stockFlags.ts tính). */
+export interface StockFlagContext {
+  config: StockFlagConfig;
+  /** Ngày chốt sớm nhất đã nạp file Movement; null = chưa nạp (BR-49: chưa đủ dữ liệu thì không gắn cờ). */
+  movementFirstDate: string | null;
+}
+
 export interface PositionSnapshot {
   config: SystemConfig;
+  stockFlags: StockFlagContext;
   /** false: chưa nạp PO Pending của ngày chốt C (cờ MISSING_PO_PENDING). */
   poPendingLoaded: boolean;
   pairs: PositionPairData[];

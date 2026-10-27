@@ -4,6 +4,7 @@ import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BlocksModule } from './modules/blocks/blocks.module.js';
+import { DemandOverrideModule } from './modules/demand-override/demand-override.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { DataFreshnessModule } from './modules/data-freshness/data-freshness.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -14,6 +15,6 @@ import { PurchaseRequestModule } from './modules/purchase-request/purchase-reque
 import { TransferModule } from './modules/transfer/transfer.module.js';
 
 @Module({
-  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, MasterDataModule, ImportModule, TransferModule, PositionModule, BlocksModule, PurchaseRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
+  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, PurchaseRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
 })
 export class AppModule {}

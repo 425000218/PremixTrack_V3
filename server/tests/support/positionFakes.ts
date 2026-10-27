@@ -7,6 +7,7 @@ import { roundKg } from '../../src/modules/import/domain/quantity.js';
 import type { SystemConfig } from '../../src/modules/master-data/domain/thresholds.js';
 import type {
   PositionPairData,
+  StockFlagContext,
   PositionRepository,
   PositionSnapshot,
   PositionSnapshotFilter,
@@ -71,6 +72,12 @@ export const FAKE_CONFIG: SystemConfig = {
   bulkDeliveryKg: 30000,
 };
 
+/** Ba tham số BR-49 → BR-51 mặc định (60 ngày, 20 ngày, 30 %); chưa nạp file Movement nào nên UNUSED_STOCK không gắn (chưa đủ dữ liệu). */
+export const FAKE_STOCK_FLAGS: StockFlagContext = {
+  config: { unusedStockDays: 60, reorderCoverDays: 20, usageDeviationPct: 30 },
+  movementFirstDate: null,
+};
+
 /** Dựng dữ liệu thô của một cặp đúng như bộ nạp lưu (số kg làm tròn thường từng số, BR-01a). */
 export function pairFromFixture(p: ExpectedPair, index: number): PositionPairData {
   const i = p.input;
@@ -120,6 +127,7 @@ export class FakePositionRepository implements PositionRepository {
     private readonly pairs: PositionPairData[] = fixturePairs(),
     private readonly assigned: (userId: number) => number[] = () => [],
     private readonly poPendingLoaded = true,
+    private readonly stockFlags: StockFlagContext = FAKE_STOCK_FLAGS,
   ) {}
 
   async listSnapshotDates(): Promise<string[]> {
@@ -131,6 +139,7 @@ export class FakePositionRepository implements PositionRepository {
     const only = filter.onlyUserId === null ? null : this.assigned(filter.onlyUserId);
     return {
       config: FAKE_CONFIG,
+      stockFlags: this.stockFlags,
       poPendingLoaded: this.poPendingLoaded,
       pairs: this.pairs.filter(
         (p) =>
