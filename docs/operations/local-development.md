@@ -359,3 +359,24 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/demandOverride.db.test.ts` (ngày chốt thử 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác) và `position.db.test.ts` (đã sửa lên 12 tập). Dán số ca PASS vào mô tả PR.
 2. Giao diện `/position/detail`, mục "Nhu cầu tháng": **`fact_Demand_Override` chỉ thêm dòng nên kiểm tay có ghi thật lên DB demo không dọn được bằng xóa** ("bỏ sửa tay" cũng là một dòng mới). Nên kiểm ghi bằng `test:db` (hoàn tác); nếu kiểm tay thì ghi lại cặp, tháng đã sửa vào bàn giao và kết thúc bằng một dòng "bỏ sửa tay" để cặp về dự báo của file.
 3. Execution plan của `usp_Position_LoadSnapshot` (cửa sổ Movement nay dài tới đầu tháng của C − `UnusedStockDays`, tối đa khoảng ba tháng) và `usp_DemandOverride_List` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục. Gợi ý số đo: bật `SET STATISTICS TIME ON` rồi chạy thân SP với ngày chốt mới nhất, so với bản trước (mục 12).
+
+## 17. Bước 10 (F07): kế hoạch giao tuần (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 1 kiểu TVP và 3 SP: `_types/DeliveryPlanChangeList`, `delivery-plan/usp_DeliveryPlan_GetWeek`, `_PoOptions`, `_SaveWeek`. Không đổi schema (bảng `fact_Delivery_Plan` và cột `UpdatedAt` đã có), không migration. `CREATE OR ALTER` nên chạy lại được; kiểu TVP tạo khi chưa có. **Sao lưu `PremixTrack_V3` trước** khi chạy script và `test:db` lần đầu của bước này.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng bốn file (luôn `-f 65001`, G1; kiểu TVP trước SP):
+
+```powershell
+foreach ($f in '_types/DeliveryPlanChangeList','delivery-plan/usp_DeliveryPlan_GetWeek','delivery-plan/usp_DeliveryPlan_PoOptions','delivery-plan/usp_DeliveryPlan_SaveWeek') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/deliveryPlan.db.test.ts` (tuần thử chứa 2099-03-10, mã `ZZP…`, số PO `ZZPO-…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
+2. Giao diện `/delivery-plans` (khi bước giao diện xong): kiểm tay có ghi thật thì **xóa các dòng kế hoạch thử** (lưu lại lưới đã bỏ dòng) và ghi lại.
+3. Execution plan của `usp_DeliveryPlan_GetWeek`, `_SaveWeek` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.

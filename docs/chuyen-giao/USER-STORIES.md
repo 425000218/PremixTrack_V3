@@ -165,7 +165,7 @@ Nguồn: đặc tả 5.3, 6.3; BR-15e, BR-17, BR-22, BR-38; AC-03.02, AC-03.03.
 - **AC-SUP-05.3 (Edge):** Given tuần đã qua hoặc chưa có ngày chốt; When bấm "Đề xuất"; Then báo "Tuần đã qua" hoặc "chưa có ngày chốt", không điền gì.
 Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
 
-#### US-SUP-06: Lập và sửa kế hoạch giao thay nhà máy (backup) (F07) · `CHƯA LÀM` (bước 10)
+#### US-SUP-06: Lập và sửa kế hoạch giao thay nhà máy (backup) (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng ở AC-SUP-06.1: bước 13)
 **As a** PLANNER, **I want to** sửa và lưu kế hoạch giao của bất kỳ nhà máy nào khi người ở nhà máy vắng hoặc có sự cố, **So that** kế hoạch tiếp nhận không bị đứt.
 - **AC-SUP-06.1 (Happy):** Given phạm vi `ALL`; When mở lưới tuần của nhà máy Bình Dương và lưu; Then ghi thành công, đường dự phóng cập nhật.
 - **AC-SUP-06.2 (Audit):** Given kế hoạch của nhà máy Bình Dương do PLANNER lưu; When xem nhật ký; Then thấy tài khoản PLANNER và thời điểm (người tạo dòng ở `CreatedBy`; người sửa cuối ghi ở nhật ký, không thêm cột).
@@ -203,7 +203,7 @@ Chi tiết bảng, mã quyền (`purchase-need.view`, `purchase-need.edit`): `PR
 
 ### PHÂN HỆ 3: ĐIỀU PHỐI VIÊN NHÀ MÁY (`FACTORY`, Local Execution)
 
-#### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`)
+#### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng 28 ngày ở AC-LOC-01.1: bước 13) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`, xong ở bước 5a)
 **As a** điều phối viên nhà máy, **I want to** nhập và lưu số lượng tiếp nhận theo ngày trên lưới tuần cho nhà máy mình, **So that** nhà cung cấp biết lịch giao và nhà máy bố trí bến bãi.
 - **AC-LOC-01.1 (Happy):** Given được gán nhà máy Bình Dương; When nhập lượng (tấn, tối đa 3 số lẻ) vào các ngày Thứ 2 → Thứ 7 và bấm "Lưu kế hoạch"; Then ghi cả lưới trong một transaction, đường dự phóng 28 ngày cập nhật.
 - **AC-LOC-01.2 (Security):** Given chỉ được gán Bình Dương; When gửi API lưu kế hoạch nhà máy Đồng Nai; Then 403.
@@ -253,7 +253,7 @@ Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiế
 - **AC-VIE-02.1 (Happy):** Given `VIEWER`; When mở vị thế; Then thấy mọi nhà máy, lọc, tìm, sắp xếp, phân trang.
 - **AC-VIE-02.2 (Security):** Given chi tiết cặp; When `VIEWER` xem; Then không có nút sửa nhu cầu, khóa, kế hoạch; API ghi trả 403.
 
-#### US-VIE-03: Xem tồn bị khóa, kế hoạch giao và TO (chỉ đọc) · `ĐÃ CÓ` phần TO và phần khóa; kế hoạch giao `CHƯA LÀM` (bước 10)
+#### US-VIE-03: Xem tồn bị khóa, kế hoạch giao và TO (chỉ đọc) · `ĐÃ CÓ` phần TO và phần khóa; kế hoạch giao `ĐÃ CÓ` (bước 10, 27/10/2026)
 **As a** cấp quản lý, **I want to** xem tồn bị khóa, kế hoạch giao và điều chuyển nội bộ, **So that** tôi theo dõi hàng bị giữ, lịch tiếp nhận và hàng đang đi đường.
 - **AC-VIE-03.1 (Happy):** Given `VIEWER`; When mở "Tồn bị khóa", "Kế hoạch giao", "Điều chuyển"; Then thấy dữ liệu mọi nhà máy, chỉ đọc.
 - **AC-VIE-03.2 (Security):** Given `VIEWER`; When khóa hàng, lưu kế hoạch hoặc gọi API ghi; Then 403.
