@@ -53,7 +53,7 @@ export class LoadPositionRowsService {
 
     const today = this.clock.today();
     const visible = snapshot.pairs.filter((p) => canAccessFactory(user, p.factoryId));
-    const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, p).row);
+    const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p).row);
     const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
     return { snapshotDate, rows, config: snapshot.config, lastSuppliers };
   }

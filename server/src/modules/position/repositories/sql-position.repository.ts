@@ -1,6 +1,6 @@
 // Lớp 3: đọc dữ liệu thô của vị thế qua usp_Position_ListSnapshotDates và usp_Position_LoadSnapshot (GV-03), tham số khai kiểu.
 // Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
-// Thứ tự 11 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
+// Thứ tự 12 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
@@ -57,9 +57,9 @@ function toConfig(row: Row | undefined): SystemConfig {
   };
 }
 
-/** Ghép 11 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). */
+/** Ghép 12 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). */
 export function toSnapshot(sets: Row[][]): PositionSnapshot {
-  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers] = sets;
+  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage] = sets;
 
   const history = groupBy(movement ?? [], (r) => ({ snapshotDate: requiredDate(r.SnapshotDate), wipIssueMtdKg: Number(r.WipIssueQtyKg) }));
   const overrideLines = groupBy<DemandOverrideRecord>(overrides ?? [], (r) => ({
@@ -118,6 +118,14 @@ export function toSnapshot(sets: Row[][]): PositionSnapshot {
 
   return {
     config: toConfig(config?.[0]),
+    stockFlags: {
+      config: {
+        unusedStockDays: Number(config?.[0]?.UnusedStockDays),
+        reorderCoverDays: Number(config?.[0]?.ReorderCoverDays),
+        usageDeviationPct: Number(config?.[0]?.UsageDeviationPct),
+      },
+      movementFirstDate: sqlDate(movementCoverage?.[0]?.MovementFirstDate),
+    },
     poPendingLoaded: Number(poBatch?.[0]?.PoBatchCount ?? 0) > 0,
     pairs: (pairs ?? []).map((p): PositionPairData => {
       const k = pairKey(p.FactoryID, p.MaterialID);

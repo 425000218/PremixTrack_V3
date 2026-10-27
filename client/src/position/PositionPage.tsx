@@ -132,7 +132,7 @@ export function PositionPage() {
     { key: 'dailyKg', label: 'Tiêu hao/ngày (kg)', sortKey: 'dailyKg', render: (r) => formatKg(r.dailyKg), className: right },
     { key: 'inTransitKg', label: 'Đi đường (kg)', sortKey: 'inTransitKg', render: (r) => formatKg(r.inTransitKg), className: right },
     { key: 'poPendingKg', label: 'PO đang về (kg)', sortKey: 'poPendingKg', render: (r) => formatKg(r.poPendingKg), className: right },
-    { key: 'dataWarnings', label: 'Cờ dữ liệu', render: (r) => <FlagChips flags={r.dataWarnings} /> },
+    { key: 'dataWarnings', label: 'Cờ dữ liệu', render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} /> },
   ];
 
   const selectClass = `${INPUT} w-auto`;

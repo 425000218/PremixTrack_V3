@@ -172,9 +172,20 @@ describe('GET /dashboard/summary (US-VIE-01)', () => {
 
   it('AC-VIE-01.2: cờ dữ liệu (không đếm cờ thông tin) và tồn bị khóa (số cặp, tổng kg; không có tỷ lệ)', async () => {
     const d = (await http().get('/api/v1/dashboard/summary').set(bearer(tok.admin)).expect(200)).body.data as Summary;
-    // Fixture: 4 cặp có cờ (FEW_ACTIVE_DAYS 1, MISSING_SOH 2, MISSING_FORECAST 2, MISSING_MOVEMENT 1, PREV_MONTH_USAGE 1).
-    expect(d.summary.pairsWithWarnings).toBe(4);
-    expect(d.summary.byWarning).toEqual({ FEW_ACTIVE_DAYS: 1, MISSING_SOH: 2, MISSING_FORECAST: 2, MISSING_MOVEMENT: 1, PREV_MONTH_USAGE: 1 });
+    // Fixture: 6 cặp có cờ. Cờ dữ liệu của FE: FEW_ACTIVE_DAYS 1, MISSING_SOH 2, MISSING_FORECAST 2, MISSING_MOVEMENT 1, PREV_MONTH_USAGE 1 (4 cặp).
+    // Cờ bản 3 (BR-50, BR-51), tính tay từ fixture, mặc định 20 ngày và 30 %: REORDER_NEEDED 2 (VL2/2300138 bảo vệ 0,4 ngày; DN/2300138 bảo vệ 0 ngày;
+    // cặp khác ≥ 28,4 ngày), USAGE_DEVIATION 2 (HG/3400225: 616 ÷ 5 = 123,2 so với 83,71 → +47 %; BD2/3900701: 829 ÷ 5 = 165,8 so với 124,93 → +33 %).
+    // Hai cặp USAGE_DEVIATION chưa có cờ khác nên thêm 2 cặp: 6.
+    expect(d.summary.pairsWithWarnings).toBe(6);
+    expect(d.summary.byWarning).toEqual({
+      FEW_ACTIVE_DAYS: 1,
+      MISSING_SOH: 2,
+      MISSING_FORECAST: 2,
+      MISSING_MOVEMENT: 1,
+      PREV_MONTH_USAGE: 1,
+      REORDER_NEEDED: 2,
+      USAGE_DEVIATION: 2,
+    });
     expect(d.summary.blocked).toEqual({ pairs: 0, kg: 0 });
     expect(Object.keys(d.summary.blocked).sort()).toEqual(['kg', 'pairs']);
   });

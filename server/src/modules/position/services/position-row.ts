@@ -1,11 +1,11 @@
 // Dựng một dòng vị thế từ dữ liệu thô của cặp: cộng các dòng thô thành SupplyAtC rồi gọi calculatePosition (nơi DUY NHẤT tính
 // tồn khả dụng, DOI, mức, ngày hết hàng; DEC-04). Dùng chung cho GET /position và GET /position/detail để hai API luôn cùng số.
 // Ở đây chỉ cộng các dòng đã được SP chọn đúng điều kiện (BR-04, BR-20, BR-16); không có công thức nghiệp vụ mới.
-import type { SystemConfig } from '../../master-data/domain/thresholds.js';
 import { actualUsage } from '../domain/actualUsage.js';
-import { calculatePosition, type PositionResult, type SupplyAtC } from '../domain/calculatePosition.js';
+import { calculatePosition, type DataWarning, type PositionResult, type SupplyAtC } from '../domain/calculatePosition.js';
 import { pickDemandOverride } from '../domain/demandOverride.js';
-import type { DemandOverrideRecord, PositionPairData } from '../ports.js';
+import { isReorderNeeded, isUnusedStock, usageDeviation, type UsageDeviation } from '../domain/stockFlags.js';
+import type { DemandOverrideRecord, PositionPairData, PositionSnapshot } from '../ports.js';
 
 export interface PositionRow extends PositionResult {
   factoryId: number;
@@ -16,6 +16,8 @@ export interface PositionRow extends PositionResult {
   materialName: string;
   category: string;
   materialGroup: string;
+  /** BR-51: chiều và % lệch khi có cờ USAGE_DEVIATION; null khi không có cờ. */
+  usageDeviation: UsageDeviation | null;
 }
 
 const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
@@ -37,7 +39,11 @@ export interface BuiltPosition {
   demandOverride: (DemandOverrideRecord & { demandKg: number }) | null;
 }
 
-export function buildPosition(snapshotDate: string, today: string, config: SystemConfig, poPendingLoaded: boolean, pair: PositionPairData): BuiltPosition {
+/** Phần của snapshot dùng để tính một cặp: cấu hình, đã nạp PO Pending chưa, dữ liệu cho cờ BR-49 → BR-51. */
+export type PositionContext = Pick<PositionSnapshot, 'config' | 'poPendingLoaded' | 'stockFlags'>;
+
+export function buildPosition(snapshotDate: string, today: string, context: PositionContext, pair: PositionPairData): BuiltPosition {
+  const { config, poPendingLoaded, stockFlags } = context;
   const demandOverride = pickDemandOverride(pair.demandOverrides, snapshotDate);
   const result = calculatePosition({
     snapshotDate,
@@ -51,6 +57,21 @@ export function buildPosition(snapshotDate: string, today: string, config: Syste
     override: pair.override,
     supply: supplyOf(pair, poPendingLoaded),
   });
+  // Ba cờ bản 3 (BR-49 → BR-51) tính ở domain/stockFlags.ts rồi nối vào cờ của calculatePosition; không cờ nào đổi mức (BR-10).
+  const extra: DataWarning[] = [];
+  if (isUnusedStock({ sohKg: pair.sohKg, history: pair.wipIssueHistory, snapshotDate, movementFirstDate: stockFlags.movementFirstDate, unusedStockDays: stockFlags.config.unusedStockDays })) {
+    extra.push('UNUSED_STOCK');
+  }
+  if (isReorderNeeded(result.level, result.coverDoi, stockFlags.config.reorderCoverDays)) extra.push('REORDER_NEEDED');
+  const deviation = usageDeviation({
+    demandMonthKg: result.demandMonthKg,
+    standardMonthDays: config.standardMonthDays,
+    mtdUsageKg: result.mtdUsageKg,
+    activeDays: result.activeDays,
+    minActiveDays: config.minActiveDays,
+    usageDeviationPct: stockFlags.config.usageDeviationPct,
+  });
+  if (deviation) extra.push('USAGE_DEVIATION');
   return {
     demandOverride,
     row: {
@@ -63,6 +84,8 @@ export function buildPosition(snapshotDate: string, today: string, config: Syste
       category: pair.category,
       materialGroup: pair.materialGroup,
       ...result,
+      dataWarnings: [...result.dataWarnings, ...extra],
+      usageDeviation: deviation,
     },
   };
 }

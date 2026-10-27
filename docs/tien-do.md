@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 26/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 27/10/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
@@ -46,7 +46,8 @@ PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 | 8 | F06: Tồn bị khóa (`GET /blocks`, `POST /blocks`, `POST /blocks/:id/release`; 3 SP mới; màn hình "Tồn bị khóa") | `READY_FOR_REVIEW` khi PR mở (SP chưa chạy lên DB; mục 3p) |
 | 9 | F02b: cấu hình chung, ngưỡng theo cặp, thuộc tính NL / NCC, bật/tắt theo dõi cặp (BR-52); 8 SP mới; 6 tab Danh mục | `READY_FOR_REVIEW` khi PR mở (SP chưa chạy lên DB; mục 3q) |
 | 11 | F08: Đề nghị mua (`GET /purchase-requests/suggestions`, `GET`, `POST`, `PUT /:id/status`, `POST /export`; 4 SP + 1 TVP mới; màn hình "Đề nghị mua") | `READY_FOR_REVIEW` (PR #37; `test:db` PASS 147/147 ngày 27/10/2026, giao diện DB thật 4 vai trò PASS; mục 3r) |
-| 10, 12 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
+| 12 | F04b: nhu cầu tháng sửa tay (`GET /demand-overrides`, `/history`, `POST`), cờ PO trễ, cờ BR-49 → BR-51 trên bảng vị thế; 3 SP mới + sửa `usp_Position_LoadSnapshot` (12 tập); mục "Nhu cầu tháng" ở chi tiết cặp | `READY_FOR_REVIEW` khi PR mở (SP chưa chạy lên DB; `npm test` 1.940 ca PASS; mục 3s) |
+| 10, 13 → 15 | Theo `docs/chuyen-giao/KE-HOACH-XAY-DUNG-LAI.md` mục 4 | Chưa làm |
 
 ## 2. Quyết định trong bước 0 (15/10/2026)
 
@@ -558,6 +559,19 @@ Gói module `docs/modules/M08-purchase-request.md` (đã duyệt 26/10/2026); st
 - **Giao diện với API tạm (26/10/2026, trước khi SP lên DB):** kiểm các luồng lỗi theo dòng (ngày cần quá khứ → "HG · PR-PO: Không được trước hôm nay", không tạo đề nghị nào), MATCHED thiếu PO, ảnh `kq-demua-*.png` (repository giả, tài khoản giả của harness).
 - **`NOT_RUN`:** (a) hai request tạo cùng lúc **thật** (cần commit, trái G8; chỉ kiểm tĩnh khóa UPDLOCK, HOLDLOCK và mã liên tục trong một transaction); (b) execution plan của `_List`, `_Create`; (c) BR-27b → BR-27f (hoãn, mục "Quyết định / giới hạn").
 
+## 3s. Bước 12 — F04b: nhu cầu tháng sửa tay, cờ PO trễ, cờ BR-49 → BR-51 (27/10/2026, nhánh `feat/b14-nhu-cau-sua-tay`)
+
+Gói module `docs/modules/M04-position.md` (phần F04b); story US-LOC-03 (AC-LOC-03.1 → .5), US-POS-02 (AC-POS-02.3, .4), AC-VIE-02.2 (API ghi trả 403).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** `demand-override/usp_DemandOverride_List` (lọc, tìm, sắp xếp, phân trang), `_History` (một cặp + ngày chốt mới nhất; 50404 khi cặp không có), `_Create` (chỉ INSERT, nhật ký `demand-override.create` cùng transaction, JSON `{"old","new"}` theo BR-53, 50400 / 50404). `position/usp_Position_LoadSnapshot` mở rộng lên 12 tập: tập 1 thêm `UnusedStockDays`, `ReorderCoverDays`, `UsageDeviationPct`; tập 3 (Movement) lùi ngày đầu về đầu tháng của C − N khi cần; tập 12 `MovementFirstDate` (từ `sys_Import_Batch`, không quét bảng Movement). Không đổi schema. Vẫn chỉ trả dữ liệu thô (G3).
+- **Domain (một nơi, G3):** `position/domain/stockFlags.ts` mới: `UNUSED_STOCK` (SOH > 0, file Movement sớm nhất của hệ thống ≤ C − N, không ngày nào có Wip Issue phát sinh > 0 trong (C − N, C]), `REORDER_NEEDED` (có nhu cầu và số ngày được bảo vệ đang hiển thị < ngưỡng), `USAGE_DEVIATION` (nhu cầu tháng > 0, ngày chạy máy ≥ MinActiveDays, |lệch| > ngưỡng; trả chiều và %). Ba cờ gắn ở `position-row.ts`, không sửa `calculatePosition` (chép từ FE, chỉ thêm 3 mã vào kiểu `DataWarning`); không đổi mức (BR-10). Cờ vào đếm cảnh báo của Bảng điều khiển (BR-50). 4 tham số BR-48 → BR-51 đã được kiểm ở `master-data/domain/fullSystemConfig.ts` từ bước 9 (có test AC-ADM-05.4), nên không thêm gì vào `systemConfigRules`.
+- **Server (module `demand-override` mới):** 3 service (danh sách, lịch sử, tạo), repository, controller, DTO, Swagger. `GET /demand-overrides` (`position.view`), `GET /demand-overrides/history` (`position.view`; đường dẫn thêm so với bản duyệt), `POST /demand-overrides` (`demand-override.edit`; 201; 400 kg âm / thiếu lý do / tháng hoặc ngày không được sửa / NM, NL ngừng dùng; 403; 404; 409 bỏ sửa tay khi tháng chưa có số sửa tay). Quy tắc tháng, ngày áp dụng dùng `overrideRules.ts` có sẵn (không viết lại). `GET /position` trả thêm cờ và `usageDeviation`; lọc theo cờ dùng ba mã mới.
+- **Giao diện:** mục "Nhu cầu tháng" ở `/position/detail` (hai tháng sửa được, lịch sử, Sửa, Bỏ sửa tay, Dùng Forecast mới khi có cờ Forecast mới hơn; nút chỉ hiện khi có quyền và cặp thuộc nhà máy được gán); bảng vị thế và chi tiết hiện cờ mới, "PO trễ hạn nhận (n tháng m ngày)", "Tiêu hao lệch dự báo: tăng/giảm x%"; ô lọc cờ có thêm 3 cờ. Sau khi lưu, trang tải lại số đã tính ở server (giao diện không tính lại).
+- **Quyết định trong task:** (1) "Dùng Forecast mới" và "Bỏ sửa tay" cùng gọi `POST` với `demandKg: null` (BR-05b), khác nhau ở lời nhắc và lý do gợi ý; (2) `REORDER_NEEDED` so với số ngày được bảo vệ **đang hiển thị** (làm tròn 1 chữ số), bằng ngưỡng thì chưa gắn cờ; (3) "đủ dữ liệu Movement" của BR-49 xét theo toàn hệ thống (file Movement sớm nhất), không theo từng cặp, vì cặp không có dòng Movement nghĩa là không phát sinh; (4) cấu hình thiếu (NaN) thì `USAGE_DEVIATION` không gắn cờ, tránh gắn cờ hàng loạt nếu server bản mới chạy trước khi SP được cập nhật; (5) `History` không phân trang (một cặp, vài dòng mỗi tháng), danh sách tổng `GET /demand-overrides` có đủ phân trang.
+- **Kiểm tra đã chạy (27/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 77 file / 1.940 ca (trước bước này 1.816), `npm run build`, `npx tsc --noEmit` PASS, `npm run lint` không cảnh báo mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Test mới: `unit/stockFlags`, `unit/demandOverrideDomain`, `unit/demandOverrideSqlContract`, `e2e/demandOverride`, `db/demandOverride` (chưa chạy); sửa `positionSqlContract`, `positionServices`, `dashboard.e2e` (cờ mới vào đếm: 4 → 6 cặp có cờ, đáp án tính tay trong chú thích).
+- **Giao diện (Playwright MCP, ảnh `docs/playwright-mcp/kq-suatay-*.png`):** chạy trên **máy chủ API tạm** (Guard, service, domain thật; repository giả theo dữ liệu fixture; 4 tài khoản giả cùng tên vai trò, mật khẩu tạm của riêng lần chạy này; file tạm đã xóa) vì SP chưa có trên DB. PLANNER: sửa BD/3400701 10.000 kg → DOI 90,4 → 5,7, mức Nguy cấp, cờ "Nhu cầu sửa tay", "Cần đặt hàng", "Tiêu hao lệch dự báo: giảm 94.8%", lịch sử 1 dòng; FACTORY (gán HG): thấy 2 dòng HG, có Sửa / Bỏ sửa tay / Dùng Forecast mới; VIEWER: thấy lịch sử, không có nút; ADMIN: không có nút; 375px không cuộn ngang. Chưa kiểm lại nền tối bằng trình duyệt (lớp `dark:` dùng như các màn hình khác).
+- **`NOT_RUN`:** chạy 4 SP lên DB và `npm run test:db` (chờ chủ dự án, `local-development.md` mục 16); kiểm giao diện với API và DB thật (4 tài khoản demo) sau khi chạy SP; execution plan `usp_Position_LoadSnapshot` mới và `usp_DemandOverride_List`; nền tối.
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
@@ -581,4 +595,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 13. Bước 5a (nhánh `feat/b07-ma-tran-quyen`): sao lưu `PremixTrack_V3`, duyệt và chạy migration 003 (`local-development.md` mục 11), chạy `npm run test:db`, dán kết quả vào PR rồi mới merge.
 16. Bước 9 (nhánh `feat/b12-cau-hinh-nguong`): sao lưu `PremixTrack_V3`, chạy 8 SP F02b, `npm run test:db`, dán kết quả vào PR rồi mới merge (`local-development.md` mục 14).
 17. ~~Bước 11 (nhánh `feat/b13-de-nghi-mua`): chạy kiểu TVP + 4 SP đề nghị mua, `npm run test:db`~~ (xong 27/10/2026, 147/147; giao diện DB thật PASS, đề nghị thử đã CANCELLED).
+18. Bước 12 (nhánh `feat/b14-nhu-cau-sua-tay`): sao lưu `PremixTrack_V3`, chạy 3 SP `usp_DemandOverride_*` và `usp_Position_LoadSnapshot` đã sửa **trước khi chạy server bản mới**, `npm run test:db`, dán kết quả vào PR rồi mới merge (`local-development.md` mục 16). Kiểm tay có ghi thật lên `fact_Demand_Override` thì không dọn được (chỉ thêm dòng).
 15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).

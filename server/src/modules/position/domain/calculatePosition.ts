@@ -30,7 +30,11 @@ export type DataWarning =
   /** Nhu cầu tháng lấy số sửa tay thay dự báo (BR-05a). */
   | 'DEMAND_OVERRIDE'
   /** Version Forecast đang dùng có ngày lập sau ngày áp dụng của số sửa tay: nhắc xem lại (BR-05a). */
-  | 'FORECAST_NEWER_THAN_OVERRIDE';
+  | 'FORECAST_NEWER_THAN_OVERRIDE'
+  /** Bản 3 thêm (bước 12): ba cờ do stockFlags.ts tính, gắn ở position-row.ts; calculatePosition không tự gắn (BR-49 → BR-51, không đổi mức). */
+  | 'UNUSED_STOCK'
+  | 'REORDER_NEEDED'
+  | 'USAGE_DEVIATION';
 
 /** Cờ chỉ để biết (dữ liệu do người dùng nhập có chủ đích), không phải vấn đề dữ liệu: bảng điều khiển không đếm (TASK-032). */
 export const INFO_FLAGS: readonly DataWarning[] = ['DEMAND_OVERRIDE'];

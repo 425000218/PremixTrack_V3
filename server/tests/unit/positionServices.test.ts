@@ -52,7 +52,9 @@ describe('AC-POS-01.1: bảng vị thế mặc định ngày chốt mới nhất
       expect(close(row.coverDoi, e.coverDoi, 0.1), `${label} coverDoi`).toBe(true);
       expect(row.stockoutDate, label).toBe(e.stockoutDate);
       expect(row.thresholds, label).toEqual(e.thresholds);
-      expect([...row.dataWarnings].sort(), label).toEqual(e.dataWarnings);
+      // Fixture lấy từ FE nên chưa biết 3 cờ bản 3 (BR-49 → BR-51, kiểm riêng ở stockFlags.test.ts): bỏ ra khi so với đáp án FE.
+      const feFlags = row.dataWarnings.filter((w) => !['UNUSED_STOCK', 'REORDER_NEEDED', 'USAGE_DEVIATION'].includes(w));
+      expect([...feFlags].sort(), label).toEqual(e.dataWarnings);
     }
   });
 

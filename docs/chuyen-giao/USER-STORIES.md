@@ -77,7 +77,7 @@ Nguồn: đặc tả 5.1.
 - **AC-POS-01.5 (Empty):** Given chưa có lần nạp nào; When mở trang; Then trạng thái trống có hướng dẫn nạp file (với người có `import.run`).
 Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04.03.
 
-#### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` phần BR-48 (thanh đã gắn vào bảng Vị thế, bước 6); còn lại `CHƯA LÀM` (bước 12)
+#### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` (BR-48 ở bước 6; BR-19c, BR-49 → BR-51 ở bước 12, 27/10/2026)
 **As a** người dùng xem vị thế hoặc Bảng điều khiển, **I want to** thấy thanh "dữ liệu cũ" và các cờ cảnh báo, **So that** tôi không quyết định theo số liệu đã quá hạn hoặc bỏ sót cặp bất thường.
 - **AC-POS-02.1 (Happy, BR-48):** Given hôm nay (`APP_TIMEZONE`) − ngày chốt mới nhất > `StaleDataDays` (mặc định 2); When mở màn hình; Then hiện thanh "Dữ liệu cũ" kèm ngày chốt đang có; chỉ hiển thị, không đổi mức (BR-10).
 - **AC-POS-02.2 (Edge):** Given chênh đúng bằng `StaleDataDays` hoặc chưa nạp lần nào hoặc ngày chốt ở tương lai; When mở màn hình; Then không hiện thanh (chưa nạp: màn hình có trạng thái trống riêng).
@@ -221,7 +221,7 @@ Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01 → AC-07.04. Ghi chú: BR-
 - **AC-LOC-02.5 (Security):** Given nhà máy ngoài phạm vi; When khóa; Then 403.
 Nguồn: đặc tả 5.6, 6.5; BR-28, BR-28a; AC-06.01 → AC-06.05.
 
-#### US-LOC-03: Sửa tay nhu cầu tháng (F04b) · `ĐỔI QUYỀN` (FACTORY thêm `demand-override.edit`)
+#### US-LOC-03: Sửa tay nhu cầu tháng (F04b) · `ĐÃ CÓ` (bước 12, 27/10/2026) · `ĐỔI QUYỀN` (FACTORY thêm `demand-override.edit`)
 **As a** điều phối viên nhà máy, **I want to** ghi đè nhu cầu tháng cho nhà máy mình khi có sự cố hoặc tăng ca đột xuất, **So that** DOI phản ánh đúng tiêu thụ thực tế.
 - **AC-LOC-03.1 (Happy):** Given nhà máy có thay đổi sản xuất; When nhập nhu cầu tháng (kg ≥ 0), **lý do** và ngày áp dụng rồi Lưu; Then DOI tính lại, có cờ "nhu cầu sửa tay", lưu người sửa và thời điểm (BR-05a, BR-05b).
 - **AC-LOC-03.2 (Error):** Given giá trị âm; When Lưu; Then 400 "Nhu cầu phải là số không âm", không ghi.

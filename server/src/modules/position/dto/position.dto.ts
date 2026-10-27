@@ -7,7 +7,7 @@ import { MATERIAL_GROUPS, type MaterialGroup } from '../../master-data/ports.js'
 import { ALERT_LEVELS, type AlertLevel, type DataWarning } from '../domain/calculatePosition.js';
 import { POSITION_SORT_COLUMNS } from '../services/position-query.js';
 
-/** Mọi mã cờ dữ liệu của calculatePosition (DataWarning); cờ BR-49 → BR-51 thêm ở bước 12. */
+/** Mọi mã cờ của vị thế (DataWarning): cờ dữ liệu của calculatePosition và 3 cờ BR-49 → BR-51 của stockFlags (bước 12). */
 export const POSITION_FLAGS = [
   'MISSING_SOH',
   'MISSING_FORECAST',
@@ -19,6 +19,9 @@ export const POSITION_FLAGS = [
   'PREV_MONTH_USAGE',
   'DEMAND_OVERRIDE',
   'FORECAST_NEWER_THAN_OVERRIDE',
+  'UNUSED_STOCK',
+  'REORDER_NEEDED',
+  'USAGE_DEVIATION',
 ] as const satisfies readonly DataWarning[];
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -97,6 +100,11 @@ export class PoAgeView {
   @ApiProperty() days: number;
 }
 
+export class UsageDeviationView {
+  @ApiProperty({ enum: ['UP', 'DOWN'], description: 'UP: tiêu hao thực tế cao hơn chuẩn; DOWN: thấp hơn' }) direction: string;
+  @ApiProperty({ description: 'Độ lệch tuyệt đối, %, làm tròn 1 chữ số (BR-51)' }) percent: number;
+}
+
 /** Một dòng bảng vị thế: mọi đại lượng của đặc tả 5.4 (trừ dự phóng 28 ngày: bước 13). */
 export class PositionRowView {
   @ApiProperty() factoryId: number;
@@ -129,6 +137,7 @@ export class PositionRowView {
   @ApiProperty({ type: Number, nullable: true, description: 'BR-16a: chỉ hiển thị' }) coverDoi: number | null;
   @ApiProperty({ type: PoAgeView, nullable: true, description: 'BR-19c: tuổi dòng PO trễ hạn nhận cũ nhất' }) poLateAge: PoAgeView | null;
   @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
+  @ApiProperty({ type: UsageDeviationView, nullable: true, description: 'BR-51: có khi cặp mang cờ USAGE_DEVIATION' }) usageDeviation: UsageDeviationView | null;
 }
 
 export class DemandOverrideInEffectView {

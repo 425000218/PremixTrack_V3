@@ -128,10 +128,10 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect([...dates].sort().reverse()).toEqual(dates);
   }));
 
-  it('AC-POS-01.1: LoadSnapshot trả 11 tập, cặp theo dõi có SOH, dự báo version đúng, ghi đè ngưỡng', () => withRollback(pool, async (tx) => {
+  it('AC-POS-01.1: LoadSnapshot trả 12 tập, cặp theo dõi có SOH, dự báo version đúng, ghi đè ngưỡng', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const sets = await load(tx);
-    expect(sets).toHaveLength(11);
+    expect(sets).toHaveLength(12);
     expect(sets[0]).toHaveLength(1); // Config
     const pairs = sets[1].filter((p) => String(p.FactoryCode).startsWith('ZZ'));
     expect(pairs.map((p) => `${p.FactoryCode}/${p.MaterialCode}`).sort()).toEqual(['ZZP1/ZZ21', 'ZZP2/ZZ22']); // cặp IsTracked = 0 bị loại

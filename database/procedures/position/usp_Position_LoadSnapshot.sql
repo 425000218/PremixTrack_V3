@@ -6,11 +6,14 @@
 -- Lọc: @FactoryID, @MaterialID (NULL = tất cả); @OnlyUserID khác NULL → chỉ nhà máy gán cho tài khoản đó (phạm vi ASSIGNED,
 -- G5, cùng mẫu usp_Transfer_List). Lớp Service vẫn kiểm lại quyền theo nhà máy.
 -- Cặp trong kết quả: dim_Factory_Material đang theo dõi (IsTracked = 1) và còn dùng (IsActive = 1), nhà máy và NL còn dùng.
--- Trả 11 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
---   1 Config        : một dòng cfg_System (ConfigID = 1)
+-- Bước 12 (F04b) mở rộng: tập 1 thêm 3 tham số BR-49 → BR-51; tập 3 lùi ngày đầu về đầu tháng của (C − UnusedStockDays) khi cần để
+-- domain/stockFlags.ts đếm được ngày chạy máy trong N ngày; thêm tập 12. Vẫn chỉ trả dữ liệu thô, không tính cờ (G3).
+-- Trả 12 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
+--   1 Config        : một dòng cfg_System (ConfigID = 1), gồm UnusedStockDays, ReorderCoverDays, UsageDeviationPct
 --   2 Pairs         : mỗi cặp một dòng + SOH tại C (NULL nếu không có dòng On Hand, BR-15c), dự báo tháng của C
 --                     (version mới nhất có VersionDate <= C, BR-14), ghi đè ngưỡng cfg_Stock_Threshold, BagKg
---   3 Movement      : Wip Issue MTD các ngày chốt từ ngày 1 tháng trước đến C (BR-06, BR-06b, BR-07)
+--   3 Movement      : Wip Issue MTD các ngày chốt từ ngày 1 tháng trước (hoặc đầu tháng của C − UnusedStockDays nếu sớm hơn) đến C
+--                     (BR-06, BR-06b, BR-07, BR-49)
 --   4 DemandOverride: dòng nhu cầu sửa tay của tháng C có EffectiveDate <= C (BR-05b; domain chọn dòng áp dụng)
 --   5 Blocks        : lệnh chặn hiệu lực tại C (BR-04): StartDate <= C và (EndDate rỗng hoặc > C)
 --   6 Transit       : TO đến nhà máy đang đi đường tại C (BR-20): khác Created, ShippedDate <= C, chưa nhận hoặc nhận sau C
@@ -19,6 +22,7 @@
 --   9 PoBatch       : một dòng PoBatchCount = số lần nạp PO_PENDING của ngày C (0 → chưa nạp, cờ MISSING_PO_PENDING)
 --  10 DeliveryPlans : kế hoạch giao có PlanDate > C (BR-34; dùng cho dự phóng ở bước 13, không vào DOI hay mức)
 --  11 LastSupplier  : NCC của dòng PO Pending gần nhất tính đến C của từng cặp, kèm LeadTimeDays (BR-34a; dùng ở bước 13)
+--  12 MovementCoverage: một dòng MovementFirstDate = ngày chốt sớm nhất đã nạp file Movement (NULL: chưa nạp; BR-49 "chưa đủ dữ liệu")
 -- LeadTimeDays giữ nguyên NULL, mặc định lead time do domain quyết định.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Position_LoadSnapshot
@@ -32,6 +36,11 @@ BEGIN
     BEGIN TRY
         DECLARE @MonthStart DATE = DATEFROMPARTS(YEAR(@SnapshotDate), MONTH(@SnapshotDate), 1);
         DECLARE @PrevMonthStart DATE = DATEADD(MONTH, -1, @MonthStart);
+        -- BR-49: Movement cần phủ đến đầu tháng của (C − N) để ngày đầu cửa sổ có ngày chốt liền trước cùng tháng.
+        DECLARE @UnusedStockDays INT = (SELECT UnusedStockDays FROM dbo.cfg_System WHERE ConfigID = 1);
+        DECLARE @WindowStart DATE = DATEADD(DAY, -ISNULL(@UnusedStockDays, 0), @SnapshotDate);
+        DECLARE @WindowMonthStart DATE = DATEFROMPARTS(YEAR(@WindowStart), MONTH(@WindowStart), 1);
+        DECLARE @MovementFrom DATE = CASE WHEN @WindowMonthStart < @PrevMonthStart THEN @WindowMonthStart ELSE @PrevMonthStart END;
 
         -- Cặp trong phạm vi: mọi tập kết quả sau đều nối vào bảng này.
         SELECT fm.FactoryID, fm.MaterialID
@@ -50,7 +59,8 @@ BEGIN
 
         -- 1. Config
         SELECT StandardMonthDays, CriticalDays, WarningDays, OverstockDays, OverstockDaysLowUsage, LowUsageKgPerMonth,
-               MinActiveDays, ActualWindowDays, PoLateMonths, PoAgeReference, DeliveryDays, BulkDeliveryKg
+               MinActiveDays, ActualWindowDays, PoLateMonths, PoAgeReference, DeliveryDays, BulkDeliveryKg,
+               UnusedStockDays, ReorderCoverDays, UsageDeviationPct
         FROM dbo.cfg_System
         WHERE ConfigID = 1;
 
@@ -82,7 +92,7 @@ BEGIN
         SELECT v.FactoryID, v.MaterialID, v.SnapshotDate, v.WipIssueQtyKg
         FROM #Pairs p
         JOIN dbo.fact_Inventory_Movement v ON v.FactoryID = p.FactoryID AND v.MaterialID = p.MaterialID
-        WHERE v.SnapshotDate >= @PrevMonthStart AND v.SnapshotDate <= @SnapshotDate;
+        WHERE v.SnapshotDate >= @MovementFrom AND v.SnapshotDate <= @SnapshotDate;
 
         -- 4. DemandOverride
         SELECT o.OverrideID, o.FactoryID, o.MaterialID, o.PeriodMonth, o.EffectiveDate, o.DemandQtyKg, o.Reason,
@@ -150,6 +160,11 @@ BEGIN
         ) x
         JOIN dbo.dim_Supplier s ON s.SupplierID = x.SupplierID
         WHERE x.rn = 1;
+
+        -- 12. MovementCoverage
+        SELECT MIN(SnapshotDate) AS MovementFirstDate
+        FROM dbo.sys_Import_Batch
+        WHERE BatchType = N'MOVEMENT';
     END TRY
     BEGIN CATCH
         THROW;

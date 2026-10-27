@@ -338,3 +338,24 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/purchaseRequest.db.test.ts` (ngày tạo thử 2099-03-10 và 2099-03-11, mã `PR9903…`, mã `ZZ…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
 2. Giao diện `/purchase-requests`: PLANNER tạo, đổi trạng thái, xuất Excel; ADMIN chỉ xem. Kiểm tay có ghi thật thì **đổi các đề nghị thử sang CANCELLED** (đề nghị không xóa được).
 3. Execution plan của `usp_PurchaseRequest_List`, `_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
+
+## 16. Bước 12 (F04b): nhu cầu tháng sửa tay, cờ BR-49 → BR-51 (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 3 SP mới `demand-override/usp_DemandOverride_List`, `_History`, `_Create` và **sửa** `position/usp_Position_LoadSnapshot` (nay trả 12 tập: thêm 3 cột cấu hình ở tập 1, cửa sổ Movement dài hơn ở tập 3, tập 12 mới). Không đổi schema, không migration; `fact_Demand_Override` chỉ thêm dòng. `CREATE OR ALTER` nên chạy lại được. **Thứ tự: chạy SP trước, rồi mới chạy server bản mới** (server bản mới đọc 12 tập). Nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng bốn file (luôn `-f 65001`, G1):
+
+```powershell
+foreach ($f in 'demand-override/usp_DemandOverride_List','demand-override/usp_DemandOverride_History','demand-override/usp_DemandOverride_Create','position/usp_Position_LoadSnapshot') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. File `tests/db/demandOverride.db.test.ts` (ngày chốt thử 2099-03-10, mã `ZZ…`, ghi trong transaction rồi hoàn tác) và `position.db.test.ts` (đã sửa lên 12 tập). Dán số ca PASS vào mô tả PR.
+2. Giao diện `/position/detail`, mục "Nhu cầu tháng": **`fact_Demand_Override` chỉ thêm dòng nên kiểm tay có ghi thật lên DB demo không dọn được bằng xóa** ("bỏ sửa tay" cũng là một dòng mới). Nên kiểm ghi bằng `test:db` (hoàn tác); nếu kiểm tay thì ghi lại cặp, tháng đã sửa vào bàn giao và kết thúc bằng một dòng "bỏ sửa tay" để cặp về dự báo của file.
+3. Execution plan của `usp_Position_LoadSnapshot` (cửa sổ Movement nay dài tới đầu tháng của C − `UnusedStockDays`, tối đa khoảng ba tháng) và `usp_DemandOverride_List` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục. Gợi ý số đo: bật `SET STATISTICS TIME ON` rồi chạy thân SP với ngày chốt mới nhất, so với bản trước (mục 12).
