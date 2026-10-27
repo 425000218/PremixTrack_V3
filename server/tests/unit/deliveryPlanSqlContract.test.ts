@@ -4,7 +4,10 @@
 // tests/db/deliveryPlan.db.test.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import sql from 'mssql';
 import { describe, expect, it } from 'vitest';
+import type { ProcParams, ProcedureService } from '../../src/database/procedure.service.js';
+import { changeTable, SqlDeliveryPlanRepository, toPlanRow } from '../../src/modules/delivery-plan/repositories/sql-delivery-plan.repository.js';
 
 const dir = path.resolve(__dirname, '../../../database/procedures');
 const read = (file: string) => readFileSync(path.join(dir, file), 'utf8');
@@ -132,5 +135,113 @@ describe('usp_DeliveryPlan_PoOptions', () => {
     expect(code).toMatch(/RemainingQtyKg\s*>\s*0/i);
     expect(code).toMatch(/ORDER BY[\s\S]*MIN\(pp\.DeliveryDate\)/i);
     expect(code).not.toMatch(/\b(?:UPDATE|DELETE)\s/i);
+  });
+});
+
+// ----- Repository gọi đúng SP: tên, thứ tự tham số, kiểu, TVP, mốc (không cần CSDL) -----
+
+type Call = { procedure: string; params: ProcParams };
+function recorder(sets: Record<string, unknown>[][] = []) {
+  const calls: Call[] = [];
+  const fake = {
+    async queryMulti(procedure: string, params: ProcParams) {
+      calls.push({ procedure, params });
+      return sets;
+    },
+    async query(procedure: string, params: ProcParams) {
+      calls.push({ procedure, params });
+      return sets[0] ?? [];
+    },
+  } as unknown as ProcedureService;
+  return { calls, repo: new SqlDeliveryPlanRepository(fake) };
+}
+
+describe('repository khớp usp_DeliveryPlan_GetWeek (AC-LOC-01.5)', () => {
+  it('truyền đúng tên, thứ tự tham số; đọc 3 tập; mốc đổi sang ISO UTC', async () => {
+    const declared = declaredParams(getWeek, 'usp_DeliveryPlan_GetWeek');
+    const token = new Date('2026-10-27T07:44:12.000Z');
+    const { calls, repo } = recorder([
+      [{ LastUpdatedAt: token }],
+      [{ PlanID: 5n, PlanDate: '2026-11-02', FactoryID: 4, FactoryCode: 'HG', MaterialID: 401, MaterialCode: 'M1', MaterialName: 'NL', SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC', PONumber: null, Note: null, PlannedQtyKg: '1500' }],
+      [{ FactoryID: 4, MaterialID: 401, SupplierID: 7, PONumber: 'PO-A', PAGNumber: null, InventoryDate: '2026-11-03', ReceivedQtyKg: '900' }],
+    ]);
+    const data = await repo.getWeek({ weekStart: '2026-11-02', factoryId: 4, search: 'xe', onlyUserId: 9 });
+    expect(calls[0].procedure).toBe('usp_DeliveryPlan_GetWeek');
+    expect(Object.keys(calls[0].params)).toEqual(declared.map((d) => d[0]));
+    expect(calls[0].params).toMatchObject({ WeekStart: { value: '2026-11-02' }, FactoryID: { value: 4 }, MaterialID: { value: null }, SupplierID: { value: null }, Search: { value: 'xe' }, OnlyUserID: { value: 9 } });
+    expect(data.lastUpdatedAt).toBe('2026-10-27T07:44:12.000Z');
+    expect(data.rows[0]).toMatchObject({ planId: 5, planDate: '2026-11-02', factoryId: 4, supplierId: 7, poNumber: null, plannedKg: 1500 });
+    expect(data.receipts[0]).toEqual({ factoryId: 4, materialId: 401, supplierId: 7, poNumber: 'PO-A', pagNumber: null, inventoryDate: '2026-11-03', receivedKg: 900 });
+  });
+
+  it('tuần chưa có dòng nào → mốc null', async () => {
+    const { repo } = recorder([[{ LastUpdatedAt: null }], [], []]);
+    expect((await repo.getWeek({ weekStart: '2026-11-02', onlyUserId: null })).lastUpdatedAt).toBeNull();
+  });
+
+  it('toPlanRow đổi DECIMAL kg và PlanID BIGINT sang số', () => {
+    expect(toPlanRow({ PlanID: '12', PlanDate: '2026-11-02', FactoryID: 1, FactoryCode: 'A', MaterialID: 2, MaterialCode: 'B', MaterialName: 'C', SupplierID: 3, SupplierCode: 'D', SupplierName: 'E', PONumber: 'P', Note: 'n', PlannedQtyKg: '2500' }).planId).toBe(12);
+  });
+});
+
+describe('repository khớp usp_DeliveryPlan_SaveWeek (AC-SUP-06.1, AC-SUP-06.3)', () => {
+  it('truyền đúng tên, thứ tự, kiểu tham số; mốc là DATETIME2(0) gửi lại đúng thời điểm đã nhận (Q-003 b)', async () => {
+    const declared = declaredParams(saveWeek, 'usp_DeliveryPlan_SaveWeek');
+    const { calls, repo } = recorder([[{ LastUpdatedAt: new Date('2026-10-27T08:00:01.000Z'), ChangedCells: 3 }], [
+      { FactoryID: 4, FactoryCode: 'HG', MaterialID: 401, MaterialCode: 'M1', PONumber: 'PO-A', SnapshotDate: '2026-10-26', PlannedAfterKg: '3500', RemainingKg: '3000' },
+    ]]);
+    const saved = await repo.saveWeek({
+      weekStart: '2026-11-02',
+      factoryId: 4,
+      onlyUserId: 9,
+      lastUpdatedAt: '2026-10-27T07:44:12.000Z',
+      changes: [{ op: 'D', planId: 8 }],
+      actor: { userId: 3, username: 'plan', ipAddress: '10.0.0.5' },
+    });
+    expect(calls[0].procedure).toBe('usp_DeliveryPlan_SaveWeek');
+    expect(Object.keys(calls[0].params)).toEqual(declared.map((d) => d[0]));
+    const p = calls[0].params;
+    expect(p.WeekStart.type).toBe(sql.Date);
+    expect(p.Changes.type).toBe(sql.TVP);
+    expect(p.LastUpdatedAt.value).toEqual(new Date('2026-10-27T07:44:12.000Z'));
+    expect(p.LastUpdatedAt.type).toEqual(sql.DateTime2(0)); // cùng độ phân giải 1 giây với cột UpdatedAt và tham số của SP
+    expect(p).toMatchObject({ FactoryID: { value: 4 }, MaterialID: { value: null }, OnlyUserID: { value: 9 }, ActorUserID: { value: 3 }, ActorUsername: { value: 'plan' }, IpAddress: { value: '10.0.0.5' } });
+    expect(saved).toEqual({
+      lastUpdatedAt: '2026-10-27T08:00:01.000Z',
+      changedCells: 3,
+      poTotals: [{ factoryId: 4, factoryCode: 'HG', materialId: 401, materialCode: 'M1', poNumber: 'PO-A', snapshotDate: '2026-10-26', plannedAfterKg: 3500, remainingKg: 3000 }],
+    });
+  });
+
+  it('chưa có mốc (tuần trống lúc tải) → gửi NULL', async () => {
+    const { calls, repo } = recorder([[{ LastUpdatedAt: null, ChangedCells: 0 }], []]);
+    await repo.saveWeek({ weekStart: '2026-11-02', onlyUserId: null, lastUpdatedAt: null, changes: [], actor: { userId: 3, username: 'plan', ipAddress: null } });
+    expect(calls[0].params.LastUpdatedAt.value).toBeNull();
+    expect(calls[0].params.IpAddress.value).toBeNull();
+  });
+
+  it('TVP dbo.DeliveryPlanChangeList: cột đúng thứ tự với CREATE TYPE; D, U, I điền đúng cột, Seq từ 1', () => {
+    const table = changeTable([
+      { op: 'D', planId: 8 },
+      { op: 'U', planId: 9, plannedKg: 2500, note: 'đợt 2' },
+      { op: 'I', row: { planDate: '2026-11-03', factoryId: 4, materialId: 401, supplierId: 7, poNumber: 'PO-A', note: null, plannedKg: 1500 } },
+    ]);
+    expect([table.schema, table.name]).toEqual(['dbo', 'DeliveryPlanChangeList']);
+    expect(table.columns.map((c) => c.name)).toEqual(['Seq', 'Op', 'PlanID', 'PlanDate', 'FactoryID', 'MaterialID', 'SupplierID', 'PONumber', 'PlannedQtyKg', 'Note']);
+    expect(table.rows).toEqual([
+      [1, 'D', 8, null, null, null, null, null, null, null],
+      [2, 'U', 9, null, null, null, null, null, 2500, 'đợt 2'],
+      [3, 'I', null, '2026-11-03', 4, 401, 7, 'PO-A', 1500, null],
+    ]);
+  });
+});
+
+describe('repository khớp usp_DeliveryPlan_PoOptions', () => {
+  it('truyền đúng tham số; đổi cột sang trường của ports', async () => {
+    const { calls, repo } = recorder([[{ PONumber: 'PO-A', DocType: null, SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC', RemainingQtyKg: '3000', CreatedDate: '2026-09-15' }]]);
+    const options = await repo.poOptions(4, 401);
+    expect(calls[0].procedure).toBe('usp_DeliveryPlan_PoOptions');
+    expect(Object.keys(calls[0].params)).toEqual(declaredParams(poOptions, 'usp_DeliveryPlan_PoOptions').map((d) => d[0]));
+    expect(options).toEqual([{ poNumber: 'PO-A', docType: null, supplierId: 7, supplierCode: 'S7', supplierName: 'NCC', remainingKg: 3000, createdDate: '2026-09-15' }]);
   });
 });
