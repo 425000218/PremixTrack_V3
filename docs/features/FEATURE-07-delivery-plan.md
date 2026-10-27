@@ -9,7 +9,7 @@ Thay file theo dõi tay bằng lưới nhập lượng dự kiến NCC giao theo
 - Trong: nhập, sửa, xóa kế hoạch theo ngày trên lưới tuần; đã nhận và còn thiếu theo ngày, tuần; cảnh báo vượt PO còn lại.
 - Trong (TASK-030, Q-039 a): mở lưới từ khung chi tiết của bảng vị thế — nút "+ Lịch giao" trên dòng PO, nút chung không PO (ADMIN, PLANNER) → lưới lọc sẵn cặp, tuần hiện tại, thêm sẵn một dòng; chỉ giao diện, lưu qua `PUT /delivery-plans` như cũ. Luồng: `ui/screens-flows.md` mục 2 (3a).
 - Trong (TASK-036, Q-039 b, BR-36b, BR-36c): nút **"Đề xuất"** trên lưới (ADMIN, PLANNER) → `GET /delivery-plans/suggestions` → dòng nháp (nền tím, nhãn "Nháp", ⓘ giải thích từng ô, "trễ so với mốc dd/mm") cho mọi cặp trong bộ lọc; dòng đã lưu giữ nguyên, PO đã có dòng trong tuần → điền ô trống của dòng đó (ô đã có số giữ số, báo lại); bấm lại thay nháp cũ; khung báo thiếu nguồn, tuần đã qua, chưa có ngày chốt, lần giao trước tuần. Nháp sửa, đổi PO, xóa được; chỉ ghi khi Lưu (`PUT` như cũ). Rời lưới khi còn thay đổi → hộp xác nhận. Kế hoạch không PO trừ vào PO cùng NCC (BR-36c).
-- Chưa làm: gom xe, tối ưu tải (Q-051 để dự án mới); ngày lễ; gửi email NCC; tự dồn lịch khi giao thiếu; danh sách cần mua từ báo thiếu (TASK-037, chuyển dự án mới).
+- Chưa làm: gom xe, tối ưu tải (Q-051 để dự án mới); ngày lễ; gửi email NCC; tự dồn lịch khi giao thiếu; danh sách cần mua từ báo thiếu: đã làm ở bản 3 (F08b, bước 15, 27/10/2026): nút "Đưa vào danh sách cần mua" ở khung thiếu nguồn, xem `M08-purchase-request.md`.
 
 ## Người dùng
 ADMIN, PLANNER sửa; mọi vai trò xem (FACTORY: nhà máy được gán).

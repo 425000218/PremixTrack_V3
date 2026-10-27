@@ -647,6 +647,28 @@ CREATE TABLE dbo.fact_Demand_Override (
 -- Tra "dòng áp dụng tại C" của một cặp trong một tháng (BR-05b)
 CREATE NONCLUSTERED INDEX IX_DemOv_Key ON dbo.fact_Demand_Override (FactoryID, MaterialID, PeriodMonth, EffectiveDate, OverrideID) INCLUDE (DemandQtyKg);
 
+-- 6.5 Danh sách cần mua (F08b, đặc tả 5.9, Q-027, Q-028; thêm ở bản 3, migration 004). Cặp (NM, NL) thiếu nguồn do người lập kế hoạch ghi lại để xem lại.
+--     Lượng thiếu tới hết C+28 + mức an toàn do server tính (domain), SP không tính (G3). Mỗi cặp một dòng WAITING; WAITING → CONVERTED
+--     hoặc DROPPED là trạng thái cuối (dòng mới cho cặp ấy được phép sau đó). Người sửa cuối ghi ở sys_Audit_Log, không thêm cột.
+CREATE TABLE dbo.fact_Purchase_Need (
+    NeedID        INT IDENTITY(1,1) NOT NULL,
+    FactoryID     INT           NOT NULL,
+    MaterialID    INT           NOT NULL,
+    SnapshotDate  DATE          NOT NULL,
+    ShortageKg    DECIMAL(18,0) NOT NULL,
+    NeedStatus    NVARCHAR(10)  NOT NULL CONSTRAINT DF_Need_Status DEFAULT N'WAITING',
+    CreatedBy     INT           NOT NULL,
+    CreatedAt     DATETIME2(0)  NOT NULL CONSTRAINT DF_Need_Created DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_fact_Purchase_Need PRIMARY KEY (NeedID),
+    CONSTRAINT FK_Need_Pair   FOREIGN KEY (FactoryID, MaterialID) REFERENCES dbo.dim_Factory_Material(FactoryID, MaterialID),
+    CONSTRAINT FK_Need_User   FOREIGN KEY (CreatedBy) REFERENCES dbo.sys_User(UserID),
+    CONSTRAINT CK_Need_Qty    CHECK (ShortageKg > 0),
+    CONSTRAINT CK_Need_Status CHECK (NeedStatus IN (N'WAITING', N'CONVERTED', N'DROPPED'))
+);
+-- Mỗi cặp (NM, NL) chỉ một dòng WAITING (thêm lại = cập nhật lượng)
+CREATE UNIQUE NONCLUSTERED INDEX UX_Need_Waiting ON dbo.fact_Purchase_Need (FactoryID, MaterialID)
+    WHERE NeedStatus = N'WAITING';
+
 COMMIT TRANSACTION;
 PRINT N'>>> Đã tạo xong schema PremixTrack_V3 (chưa có seed: chạy database/seed/).';
 END TRY

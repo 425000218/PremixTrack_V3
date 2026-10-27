@@ -117,7 +117,9 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 
 | Story, AC | BR / nguồn | Test phải có khi code |
 |---|---|---|
-| SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
+| SUP-10.1 | BR-34, BR-35, BR-36, BR-53, đặc tả 5.9, Q-027 | Test thật: `e2e/purchase-need.e2e.test.ts` AC-SUP-10.1 (thiếu 2.810 kg và 2.110 kg, đáp án tính tay; 201; nhật ký `.add`; client gửi lượng → 400; cặp không thiếu → 400); `db/purchaseNeed.db.test.ts` (SP, PASS 235/235); `unit/purchaseNeedRules.test.ts` (làm tròn lên kg) | Giao diện DB thật (trình duyệt MCP, `demo_planner`): nút ở khung thiếu nguồn → 201, "Đã thêm: 676,12 tấn tới hết 28 ngày" (BD · 2300138); FACTORY nút tắt có chú thích |
+| SUP-10.2 | BR-53, đặc tả 5.9 | Test thật: `e2e/purchase-need.e2e.test.ts` AC-SUP-10.2 (200, cùng `needId`, một dòng WAITING; nhật ký `.update` cũ/mới); `db/purchaseNeed.db.test.ts` | Giao diện DB thật: bấm lại cùng cặp → 200, "Đã cập nhật", bảng vẫn 1 dòng |
+| SUP-10.3 | BR-53, đặc tả 5.9 | Test thật: `e2e/purchase-need.e2e.test.ts` AC-SUP-10.3 (CONVERTED, DROPPED, 409 từ trạng thái cuối, 400, 404; ADMIN chỉ xem); `db/purchaseNeed.db.test.ts` | Giao diện DB thật: hộp thoại "Đổi trạng thái" → Bỏ, bảng hiện "Bỏ", mất nút; ADMIN thấy tab, không có nút đổi |
 | LOC-03.1 | BR-05a, BR-05b | Test thật: Domain `unit/demandOverrideDomain.test.ts` AC-LOC-03.1; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.1 (sửa 10.000 kg → 201, DOI 90,4 → 5,7, mức Nguy cấp, cờ nhu cầu sửa tay); `db/demandOverride.db.test.ts`; giao diện Playwright MCP `kq-suatay-planner-sau-luu.png` | `db/` chờ chủ dự án chạy SP |
 | LOC-03.2 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.2 (kg âm → 400, không ghi); `db/demandOverride.db.test.ts` (50400) | `db/` chờ chủ dự án chạy SP |
 | LOC-03.3 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.3 (thiếu lý do → 400); `db/demandOverride.db.test.ts` | `db/` chờ chủ dự án chạy SP |
@@ -134,6 +136,7 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | AC chưa code, chưa có test | 32 = 11 (mục 2, dòng "—") + 21 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC) |
 | Domain còn thiếu test (G4) | 6 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import; bước 7 thêm `summarizeByLevel`, `buildMatrix`); viết khi tới module tương ứng |
 | Cộng | 51 + 12 + 32 = 95 |
+| Bước 15 (F08b, 27/10/2026) | 3 AC SUP-10 đã có test thật (ba dòng SUP-10.x ở mục 3 đã cập nhật tại chỗ); các số trên là trước bước 15 |
 | Bước 12 (F04b, 27/10/2026) | 7 AC đã có test thật: AC-LOC-03.1 → .5, AC-POS-02.3, AC-POS-02.4 (các dòng ở mục 2, 3 đã cập nhật tại chỗ); số liệu trên là trước bước 12 (51 → 58 AC đã có test thật). Hai file domain `demand-override/overrideRules.ts`, `position/demandOverride.ts` đã có test đáp án tính tay (`unit/demandOverrideDomain.test.ts`); file mới `position/domain/stockFlags.ts` có `unit/stockFlags.test.ts` |
 
 Chú thích mâu thuẫn đã xử lý:

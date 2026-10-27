@@ -28,10 +28,10 @@ function sqlPairs(file: string): Array<readonly [string, string]> {
   return [...read(file).matchAll(/\(N'([A-Z_]+)',\s*N'([a-z.-]+)'\)/g)].map((m) => [m[1], m[2]] as const);
 }
 
-describe('AC-ADM-04.4: ADMIN là vai trò hệ thống với bộ 20 quyền cố định (A4, tính trong code)', () => {
-  it('ADMIN_PERMISSIONS có 20 mã đúng danh mục, không trùng, và khớp cột ADMIN của đáp án', () => {
-    expect(ADMIN_PERMISSIONS).toHaveLength(20);
-    expect(new Set(ADMIN_PERMISSIONS).size).toBe(20);
+describe('AC-ADM-04.4: ADMIN là vai trò hệ thống với bộ 21 quyền cố định (A4, Q-028, tính trong code)', () => {
+  it('ADMIN_PERMISSIONS có 21 mã đúng danh mục, không trùng, và khớp cột ADMIN của đáp án', () => {
+    expect(ADMIN_PERMISSIONS).toHaveLength(21);
+    expect(new Set(ADMIN_PERMISSIONS).size).toBe(21);
     expect(ADMIN_PERMISSIONS.every((p) => PERMISSIONS.includes(p))).toBe(true);
     expect(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p))).toEqual(seedPermissions('ADMIN'));
   });
@@ -44,7 +44,7 @@ describe('AC-ADM-04.4: ADMIN là vai trò hệ thống với bộ 20 quyền c�
     const r = resolvePermissions('ADMIN', [...PERMISSIONS]);
     for (const code of cu) expect(r).not.toContain(code);
     expect(r).toContain('audit.view');
-    expect(r).toHaveLength(20);
+    expect(r).toHaveLength(21);
   });
 
   it('vai trò khác ADMIN vẫn lấy quyền từ dòng CSDL, bỏ mã lạ', () => {
@@ -53,14 +53,19 @@ describe('AC-ADM-04.4: ADMIN là vai trò hệ thống với bộ 20 quyền c�
 });
 
 describe('AC-ADM-03.4: audit.view chỉ ADMIN; ma trận Q2 → Q4 trong code', () => {
-  it('danh mục có 29 mã; số mã mỗi vai trò: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 (54 dòng)', () => {
-    expect(PERMISSIONS).toHaveLength(29);
+  it('danh mục có 31 mã; số mã mỗi vai trò: ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6 (57 dòng)', () => {
+    expect(PERMISSIONS).toHaveLength(31);
     const n = Object.fromEntries(SEED_ROLE_CODES.map((r) => [r, seedPermissions(r).length]));
-    expect(n).toEqual({ ADMIN: 20, PLANNER: 18, FACTORY: 10, VIEWER: 6 });
+    expect(n).toEqual({ ADMIN: 21, PLANNER: 20, FACTORY: 10, VIEWER: 6 });
   });
 
   it('audit.view chỉ ADMIN (Q7)', () => {
     expect(SEED_MATRIX['audit.view']).toEqual(['ADMIN']);
+  });
+
+  it('Q-028: purchase-need.view cho ADMIN và PLANNER, purchase-need.edit chỉ PLANNER', () => {
+    expect(SEED_MATRIX['purchase-need.view']).toEqual(['ADMIN', 'PLANNER']);
+    expect(SEED_MATRIX['purchase-need.edit']).toEqual(['PLANNER']);
   });
 
   it('Q3: FACTORY có delivery-plan.edit, demand-override.edit; Q4: factory-material.edit chỉ PLANNER; Q2: ADMIN không nghiệp vụ', () => {
@@ -72,16 +77,16 @@ describe('AC-ADM-03.4: audit.view chỉ ADMIN; ma trận Q2 → Q4 trong code', 
 });
 
 describe('seed, migration, tài liệu khớp đáp án ma trận', () => {
-  it('docs/domain/roles-permissions.md: từng mã có đúng vai trò như đáp án, đủ 29 mã', () => {
+  it('docs/domain/roles-permissions.md: từng mã có đúng vai trò như đáp án, đủ 31 mã', () => {
     const doc = docMatrix();
     expect([...doc.keys()].sort()).toEqual([...PERMISSIONS].sort());
     for (const p of PERMISSIONS) expect({ p, roles: doc.get(p) }).toEqual({ p, roles: SEED_MATRIX[p] });
   });
 
-  it('database/seed/02_sys_Role.sql: đúng 54 dòng, đúng từng cặp (vai trò, mã)', () => {
+  it('database/seed/02_sys_Role.sql: đúng 57 dòng, đúng từng cặp (vai trò, mã)', () => {
     const pairs = sqlPairs('database/seed/02_sys_Role.sql');
-    expect(pairs).toHaveLength(54);
-    expect(new Set(pairs.map(([r, p]) => `${r}|${p}`)).size).toBe(54);
+    expect(pairs).toHaveLength(57);
+    expect(new Set(pairs.map(([r, p]) => `${r}|${p}`)).size).toBe(57);
     for (const role of SEED_ROLE_CODES) {
       const fromSql = pairs.filter(([r]) => r === role).map(([, p]) => p);
       expect(PERMISSIONS.filter((p) => fromSql.includes(p))).toEqual(seedPermissions(role));
@@ -103,9 +108,23 @@ describe('seed, migration, tài liệu khớp đáp án ma trận', () => {
     expect(sql).toContain('NOT EXISTS');
     expect(sql).toContain('BEGIN CATCH');
     expect(sql).toContain('THROW');
-    // Kết quả migration trên DB cũ (59 dòng) = seed mới: 28 - 9 + 1, 17 + 1, 8 + 2, 6.
-    expect(28 - 9 + 1).toBe(seedPermissions('ADMIN').length);
-    expect(17 + 1).toBe(seedPermissions('PLANNER').length);
+    // Kết quả migration 003 trên DB cũ (59 dòng) = 54 dòng bước 5a; seed hiện tại còn thêm 3 dòng của migration 005 (F08b): ADMIN +1, PLANNER +2.
+    expect(28 - 9 + 1 + 1).toBe(seedPermissions('ADMIN').length);
+    expect(17 + 1 + 2).toBe(seedPermissions('PLANNER').length);
     expect(8 + 2).toBe(seedPermissions('FACTORY').length);
+  });
+
+  it('migration 005 (Q-028): thêm đúng 3 dòng purchase-need.*, chạy lại được; 54 + 3 = 57', () => {
+    const file = 'database/migrations/005_permission_purchase_need.sql';
+    const sql = read(file);
+    expect(sqlPairs(file).map(([r, p]) => `${r}|${p}`).sort()).toEqual(
+      ['ADMIN|purchase-need.view', 'PLANNER|purchase-need.edit', 'PLANNER|purchase-need.view'],
+    );
+    expect(sql).toContain('NOT EXISTS');
+    expect(sql).toContain('BEGIN CATCH');
+    expect(sql).toContain('THROW');
+    expect(sql).not.toMatch(/DELETE/);
+    expect(20 + 1).toBe(seedPermissions('ADMIN').length);
+    expect(18 + 2).toBe(seedPermissions('PLANNER').length);
   });
 });

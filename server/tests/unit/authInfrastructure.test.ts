@@ -79,7 +79,7 @@ describe('SqlAuthUserRepository: đổi dòng CSDL', () => {
     expect(Object.keys(u)).not.toContain('passwordHash');
   });
 
-  it('AC-ADM-04.4: ADMIN luôn đúng bộ 20 quyền cố định, bỏ qua dòng CSDL thiếu hay thừa (A4)', () => {
+  it('AC-ADM-04.4: ADMIN luôn đúng bộ 21 quyền cố định, bỏ qua dòng CSDL thiếu hay thừa (A4)', () => {
     expect(toSessionUser(row({ RoleCode: 'ADMIN', FactoryScope: 'ALL', Permissions: null }))!.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
     const thua = row({ RoleCode: 'ADMIN', FactoryScope: 'ALL', Permissions: 'import.run,block.create,audit.view' });
     expect(toSessionUser(thua)!.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
@@ -104,7 +104,7 @@ describe('đáp án 4 vai trò khởi tạo khớp database/seed/02_sys_Role.sql
     expect(seed).toMatch(new RegExp(`N'${role}',[^\\n]*N'${SEED_SCOPE[role]}'`));
   });
 
-  it('tổng 54 dòng quyền (20 + 18 + 10 + 6)', () => {
-    expect(pairs).toHaveLength(54);
+  it('tổng 57 dòng quyền (21 + 20 + 10 + 6)', () => {
+    expect(pairs).toHaveLength(57);
   });
 });

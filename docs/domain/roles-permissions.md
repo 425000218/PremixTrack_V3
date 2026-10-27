@@ -18,7 +18,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-29 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, và `audit.view` mới), 10 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
+31 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, `audit.view` mới và `purchase-need.view`, `purchase-need.edit` thêm ở F08b, migration 005), 11 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6 (57 dòng; 54 dòng trước F08b). Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
 
 | Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|:-:|
@@ -43,6 +43,8 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Đề nghị mua | `purchase-request.create` | tạo đề nghị |  | ✓ |  |  |
 | Đề nghị mua | `purchase-request.status` | đổi trạng thái |  | ✓ |  |  |
 | Đề nghị mua | `purchase-request.export` | xuất Excel |  | ✓ |  |  |
+| Danh sách cần mua | `purchase-need.view` | tab Danh sách cần mua, `GET /purchase-needs` (F08b, Q-028, 27/10/2026) | ✓ | ✓ | | |
+| Danh sách cần mua | `purchase-need.edit` | nút "Đưa vào danh sách cần mua", `POST /purchase-needs`, `PUT /purchase-needs/:id/status` (F08b, Q-028) |  | ✓ |  |  |
 | Người dùng, phân quyền | `user.view` | màn hình Tài khoản, `GET /users` | ✓ | | | |
 | Người dùng, phân quyền | `user.create` | tạo tài khoản | ✓ | | | |
 | Người dùng, phân quyền | `user.update` | sửa, gán vai trò, nhà máy, khóa, đặt lại mật khẩu (Q-052) | ✓ | | | |

@@ -60,9 +60,9 @@ describe('danh mục quyền cho ma trận (A1, A4)', () => {
     expect(catalog.permissions.every((p) => p.label && groups.has(p.group))).toBe(true);
   });
 
-  it('adminFixed khớp bộ 20 quyền cố định của ADMIN', () => {
+  it('adminFixed khớp bộ 21 quyền cố định của ADMIN', () => {
     expect(catalog.permissions.filter((p) => p.adminFixed).map((p) => p.code)).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
-    expect(catalog.permissions.filter((p) => p.adminFixed)).toHaveLength(20);
+    expect(catalog.permissions.filter((p) => p.adminFixed)).toHaveLength(21);
   });
 
   it('Detail đổi quyền (BR-53) của vai trò có đủ mọi mã vẫn ≤ 1000 ký tự', () => {

@@ -6,22 +6,27 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { ALERT_OK, BUTTON } from '../ui/styles';
+import { NeedListTab } from './NeedListTab';
 import { exportRequests, type PurchaseRequest } from './purchaseRequestApi';
 import { errorText } from './RequestDialogs';
 import { RequestListTab } from './RequestListTab';
 import { SuggestionsTab } from './SuggestionsTab';
 
-const TABS = [
+const ALL_TABS = [
   { key: 'suggestions', label: 'Gợi ý' },
   { key: 'list', label: 'Danh sách đề nghị' },
+  { key: 'needs', label: 'Danh sách cần mua' },
 ] as const;
-type TabKey = (typeof TABS)[number]['key'];
+type TabKey = (typeof ALL_TABS)[number]['key'];
 
 export function PurchaseRequestsPage() {
   const { user } = useAuth();
   const canCreate = can(user, 'purchase-request.create');
   const canStatus = can(user, 'purchase-request.status');
   const canExport = can(user, 'purchase-request.export');
+  const canNeedView = can(user, 'purchase-need.view');
+  const canNeedEdit = can(user, 'purchase-need.edit');
+  const TABS = ALL_TABS.filter((t) => t.key !== 'needs' || canNeedView);
   const [params, setParams] = useSearchParams();
   const tab: TabKey = TABS.some((t) => t.key === params.get('tab')) ? (params.get('tab') as TabKey) : 'suggestions';
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,7 +55,7 @@ export function PurchaseRequestsPage() {
       <header>
         <h1 className="text-xl font-semibold">Đề nghị mua</h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Gợi ý lượng cần mua từ vị thế, tạo đề nghị gửi bộ phận mua hàng, theo dõi trạng thái (SENT → MATCHED, EXPIRED hoặc CANCELLED).
+          Gợi ý lượng cần mua từ vị thế, tạo đề nghị gửi bộ phận mua hàng, theo dõi trạng thái (SENT → MATCHED, EXPIRED hoặc CANCELLED) và danh sách cần mua từ báo thiếu nguồn.
         </p>
       </header>
 
@@ -104,6 +109,10 @@ export function PurchaseRequestsPage() {
               setReloadToken((k) => k + 1);
             }}
           />
+        </div>
+      ) : tab === 'needs' ? (
+        <div role="tabpanel" id="panel-needs" aria-labelledby="tab-needs">
+          <NeedListTab canEdit={canNeedEdit} reloadToken={reloadToken} onNotice={setNotice} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-list" aria-labelledby="tab-list">

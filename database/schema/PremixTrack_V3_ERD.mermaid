@@ -277,9 +277,21 @@ erDiagram
         DATETIME2 CreatedAt "UTC"
     }
 
+    fact_Purchase_Need {
+        INT NeedID PK
+        INT FactoryID FK "FK cap -> dim_Factory_Material"
+        INT MaterialID FK "FK cap -> dim_Factory_Material"
+        DATE SnapshotDate "ngay chot da tinh"
+        DECIMAL ShortageKg "> 0, toi het C+28"
+        NVARCHAR NeedStatus "WAITING/CONVERTED/DROPPED"
+        INT CreatedBy FK
+        DATETIME2 CreatedAt "UTC"
+    }
+
     %% ===== QUAN HE: NHA MAY (14) =====
     dim_Factory ||--o{ dim_Factory_Material : "theo doi"
     dim_Factory_Material ||--o{ fact_Demand_Override : "nhu cau sua tay"
+    dim_Factory_Material ||--o{ fact_Purchase_Need : "can mua them"
     dim_Factory ||--o{ sys_User_Factory : "phan quyen"
     dim_Factory |o--o{ sys_Data_Quality_Issue : "van de"
     dim_Factory ||--o{ cfg_Stock_Threshold : "nguong rieng"
@@ -329,6 +341,7 @@ erDiagram
     sys_User ||--o{ fact_Delivery_Plan : "tao"
     sys_User ||--o{ fact_Purchase_Request : "tao"
     sys_User ||--o{ fact_Demand_Override : "sua tay"
+    sys_User ||--o{ fact_Purchase_Need : "them vao danh sach"
     sys_User |o--o{ sys_Audit_Log : "thao tac (ban 3)"
     sys_Import_Batch ||--o{ sys_Data_Quality_Issue : "kiem tra chat luong"
     sys_Import_Batch ||--o{ fact_Inventory_SOH : "thuoc lan nap"

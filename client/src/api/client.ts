@@ -16,6 +16,8 @@ export interface ApiSuccess<T> {
   message: string;
   data: T;
   meta?: PageMeta;
+  /** Mã HTTP thành công (200, 201): chỉ để phân biệt thêm mới và cập nhật (POST /purchase-needs). */
+  httpStatus?: number;
 }
 
 export interface ApiErrorBody {
@@ -90,7 +92,7 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
     }
     throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? `Không gọi được API (HTTP ${res.status})`, err?.details);
   }
-  return body;
+  return { ...body, httpStatus: res.status };
 }
 
 export function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {

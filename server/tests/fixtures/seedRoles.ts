@@ -1,4 +1,4 @@
-// Đáp án dữ liệu khởi tạo 4 vai trò (đặc tả 3.3b, ma trận sau bước 5a: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 = 54 dòng).
+// Đáp án dữ liệu khởi tạo 4 vai trò (đặc tả 3.3b, ma trận sau bước 5a: ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6 = 57 dòng; thêm purchase-need.* ở F08b).
 // Đổi dữ liệu khởi tạo phải sửa cả docs/domain/roles-permissions.md, database/seed/02_sys_Role.sql, migration và đáp án này
 // (test permissionMatrix.test.ts so cả ba).
 import type { FactoryScope } from '../../src/modules/auth/domain/AuthUser.js';
@@ -29,6 +29,8 @@ export const SEED_MATRIX: Record<Permission, SeedRole[]> = {
   'purchase-request.create': ['PLANNER'],
   'purchase-request.status': ['PLANNER'],
   'purchase-request.export': ['PLANNER'],
+  'purchase-need.view': ['ADMIN', 'PLANNER'],
+  'purchase-need.edit': ['PLANNER'],
   'user.view': ['ADMIN'],
   'user.create': ['ADMIN'],
   'user.update': ['ADMIN'],
