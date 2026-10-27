@@ -1,0 +1,264 @@
+// Màn hình "Phân quyền" (F01c, US-ADM-04, UF-12): danh sách vai trò (phân trang, sắp xếp, lọc phạm vi, tìm), ma trận quyền
+// vai trò × quyền (chỉ xem), tạo / sửa / xóa vai trò. Nút ẩn theo quyền chỉ để gọn giao diện; server kiểm lại mọi thao tác
+// (role.manage, ADMIN khóa A4, mã quyền A1). Đổi quyền có hiệu lực ở request kế tiếp của người dùng thuộc vai trò (A6).
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ApiError, type PageMeta } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
+import { can } from '../auth/authApi';
+import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { DeleteRoleDialog, RoleFormDialog, SCOPE_LABEL } from './RoleDialogs';
+import * as api from './rolesApi';
+import type { PermissionCatalog, RoleView } from './rolesApi';
+
+type DialogState = { kind: 'create' } | { kind: 'open'; role: RoleView } | { kind: 'delete'; role: RoleView };
+type Message = { kind: 'ok' | 'error'; text: string };
+type Tab = 'roles' | 'matrix';
+
+function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: RoleView[] }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+      <table className="w-full min-w-max text-left text-sm">
+        <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+          <tr>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Quyền
+            </th>
+            {roles.map((r) => (
+              <th key={r.roleCode} scope="col" className="px-3 py-2 text-center font-medium" title={r.roleName}>
+                {r.roleCode}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {catalog.groups.map((g) => (
+            <MatrixGroup key={g.group} label={g.label} permissions={catalog.permissions.filter((p) => p.group === g.group)} roles={roles} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MatrixGroup(props: { label: string; permissions: PermissionCatalog['permissions']; roles: RoleView[] }) {
+  return (
+    <>
+      <tr className="bg-slate-50/70 dark:bg-slate-800/30">
+        <th scope="rowgroup" colSpan={props.roles.length + 1} className="px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          {props.label}
+        </th>
+      </tr>
+      {props.permissions.map((p) => (
+        <tr key={p.code} className="border-t border-slate-100 dark:border-slate-800">
+          <th scope="row" className="px-3 py-1.5 text-left font-normal">
+            {p.label} <code className="text-xs text-slate-500 dark:text-slate-400">{p.code}</code>
+          </th>
+          {props.roles.map((r) => {
+            const on = r.permissions.includes(p.code);
+            return (
+              <td key={r.roleCode} className="px-3 py-1.5 text-center">
+                <span className={on ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-300 dark:text-slate-600'} aria-label={on ? 'Có quyền' : 'Không có quyền'}>
+                  {on ? '✓' : '–'}
+                </span>
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </>
+  );
+}
+
+export function RolesPage() {
+  const { user: me } = useAuth();
+  const canManage = can(me, 'role.manage');
+  const [tab, setTab] = useState<Tab>('roles');
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'roleCode' });
+  const [scopeFilter, setScopeFilter] = useState('');
+  const [rows, setRows] = useState<RoleView[]>([]);
+  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [allRoles, setAllRoles] = useState<RoleView[]>([]);
+  const [catalog, setCatalog] = useState<PermissionCatalog | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const showError = useCallback((err: unknown, fallback: string) => {
+    if (err instanceof ApiError && err.status === 401) return; // AuthProvider đưa về trang đăng nhập
+    setLoadError(err instanceof ApiError ? err.message : fallback);
+  }, []);
+
+  // Danh mục quyền (hằng số ở server, A1): tải một lần, tải lại khi bấm "Thử lại".
+  useEffect(() => {
+    const controller = new AbortController();
+    api.getPermissionCatalog(controller.signal).then(setCatalog, (err: unknown) => {
+      if (!controller.signal.aborted) showError(err, 'Không tải được danh mục quyền');
+    });
+    return () => controller.abort();
+  }, [reloadKey, showError]);
+
+  const queryString = useMemo(() => toQueryString(query, { factoryScope: scopeFilter || undefined }), [query, scopeFilter]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError(null);
+    api
+      .listRoles(queryString, controller.signal)
+      .then((res) => {
+        setRows(res.data);
+        setMeta(res.meta ?? null);
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) showError(err, 'Không tải được danh sách vai trò');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [queryString, reloadKey, showError]);
+
+  // Ma trận cần mọi vai trò (không phân trang): tải khi mở tab và sau mỗi thay đổi.
+  useEffect(() => {
+    if (tab !== 'matrix') return;
+    const controller = new AbortController();
+    api.listRoles(toQueryString({ ...DEFAULT_TABLE_QUERY, pageSize: 'all', sort: 'roleCode' }), controller.signal).then(
+      (res) => setAllRoles(res.data),
+      (err: unknown) => {
+        if (!controller.signal.aborted) showError(err, 'Không tải được ma trận quyền');
+      },
+    );
+    return () => controller.abort();
+  }, [tab, reloadKey, showError]);
+
+  function done(text: string) {
+    setDialog(null);
+    setMessage({ kind: 'ok', text });
+    setReloadKey((k) => k + 1);
+  }
+
+  const columns: Column<RoleView>[] = [
+    { key: 'roleCode', label: 'Mã', sortKey: 'roleCode', render: (r) => <span className="font-medium">{r.roleCode}</span> },
+    {
+      key: 'roleName',
+      label: 'Tên vai trò',
+      sortKey: 'roleName',
+      render: (r) => (
+        <div>
+          {r.roleName}
+          {r.isSystem && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs dark:bg-slate-700">Hệ thống</span>}
+          {r.description && <div className="text-xs text-slate-500 dark:text-slate-400">{r.description}</div>}
+        </div>
+      ),
+    },
+    { key: 'factoryScope', label: 'Phạm vi', sortKey: 'factoryScope', render: (r) => SCOPE_LABEL[r.factoryScope] },
+    { key: 'permissions', label: 'Số quyền', render: (r) => r.permissions.length },
+    { key: 'userCount', label: 'Số người', sortKey: 'userCount', render: (r) => r.userCount },
+    {
+      key: 'actions',
+      label: 'Thao tác',
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'open', role: r })}>
+            {canManage && !r.isSystem ? 'Sửa' : 'Xem'}
+          </button>
+          {canManage && !r.isSystem && (
+            <button type="button" className={`${BUTTON} text-red-700 dark:text-red-400`} onClick={() => setDialog({ kind: 'delete', role: r })}>
+              Xóa
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const tabButton = (value: Tab, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === value}
+      onClick={() => setTab(value)}
+      className={`rounded px-3 py-1.5 text-sm ${tab === value ? 'bg-sky-100 font-semibold text-sky-900 dark:bg-sky-900/40 dark:text-sky-100' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">Phân quyền</h1>
+        {canManage && catalog && (
+          <button type="button" className={BUTTON_PRIMARY} onClick={() => setDialog({ kind: 'create' })}>
+            Tạo vai trò
+          </button>
+        )}
+      </div>
+
+      {message && (
+        <p role="status" className={ALERT_OK}>
+          {message.text}
+        </p>
+      )}
+      {loadError && (
+        <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
+          <span>{loadError}</span>
+          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      <div role="tablist" aria-label="Phân quyền" className="flex gap-1">
+        {tabButton('roles', 'Vai trò')}
+        {tabButton('matrix', 'Ma trận quyền')}
+      </div>
+
+      <div className={`${CARD} p-4`}>
+        {tab === 'roles' ? (
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(r) => r.roleCode}
+            meta={meta}
+            query={query}
+            onQueryChange={setQuery}
+            loading={loading}
+            searchPlaceholder="Mã, tên, mô tả"
+            emptyText="Không có vai trò nào khớp bộ lọc"
+            filters={
+              <label className="flex flex-col gap-1 text-sm">
+                Phạm vi
+                <select
+                  className={`${INPUT} w-auto`}
+                  value={scopeFilter}
+                  onChange={(e) => {
+                    setScopeFilter(e.target.value);
+                    setQuery((q) => ({ ...q, page: 1 }));
+                  }}
+                >
+                  <option value="">Tất cả</option>
+                  <option value="ALL">{SCOPE_LABEL.ALL}</option>
+                  <option value="ASSIGNED">{SCOPE_LABEL.ASSIGNED}</option>
+                </select>
+              </label>
+            }
+          />
+        ) : catalog ? (
+          <MatrixTab catalog={catalog} roles={allRoles} />
+        ) : (
+          <p className="text-sm text-slate-500 dark:text-slate-400">{loadError ? 'Chưa có danh mục quyền.' : 'Đang tải…'}</p>
+        )}
+      </div>
+
+      {dialog?.kind === 'create' && catalog && <RoleFormDialog role={null} catalog={catalog} canEdit={canManage} onClose={() => setDialog(null)} onSaved={done} />}
+      {dialog?.kind === 'open' && catalog && (
+        <RoleFormDialog role={dialog.role} catalog={catalog} canEdit={canManage} onClose={() => setDialog(null)} onSaved={done} />
+      )}
+      {dialog?.kind === 'delete' && <DeleteRoleDialog role={dialog.role} onClose={() => setDialog(null)} onDeleted={done} />}
+    </section>
+  );
+}

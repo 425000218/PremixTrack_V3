@@ -190,9 +190,42 @@ export interface RoleSummary {
   userCount: number;
 }
 
+/** Cột sắp xếp cho phép của danh sách vai trò (F01c). */
+export const ROLE_SORT_COLUMNS = ['roleCode', 'roleName', 'factoryScope', 'userCount'] as const;
+export type RoleSortColumn = (typeof ROLE_SORT_COLUMNS)[number];
+
+export interface RoleListFilter {
+  search?: string;
+  factoryScope?: FactoryScope;
+  sort: RoleSortColumn;
+  order: 'asc' | 'desc';
+  offset: number;
+  /** null = tất cả. */
+  limit: number | null;
+}
+
+export interface NewRole {
+  roleCode: RoleCode;
+  roleName: string;
+  description: string | null;
+  factoryScope: FactoryScope;
+  permissions: Permission[];
+}
+
+/** Mã vai trò là khóa, không đổi (A2): chỉ tên, mô tả, phạm vi, quyền. */
+export type RoleChanges = Omit<NewRole, 'roleCode'>;
+
 export interface RoleRepository {
-  /** usp_Role_List. */
-  list(): Promise<RoleSummary[]>;
+  /** usp_Role_List: lọc, tìm, sắp xếp, phân trang. */
+  page(filter: RoleListFilter): Promise<{ items: RoleSummary[]; totalItems: number }>;
+  /** usp_Role_Get: null khi không có. */
+  findByCode(roleCode: RoleCode): Promise<RoleSummary | null>;
+  /** usp_Role_Create: vai trò + quyền + nhật ký trong một transaction. */
+  create(role: NewRole, actor: AuditActor): Promise<void>;
+  /** usp_Role_Update: tên, mô tả, phạm vi, thay toàn bộ quyền + nhật ký trong một transaction. */
+  update(roleCode: RoleCode, changes: RoleChanges, actor: AuditActor): Promise<void>;
+  /** usp_Role_Delete: null = đã xóa; userCount > 0 = còn người dùng, không xóa (409). */
+  delete(roleCode: RoleCode, actor: AuditActor): Promise<{ userCount: number } | null>;
 }
 
 export const AUTH_USER_REPOSITORY = Symbol('AuthUserRepository');

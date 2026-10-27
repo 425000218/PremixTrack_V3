@@ -21,7 +21,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-09 | Vị thế → chi tiết cặp → sửa nhu cầu | POS-01, LOC-03, VIE-01, VIE-02 | mục 5 | Bảng vị thế và chi tiết cặp: đã có (bước 6); Bảng điều khiển: đã có (bước 7); sửa nhu cầu: chưa (bước 12) |
 | UF-10 | Tài khoản: tạo, khóa, xóa | ADM-01, ADM-02 | mục 6 | Đã có |
 | UF-11 | Dữ liệu cũ (11a) và nạp bù (11b) | POS-02, SUP-04.3 | mục 7 | 11a: đã có; 11b: chưa |
-| UF-12 | Vai trò và ma trận quyền | ADM-04 | mục 8 | Chưa (bước 14) |
+| UF-12 | Vai trò và ma trận quyền | ADM-04 | mục 8 | Đã có (bước 14, 27/10/2026) |
 | UF-13 | Theo dõi cặp, ngưỡng, cấu hình chung | SUP-02, SUP-09, ADM-05 | mục 9 | Chưa (bước 9) |
 
 Story không có flow riêng và lý do:

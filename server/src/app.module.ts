@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CommonModule } from './common/common.module.js';
 import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BlocksModule } from './modules/blocks/blocks.module.js';
 import { DemandOverrideModule } from './modules/demand-override/demand-override.module.js';
@@ -16,6 +17,6 @@ import { PurchaseRequestModule } from './modules/purchase-request/purchase-reque
 import { TransferModule } from './modules/transfer/transfer.module.js';
 
 @Module({
-  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
+  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, AuditModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
 })
 export class AppModule {}
