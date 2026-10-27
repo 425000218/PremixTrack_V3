@@ -433,4 +433,12 @@ sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS Cot FROM sys.colu
 
 5. **`test:db`**: `cd server; npm run test:db`. File mới `tests/db/purchaseNeed.db.test.ts` (nhà máy/NL mã `ZZ…`, ghi trong transaction rồi hoàn tác); `schema.db.test.ts` nay đòi bảng mới, 57 quyền (ADMIN 21, PLANNER 20). Dán số ca PASS vào mô tả PR. PR đổi schema và SP **chỉ merge sau khi** có kết quả này.
 6. Vai trò **tự tạo ở F01c** không bị migration 005 đụng: muốn dùng danh sách cần mua thì ADMIN thêm hai mã ở màn hình Phân quyền.
-7. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu, hoặc `DROP TABLE dbo.fact_Purchase_Need` và xóa 3 dòng `purchase-need.*` của `sys_Role_Permission`.
+7. **Chạy lại sau sửa nhỏ (27/10/2026)** — chú thích SP `_ChangeStatus` đổi chữ "ĐÃ" (để G1 hết báo nhầm) và migration 005 thêm câu sửa mô tả ADMIN "20 → 21". Cả hai chạy lại được:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/purchase-need/usp_PurchaseNeed_ChangeStatus.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/005_permission_purchase_need.sql
+cd server; npm run test:db
+```
+
+8. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu, hoặc `DROP TABLE dbo.fact_Purchase_Need` và xóa 3 dòng `purchase-need.*` của `sys_Role_Permission`.

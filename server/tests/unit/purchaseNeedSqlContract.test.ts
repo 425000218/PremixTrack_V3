@@ -114,6 +114,10 @@ describe('usp_PurchaseNeed_* chốt chặn', () => {
     }
   });
 
+  it('G1: không chuỗi giống lỗi mã hóa (Ã, á», áº, Ä‘) kể cả chữ "Ã" hoa hợp lệ như "ĐÃ" — test:db schema G1 so nhị phân sẽ báo nhầm', () => {
+    for (const [name, text] of Object.entries(all)) expect(text, name).not.toMatch(/Ã|á»|áº|Ä‘/);
+  });
+
   it('G10: không hàm chỉ có ở SQL Server 2022', () => {
     for (const [name, text] of Object.entries(all)) {
       expect(noComments(text), name).not.toMatch(/GREATEST\(|LEAST\(|DATE_BUCKET|GENERATE_SERIES|STRING_AGG.*WITHIN GROUP|IS\s+(NOT\s+)?DISTINCT\s+FROM/i);

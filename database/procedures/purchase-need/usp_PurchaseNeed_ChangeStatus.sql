@@ -1,6 +1,6 @@
 -- ============================================================================
 -- usp_PurchaseNeed_ChangeStatus — đổi trạng thái một dòng danh sách cần mua + nhật ký trong MỘT transaction
--- (F08b, US-SUP-10; AC-SUP-10.3; đặc tả 5.9). Chỉ dòng WAITING đổi được, sang CONVERTED (ĐÃ CHUYỂN) hoặc DROPPED (BỎ);
+-- (F08b, US-SUP-10; AC-SUP-10.3; đặc tả 5.9). Chỉ dòng WAITING đổi được, sang CONVERTED (đã chuyển) hoặc DROPPED (BỎ);
 -- CONVERTED, DROPPED là trạng thái cuối. "Đã chuyển" chỉ là nhãn người dùng đặt: hệ thống KHÔNG tự tạo đề nghị mua (5.9).
 -- Service đã kiểm bằng domain (canChangeNeedStatus) và phạm vi nhà máy (G5); SP giữ lớp an toàn dưới khóa (UPDLOCK, HOLDLOCK):
 -- không có dòng → 50404; đã ở trạng thái cuối → 50409 (báo trước lỗi dữ liệu); trạng thái đích sai → 50400.

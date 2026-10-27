@@ -16,7 +16,7 @@ BEGIN TRY
     INSERT INTO dbo.sys_Role (RoleCode, RoleName, Description, FactoryScope, IsSystem)
     SELECT v.RoleCode, v.RoleName, v.Description, v.FactoryScope, v.IsSystem
     FROM (VALUES
-        (N'ADMIN',   N'Quản trị hệ thống', N'Vai trò hệ thống, bộ 20 quyền cố định (tính trong code), không sửa quyền, không xóa', N'ALL',      CAST(1 AS BIT)),
+        (N'ADMIN',   N'Quản trị hệ thống', N'Vai trò hệ thống, bộ 21 quyền cố định (tính trong code), không sửa quyền, không xóa', N'ALL',      CAST(1 AS BIT)),
         (N'PLANNER', N'Kế hoạch cung ứng', N'Lập kế hoạch, mua hàng nội bộ',                           N'ALL',      CAST(0 AS BIT)),
         (N'FACTORY', N'Nhà máy',           N'Người dùng tại nhà máy, chỉ thấy nhà máy được gán',       N'ASSIGNED', CAST(0 AS BIT)),
         (N'VIEWER',  N'Chỉ xem',           N'Ban quản lý, chỉ xem',                                    N'ALL',      CAST(0 AS BIT))
