@@ -5,7 +5,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
-import { POSITION_REPOSITORY, type PositionRepository } from '../ports.js';
+import type { SystemConfig } from '../../master-data/domain/thresholds.js';
+import { POSITION_REPOSITORY, type LastSupplier, type PositionRepository } from '../ports.js';
 import { buildPosition, type PositionRow } from './position-row.js';
 import { resolveSnapshotDate } from './resolve-snapshot-date.js';
 
@@ -21,7 +22,13 @@ export interface LoadPositionRowsInput {
 export interface LoadedPositionRows {
   snapshotDate: string;
   rows: PositionRow[];
+  /** Cấu hình chung (CriticalDays, WarningDays...) dùng tính ở ngày chốt này: gợi ý mua (F08) dùng lại, không đọc lần hai. */
+  config: SystemConfig;
+  /** NCC của dòng PO Pending gần nhất của từng cặp, khóa `${factoryId}|${materialId}` (BR-27d); null khi cặp chưa có. */
+  lastSuppliers: ReadonlyMap<string, LastSupplier | null>;
 }
+
+export const pairKey = (factoryId: number, materialId: number) => `${factoryId}|${materialId}`;
 
 @Injectable()
 export class LoadPositionRowsService {
@@ -45,9 +52,9 @@ export class LoadPositionRowsService {
     });
 
     const today = this.clock.today();
-    const rows = snapshot.pairs
-      .filter((p) => canAccessFactory(user, p.factoryId))
-      .map((p) => buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, p).row);
-    return { snapshotDate, rows };
+    const visible = snapshot.pairs.filter((p) => canAccessFactory(user, p.factoryId));
+    const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot.config, snapshot.poPendingLoaded, p).row);
+    const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
+    return { snapshotDate, rows, config: snapshot.config, lastSuppliers };
   }
 }

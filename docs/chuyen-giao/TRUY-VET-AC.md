@@ -84,10 +84,10 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-06.1 | BR-26, BR-26c | Domain: `unit/deliveryPlanRules.test.ts` | API lưu cả lưới, `db/` rollback |
 | SUP-06.2 | BR-26 (ghi nhật ký), E.3 bước 14 | — | API + nhật ký (`audit`) |
 | SUP-06.3 | BR-26c (một transaction) | — | `db/`: lỗi một dòng → không ghi dòng nào |
-| SUP-07.1 | BR-25, BR-25a | Domain: `unit/suggestPurchaseQty.test.ts` | API gợi ý |
-| SUP-07.2 | BR-27, BR-27b | — | API tạo, xuất Excel đọc lại đúng dòng và kg |
-| SUP-07.3 | BR-27a | Domain: `unit/purchaseRequestRules.test.ts` (AC-08.05, AC-T29.04) | API đổi trạng thái |
-| SUP-07.4 | BR-27a | Domain: `unit/purchaseRequestRules.test.ts` | API 400/409 |
+| SUP-07.1 | BR-25, BR-25a | Test thật: `e2e/purchase-request.e2e.test.ts` AC-SUP-07.1 / AC-08.01 (DOI 6,9 → 1.000 kg), AC-08.02 (14,9 → 800; 15 → 800; 15,1 → không có dòng), AC-08.03 (SENT 500 → giảm 500; MATCHED không trừ), BR-25a (trừ PO đang về); Domain `unit/suggestPurchaseQty.test.ts` | |
+| SUP-07.2 | BR-27 (BR-27b gợi ý khớp PO hoãn) | Test thật: `e2e/purchase-request.e2e.test.ts` AC-SUP-07.2 (tạo nhiều dòng → mã PR261005-001..003, SENT; một dòng lỗi → 400 kèm lines[i].field, không ghi dòng nào), AC-08.04 (xlsx đọc lại đúng số dòng, kg, cột); `unit/purchaseRequestSqlContract.test.ts`; `db/purchaseRequest.db.test.ts` (mã liên tục, một dòng lỗi, nhật ký BR-53) | `db/purchaseRequest.db.test.ts` PASS 27/10/2026 (147/147); hai request cùng lúc thật chưa kiểm (G8), chỉ kiểm tĩnh khóa UPDLOCK, HOLDLOCK |
+| SUP-07.3 | BR-27a | Test thật: `e2e/purchase-request.e2e.test.ts` AC-SUP-07.3 (MATCHED kèm số PO; EXPIRED, CANCELLED; nhật ký cũ/mới); Domain `unit/purchaseRequestRules.test.ts` (AC-08.05, AC-T29.04); `db/purchaseRequest.db.test.ts` | |
+| SUP-07.4 | BR-27a | Test thật: `e2e/purchase-request.e2e.test.ts` AC-SUP-07.4 (MATCHED thiếu PO → 400; từ trạng thái cuối → 409; 404; 401; 403 cho ADMIN, FACTORY, VIEWER); `unit/purchaseRequestServices.test.ts` (G5); `db/purchaseRequest.db.test.ts` (50400, 50404, 50409) | |
 | LOC-01.1 | BR-26, BR-26c | Domain: `unit/deliveryPlanRules.test.ts` (AC-07.01) | API, `db/` |
 | LOC-01.2 | BR-35, G5 | — | API 403 |
 | LOC-01.3 | BR-26d | — | Domain cảnh báo vượt PO (đáp án tính tay) |
@@ -117,11 +117,11 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | Chỉ tiêu | Kết quả |
 |---|---|
 | AC có BR hoặc nguồn đặc tả | 95/95: mọi mã BR nêu trong `USER-STORIES.md` đều có thật trong `business-rules.md` (đối chiếu danh sách mã ngày 26/10/2026) |
-| AC của story `ĐÃ CÓ` trỏ tới test thật | 47/47 (mục 1; bước 5 thêm 9 AC, bước 7 thêm 4 AC VIE-01, bước 9 thêm 11 AC ADM-05, SUP-02, SUP-09; `db/` của F03b PASS 26/10/2026; `db/config.db.test.ts` chờ `test:db`) |
-| AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 15 (mục 2, các dòng có "Domain") |
-| AC chưa code, chưa có test | 33 = 12 (mục 2, dòng "—") + 21 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC) |
+| AC của story `ĐÃ CÓ` trỏ tới test thật | 51/51 (mục 1; bước 11 thêm 4 AC SUP-07; bước 5 thêm 9 AC, bước 7 thêm 4 AC VIE-01, bước 9 thêm 11 AC ADM-05, SUP-02, SUP-09; `db/` của F03b PASS 26/10/2026; `db/config.db.test.ts` chờ `test:db`) |
+| AC chưa code nhưng đã có test domain (một phần hoặc đủ phần hàm thuần) | 12 (mục 2, các dòng có "Domain") |
+| AC chưa code, chưa có test | 32 = 11 (mục 2, dòng "—") + 21 (mục 3); trong đó story `PROPOSED`: SUP-10 (3 AC) |
 | Domain còn thiếu test (G4) | 6 file còn lại (bước 5 đã thêm test cho `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `transfer` của import; bước 7 thêm `summarizeByLevel`, `buildMatrix`); viết khi tới module tương ứng |
-| Cộng | 36 + 15 + 44 = 95 |
+| Cộng | 51 + 12 + 32 = 95 |
 
 Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.

@@ -96,3 +96,30 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
 export function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {
   return apiRequest<T>('GET', path, { signal });
 }
+
+/** Tên file trong Content-Disposition (`filename="x.xlsx"`); không có thì dùng tên dự phòng. */
+function fileNameOf(res: Response, fallback: string): string {
+  const m = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') ?? '');
+  return m ? m[1] : fallback;
+}
+
+/** POST rồi nhận một FILE (xuất Excel): thành công trả nội dung file, lỗi vẫn là gói lỗi JSON như mọi API. */
+export async function apiDownload(path: string, body: unknown, fallbackName: string): Promise<{ blob: Blob; fileName: string }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Không gọi được server');
+  }
+  if (!res.ok) {
+    const failure = (await res.json().catch(() => null)) as ApiErrorBody | null;
+    if (res.status === 401) {
+      accessToken = null;
+      onUnauthorized?.();
+    }
+    throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? `Không gọi được API (HTTP ${res.status})`, failure?.error?.details);
+  }
+  return { blob: await res.blob(), fileName: fileNameOf(res, fallbackName) };
+}
