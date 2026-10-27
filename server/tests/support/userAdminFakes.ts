@@ -4,7 +4,10 @@
 import { resolvePermissions } from '../../src/modules/auth/domain/permissions.js';
 import type {
   AuditActor,
+  NewRole,
   NewUserAccount,
+  RoleChanges,
+  RoleListFilter,
   RoleRepository,
   RoleSummary,
   UserAccount,
@@ -50,8 +53,60 @@ export class FakeRoleRepository implements RoleRepository {
     return this.roles.find((r) => r.roleCode === roleCode);
   }
 
-  async list(): Promise<RoleSummary[]> {
-    return structuredClone(this.roles);
+  /** Lọc, sắp xếp, cắt trang như usp_Role_List (ADMIN trước khi không sắp theo cột). */
+  async page(filter: RoleListFilter): Promise<{ items: RoleSummary[]; totalItems: number }> {
+    const needle = filter.search?.toLowerCase();
+    const matched = this.roles.filter(
+      (r) =>
+        (!filter.factoryScope || r.factoryScope === filter.factoryScope) &&
+        (!needle || [r.roleCode, r.roleName, r.description ?? ''].some((v) => v.toLowerCase().includes(needle))),
+    );
+    const dir = filter.order === 'desc' ? -1 : 1;
+    const key = (r: RoleSummary): string | number => (filter.sort === 'userCount' ? r.userCount : r[filter.sort]);
+    const sorted = [...matched].sort((a, b) => {
+      const ka = key(a);
+      const kb = key(b);
+      // Như SP: sắp theo mã tăng dần là thứ tự mặc định (vai trò hệ thống trước, rồi theo mã).
+      const byKey = filter.sort === 'roleCode' && dir === 1 ? 0 : ka < kb ? -1 : ka > kb ? 1 : 0;
+      return byKey * dir || Number(b.isSystem) - Number(a.isSystem) || a.roleCode.localeCompare(b.roleCode);
+    });
+    const items = filter.limit === null ? sorted : sorted.slice(filter.offset, filter.offset + filter.limit);
+    return { items: structuredClone(items), totalItems: matched.length };
+  }
+
+  async findByCode(roleCode: string): Promise<RoleSummary | null> {
+    const role = this.find(roleCode);
+    return role ? structuredClone(role) : null;
+  }
+
+  readonly writes: { op: 'create' | 'update' | 'delete'; roleCode: string; actor: AuditActor }[] = [];
+
+  async create(role: NewRole, actor: AuditActor): Promise<void> {
+    if (this.find(role.roleCode)) throw sqlThrow(50409, 'Mã vai trò đã có');
+    if (this.roles.some((r) => r.roleName.toLowerCase() === role.roleName.toLowerCase())) throw sqlThrow(50409, 'Tên vai trò đã có');
+    this.roles.push({ ...role, isSystem: false, permissions: resolvePermissions(role.roleCode, role.permissions), userCount: 0 });
+    this.writes.push({ op: 'create', roleCode: role.roleCode, actor });
+  }
+
+  async update(roleCode: string, changes: RoleChanges, actor: AuditActor): Promise<void> {
+    const role = this.find(roleCode);
+    if (!role) throw sqlThrow(50404, 'Không có vai trò này');
+    if (role.isSystem) throw sqlThrow(50403, 'Vai trò hệ thống ADMIN không sửa quyền, phạm vi');
+    if (this.roles.some((r) => r.roleCode !== roleCode && r.roleName.toLowerCase() === changes.roleName.toLowerCase())) {
+      throw sqlThrow(50409, 'Tên vai trò đã có');
+    }
+    Object.assign(role, { ...changes, permissions: resolvePermissions(roleCode, changes.permissions) });
+    this.writes.push({ op: 'update', roleCode, actor });
+  }
+
+  async delete(roleCode: string, actor: AuditActor): Promise<{ userCount: number } | null> {
+    const role = this.find(roleCode);
+    if (!role) throw sqlThrow(50404, 'Không có vai trò này');
+    if (role.isSystem) throw sqlThrow(50403, 'Vai trò hệ thống ADMIN không xóa được');
+    if (role.userCount > 0) return { userCount: role.userCount };
+    this.roles.splice(this.roles.indexOf(role), 1);
+    this.writes.push({ op: 'delete', roleCode, actor });
+    return null;
   }
 }
 

@@ -41,7 +41,7 @@ export function listUsers(queryString: string, signal?: AbortSignal): Promise<Ap
 }
 
 export async function listRoles(): Promise<RoleOption[]> {
-  return (await apiGet<RoleOption[]>('/roles')).data;
+  return (await apiGet<RoleOption[]>('/roles?pageSize=all')).data;
 }
 
 /** Mọi nhà máy người gọi được thấy (A5), dùng làm ô chọn. */

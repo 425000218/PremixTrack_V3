@@ -380,3 +380,24 @@ Kiểm tra sau khi chạy:
 1. `cd server; npm run test:db`. File `tests/db/deliveryPlan.db.test.ts` (tuần thử chứa 2099-03-10, mã `ZZP…`, số PO `ZZPO-…`, ghi trong transaction rồi hoàn tác). Dán số ca PASS vào mô tả PR.
 2. Giao diện `/delivery-plans` (khi bước giao diện xong): kiểm tay có ghi thật thì **xóa các dòng kế hoạch thử** (lưu lại lưới đã bỏ dòng) và ghi lại.
 3. Execution plan của `usp_DeliveryPlan_GetWeek`, `_SaveWeek` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
+
+## 18. Bước 14 (F01c + M09): vai trò, ma trận quyền, xem nhật ký (chờ chủ dự án duyệt và chạy)
+
+Bước này thêm 1 kiểu TVP và 5 SP, **sửa** 1 SP: `_types/PermissionCodeList`, `role/usp_Role_Get`, `_Create`, `_Update`, `_Delete`, `audit/usp_Audit_List`, và `role/usp_Role_List` (nay có lọc, tìm, sắp xếp, phân trang và trả HAI tập: tổng, trang). Không đổi schema (`sys_Role`, `sys_Role_Permission`, `sys_Audit_Log` đã có), không migration. `CREATE OR ALTER` nên chạy lại được; kiểu TVP tạo khi chưa có. **Sao lưu `PremixTrack_V3` trước** khi chạy script và `test:db` lần đầu của bước này. **Thứ tự: chạy SP trước, rồi mới chạy server bản mới** (server bản mới đọc `usp_Role_List` hai tập; server cũ đọc tập đầu sẽ lấy nhầm dòng tổng).
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+```
+
+Hoặc chạy riêng bảy file (luôn `-f 65001`, G1; kiểu TVP trước SP):
+
+```powershell
+foreach ($f in '_types/PermissionCodeList','role/usp_Role_List','role/usp_Role_Get','role/usp_Role_Create','role/usp_Role_Update','role/usp_Role_Delete','audit/usp_Audit_List') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy:
+
+1. `cd server; npm run test:db`. Hai file mới: `tests/db/roles.db.test.ts` (vai trò mã `ZZ_…`, tài khoản `zz_…`, ghi trong transaction rồi hoàn tác) và `tests/db/audit.db.test.ts` (hành động tiền tố `zzaud.`, hoàn tác); `users.db.test.ts` đã sửa theo `usp_Role_List` hai tập. Dán số ca PASS vào mô tả PR.
+2. Giao diện "Phân quyền" và "Nhật ký": kiểm tay có ghi thật (tạo, sửa, xóa vai trò) thì **hoàn lại ngay** (xóa vai trò thử, trả quyền về như cũ). `sys_Audit_Log` chỉ thêm dòng nên các dòng `role.*` của lần kiểm không xóa được; ghi vào bàn giao.
+3. Execution plan của `usp_Audit_List` (lọc theo khoảng thời gian dùng `IX_Audit_At`; tìm theo `Detail` quét bảng) khi nhật ký lớn (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục. Cần quyền `SHOWPLAN`, chủ dự án duyệt lệnh.

@@ -102,7 +102,7 @@ Nguồn: đặc tả 5.1, 3.4; AC-01.05; AC-T39.07, AC-T39.08.
 - **AC-ADM-02.3 (Safety):** Given tài khoản đã có dữ liệu; When xóa; Then 409 nêu loại dữ liệu và số dòng, gợi ý khóa (D3).
 Nguồn: đặc tả 3.3 (A6, D3), 3.4.
 
-#### US-ADM-03: Xem nhật ký thao tác (F01c) · `CHƯA LÀM` (bước 14), mã quyền mới `audit.view`
+#### US-ADM-03: Xem nhật ký thao tác (F01c) · `ĐÃ CÓ` (bước 14, 27/10/2026), mã quyền mới `audit.view`
 **As a** quản trị viên, **I want to** tra cứu nhật ký thao tác sửa số liệu, khóa hàng, nạp file, đổi quyền, **So that** tôi truy vết trách nhiệm khi có tranh chấp.
 - **AC-ADM-03.1 (Happy):** Given đã có thao tác thay đổi dữ liệu; When ADMIN mở "Nhật ký" và lọc theo ngày, người, hành động; Then thấy thời điểm, tài khoản, IP, hành động, đối tượng, kết quả, chi tiết.
 - **AC-ADM-03.2 (Happy, Q7 `PROPOSED`):** Given các hành động **sửa tay nhu cầu, khóa/mở khóa hàng, lưu kế hoạch giao, đổi quyền**; When xem chi tiết; Then thấy giá trị cũ và mới trong `Detail` dạng JSON (≤ 1000 ký tự). Với lưu kế hoạch giao ghi **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì giới hạn độ dài. Không đổi schema.
@@ -110,7 +110,7 @@ Nguồn: đặc tả 3.3 (A6, D3), 3.4.
 - **AC-ADM-03.4 (Security):** Given người không có `audit.view`; When gọi API nhật ký; Then 403.
 Nguồn: bảng `sys_Audit_Log`; đặc tả E.3 bước 14; G2a.
 
-#### US-ADM-04: Phân quyền động: vai trò và ma trận quyền (F01c) · `CHƯA LÀM` (bước 14, API vai trò đã có một phần)
+#### US-ADM-04: Phân quyền động: vai trò và ma trận quyền (F01c) · `ĐÃ CÓ` (bước 14, 27/10/2026)
 **As a** quản trị viên, **I want to** tạo vai trò mới và tick quyền, **So that** tôi cấp quyền đúng việc mà không đổi code.
 - **AC-ADM-04.1 (Happy):** Given ADMIN ở "Phân quyền"; When tạo vai trò, đặt mã, tên, phạm vi và tick quyền rồi Lưu; Then vai trò và quyền ghi trong một transaction và gán được ở màn hình Tài khoản.
 - **AC-ADM-04.2 (Happy):** Given một người dùng thuộc vai trò đó; When ADMIN bỏ một quyền; Then request kế tiếp của người đó bị 403 (A6).

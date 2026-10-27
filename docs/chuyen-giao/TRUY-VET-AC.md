@@ -29,6 +29,15 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | ADM-02.1 | đặc tả 3.3 (A6) | Test thật: `e2e/users.e2e.test.ts` "A6: khóa tài khoản đang đăng nhập → request kế tiếp 401" | |
 | ADM-02.2 | đặc tả 3.4 | Test thật: `e2e/users.e2e.test.ts` "tự khóa / tự đổi vai trò → 403" | |
 | ADM-02.3 | đặc tả 3.3 (D3) | Test thật: `e2e/users.e2e.test.ts` "đã có dữ liệu → 409…"; `db/users.db.test.ts` | |
+| ADM-03.1 | đặc tả E.3 bước 14, GV-08 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-03.1" (đủ cột, bộ lọc, khoảng ngày theo múi giờ → UTC, 400 sai tham số, che mật khẩu, token); `unit/auditView.test.ts`; `db/audit.db.test.ts` (lọc, tìm thoát ký tự, sắp xếp, OFFSET); giao diện Playwright MCP `kq-nhatky-admin-*.png` | |
+| ADM-03.2 | BR-53 (khóa JSON), Q7 | Test thật: `db/roles.db.test.ts` "AC-ADM-04.1/04.2/04.5" (Detail `{added,removed}` đúng khóa, ≤ 1000 ký tự cho 29 mã); `e2e/roles.e2e.test.ts` "AC-ADM-03.2"; giao diện `kq-nhatky-admin-chitiet.png`. Cũ/mới của sửa tay, khóa, lưu kế hoạch ghi ở F04b, F06, F07 (SP của các bước đó) | Q-026: đổi tên, mô tả, phạm vi vai trò không nằm trong Detail |
+| ADM-03.3 | G2a | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-03.3" (POST, PUT, PATCH, DELETE `/audit-logs` → 404); `unit/sqlGuards.test.ts` (không UPDATE / DELETE `sys_Audit_Log`); `db/audit.db.test.ts` "AC-ADM-03.3"; giao diện không có nút Sửa, Xóa | |
+| ADM-03.4 | A6, mã `audit.view` | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-03.4" (401; PLANNER, VIEWER, người chỉ có `role.view` → 403; chỉ ADMIN 200); `unit/permissionMatrix.test.ts`; giao diện: 3 vai trò không thấy menu, vào đường dẫn → "Không có quyền" | |
+| ADM-04.1 | đặc tả 3.3, 5.1 (A1, A2) | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.1"; `db/roles.db.test.ts` "AC-ADM-04.1" (vai trò, quyền, nhật ký một transaction); `unit/roleRules.test.ts`; giao diện `kq-phanquyen-admin-tao.png`, `-sau-luu.png` | |
+| ADM-04.2 | đặc tả 3.3 (A6) | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.2" (bỏ quyền → cùng token, request kế tiếp 403; thêm lại → 200); `db/roles.db.test.ts` "AC-ADM-04.2" (`usp_Auth_GetCurrentUser` đọc quyền mới) | |
+| ADM-04.3 | A1, A2 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.3" (mã sai mẫu, tên rỗng, phạm vi lạ, mã quyền lạ → 400; trùng mã, tên → 409; không thêm gì); `db/roles.db.test.ts` "AC-ADM-04.3" (50400, 50409); `unit/roleRules.test.ts` | |
+| ADM-04.4 | A4 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.4" (sửa, xóa ADMIN → 403 + nhật ký FAILURE `sys_Role`); `db/roles.db.test.ts` "AC-ADM-04.4" (50403); `unit/permissionMatrix.test.ts`; giao diện `kq-phanquyen-admin-xem-admin.png` (chỉ xem, 20 quyền) | |
+| ADM-04.5 | A4 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.5" (409 kèm số người, vai trò còn nguyên; 204 khi trống); `db/roles.db.test.ts` "AC-ADM-04.5" (trả `UserCount`, không xóa) | |
 | SUP-01.1 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.02; `db/import.db.test.ts` AC-03a.02 | |
 | SUP-01.2 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.06, AC-03a.07; `unit/masterDataParser.test.ts` | |
 | SUP-01.3 | BR-31 (idempotent) | Test thật: `db/import.db.test.ts` AC-03a.03 (AC-03.01) | |
@@ -108,8 +117,6 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 
 | Story, AC | BR / nguồn | Test phải có khi code |
 |---|---|---|
-| ADM-03.1 → .4 (nhật ký) | đặc tả E.3 bước 14, G2a, mã `audit.view` (mã và ma trận xong ở 5a: `unit/permissionMatrix.test.ts` "AC-ADM-03.4", chỉ ADMIN) | API (đúng quyền, 403), `db/` (bảng chỉ thêm dòng), domain tóm tắt lưu kế hoạch |
-| ADM-04.1 → .5 (phân quyền) | đặc tả 3.3 (A1 → A4); `GET /roles` đã có | API, `db/` (một transaction vai trò + quyền). A4 (AC-ADM-04.4 phần ADMIN bộ 20 quyền cố định) xong ở bước 5a: `unit/permissionMatrix.test.ts` "AC-ADM-04.4", `e2e/auth.e2e.test.ts` "AC-ADM-04.4", `unit/authInfrastructure.test.ts`; phần sửa/xóa ADMIN → 403 chờ F01c |
 | SUP-10.1 → .3 (F08b, `PROPOSED`) | đặc tả 5.9 | Chỉ viết khi chủ dự án chốt; cắt đầu tiên nếu trễ |
 | LOC-03.1 | BR-05a, BR-05b | Test thật: Domain `unit/demandOverrideDomain.test.ts` AC-LOC-03.1; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.1 (sửa 10.000 kg → 201, DOI 90,4 → 5,7, mức Nguy cấp, cờ nhu cầu sửa tay); `db/demandOverride.db.test.ts`; giao diện Playwright MCP `kq-suatay-planner-sau-luu.png` | `db/` chờ chủ dự án chạy SP |
 | LOC-03.2 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.2 (kg âm → 400, không ghi); `db/demandOverride.db.test.ts` (50400) | `db/` chờ chủ dự án chạy SP |

@@ -19,7 +19,7 @@ export function auditActor(actor: UserAdminActor): AuditActor {
 
 /** Vai trò phải có trong sys_Role (đặc tả 5.1); không có → 400 ở trường role. */
 export async function findRole(roles: RoleRepository, roleCode: string): Promise<RoleSummary> {
-  const role = (await roles.list()).find((r) => r.roleCode === roleCode);
+  const role = await roles.findByCode(roleCode);
   if (!role) throw new ValidationError('Vai trò không tồn tại', [UNKNOWN_ROLE]);
   return role;
 }
@@ -37,12 +37,13 @@ export async function denyWithAudit(
   action: string,
   entityKey: string,
   message: string,
+  entityType = 'sys_User',
 ): Promise<never> {
   await audit.write({
     userId: actor.user.userId,
     username: actor.user.username,
     action,
-    entityType: 'sys_User',
+    entityType,
     entityKey,
     result: 'FAILURE',
     detail: message,

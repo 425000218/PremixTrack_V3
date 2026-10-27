@@ -18,6 +18,8 @@ import { PurchaseRequestsPage } from './purchase-requests/PurchaseRequestsPage';
 import { TransferDetailPage } from './transfers/TransferDetailPage';
 import { TransferListPage } from './transfers/TransferListPage';
 import { UsersPage } from './users/UsersPage';
+import { AuditPage } from './audit/AuditPage';
+import { RolesPage } from './roles/RolesPage';
 
 /** Trang chủ: Bảng điều khiển cho người có dashboard.view; không có thì trang thông tin tài khoản. */
 function IndexPage() {
@@ -38,6 +40,22 @@ function Shell() {
           element={
             <RequirePermission permission="user.view">
               <UsersPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <RequirePermission permission="role.view">
+              <RolesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="audit"
+          element={
+            <RequirePermission permission="audit.view">
+              <AuditPage />
             </RequirePermission>
           }
         />

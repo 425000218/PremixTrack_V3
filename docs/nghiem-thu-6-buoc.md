@@ -51,8 +51,8 @@ Cột "Test": số AC theo `TRUY-VET-AC.md` — T = có test thật, D = chỉ c
 | POS-02 | 2.3, 2.4 | UF-09 | M04 | (dự kiến, bước 12) | 1 D, 1 — | CHƯA LÀM |
 | ADM-01 | 1.1 → 1.4 | UF-10 | M01 | `usp_User_*` (đã có) | 4 T | ĐÃ CÓ |
 | ADM-02 | 2.1 → 2.3 | UF-10 | M01 | `usp_User_Update`, `_Delete` (đã có) | 3 T | ĐÃ CÓ |
-| ADM-03 | 3.1 → 3.4 | — (chỉ đọc) | M09 | `usp_Audit_List` (dự kiến) | 4 — | CHƯA LÀM (bước 14) |
-| ADM-04 | 4.1 → 4.5 | UF-12 | M01 | `usp_Role_*` (dự kiến) | 5 — | CHƯA LÀM (bước 14) |
+| ADM-03 | 3.1 → 3.4 | — (chỉ đọc) | M09 | `usp_Audit_List` (dự kiến) | 4 — | ĐÃ CÓ (bước 14) |
+| ADM-04 | 4.1 → 4.5 | UF-12 | M01 | `usp_Role_*` (dự kiến) | 5 — | ĐÃ CÓ (bước 14) |
 | ADM-05 | 5.1 → 5.5 | UF-13 | M02 | `usp_Config_*`, `usp_Material_UpdateAttributes`, `usp_Supplier_UpdateLeadTime` (dự kiến) | 5 — | CHƯA LÀM (bước 9) |
 | SUP-01 | 1.1 → 1.3 | UF-06 | M03 | `usp_Import_MasterData`, `_FindByChecksum` (đã có) | 3 T | ĐÃ CÓ |
 | SUP-02 | 2.1 → 2.3 | UF-13 | M02 | `usp_FactoryMaterial_SetTracking` (dự kiến) | 3 — | CHƯA LÀM (5a, bước 9) |

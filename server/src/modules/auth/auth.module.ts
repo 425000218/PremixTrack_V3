@@ -24,14 +24,18 @@ import { SqlUserAccountRepository } from './repositories/sql-user-account.reposi
 import { AuthenticateRequestService } from './services/authenticate-request.service.js';
 import { ChangePasswordService } from './services/change-password.service.js';
 import { CreateInitialAdminService } from './services/create-initial-admin.service.js';
+import { CreateRoleService } from './services/create-role.service.js';
 import { CreateUserService } from './services/create-user.service.js';
 import { DeleteUserService } from './services/delete-user.service.js';
+import { DeleteRoleService } from './services/delete-role.service.js';
+import { ListPermissionsService } from './services/list-permissions.service.js';
 import { ListRolesService } from './services/list-roles.service.js';
 import { ListUsersService } from './services/list-users.service.js';
 import { LoginService } from './services/login.service.js';
 import { LogoutService } from './services/logout.service.js';
 import { ResetUserPasswordService } from './services/reset-user-password.service.js';
 import { SetUserFactoriesService } from './services/set-user-factories.service.js';
+import { UpdateRoleService } from './services/update-role.service.js';
 import { UpdateUserService } from './services/update-user.service.js';
 
 /** Cài đặt lớp Repository / hạ tầng; CLI dùng lại (cli/cli.module.ts). */
@@ -68,6 +72,10 @@ export const USER_ADMIN_SERVICES: Provider[] = [
   ResetUserPasswordService,
   DeleteUserService,
   ListRolesService,
+  CreateRoleService,
+  UpdateRoleService,
+  DeleteRoleService,
+  ListPermissionsService,
 ];
 
 @Module({

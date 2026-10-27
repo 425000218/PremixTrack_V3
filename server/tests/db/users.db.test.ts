@@ -263,7 +263,9 @@ describe.skipIf(!dbConfigured)('stored procedure F01b trên PremixTrack_V3', () 
   it('usp_Role_List: 4 vai trò khởi tạo, ADMIN đầu tiên, có UserCount; usp_Factory_List: @OnlyUserID chỉ trả nhà máy gán', async () => {
     await withRollback(pool, async (tx) => {
       const id = await insertUser(tx, 'zz_dem', 'VIEWER');
-      const roles = (await exec<RoleRow>(tx, 'usp_Role_List', {})).recordset.map(toRoleSummary);
+      // Từ bước 14 (F01c) usp_Role_List trả HAI tập: TotalItems, rồi các dòng của trang.
+      const roleSets = (await exec<RoleRow>(tx, 'usp_Role_List', {})).recordsets as unknown as [unknown, RoleRow[]];
+      const roles = roleSets[1].map(toRoleSummary);
       expect(roles[0]).toMatchObject({ roleCode: 'ADMIN', isSystem: true });
       expect(roles.map((r) => r.roleCode)).toEqual(expect.arrayContaining(['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER']));
       expect(roles.find((r) => r.roleCode === 'VIEWER')!.userCount).toBeGreaterThanOrEqual(1);

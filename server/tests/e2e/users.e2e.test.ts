@@ -157,8 +157,10 @@ describe('Quyền và 401 / 403 cho /users, /roles, /factories', () => {
   });
 
   it('GET /roles: ADMIN (role.view) và USER_ADMIN (chỉ user.view) → 200; VIEWER thiếu cả hai → 403 (plan D2)', async () => {
-    const admin = await t.http().get('/api/v1/roles').set(bearer(tok.admin)).expect(200);
-    expect(admin.body.data.map((r: { roleCode: string }) => r.roleCode)).toEqual(['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER', 'USER_ADMIN']);
+    const admin = await t.http().get('/api/v1/roles?pageSize=all').set(bearer(tok.admin)).expect(200);
+    // F01c: có meta; mặc định vai trò hệ thống trước, rồi theo mã (như usp_Role_List).
+    expect(admin.body.meta).toEqual({ page: 1, pageSize: 'all', totalItems: 5, totalPages: 1 });
+    expect(admin.body.data.map((r: { roleCode: string }) => r.roleCode)).toEqual(['ADMIN', 'FACTORY', 'PLANNER', 'USER_ADMIN', 'VIEWER']);
     expect(admin.body.data[0]).toMatchObject({ isSystem: true, factoryScope: 'ALL' });
     expect(admin.body.data[0].permissions).toHaveLength(20);
     await t.http().get('/api/v1/roles').set(bearer(tok.helper)).expect(200);
