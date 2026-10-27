@@ -17,13 +17,13 @@ UF-03 (đặc tả 6.7).
 | Đề xuất lịch giao `PROPOSED` (`GET /delivery-plans/suggestions`) | week, factoryId, materialId | C = ngày chốt mới nhất; E = max(C+1, hôm nay), H = Chủ nhật; BR-36, BR-36a, BR-36b, BR-36c; **chỉ đọc**, làm tròn tấn 3 số lẻ ở server | 200: lần giao trong tuần, giải thích, thiếu nguồn theo cặp, số lần giao trước tuần; 400 tuần sai; "Tuần đã qua" hoặc "chưa có ngày chốt" (không điền gì); 403 |
 
 ## 4. SP và migration
-Chưa có: `usp_DeliveryPlan_GetWeek`, `usp_DeliveryPlan_SaveWeek`, `usp_DeliveryPlan_PoOptions`. Nút "Đề xuất" dùng lại `usp_Position_LoadSnapshot`, không ghi. Quyết định chờ: Q-003 (chống ghi đè lưới, đề xuất tham số `MAX(UpdatedAt)` + `THROW 50409`; chốt trước bước 10). Migration: không đổi schema nếu chọn Q-003 (b), `UpdatedAt` đã có.
+Chưa có: `usp_DeliveryPlan_GetWeek`, `usp_DeliveryPlan_SaveWeek`, `usp_DeliveryPlan_PoOptions`. Nút "Đề xuất" dùng lại `usp_Position_LoadSnapshot`, không ghi. **Q-003 đã chốt (b) ngày 27/10/2026 (chủ dự án):** `GET /delivery-plans` trả kèm `lastUpdatedAt` = `MAX(UpdatedAt)` của tuần theo phạm vi lưới; `PUT /delivery-plans` gửi lại giá trị đó; `usp_DeliveryPlan_SaveWeek` so lại trong transaction có `UPDLOCK`, lệch thì `THROW 50409` và giao diện báo "Lưới đã được người khác lưu, tải lại" (409, không ghi dòng nào). Migration: không đổi schema, `UpdatedAt` đã có.
 
 ## 5. Quyền và phạm vi nhà máy
 `delivery-plan.view` (4 vai trò; FACTORY nhà máy gán); `delivery-plan.edit` (PLANNER mọi nhà máy; FACTORY nhà máy gán) sau bước 5a; ADMIN bỏ. Sửa BR-26c "sửa: PLANNER, FACTORY (nhà máy được gán)" ở bước 5a.
 
 ## 6. Danh sách (GV-08)
-Lưới tuần là màn hình nhập liệu: có lọc nhà máy, NL, NCC, tìm; **không phân trang** (`PROPOSED`, cần giảng viên đồng ý, đặc tả E.2) — xin ý kiến giảng viên trước bước 10.
+Lưới tuần là màn hình nhập liệu: có lọc nhà máy, NL, NCC, tìm; **không phân trang** (`PROPOSED`, cần giảng viên đồng ý, đặc tả E.2) — đã ghi thành câu hỏi Q-023 gửi giảng viên (27/10/2026); chưa có trả lời thì làm SP, API trước, giao diện giữ lọc và tìm, không tự quyết phân trang.
 
 ## 7. Audit
 Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì `Detail` ≤ 1000 ký tự (Q7). Người tạo dòng ở `CreatedBy`.
