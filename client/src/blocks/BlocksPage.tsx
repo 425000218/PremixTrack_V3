@@ -35,11 +35,12 @@ export function BlocksPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [creating, setCreating] = useState(false);
   const [releasing, setReleasing] = useState<Block | null>(null);
+  const [optionsError, setOptionsError] = useState(false); // RS-14
 
   const queryString = useMemo(() => toQueryString(query, { factoryId, status }), [query, factoryId, status]);
 
   useEffect(() => {
-    listFactoryOptions().then(setFactories).catch(() => setFactories([]));
+    listFactoryOptions().then(setFactories).catch(() => (setFactories([]), setOptionsError(true)));
   }, []);
 
   useEffect(() => {
@@ -156,6 +157,11 @@ export function BlocksPage() {
       {notice && (
         <div role="status" className={ALERT_OK}>
           {notice}
+        </div>
+      )}
+      {optionsError && (
+        <div role="alert" className={ALERT_ERROR}>
+          Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.
         </div>
       )}
       {error && (

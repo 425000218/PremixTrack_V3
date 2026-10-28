@@ -46,6 +46,7 @@ export function PositionPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const [dates, setDates] = useState<string[] | null>(null);
+  const [optionsError, setOptionsError] = useState(false); // RS-14
   const [datesError, setDatesError] = useState<string | null>(null);
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'level' });
   const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params));
@@ -70,8 +71,9 @@ export function PositionPage() {
   }, [reloadKey]);
 
   useEffect(() => {
-    listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listMaterialCategories().then(setCategories).catch(() => setCategories([]));
+    const failed = () => setOptionsError(true);
+    listFactoryOptions().then(setFactories).catch(() => (setFactories([]), failed()));
+    listMaterialCategories().then(setCategories).catch(() => (setCategories([]), failed()));
   }, []);
 
   const queryString = useMemo(() => toQueryString(query, { ...filters }), [query, filters]);
@@ -221,6 +223,11 @@ export function PositionPage() {
 
       <StaleDataBanner />
 
+      {optionsError && (
+        <div role="alert" className={ALERT_ERROR}>
+          Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.
+        </div>
+      )}
       {datesError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{datesError}</span>

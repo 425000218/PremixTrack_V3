@@ -286,7 +286,7 @@ export function DemandOverrideSection({
                     <td className="px-3 py-2 text-right">{i.demandKg === null ? 'Bỏ sửa tay' : formatKg(i.demandKg)}</td>
                     <td className="px-3 py-2">{i.reason}</td>
                     <td className="px-3 py-2">{i.createdByName}</td>
-                    <td className="px-3 py-2">{new Date(i.createdAt).toLocaleString('vi-VN')}</td>
+                    <td className="px-3 py-2">{new Date(i.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</td>
                   </tr>
                 ))}
               </tbody>
