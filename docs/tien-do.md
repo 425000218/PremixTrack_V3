@@ -677,7 +677,7 @@ Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật,
 
 Q-N02 (a) chốt: mọi câu SELECT đi qua SP. `/health` đổi từ câu `SELECT DB_NAME(), compatibility_level FROM sys.databases` (trong `DatabaseConnection.probe`, đã bỏ) sang `dbo.usp_System_Health` do `SqlHealthRepository` gọi qua `ProcedureService`. Hình dạng phản hồi và trạng thái UP/DOWN/NOT_RUN giữ nguyên; thêm lý do riêng khi chưa tạo SP (lỗi 2812, không lộ SQL). Rà SQL thô: trong `server/src` không còn câu SQL nào ngoài tên SP.
 - Kiểm đã chạy: `npm run build`, `npm test` PASS (88 file, 2291 test, có `healthSqlContract.test.ts` mới).
-- **`NOT_RUN`:** chạy SP và `npm run test:db` (chờ chủ dự án duyệt lệnh, `local-development.md` mục 21). PR chỉ merge sau khi có kết quả.
+- **Đã chạy trên DB thật (28/10/2026, chủ dự án):** tạo `usp_System_Health` lên `PremixTrack_V3`; kiểm nhanh `DbName = PremixTrack_V3`, `CompatibilityLevel = 150`; `npm run test:db` **PASS 238/238, 19 file**, gồm `health.db.test.ts` 3/3. Không còn `NOT_RUN` cho PR này.
 
 ## 3z. Chốt câu hỏi giảng viên 28/10/2026 (nhánh `chore/ghi-tra-loi-giang-vien`)
 
