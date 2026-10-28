@@ -3,10 +3,12 @@
 // Danh sách tính ở domain (vị thế F04): tính xong mới sắp xếp, cắt trang bằng paginateArray (đặc tả E.2).
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
 export type PageSizeOption = (typeof PAGE_SIZES)[number];
+/** Cận trên của số trang: offset = (page-1)*pageSize phải vừa kiểu INT của SP (RS-01). */
+export const MAX_PAGE = 1_000_000;
 export const DEFAULT_PAGE_SIZE: PageSizeOption = '20';
 
 export interface PageMeta {
@@ -34,6 +36,7 @@ export class PaginationQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(MAX_PAGE)
   page?: number;
 
   @ApiPropertyOptional({ enum: PAGE_SIZES, default: DEFAULT_PAGE_SIZE, description: '"all" = tất cả' })

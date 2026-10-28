@@ -5,15 +5,18 @@
 // (chủ dự án chốt 16/10/2026, plan D10).
 import { Inject, Injectable } from '@nestjs/common';
 import { AUDIT_WRITER, type AuditWriter } from '../../../common/audit/audit-writer.js';
-import { UnauthorizedError, ValidationError } from '../../../common/errors.js';
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
+import { loginRetryAfterSeconds } from '../domain/loginThrottle.js';
 import { checkPassword } from '../domain/userRules.js';
 import {
   AUTH_USER_REPOSITORY,
+  LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
   TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   type AuthUserRepository,
+  type LoginAttemptStore,
   type PasswordHasher,
   type SessionUser,
   type TokenRevocationStore,
@@ -34,6 +37,7 @@ export interface ChangePasswordResult {
   expiresIn: number;
 }
 
+export const CHANGE_PASSWORD_THROTTLED = 'Nhập sai mật khẩu hiện tại quá nhiều lần, vui lòng thử lại sau';
 export const WRONG_CURRENT_PASSWORD = 'Mật khẩu hiện tại không đúng';
 
 @Injectable()
@@ -45,11 +49,20 @@ export class ChangePasswordService {
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
+    @Inject(LOGIN_ATTEMPT_STORE) private readonly attempts: LoginAttemptStore,
   ) {}
 
   async execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
     const details = checkPassword(input.newPassword, 'newPassword');
     if (details.length > 0) throw new ValidationError('Dữ liệu đổi mật khẩu không hợp lệ', details);
+
+    // RS-07: cùng giới hạn 5 lần / 15 phút như đăng nhập, theo người dùng (token bị đánh cắp không dò được mật khẩu hiện tại).
+    // Đặt chỗ trước khi so (đồng bộ, không await giữa kiểm và ghi) rồi trả lại khi đúng (RS-02).
+    const key = `user:${input.user.userId}`;
+    const nowMs = this.clock.now().getTime();
+    const retryAfter = loginRetryAfterSeconds(this.attempts.failures(key, nowMs), nowMs);
+    if (retryAfter > 0) throw new TooManyRequestsError(CHANGE_PASSWORD_THROTTLED, retryAfter);
+    this.attempts.recordFailure(key, nowMs);
 
     const credentials = await this.users.findCredentials(input.user.username);
     if (!credentials || credentials.userId !== input.user.userId || !credentials.isActive) {
@@ -68,6 +81,7 @@ export class ChangePasswordService {
       });
       throw new ValidationError(WRONG_CURRENT_PASSWORD, [{ field: 'currentPassword', message: WRONG_CURRENT_PASSWORD }]);
     }
+    this.attempts.release(key, nowMs);
     await this.users.changePassword(input.user.userId, await this.hasher.hash(input.newPassword), input.ipAddress);
 
     const changedAtMs = this.clock.now().getTime();

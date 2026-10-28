@@ -91,6 +91,8 @@ export interface TokenRevocationStore {
 export interface LoginAttemptStore {
   failures(ip: string, nowMs: number): number[];
   recordFailure(ip: string, atMs: number): void;
+  /** Bỏ MỘT lần đã ghi ở atMs: đặt chỗ trước khi so mật khẩu, trả lại khi đúng (RS-02). Khóa là IP hoặc `user:<id>` (RS-07). */
+  release(ip: string, atMs: number): void;
 }
 
 /** Phần AuthUser của người dùng phiên, dùng cho các hàm domain canAccessFactory, factoryScope, hasPermission. */
