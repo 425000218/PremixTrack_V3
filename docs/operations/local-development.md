@@ -447,3 +447,19 @@ cd server; npm run test:db
 
 - **Sau reverse proxy (nginx, IIS...):** đặt `TRUST_PROXY=<số lớp proxy>` (thường 1) trong `server/.env`. Mặc định 0: server dùng IP kết nối trực tiếp. Không đặt thì mọi người dùng cùng một IP (của proxy): 5 lần đăng nhập sai của một người chặn tất cả trong 15 phút, và nhật ký ghi IP của proxy. Chỉ đặt khi thật sự có proxy, vì khi đó `X-Forwarded-For` do proxy ghi mới đáng tin.
 - **Mã hóa kết nối SQL Server:** mặc định `DB_ENCRYPT=false`, `DB_TRUST_SERVER_CERTIFICATE=true` (hợp mạng LAN hiện tại). Có chứng chỉ hợp lệ trên SQL Server thì đặt `DB_ENCRYPT=true`, `DB_TRUST_SERVER_CERTIFICATE=false`.
+
+## 21. Health qua stored procedure (Q-002, Q-N02 (a)) — chờ chủ dự án duyệt và chạy
+
+`GET /api/v1/health` không còn chạy câu `SELECT` trực tiếp; nó gọi `dbo.usp_System_Health` (`database/procedures/system/`). Không đổi schema, không migration. SP chỉ đọc (tên DB, mức tương thích), `CREATE OR ALTER` nên chạy lại được, **không cần sao lưu** vì không ghi gì. Login ứng dụng chỉ có `EXECUTE` là đủ gọi SP (dòng `sys.databases` của chính DB đang kết nối luôn đọc được).
+
+Chưa chạy SP thì `/health` báo `database.status = DOWN` kèm lý do "Chưa tạo stored procedure kiểm tra sức khỏe" cho tới khi tạo; chưa có `.env` hoặc DB thì vẫn `NOT_RUN` như trước.
+
+```powershell
+powershell -File database/scripts/run-sql.ps1 -Step procedures            # xem trước
+powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute
+# hoặc chỉ SP này:
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/system/usp_System_Health.sql
+cd server; npm run test:db      # thêm tests/db/health.db.test.ts (3 ca: SP có, 1 dòng 150, login ứng dụng gọi được)
+```
+
+Kiểm tay (chỉ đọc): `sqlcmd -C -d PremixTrack_V3 -f 65001 -Q "EXEC dbo.usp_System_Health"` phải ra một dòng `DbName = PremixTrack_V3`, `CompatibilityLevel = 150`; sau đó `GET /api/v1/health` báo `database.status = UP`.
