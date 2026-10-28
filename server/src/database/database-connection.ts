@@ -13,15 +13,6 @@ const SQL_CANNOT_OPEN_DATABASE = 4060;
 
 export type DatabaseStatus = 'UP' | 'DOWN' | 'NOT_RUN';
 
-export interface DatabaseProbe {
-  status: DatabaseStatus;
-  name: string;
-  compatibilityLevel?: number;
-  responseTimeMs?: number;
-  /** Lý do khi không UP; không chứa host, login, mật khẩu. */
-  reason?: string;
-}
-
 export class DatabaseNotReadyError extends Error {
   constructor(
     readonly status: Exclude<DatabaseStatus, 'UP'>,
@@ -32,13 +23,13 @@ export class DatabaseNotReadyError extends Error {
   }
 }
 
-function errorNumber(err: unknown): number | undefined {
+export function errorNumber(err: unknown): number | undefined {
   const e = err as { number?: unknown; originalError?: { number?: unknown; info?: { number?: unknown } } };
   const n = e?.number ?? e?.originalError?.number ?? e?.originalError?.info?.number;
   return typeof n === 'number' ? n : undefined;
 }
 
-function errorCode(err: unknown): string {
+export function errorCode(err: unknown): string {
   const code = (err as { code?: unknown })?.code;
   return typeof code === 'string' ? code : 'UNKNOWN';
 }
@@ -101,28 +92,5 @@ export class DatabaseConnection implements OnApplicationBootstrap, OnApplication
   async pool(): Promise<ConnectionPool> {
     await this.ensureConnected();
     return (this.dataSource.driver as unknown as { master: ConnectionPool }).master;
-  }
-
-  /** Kiểm kết nối cho /health: tên DB và mức tương thích (G10: phải là 150). Không đọc dữ liệu nghiệp vụ. */
-  async probe(): Promise<DatabaseProbe> {
-    const started = Date.now();
-    try {
-      const pool = await this.pool();
-      const result = await pool
-        .request()
-        .query<{ name: string; compatibilityLevel: number }>(
-          'SELECT DB_NAME() AS name, CAST(compatibility_level AS INT) AS compatibilityLevel FROM sys.databases WHERE database_id = DB_ID()',
-        );
-      const row = result.recordset[0];
-      return {
-        status: 'UP',
-        name: row?.name ?? this.config.name,
-        compatibilityLevel: row?.compatibilityLevel,
-        responseTimeMs: Date.now() - started,
-      };
-    } catch (err) {
-      if (err instanceof DatabaseNotReadyError) return { status: err.status, name: this.config.name, reason: err.reason };
-      return { status: 'DOWN', name: this.config.name, reason: `Truy vấn kiểm tra lỗi (${errorCode(err)})` };
-    }
   }
 }

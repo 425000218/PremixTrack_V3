@@ -673,6 +673,12 @@ Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật,
 - **Ghi nhận, không sửa:** RS-05, 06, 08, 10, 13, 15; RS-12 thành Q-052 (`PROPOSED`).
 - **`NOT_RUN`:** `test:db` và giao diện với DB thật trong phiên này (không có thay đổi SP/giao diện lớn); RS-09, RS-14 chỉ kiểm bằng build client (client chưa có bộ test).
 
+## 3z2. Health qua stored procedure (28/10/2026, nhánh `feat/health-qua-sp`)
+
+Q-N02 (a) chốt: mọi câu SELECT đi qua SP. `/health` đổi từ câu `SELECT DB_NAME(), compatibility_level FROM sys.databases` (trong `DatabaseConnection.probe`, đã bỏ) sang `dbo.usp_System_Health` do `SqlHealthRepository` gọi qua `ProcedureService`. Hình dạng phản hồi và trạng thái UP/DOWN/NOT_RUN giữ nguyên; thêm lý do riêng khi chưa tạo SP (lỗi 2812, không lộ SQL). Rà SQL thô: trong `server/src` không còn câu SQL nào ngoài tên SP.
+- Kiểm đã chạy: `npm run build`, `npm test` PASS (88 file, 2291 test, có `healthSqlContract.test.ts` mới).
+- **Đã chạy trên DB thật (28/10/2026, chủ dự án):** tạo `usp_System_Health` lên `PremixTrack_V3`; kiểm nhanh `DbName = PremixTrack_V3`, `CompatibilityLevel = 150`; `npm run test:db` **PASS 238/238, 19 file**, gồm `health.db.test.ts` 3/3. Không còn `NOT_RUN` cho PR này.
+
 ## 3z. Chốt câu hỏi giảng viên 28/10/2026 (nhánh `chore/ghi-tra-loi-giang-vien`)
 
 Chủ dự án chốt phương án nhóm; **chưa có trả lời của giảng viên**, mọi mục "chờ giảng viên xác nhận". Chỉ đổi tài liệu, không đổi mã, không chạy SQL.
