@@ -52,23 +52,26 @@ export class ChangePasswordService {
     @Inject(LOGIN_ATTEMPT_STORE) private readonly attempts: LoginAttemptStore,
   ) {}
 
-  async execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+  /** RS-07: cùng giới hạn 5 lần sai / 15 phút như đăng nhập, theo người dùng (token bị đánh cắp không dò được mật khẩu hiện tại). */
+  execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+    return this.attempts.exclusive(`user:${input.user.userId}`, () => this.change(input));
+  }
+
+  private async change(input: ChangePasswordInput): Promise<ChangePasswordResult> {
     const details = checkPassword(input.newPassword, 'newPassword');
     if (details.length > 0) throw new ValidationError('Dữ liệu đổi mật khẩu không hợp lệ', details);
 
-    // RS-07: cùng giới hạn 5 lần / 15 phút như đăng nhập, theo người dùng (token bị đánh cắp không dò được mật khẩu hiện tại).
-    // Đặt chỗ trước khi so (đồng bộ, không await giữa kiểm và ghi) rồi trả lại khi đúng (RS-02).
     const key = `user:${input.user.userId}`;
     const nowMs = this.clock.now().getTime();
     const retryAfter = loginRetryAfterSeconds(this.attempts.failures(key, nowMs), nowMs);
     if (retryAfter > 0) throw new TooManyRequestsError(CHANGE_PASSWORD_THROTTLED, retryAfter);
-    this.attempts.recordFailure(key, nowMs);
 
     const credentials = await this.users.findCredentials(input.user.username);
     if (!credentials || credentials.userId !== input.user.userId || !credentials.isActive) {
       throw new UnauthorizedError(SESSION_INVALID);
     }
     if (!(await this.hasher.verify(input.currentPassword, credentials.passwordHash))) {
+      this.attempts.recordFailure(key, nowMs);
       await this.audit.write({
         userId: input.user.userId,
         username: input.user.username,
@@ -81,7 +84,6 @@ export class ChangePasswordService {
       });
       throw new ValidationError(WRONG_CURRENT_PASSWORD, [{ field: 'currentPassword', message: WRONG_CURRENT_PASSWORD }]);
     }
-    this.attempts.release(key, nowMs);
     await this.users.changePassword(input.user.userId, await this.hasher.hash(input.newPassword), input.ipAddress);
 
     const changedAtMs = this.clock.now().getTime();

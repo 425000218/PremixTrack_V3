@@ -62,18 +62,21 @@ export class LoginService {
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
   ) {}
 
-  async execute(input: LoginInput): Promise<LoginResult> {
+  /** RS-02: request cùng IP chạy lần lượt, nên 100 request song song không cùng thấy "0 lần sai" rồi cùng được thử mật khẩu. */
+  execute(input: LoginInput): Promise<LoginResult> {
+    return this.attempts.exclusive(input.ipAddress, () => this.attempt(input));
+  }
+
+  private async attempt(input: LoginInput): Promise<LoginResult> {
     const nowMs = this.clock.now().getTime();
     const retryAfter = loginRetryAfterSeconds(this.attempts.failures(input.ipAddress, nowMs), nowMs);
     // Lần bị chặn không ghi nhật ký: tránh bị dùng để làm đầy sys_Audit_Log (log truy cập vẫn có dòng 429).
     if (retryAfter > 0) throw new TooManyRequestsError(LOGIN_THROTTLED, retryAfter);
 
-    // RS-02: đặt chỗ NGAY (đồng bộ với bước kiểm ở trên, không await giữa hai bước) rồi trả lại khi đăng nhập đúng; ghi lần sai
-    // sau khi so mật khẩu thì N request song song đều thấy 0 lần sai và đều được thử.
-    this.attempts.recordFailure(input.ipAddress, nowMs);
     const found = await this.users.findCredentials(input.username);
     const passwordOk = await this.hasher.verify(input.password, found?.passwordHash ?? DUMMY_HASH);
     if (!found || !passwordOk || !found.isActive) {
+      this.attempts.recordFailure(input.ipAddress, nowMs);
       await this.audit.write({
         userId: found?.userId ?? null,
         username: input.username,
@@ -91,7 +94,6 @@ export class LoginService {
     // Đọc người dùng + vai trò + quyền như mọi request sau (A6); vai trò hỏng dữ liệu → từ chối (G5).
     const user = await this.users.findSessionUser(found.userId);
     if (!user || !user.isActive) throw new UnauthorizedError(LOGIN_FAILED);
-    this.attempts.release(input.ipAddress, nowMs);
 
     const issued = this.tokens.issue(user.userId, issuedAfterForLogin(this.revoked.revokedUpTo(user.userId), nowMs));
     await this.audit.write({

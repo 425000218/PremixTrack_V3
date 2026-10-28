@@ -24,13 +24,16 @@ export class InMemoryLoginAttemptStore implements LoginAttemptStore {
     this.byIp.set(ip, [...recentFailures(this.byIp.get(ip) ?? [], atMs), atMs]);
   }
 
-  release(ip: string, atMs: number): void {
-    const times = this.byIp.get(ip);
-    const i = times ? times.indexOf(atMs) : -1;
-    if (!times || i < 0) return;
-    const rest = [...times.slice(0, i), ...times.slice(i + 1)];
-    if (rest.length === 0) this.byIp.delete(ip);
-    else this.byIp.set(ip, rest);
+  private readonly tails = new Map<string, Promise<unknown>>();
+
+  exclusive<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    const run = (this.tails.get(key) ?? Promise.resolve()).then(fn, fn);
+    const tail = run.catch(() => undefined);
+    this.tails.set(key, tail);
+    void tail.then(() => {
+      if (this.tails.get(key) === tail) this.tails.delete(key);
+    });
+    return run;
   }
 }
 
