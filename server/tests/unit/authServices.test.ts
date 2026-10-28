@@ -4,7 +4,7 @@ import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../
 import { InMemoryLoginAttemptStore, InMemoryTokenRevocationStore } from '../../src/modules/auth/infrastructure/in-memory-stores.js';
 import type { IssuedToken, TokenService, VerifiedToken } from '../../src/modules/auth/ports.js';
 import { AuthenticateRequestService, LOGIN_REQUIRED, SESSION_INVALID } from '../../src/modules/auth/services/authenticate-request.service.js';
-import { ChangePasswordService, WRONG_CURRENT_PASSWORD } from '../../src/modules/auth/services/change-password.service.js';
+import { CHANGE_PASSWORD_THROTTLED, ChangePasswordService, WRONG_CURRENT_PASSWORD } from '../../src/modules/auth/services/change-password.service.js';
 import { CreateInitialAdminService } from '../../src/modules/auth/services/create-initial-admin.service.js';
 import { issuedAfterForLogin, LOGIN_FAILED, LOGIN_THROTTLED, LoginService } from '../../src/modules/auth/services/login.service.js';
 import { LogoutService } from '../../src/modules/auth/services/logout.service.js';
@@ -58,7 +58,7 @@ function setup() {
     audit,
     login: new LoginService(users, hasher, tokens, attempts, audit, appClock, revoked),
     authenticate: new AuthenticateRequestService(tokens, revoked, users, appClock),
-    changePassword: new ChangePasswordService(users, hasher, tokens, revoked, audit, appClock),
+    changePassword: new ChangePasswordService(users, hasher, tokens, revoked, audit, appClock, attempts),
     logout: new LogoutService(tokens, revoked),
     createAdmin: new CreateInitialAdminService(users, hasher),
   };
@@ -116,6 +116,12 @@ describe('LoginService', () => {
     await expect(s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: '192.0.2.2' })).resolves.toBeDefined();
     s.clock.advance(15 * 60_000);
     await expect(s.login.execute({ username: 'admin', password: 'matkhau-admin', ipAddress: IP })).resolves.toBeDefined();
+  });
+
+  it('RS-02: 20 request đăng nhập sai chạy song song chỉ được so mật khẩu tối đa 5 lần, còn lại 429', async () => {
+    const results = await Promise.allSettled(Array.from({ length: 20 }, () => s.login.execute({ username: 'admin', password: 'sai', ipAddress: IP })));
+    expect(s.hasher.verifyCalls).toHaveLength(5);
+    expect(results.filter((r) => r.status === 'rejected' && r.reason instanceof TooManyRequestsError)).toHaveLength(15);
   });
 
   it('đăng nhập đúng không tính là lần sai', async () => {
@@ -199,6 +205,17 @@ describe('ChangePasswordService', () => {
     expect(s.users.passwordChanges).toEqual([]);
     expect(s.audit.entries.at(-1)).toMatchObject({ action: 'auth.change-password', result: 'FAILURE' });
     await expect(s.authenticate.execute(token)).resolves.toBeDefined();
+  });
+
+  it('RS-07: sai mật khẩu hiện tại lần thứ 6 trong 15 phút → 429 kể cả mật khẩu đúng; đúng ở lần trước thì không tính', async () => {
+    const { user } = await session();
+    for (let i = 0; i < 5; i++) {
+      await expect(s.changePassword.execute({ user, currentPassword: 'sai', newPassword: 'matkhau-moi-1', ipAddress: IP })).rejects.toBeInstanceOf(ValidationError);
+    }
+    const err = await s.changePassword.execute({ user, currentPassword: 'matkhau-admin', newPassword: 'matkhau-moi-1', ipAddress: IP }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TooManyRequestsError);
+    expect((err as Error).message).toBe(CHANGE_PASSWORD_THROTTLED);
+    expect(s.users.passwordChanges).toEqual([]);
   });
 
   it('mật khẩu mới < 8 ký tự → 400, không đọc CSDL', async () => {

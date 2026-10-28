@@ -23,6 +23,18 @@ export class InMemoryLoginAttemptStore implements LoginAttemptStore {
     }
     this.byIp.set(ip, [...recentFailures(this.byIp.get(ip) ?? [], atMs), atMs]);
   }
+
+  private readonly tails = new Map<string, Promise<unknown>>();
+
+  exclusive<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    const run = (this.tails.get(key) ?? Promise.resolve()).then(fn, fn);
+    const tail = run.catch(() => undefined);
+    this.tails.set(key, tail);
+    void tail.then(() => {
+      if (this.tails.get(key) === tail) this.tails.delete(key);
+    });
+    return run;
+  }
 }
 
 @Injectable()

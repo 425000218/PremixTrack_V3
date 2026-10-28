@@ -19,7 +19,7 @@ Nguồn: `docs/chuyen-giao/USER-STORIES.md` mục I; ma trận quyền `docs/dom
 
 | Actor | Loại | Phạm vi nhà máy | Mã vai trò |
 |---|---|---|---|
-| Quản trị hệ thống | Primary | ALL | `ADMIN` (20 quyền, không làm nghiệp vụ điều phối) |
+| Quản trị hệ thống | Primary | ALL | `ADMIN` (21 quyền, không làm nghiệp vụ điều phối) |
 | Điều phối trưởng chuỗi cung ứng | Primary | ALL | `PLANNER` (18) |
 | Điều phối viên nhà máy | Primary | ASSIGNED | `FACTORY` (10) |
 | Cấp quản lý | Primary | ALL | `VIEWER` (6) |

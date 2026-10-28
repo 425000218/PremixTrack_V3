@@ -62,7 +62,12 @@ export class LoginService {
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
   ) {}
 
-  async execute(input: LoginInput): Promise<LoginResult> {
+  /** RS-02: request cùng IP chạy lần lượt, nên 100 request song song không cùng thấy "0 lần sai" rồi cùng được thử mật khẩu. */
+  execute(input: LoginInput): Promise<LoginResult> {
+    return this.attempts.exclusive(input.ipAddress, () => this.attempt(input));
+  }
+
+  private async attempt(input: LoginInput): Promise<LoginResult> {
     const nowMs = this.clock.now().getTime();
     const retryAfter = loginRetryAfterSeconds(this.attempts.failures(input.ipAddress, nowMs), nowMs);
     // Lần bị chặn không ghi nhật ký: tránh bị dùng để làm đầy sys_Audit_Log (log truy cập vẫn có dòng 429).

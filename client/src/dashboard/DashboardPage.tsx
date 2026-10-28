@@ -76,11 +76,13 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [optionsError, setOptionsError] = useState(false); // RS-14
 
   useEffect(() => {
-    listSnapshotDates().then(setDates).catch(() => setDates([]));
-    listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listMaterialCategories().then(setCategories).catch(() => setCategories([]));
+    const failed = () => setOptionsError(true);
+    listSnapshotDates().then(setDates).catch(() => (setDates([]), failed()));
+    listFactoryOptions().then(setFactories).catch(() => (setFactories([]), failed()));
+    listMaterialCategories().then(setCategories).catch(() => (setCategories([]), failed()));
   }, []);
 
   const queryString = useMemo(() => {
@@ -175,6 +177,11 @@ export function DashboardPage() {
 
       <StaleDataBanner />
 
+      {optionsError && (
+        <div role="alert" className={ALERT_ERROR}>
+          Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.
+        </div>
+      )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{error}</span>
