@@ -226,7 +226,7 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: plan TASK-B01 (�
 ### Giới hạn đã biết
 - Danh sách token thu hồi (đăng xuất, đổi mật khẩu) và bộ đếm lần sai nằm trong bộ nhớ: khởi động lại server là mất. Token đã đăng xuất dùng lại được tới hết hạn 8h.
 - Khi chưa có DB, đăng nhập trả 500 với thông báo chung. Health vẫn báo `NOT_RUN` đúng.
-- `/api/docs` chưa giới hạn quyền `api-docs.view` (Q-005). IP sau reverse proxy chưa xử lý (Q-006).
+- `/api/docs` chưa giới hạn quyền `api-docs.view`: chủ dự án chốt 28/10/2026 để luôn mở (Q-005). IP sau reverse proxy: `TRUST_PROXY` đã có (RS-03), bật khi deploy (Q-006, Q-058).
 
 ## 3c. Kết quả bước 2 — F01b (17/10/2026)
 
@@ -602,7 +602,7 @@ Gói module M04 và M07 (phần F04c); story US-SUP-05, US-POS-01, US-LOC-01, US
 - **Kiểm tra đã chạy (27/10/2026):** `server/`: `npm run build` sạch, `npm test` PASS 81 file / 2.044 ca (mới: `e2e/delivery-plan-suggestions.e2e.test.ts` 17 ca, `unit/pairProjection.test.ts` 6 ca, 2 ca dự phóng ở `e2e/position.e2e.test.ts`; năm ví dụ BR-36c đã có ở `suggestDeliveries.test.ts`); lint chỉ còn 2 cảnh báo `no-new-array` có sẵn ở `suggestDeliveries.ts` (domain chép từ FE, không sửa, G4); `client/`: `npm run build` sạch.
 - **Giao diện với DB thật (Playwright MCP, server và client thật; ảnh `docs/playwright-mcp/kq-dexuat-*.png`, `kq-duphong-chitiet-planner.png`):** `demo_planner`, tuần 26/10/2026, ngày chốt 23/10: bấm "Đề xuất" điền 54 ô nháp ở 45 dòng nháp, 34 cặp thiếu nguồn, thông báo "chưa lưu"; bấm lại vẫn 45 dòng (không nhân đôi); 375px không cuộn ngang. `demo_factory`: thấy nút, chỉ cặp nhà máy BD (6 dòng nháp); lọc nhà máy khác → 403 (API). `demo_viewer`: không có nút Đề xuất, Lưu; API 403. `admin`: API 403. Chi tiết cặp: dự phóng 28 dòng, cờ "dưới mức an toàn", thiếu nguồn, lần giao đề xuất. Tuần 12/10 (đã qua): `PAST_WEEK`.
 - **Đã ghi thật lên DB demo:** không có (đề xuất chỉ đọc; không bấm Lưu). Mỗi lần đăng nhập có ghi nhật ký đăng nhập như thường lệ.
-- **`NOT_RUN`:** (a) execution plan `usp_Position_LoadSnapshot` với dữ liệu lớn (cần quyền `SHOWPLAN` và chủ dự án duyệt lệnh); (b) lưu nháp rồi đường dự phóng đổi trên giao diện DB thật (phần đường dự phóng của AC-LOC-01.1, AC-SUP-06.1 kiểm bằng `unit/pairProjection.test.ts`, không kiểm trên giao diện để khỏi ghi DB); (c) nền tối chỉ kiểm bằng lớp `dark:` của Tailwind, chưa chụp; (d) vai trò ADMIN trên giao diện (không có tài khoản demo ADMIN, kiểm bằng API: 403; ADMIN không có `delivery-plan.edit` nên không thấy nút).
+- **`NOT_RUN`:** (a) execution plan `usp_Position_LoadSnapshot` với dữ liệu lớn (cần quyền `SHOWPLAN` và chủ dự án duyệt lệnh); (b) lưu nháp rồi đường dự phóng đổi trên giao diện DB thật (phần đường dự phóng của AC-LOC-01.1, AC-SUP-06.1 kiểm bằng `unit/pairProjection.test.ts`, không kiểm trên giao diện để khỏi ghi DB); ~~(c) nền tối chỉ kiểm bằng lớp `dark:` của Tailwind, chưa chụp~~ (đã kiểm 28/10/2026, mục 3z); ~~(d) vai trò ADMIN trên giao diện~~ (đã kiểm 28/10/2026: có tài khoản `admin`, không thấy nút ghi ở Kế hoạch giao, mục 3z).
 
 ## 3v. Bước 14 — F01c phân quyền động + M09 xem nhật ký (27/10/2026, nhánh `feat/b17-phan-quyen-nhat-ky`)
 
@@ -635,7 +635,7 @@ Gói module M08 (phần F08b, **đã duyệt 27/10/2026**); story US-SUP-10 (AC-
 - **Đã ghi thật lên DB demo:** 1 dòng `fact_Purchase_Need` (BD · 2300138, trạng thái Bỏ, người thêm `demo_planner`; app không có SP xóa) và 3 dòng nhật ký `purchase-need.add`, `.update`, `.status` (nhật ký chỉ thêm dòng). Dọn tùy chọn (lệnh GHI, chủ dự án chạy): `DELETE FROM dbo.fact_Purchase_Need WHERE NeedStatus = N'DROPPED'` (chỉ khi chắc bảng không còn dòng thật).
 - **Execution plan (28/10/2026, `SHOWPLAN_TEXT` bằng login test sau khi chủ dự án cấp `SHOWPLAN`; không chạy truy vấn, không ghi gì):** `usp_PurchaseNeed_ChangeStatus`: `Clustered Index Seek` trên `PK_fact_Purchase_Need` theo `NeedID` (tốt). `usp_PurchaseNeed_Upsert`: các kiểm tra `dim_Factory`, `dim_Material`, `dim_Factory_Material` đều `Clustered Index Seek`; riêng câu đọc dòng WAITING của cặp (`UPDLOCK, HOLDLOCK`) là `Clustered Index Scan` trên `PK_fact_Purchase_Need` thay vì seek `UX_Need_Waiting` (bảng chỉ vài dòng nên trình tối ưu chọn quét). `usp_PurchaseNeed_List`: câu lọc là `Clustered Index Scan` trên `PK_fact_Purchase_Need` với điều kiện kiểu `@Tham_số IS NULL OR cột …` (kế hoạch dùng chung cho mọi bộ lọc), nối `dim_Material`, `dim_Factory`, `sys_User_Factory` đều bằng `Seek` (SHOWPLAN không biết bảng tạm `#Matched` nên đo riêng câu lọc, không đo cả SP). **Kết luận: chưa thêm chỉ mục** (bảng nhỏ: quét vài trăm dòng không đáng kể; chưa có số đo chậm). Cần xem lại khi bảng lớn: ở `Upsert`, quét dưới `HOLDLOCK` khóa cả bảng trong lúc ghi nên hai lần thêm cặp khác nhau cùng lúc phải đợi nhau (không sai kết quả); khi đó cân nhắc ép `WITH (INDEX(UX_Need_Waiting))` hoặc đo lại sau khi bảng có dữ liệu.
 - **Kiểm lại giao diện sau merge (28/10/2026, trình duyệt MCP, `demo_planner`, DB thật):** thêm lại BD · 2300138 (dòng cũ đã Bỏ) → `POST` 201, tab Danh sách cần mua có **2 dòng** (Chờ mới + Bỏ cũ): chỉ mục duy nhất có lọc theo WAITING đúng như thiết kế (dòng cũ không chặn dòng mới). Đổi dòng mới sang "Đã chuyển" → bảng hiện "Đã chuyển", mất nút. **Đã ghi thật lên DB demo (thêm):** 1 dòng `fact_Purchase_Need` (Đã chuyển) và 2 dòng nhật ký; cả bảng hiện có 2 dòng demo (Đã chuyển, Bỏ), cùng cặp BD · 2300138.
-- **`NOT_RUN`:** (a) `demo_viewer` trên giao diện (đã kiểm e2e); (b) ~~lượng thiếu làm tròn LÊN kg nguyên (cột DECIMAL(18,0)): chủ dự án chưa có ý kiến về quy ước làm tròn~~ (chốt 28/10/2026: BR-36f, Q-029).
+- **`NOT_RUN`:** (a) ~~`demo_viewer` trên giao diện~~ (đã kiểm 28/10/2026, mục 3z); (b) ~~lượng thiếu làm tròn LÊN kg nguyên (cột DECIMAL(18,0)): chủ dự án chưa có ý kiến về quy ước làm tròn~~ (chốt 28/10/2026: BR-36f, Q-029).
 
 ## 3x. Chốt việc chờ 28/10/2026 (nhánh `chore/chot-viec-cho`)
 
@@ -646,6 +646,26 @@ Chủ dự án ủy quyền phiên điều phối đề xuất và chốt; chủ
 - **Q-019 dự phòng debug:** 10–18/11 debug, nghiệm thu; 19–21/11 deploy, báo cáo, slide; 22–24/11 đệm; nộp 25/11 (kế hoạch mục 4).
 - **Phát hiện khi soạn:** danh sách công nghệ xin duyệt còn ghi `xlsx 0.18.5` và `@tanstack/react-query`, nhưng code đã dùng `xlsx` 0.20.3 từ CDN SheetJS và client không còn react-query; chủ dự án cân nhắc sửa danh sách trước khi gửi thầy (chưa sửa ở PR này vì ngoài phạm vi).
 
+## 3z. Kiểm giao diện bổ sung 28/10/2026 (nhánh `chore/dong-notrun-giao-dien`)
+
+Playwright MCP, server và client thật (checkout chính, cùng commit `dev` 18973e8), DB `PremixTrack_V3`. Ảnh `docs/playwright-mcp/kq-ra-soat-*.png`. Tài khoản `admin`, `demo_planner`, `demo_viewer`. Mã nguồn không bị sửa.
+
+| # | Mục | Kết quả |
+|---|---|---|
+| 1 | F04c: Đề xuất → sửa ô → LƯU → đường dự phóng 28 ngày; dọn lại | **Một phần.** PASS: "Đề xuất" (HG · 2300138, tuần 26/10) điền 1 ô nháp T7 = 20,207 tấn kèm ⓘ giải thích, sửa thành 10 (`kq-ra-soat-f04c-de-xuat.png`). **`NOT_RUN`: bước Lưu kế hoạch**: lệnh ghi lên DB demo dùng chung bị bộ phân loại quyền của phiên chặn (không vòng qua); nháp bỏ khi rời trang, chưa ghi gì. Cần chủ dự án cho phép (hoặc tự bấm) rồi chạy lại: lưu, mở chi tiết cặp, kiểm đường dự phóng, xóa dòng và lưu để dọn |
+| 2 | Nền tối (`prefers-color-scheme: dark`) | **PASS.** Nền, chữ, viền, đầu bảng, ô nhập, nút, nhãn trạng thái đều đọc được, không có chữ đen trên nền tối: lưới Kế hoạch giao có ô nháp (`kq-ra-soat-toi-kehoach.png`), khung Thiếu nguồn + nút "Đưa vào danh sách cần mua" (`-thieunguon.png`), Vị thế và chi tiết cặp (`-vithe.png`, `-chitiet-cap.png`), hộp thoại Sửa nhu cầu tháng (`-hop-suanhucau.png`), Đề nghị mua tab Gợi ý và Danh sách cần mua (`-demua.png`, `-canmua.png`), Tồn bị khóa và hộp thoại Khóa hàng (`-khoa.png`, `-hop-khoa.png`), Danh mục: Cặp theo dõi, Ngưỡng theo cặp (+ hộp thoại Thêm ghi đè), Cấu hình chung (`-catalog-*.png`, `-hop-nguong.png`), Nhật ký, Phân quyền, Tài khoản (`-nhatky.png`, `-phanquyen.png`, `-taikhoan.png`). **Chưa chụp (`NOT_RUN`):** hộp thoại Tạo đề nghị mua / Đổi trạng thái / Hủy, Tạo vai trò, Xem chi tiết nhật ký (cùng lớp `Dialog.tsx` đã kiểm; mở được chỉ khi bấm thao tác ghi hoặc cần dữ liệu riêng) |
+| 3 | ADMIN trên giao diện | **PASS.** `admin` đăng nhập được (có sẵn từ F01a, mục 3k). Menu có Tài khoản, Phân quyền, Nhật ký. Kế hoạch giao, Tồn bị khóa, Điều chuyển, Vị thế: không có nút ghi nào; Đề nghị mua, Danh mục: chỉ có các tab. Phân quyền, Nhật ký, Tài khoản dùng được |
+| 4 | F08b `demo_viewer` | **PASS.** Menu không có "Đề nghị mua"; vào `/purchase-requests` → màn "Không có quyền" (không có tab, không gọi API); `GET /purchase-needs`, `/purchase-requests` → 403 (`kq-ra-soat-f08b-viewer.png`). Không lỗi vỡ giao diện, không lỗi trang |
+| 5 | F07 409 hai phiên | **`NOT_RUN`.** Cần hai lần Lưu thật lên DB demo; cùng lý do mục 1 (bị chặn). 409 vẫn được kiểm bằng e2e và `test:db` |
+| 6 | Trạng thái trống; 375px | **PASS.** Nhật ký lọc "zzzkhongco" → "Không có dòng nhật ký nào khớp bộ lọc" (`kq-ra-soat-trong-nhatky-375.png`); Ngưỡng theo cặp (0 dòng) hiện "Chưa có cặp nào ghi đè ngưỡng". 375px, `scrollWidth = clientWidth` (không cuộn ngang): Nhật ký, Phân quyền (Vai trò, Ma trận quyền), Tài khoản, Đề nghị mua (3 tab) (`kq-ra-soat-m09-375.png`, `-f01c-vaitro-375.png`, `-f01c-matran-375.png`, `-f08b-canmua-375.png`). Bảng điều khiển trống: chưa dựng được (DB có dữ liệu), `NOT_RUN` |
+
+- **Đã ghi lên DB demo:** không có dòng nghiệp vụ nào. Chỉ nhật ký đăng nhập `auth.login` (admin, demo_planner, demo_viewer, vài lần mỗi tài khoản, 28/10/2026) vào `sys_Audit_Log`, không dọn được.
+- **Lỗi giao diện phát hiện:** không có. Lưu ý (không phải lỗi): ô ngày theo định dạng trình duyệt (`mm/dd/yyyy` trên máy này); tải lại trang (F5) mất phiên vì token chỉ ở bộ nhớ (đúng thiết kế).
+- **Còn `NOT_RUN`:** mục 1 (bước Lưu, dự phóng đổi, dọn), mục 5 (409 hai phiên), hộp thoại ghi và Xem chi tiết ở nền tối, Bảng điều khiển trống.
+- **Cách kiểm mục 1 và 5 (chủ dự án tự làm, dùng `demo_planner`; ghi tối thiểu, dọn ngay):**
+  1. Mục 1: Kế hoạch giao, tuần 26/10/2026, lọc HG và 2300138 → "Đề xuất" → sửa ô T7 còn 10 → "Lưu kế hoạch" (thông báo lưu, có cảnh báo vượt PO thì vẫn lưu). Mở Vị thế → dòng HG · 2300138 → mục "Dự phóng tồn 28 ngày": lần giao 31/10 phải là 10 tấn (không còn 20,207), đường tồn đổi theo. Dọn: quay lại lưới, "Xóa" dòng đó, lưu lại; lưới tuần 26/10 trống như cũ (ghi thêm 2 dòng `delivery-plan.save` vào `sys_Audit_Log`, không dọn được).
+  2. Mục 5: mở hai cửa sổ ẩn danh (hai phiên độc lập), cùng đăng nhập `demo_planner`, cùng mở Kế hoạch giao tuần 26/10, lọc HG và 2300138, bấm "Thêm dòng" (chọn PO HG/PO/000015088). Cửa sổ A: nhập T7 = 1 → Lưu (thành công). Cửa sổ B (chưa tải lại): nhập T7 = 2 → Lưu → phải hiện "Lưới đã được người khác lưu, tải lại" kèm nút "Tải lại lưới"; bấm nút → lưới có dòng của A (1 tấn). Dọn: ở một cửa sổ, "Xóa" dòng, lưu; tuần 26/10 trống.
+
 ## 3y. Rà soát chéo 28/10/2026 (nhánh `fix/ra-soat-cheo`)
 
 Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật, đối chiếu TRUY-VET-AC). Báo cáo đầy đủ: `docs/plans/RA-SOAT-CHEO-28-10.md`. Kết quả: 0 CRITICAL, 0 HIGH, 3 MEDIUM, 12 LOW; G1–G10 đạt; không đụng SP hay schema nên không cần `test:db`.
@@ -653,11 +673,22 @@ Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật,
 - **Ghi nhận, không sửa:** RS-05, 06, 08, 10, 13, 15; RS-12 thành Q-052 (`PROPOSED`).
 - **`NOT_RUN`:** `test:db` và giao diện với DB thật trong phiên này (không có thay đổi SP/giao diện lớn); RS-09, RS-14 chỉ kiểm bằng build client (client chưa có bộ test).
 
-## 3z. Health qua stored procedure (28/10/2026, nhánh `feat/health-qua-sp`)
+## 3z2. Health qua stored procedure (28/10/2026, nhánh `feat/health-qua-sp`)
 
 Q-N02 (a) chốt: mọi câu SELECT đi qua SP. `/health` đổi từ câu `SELECT DB_NAME(), compatibility_level FROM sys.databases` (trong `DatabaseConnection.probe`, đã bỏ) sang `dbo.usp_System_Health` do `SqlHealthRepository` gọi qua `ProcedureService`. Hình dạng phản hồi và trạng thái UP/DOWN/NOT_RUN giữ nguyên; thêm lý do riêng khi chưa tạo SP (lỗi 2812, không lộ SQL). Rà SQL thô: trong `server/src` không còn câu SQL nào ngoài tên SP.
 - Kiểm đã chạy: `npm run build`, `npm test` PASS (88 file, 2291 test, có `healthSqlContract.test.ts` mới).
 - **`NOT_RUN`:** chạy SP và `npm run test:db` (chờ chủ dự án duyệt lệnh, `local-development.md` mục 21). PR chỉ merge sau khi có kết quả.
+
+## 3z. Chốt câu hỏi giảng viên 28/10/2026 (nhánh `chore/ghi-tra-loi-giang-vien`)
+
+Chủ dự án chốt phương án nhóm; **chưa có trả lời của giảng viên**, mọi mục "chờ giảng viên xác nhận". Chỉ đổi tài liệu, không đổi mã, không chạy SQL.
+- **Q-N02 (a)** (Q-053): mọi SELECT cũng qua SP, công thức ở `domain/` (G3). Q-002 → `CONFIRMED`: `/health` dùng SP `usp_System_Health`, SP do PR health (`feat/health-qua-sp`) thêm.
+- **Q-N03 (a)** (Q-054): SQL Server 2022 mức 150; G10 giữ. **Q-N04 (a)** (Q-055): giữ gói `{ success, message, data, meta }`.
+- **Q-N05: chưa chốt** (chủ dự án rà lại Q-012); giữ nguyên Q-012 và Q-N05.
+- **Q-023:** giữ không phân trang, xác nhận lại 28/10. **R1 (a)** (Q-056): SheetJS bản mới từ CDN (`xlsx` 0.20.3). **R2 (b)** (Q-057): bỏ react-query; V3 cũng không cài `axios` (dùng `fetch`), nên R2 không còn hiệu lực, danh sách xin duyệt đã sửa theo thực tế.
+- **Q-005 (b):** `/api/docs` luôn mở; `api-docs.view` giữ trong ma trận, không chặn trang (đặc tả 3.3, `roles-permissions.md` sửa; không đổi seed).
+- **Q-006:** giao task deploy; mới **Q-058** (`NEEDS_CONFIRMATION`) liệt kê 7 điều thiếu cho deploy LXC 101 (`/opt/Premixtrac_V3`).
+- **Docs sửa:** `open-questions.md`, `CAU-HOI-GUI-GIANG-VIEN.md`, `DANH-SACH-CONG-NGHE-XIN-DUYET.md`, đặc tả (3.3, 16.2), `roles-permissions.md`, mục này và mục 4. Số phiên bản đặc tả giữ nguyên vì chỉ ghi quyết định chờ xác nhận.
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
@@ -668,10 +699,10 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
-3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
-4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
+3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), ~~Q-002 (health đọc metadata)~~ (chốt 28/10/2026, SP ở PR health); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
+4. Câu hỏi gửi giảng viên vẫn đang treo (chủ dự án đã chốt phương án nhóm 28/10/2026, mục 3z, **chờ giảng viên xác nhận**): Q-N02, Q-N03, Q-N04, R1, R2, Q-023, Q-005. **Q-N05 chưa chốt** (rà lại Q-012).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
-6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
+6. ~~Trả lời Q-005 và Q-006~~ (chốt 28/10/2026: `/api/docs` luôn mở; `trust proxy` giao task deploy). Còn: trả lời Q-058 (deploy LXC 101: thư mục import/export, tên thư mục hoa/thường, HĐH và Node, reverse proxy/HTTPS, vị trí DB và chuỗi kết nối, systemd/pm2, cách cập nhật).
 7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
 8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
