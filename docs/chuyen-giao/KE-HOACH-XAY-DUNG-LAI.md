@@ -49,6 +49,9 @@ Theo thứ tự E.3 của đặc tả; mỗi bước là một task, một phiê
 | 3 | 27/10–02/11 | 6 F04a Vị thế · 7 F05 Bảng điều khiển · 8 F06 Khóa hàng · 9 F02b Cấu hình, ngưỡng · 10 F07 Kế hoạch giao | Số trên màn hình khớp bản FE với cùng dữ liệu |
 | 4 | 03–09/11 | 11 F08 Đề nghị mua · 12 F04b Sửa nhu cầu, PO trễ, cờ BR-49 → 51, BR-48 · 13 F04c Dự phóng, đề xuất lịch giao · 14 F01c Phân quyền động + nhật ký | Đủ chức năng của bản FE |
 | Sau 09/11 | 10–25/11 | 15 F08b Danh sách cần mua (cắt nếu trễ) · deploy song song · báo cáo | |
+| | 10–18/11 | Dự phòng debug, nghiệm thu, sửa lỗi (7 ngày làm việc); không thêm chức năng | Q-019: đề xuất do phiên điều phối chốt theo ủy quyền, 28/10/2026; chủ dự án đọc lại ở PR, sửa số nếu khác |
+| | 19–21/11 | Deploy song song, báo cáo, slide | |
+| | 22–24/11 | Đệm | Nộp 25/11 |
 
 Trễ tiến độ: cắt từ cuối bảng (ưu tiên S, C trước), không bỏ test.
 

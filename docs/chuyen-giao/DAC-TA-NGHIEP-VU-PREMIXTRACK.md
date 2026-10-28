@@ -3,7 +3,7 @@
 Phiên bản: 1.3 · Ngày: 25/10/2026 · Người quyết định nghiệp vụ: chủ dự án
 Bản sao trong PremixTrack_V3 (15/10/2026): chỉ đổi tiền tố stored procedure `sp_` → `usp_` theo quyết định C4 của kế hoạch (chủ dự án chốt 15/10/2026, GV-03); nội dung nghiệp vụ giữ nguyên bản 1.2.
 Nguồn: dự án cũ `PremixTrack-FE`, nhánh `refactor`, commit `f23a8ad` (TASK-001 → TASK-036, TASK-038 → TASK-040 DONE; TASK-037 chuyển sang dự án mới). **Dự án cũ dừng ở đây**; mọi việc tiếp theo làm ở dự án mới.
-Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A). · 1.3 (25/10/2026) hợp nhất User Story (`USER-STORIES.md` 1.1), thêm đánh giá khả thi (mục 1.1), tách ADMIN khỏi nghiệp vụ điều phối, FACTORY lập kế hoạch giao và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, quyền `audit.view`, 3 luồng mới (6.7 → 6.9), bước 5a (cập nhật ma trận quyền) ở E.3; chủ dự án chốt Q1 → Q16
+Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A). · 1.3 (25/10/2026) hợp nhất User Story (`USER-STORIES.md` 1.1), thêm đánh giá khả thi (mục 1.1), tách ADMIN khỏi nghiệp vụ điều phối, FACTORY lập kế hoạch giao và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, quyền `audit.view`, 3 luồng mới (6.7 → 6.9), bước 5a (cập nhật ma trận quyền) ở E.3; chủ dự án chốt Q1 → Q16 · 1.3.1 (28/10/2026) sửa mục 5.9 và dòng F08 ở mục 3.1 cho khớp Q-028 (27/10/2026): `purchase-need.view` cho ADMIN, PLANNER; `purchase-need.edit` chỉ PLANNER
 Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án chốt trong dự án cũ; `PROPOSED`, `NEEDS_CONFIRMATION` chưa phải yêu cầu chính thức.
 
 ## 0. Cách dùng file này
@@ -212,7 +212,7 @@ Mỗi module dưới đây khi làm ở dự án mới theo yêu cầu riêng �
 | F05 Bảng điều khiển | Ô tổng theo mức, ma trận NM × NL, ô tồn bị khóa, lần nạp gần nhất | Mọi vai trò | M |
 | F06 Tồn bị khóa | Khóa hàng, mở khóa, danh sách | ADMIN, PLANNER, FACTORY | S |
 | F07 Kế hoạch giao hàng | Lưới tuần, đối chiếu đã nhận, cảnh báo vượt PO, đề xuất lịch giao | ADMIN, PLANNER sửa; mọi vai trò xem | M |
-| F08 Đề nghị mua | Gợi ý, tạo, xuất Excel, đổi trạng thái; danh sách cần mua (mục 5.9) | ADMIN, PLANNER | M (đề nghị mua), C (danh sách cần mua) |
+| F08 Đề nghị mua | Gợi ý, tạo, xuất Excel, đổi trạng thái; danh sách cần mua (mục 5.9) | ADMIN, PLANNER (danh sách cần mua: ADMIN xem; thêm, bỏ chỉ PLANNER) | M (đề nghị mua), C (danh sách cần mua) |
 | Hệ thống | Tài liệu API, audit log (mới, theo `skill.md`), kiểm tra sức khỏe | ADMIN | S |
 
 ## 5. Chi tiết chức năng (Input – Processing – Output)
@@ -399,7 +399,7 @@ Nguồn: PLAN-003 D10, D11 (PT-6). Mục đích: khi nút "Đề xuất" (mục 
 | Trùng cặp | Mỗi cặp (NM, NL) chỉ có **một dòng CHỜ**; thêm lại cặp đang CHỜ → cập nhật lượng, không thêm dòng |
 | Nơi xem | **Tab mới trong màn hình Đề nghị mua**; mọi ADMIN, PLANNER thấy chung một danh sách |
 | Lưu | **Bảng mới trong CSDL** (người thêm, thời điểm, trạng thái, lượng, cặp); cần thay đổi schema (migration) ở dự án mới |
-| Quyền | ADMIN, PLANNER thêm, bỏ (dự án mới cần thêm mã quyền, ví dụ `purchase-need.view`, `purchase-need.edit` `PROPOSED`) |
+| Quyền | `purchase-need.view` (xem tab): ADMIN, PLANNER. `purchase-need.edit` (thêm, bỏ): **chỉ PLANNER** (Q-028 `CONFIRMED` 27/10/2026; ma trận ở `docs/domain/roles-permissions.md`) |
 | Chưa làm | Tự nối sang đề nghị mua (F08) — tạm chưa; danh sách xem lại rồi Lưu sau (mục 2.2) |
 
 Chi tiết cột, tên bảng, AC: `PROPOSED`, soạn khi làm task ở dự án mới.
@@ -875,7 +875,7 @@ Quy ước:
 | Q-051 | Gom NL cùng NCC về một ngày? | Không làm | Mục 2.3 |
 | — | Đề xuất có tránh ngày lễ? | Không, chỉ tránh Chủ nhật | BR-36, mục 2.3 |
 | — | Kế hoạch không PO đếm trùng ở tầng 2? | Trừ vào PO cùng NCC theo FIFO | BR-36c |
-| Q-045 | Danh sách cần mua: lượng, trạng thái, trùng cặp, nơi xem, quyền? | Theo đề xuất: tới hết 28 ngày + mức an toàn; CHỜ / ĐÃ CHUYỂN / BỎ; một dòng CHỜ mỗi cặp; tab trong Đề nghị mua; ADMIN, PLANNER | Mục 5.9 |
+| Q-045 | Danh sách cần mua: lượng, trạng thái, trùng cặp, nơi xem, quyền? | Theo đề xuất: tới hết 28 ngày + mức an toàn; CHỜ / ĐÃ CHUYỂN / BỎ; một dòng CHỜ mỗi cặp; tab trong Đề nghị mua; quyền xem ADMIN, PLANNER, thêm/bỏ chỉ PLANNER (chỉnh theo Q-028, 27/10/2026) | Mục 5.9 |
 | Q-052 | ADMIN đặt lại mật khẩu cho người khác? | Có, mật khẩu tạm ≥ 8 ký tự, không trả ra API | Mục 3.3, 5.1 |
 | D1–D4, A1–A6 | Phân quyền động | Duyệt 12/10/2026 | Mục 3.3 |
 
