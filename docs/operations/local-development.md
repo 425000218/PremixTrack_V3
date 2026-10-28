@@ -442,3 +442,8 @@ cd server; npm run test:db
 ```
 
 8. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu, hoặc `DROP TABLE dbo.fact_Purchase_Need` và xóa 3 dòng `purchase-need.*` của `sys_Role_Permission`.
+
+## 20. Rà soát chéo 28/10/2026: cấu hình khi triển khai (RS-03, RS-06)
+
+- **Sau reverse proxy (nginx, IIS...):** đặt `TRUST_PROXY=<số lớp proxy>` (thường 1) trong `server/.env`. Mặc định 0: server dùng IP kết nối trực tiếp. Không đặt thì mọi người dùng cùng một IP (của proxy): 5 lần đăng nhập sai của một người chặn tất cả trong 15 phút, và nhật ký ghi IP của proxy. Chỉ đặt khi thật sự có proxy, vì khi đó `X-Forwarded-For` do proxy ghi mới đáng tin.
+- **Mã hóa kết nối SQL Server:** mặc định `DB_ENCRYPT=false`, `DB_TRUST_SERVER_CERTIFICATE=true` (hợp mạng LAN hiện tại). Có chứng chỉ hợp lệ trên SQL Server thì đặt `DB_ENCRYPT=true`, `DB_TRUST_SERVER_CERTIFICATE=false`.

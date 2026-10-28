@@ -6,7 +6,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 | Vai trò khởi tạo | Ai | Phạm vi nhà máy | Trạng thái |
 |---|---|---|---|
-| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: bộ quyền cố định (20 mã từ 25/10/2026, tính trong code), không sửa quyền, không xóa; không làm nghiệp vụ điều phối hàng (Q2) | `ALL` | CONFIRMED (25/10/2026) |
+| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: bộ quyền cố định (21 mã sau Q-028, từ 20 mã ngày 25/10/2026; tính trong code), không sửa quyền, không xóa; không làm nghiệp vụ điều phối hàng (Q2) | `ALL` | CONFIRMED (25/10/2026) |
 | PLANNER | Người lập kế hoạch, mua hàng nội bộ | `ALL` | CONFIRMED |
 | FACTORY | Người dùng tại nhà máy | `ASSIGNED` (chỉ nhà máy trong `sys_User_Factory`) | CONFIRMED |
 | VIEWER | Người chỉ xem (ban quản lý) | `ALL` | CONFIRMED |
@@ -69,7 +69,7 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Không có khách (không đăng nhập). `PROPOSED`
 
 ## 4. Cách code dùng quyền (TASK-038, TASK-039)
-- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `ADMIN_PERMISSIONS`: bộ 20 mã cố định của ADMIN; `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL — A4 đổi 26/10/2026). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
+- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `ADMIN_PERMISSIONS`: bộ 21 mã cố định của ADMIN (Q-028); `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL — A4 đổi 26/10/2026). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
 - Quyền của người dùng: `requireAuth` đọc người dùng + vai trò + quyền trong một truy vấn mỗi request (`MssqlUserRepository.findProfile`), gắn `AuthUser { role, factoryScope, factoryIds, permissions }`.
 - Route: `requirePermission('<mã>')` sau `requireAuth`; service, CLI kiểm lại bằng `hasPermission(user, '<mã>')`. Phạm vi nhà máy: `canAccessFactory`, `factoryScope`, `requireFactoryScope` theo `user.factoryScope`.
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.

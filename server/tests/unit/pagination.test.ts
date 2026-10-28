@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../../src/common/errors.js';
 import { createValidationPipe } from '../../src/common/http/validation.js';
-import { buildPageMeta, paginateArray, PaginationQueryDto, toPageRequest } from '../../src/common/pagination/pagination.js';
+import { MAX_PAGE, buildPageMeta, paginateArray, PaginationQueryDto, toPageRequest } from '../../src/common/pagination/pagination.js';
 
 describe('toPageRequest', () => {
   it('mặc định trang 1, 20 dòng, tăng dần', () => {
@@ -54,6 +54,13 @@ describe('PaginationQueryDto qua ValidationPipe', () => {
   it('đổi chuỗi query thành số, chữ thường', async () => {
     const dto = (await pipe.transform({ page: '2', pageSize: 'ALL', order: 'DESC' }, meta)) as PaginationQueryDto;
     expect(dto).toMatchObject({ page: 2, pageSize: 'all', order: 'desc' });
+  });
+
+  it('RS-01: page vượt cận trên (tràn INT của offset) → ValidationError, không xuống SP', async () => {
+    const err = await pipe.transform({ page: '99999999999' }, meta).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).details.map((d) => d.field)).toContain('page');
+    expect(await pipe.transform({ page: String(MAX_PAGE) }, meta)).toMatchObject({ page: MAX_PAGE });
   });
 
   it('pageSize ngoài Tất cả / 50 / 20 / 10 và trường lạ → ValidationError có danh sách trường', async () => {

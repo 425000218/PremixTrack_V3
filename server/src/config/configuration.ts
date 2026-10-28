@@ -26,6 +26,8 @@ export interface AuthConfig {
 
 export interface AppConfig {
   port: number;
+  /** TRUST_PROXY: số lớp reverse proxy đứng trước server (0 = không có, mặc định). >0 thì req.ip lấy từ X-Forwarded-For (RS-03). */
+  trustProxyHops: number;
   nodeEnv: string;
   timeZone: string;
   database: DatabaseConfig;
@@ -97,6 +99,7 @@ export function loadConfig(env: Env): AppConfig {
 
   return {
     port: intOf(env, 'PORT', 3000),
+    trustProxyHops: intOf(env, 'TRUST_PROXY', 0),
     nodeEnv,
     timeZone,
     auth: authOf(env, nodeEnv),

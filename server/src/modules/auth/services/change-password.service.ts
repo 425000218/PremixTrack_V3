@@ -5,15 +5,18 @@
 // (chủ dự án chốt 16/10/2026, plan D10).
 import { Inject, Injectable } from '@nestjs/common';
 import { AUDIT_WRITER, type AuditWriter } from '../../../common/audit/audit-writer.js';
-import { UnauthorizedError, ValidationError } from '../../../common/errors.js';
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
+import { loginRetryAfterSeconds } from '../domain/loginThrottle.js';
 import { checkPassword } from '../domain/userRules.js';
 import {
   AUTH_USER_REPOSITORY,
+  LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
   TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   type AuthUserRepository,
+  type LoginAttemptStore,
   type PasswordHasher,
   type SessionUser,
   type TokenRevocationStore,
@@ -34,6 +37,7 @@ export interface ChangePasswordResult {
   expiresIn: number;
 }
 
+export const CHANGE_PASSWORD_THROTTLED = 'Nhập sai mật khẩu hiện tại quá nhiều lần, vui lòng thử lại sau';
 export const WRONG_CURRENT_PASSWORD = 'Mật khẩu hiện tại không đúng';
 
 @Injectable()
@@ -45,17 +49,29 @@ export class ChangePasswordService {
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
+    @Inject(LOGIN_ATTEMPT_STORE) private readonly attempts: LoginAttemptStore,
   ) {}
 
-  async execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+  /** RS-07: cùng giới hạn 5 lần sai / 15 phút như đăng nhập, theo người dùng (token bị đánh cắp không dò được mật khẩu hiện tại). */
+  execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+    return this.attempts.exclusive(`user:${input.user.userId}`, () => this.change(input));
+  }
+
+  private async change(input: ChangePasswordInput): Promise<ChangePasswordResult> {
     const details = checkPassword(input.newPassword, 'newPassword');
     if (details.length > 0) throw new ValidationError('Dữ liệu đổi mật khẩu không hợp lệ', details);
+
+    const key = `user:${input.user.userId}`;
+    const nowMs = this.clock.now().getTime();
+    const retryAfter = loginRetryAfterSeconds(this.attempts.failures(key, nowMs), nowMs);
+    if (retryAfter > 0) throw new TooManyRequestsError(CHANGE_PASSWORD_THROTTLED, retryAfter);
 
     const credentials = await this.users.findCredentials(input.user.username);
     if (!credentials || credentials.userId !== input.user.userId || !credentials.isActive) {
       throw new UnauthorizedError(SESSION_INVALID);
     }
     if (!(await this.hasher.verify(input.currentPassword, credentials.passwordHash))) {
+      this.attempts.recordFailure(key, nowMs);
       await this.audit.write({
         userId: input.user.userId,
         username: input.user.username,

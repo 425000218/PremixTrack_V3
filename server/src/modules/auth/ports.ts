@@ -91,6 +91,8 @@ export interface TokenRevocationStore {
 export interface LoginAttemptStore {
   failures(ip: string, nowMs: number): number[];
   recordFailure(ip: string, atMs: number): void;
+  /** Chạy fn lần lượt theo từng khóa (IP hoặc `user:<id>`): kiểm giới hạn rồi ghi lần sai không bị request song song chen vào (RS-02, RS-07). */
+  exclusive<T>(key: string, fn: () => Promise<T>): Promise<T>;
 }
 
 /** Phần AuthUser của người dùng phiên, dùng cho các hàm domain canAccessFactory, factoryScope, hasPermission. */

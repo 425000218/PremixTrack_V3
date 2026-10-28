@@ -15,7 +15,7 @@ interface UserOption {
   fullName: string;
 }
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour12: false });
+const formatTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 
 export function AuditPage() {
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'occurredAt', order: 'desc' });
