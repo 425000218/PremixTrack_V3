@@ -646,6 +646,13 @@ Chủ dự án ủy quyền phiên điều phối đề xuất và chốt; chủ
 - **Q-019 dự phòng debug:** 10–18/11 debug, nghiệm thu; 19–21/11 deploy, báo cáo, slide; 22–24/11 đệm; nộp 25/11 (kế hoạch mục 4).
 - **Phát hiện khi soạn:** danh sách công nghệ xin duyệt còn ghi `xlsx 0.18.5` và `@tanstack/react-query`, nhưng code đã dùng `xlsx` 0.20.3 từ CDN SheetJS và client không còn react-query; chủ dự án cân nhắc sửa danh sách trước khi gửi thầy (chưa sửa ở PR này vì ngoài phạm vi).
 
+## 3y. Rà soát chéo 28/10/2026 (nhánh `fix/ra-soat-cheo`)
+
+Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật, đối chiếu TRUY-VET-AC). Báo cáo đầy đủ: `docs/plans/RA-SOAT-CHEO-28-10.md`. Kết quả: 0 CRITICAL, 0 HIGH, 3 MEDIUM, 12 LOW; G1–G10 đạt; không đụng SP hay schema nên không cần `test:db`.
+- **Đã sửa:** RS-01 (page tràn INT → 400), RS-02 và RS-07 (giới hạn đăng nhập, đổi mật khẩu chạy lần lượt theo khóa), RS-03 (`TRUST_PROXY` mặc định tắt), RS-04 (`npm audit fix` trong lock; còn 2 high của msal-node qua tedious, không có bản vá không --force, ghi nhận), RS-09, RS-14 (giao diện), RS-11 (số quyền ADMIN 21, TRUY-VET-AC).
+- **Ghi nhận, không sửa:** RS-05, 06, 08, 10, 13, 15; RS-12 thành Q-052 (`PROPOSED`).
+- **`NOT_RUN`:** `test:db` và giao diện với DB thật trong phiên này (không có thay đổi SP/giao diện lớn); RS-09, RS-14 chỉ kiểm bằng build client (client chưa có bộ test).
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
