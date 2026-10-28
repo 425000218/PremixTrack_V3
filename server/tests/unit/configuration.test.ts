@@ -28,6 +28,8 @@ describe('loadConfig', () => {
 
 describe('loadConfig: JWT (bước 1)', () => {
   it('mặc định: chưa có khóa (máy dev sinh khóa tạm), hạn 8h = 28 800 giây', () => {
+    expect(loadConfig({}).trustProxyHops).toBe(0); // RS-03: mặc định không tin X-Forwarded-For
+    expect(loadConfig({ TRUST_PROXY: '1' }).trustProxyHops).toBe(1);
     expect(loadConfig({}).auth).toEqual({ jwtSecret: null, tokenTtlSeconds: 28_800 });
   });
 

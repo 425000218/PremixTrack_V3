@@ -1,16 +1,21 @@
 // Cấu hình dùng chung cho main.ts và test e2e, để test chạy đúng ứng dụng thật.
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { accessLog } from './common/http/access-log.middleware.js';
 import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/http/response-envelope.interceptor.js';
+import { APP_CONFIG, type AppConfig } from './config/configuration.js';
 import { createValidationPipe } from './common/http/validation.js';
 
 export const API_PREFIX = 'api/v1';
 export const API_DOCS_PATH = 'api/docs';
 
 export function configureApp(app: INestApplication): INestApplication {
+  // RS-03: sau reverse proxy phải khai số lớp proxy thì req.ip (giới hạn đăng nhập, nhật ký) mới là IP thật; mặc định 0 = tắt.
+  const hops = app.get(ConfigService, { strict: false }).get<AppConfig>(APP_CONFIG)?.trustProxyHops ?? 0;
+  if (hops > 0) app.getHttpAdapter().getInstance().set('trust proxy', hops);
   app.use(helmet()); // security headers (SK §5, GV-11)
   app.use(accessLog); // log truy cập (GV-10)
   app.setGlobalPrefix(API_PREFIX); // GV-06
