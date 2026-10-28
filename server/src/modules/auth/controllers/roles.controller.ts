@@ -39,7 +39,7 @@ export class RolesController {
   @ApiOperation({
     summary: 'Danh sách vai trò',
     description:
-      'Quyền role.view hoặc user.view. Phân trang (pageSize all / 50 / 20 / 10), sắp xếp, lọc phạm vi, tìm mã, tên, mô tả. ADMIN có bộ 20 quyền cố định (A4).',
+      'Quyền role.view hoặc user.view. Phân trang (pageSize all / 50 / 20 / 10), sắp xếp, lọc phạm vi, tìm mã, tên, mô tả. ADMIN có bộ 21 quyền cố định (A4, Q-028).',
   })
   @ApiListEnvelope(200, 'Vai trò, phạm vi, quyền, số người dùng + meta phân trang', RoleSummaryView)
   @ApiError(400, 'Tham số phân trang, sắp xếp, lọc không hợp lệ', 'VALIDATION_ERROR')

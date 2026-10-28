@@ -92,11 +92,11 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-09.2 | BR-12a, BR-35, BR-36a | Test thật: `e2e/config.e2e.test.ts` AC-SUP-09.2 (15 ca 400, biên hợp lệ, 403, 404); Domain `checkThresholdOverride` (`unit/masterDataConfigDomain.test.ts`); `db/config.db.test.ts` (CHECK 547) | |
 | SUP-09.3 | BR-12c | Test thật: `e2e/config.e2e.test.ts` AC-SUP-09.3 (1.000 kg > nhu cầu tháng 633 kg Forecast → 200 vẫn lưu kèm cảnh báo; bằng hoặc nhỏ hơn, không có Forecast → không cảnh báo); Domain `warnDeliveryQtyOverDemand` | Chưa kiểm nguồn "số sửa tay" qua API (F04b bước 12); domain có ca |
 
-## 2. Story chưa code: một số AC đã có test domain (dòng "—" là chưa có test nào)
+## 2. Story code sau bước 11 (bước 12, 13; trước đây là "story chưa code, có test domain")
 
 | AC | BR / nguồn | Test hiện có | Test phải có khi code |
 |---|---|---|---|
-| POS-02.3 | BR-19c | Domain: `unit/poAge.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-POS-02.3 (cờ `PO_LATE_RECEIPT` trả kèm `poLateAge`); giao diện: chip "PO trễ hạn nhận (n tháng m ngày)" ở bảng vị thế, dòng PO tô đỏ ở chi tiết cặp (Playwright MCP `kq-suatay-bang-vithe-co.png`) | |
+| POS-02.3 | BR-19c | Test thật: Domain: `unit/poAge.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-POS-02.3 (cờ `PO_LATE_RECEIPT` trả kèm `poLateAge`); giao diện: chip "PO trễ hạn nhận (n tháng m ngày)" ở bảng vị thế, dòng PO tô đỏ ở chi tiết cặp (Playwright MCP `kq-suatay-bang-vithe-co.png`) | |
 | POS-02.4 | BR-49, BR-50, BR-51 (mặc định 60, 20, 30%: `CONFIRMED`, Q-021 mục C) | Test thật: Domain `unit/stockFlags.test.ts` AC-POS-02.4 (đáp án tính tay, kể cả biên "chưa đủ dữ liệu Movement" của BR-49, bằng ngưỡng không gắn cờ); `unit/positionSqlContract.test.ts`; `e2e/demandOverride.e2e.test.ts` (lọc theo cờ, cặp nào mang cờ); `e2e/dashboard.e2e.test.ts` (cờ vào đếm cảnh báo); `db/demandOverride.db.test.ts` (SP trả tham số và ngày chốt Movement); tham số: `unit/masterDataConfigDomain.test.ts` AC-ADM-05.4 | `db/` chờ chủ dự án chạy SP |
 | SUP-05.1 | BR-36, BR-36b (F04c, bước 13) | Test thật (PASS 27/10/2026): `e2e/delivery-plan-suggestions.e2e.test.ts` AC-SUP-05.1 (PLANNER 200; ADMIN, VIEWER 403; không token 401; tuần sai 400; cặp tồn 690 kg, d = 100 → giao 06/10, 0,7 tấn, trễ so với mốc; không giao Chủ nhật; chỉ đọc, bấm lại cùng kết quả; lịch đã lưu tính vào tầng 1); Domain `unit/suggestDeliveries.test.ts`, `unit/suggestDeliveriesExpected.test.ts`, `unit/pairProjection.test.ts` (lưới = dự phóng tầng 2) | Giao diện Playwright MCP `kq-dexuat-planner-*.png`, `kq-dexuat-viewer-khong-nut.png` (DB thật); `db/`: không SP mới |
 | SUP-05.2 | BR-36a, BR-36c, đặc tả 5.9 (F04c, bước 13) | Test thật: `e2e/delivery-plan-suggestions.e2e.test.ts` AC-SUP-05.2 (không PO: thiếu nguồn từ 06/10, 0,61 tấn; PO nhỏ hơn một chuyến: giao 0,3 tấn rồi báo thiếu); Domain: `suggestDeliveries.test.ts` (năm ví dụ BR-36c) | Giao diện khung "thiếu nguồn" (34 cặp, DB thật); nút "Đưa vào danh sách cần mua" tắt chờ F08b (bước 15); phần "PO bổ sung sau", BR-36d: Q-025, để sau |
@@ -111,9 +111,9 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-02.4 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.4 (409 mở lần hai, 404); `db/blocks.db.test.ts` (50409, 50404) | |
 | LOC-02.5 | BR-35, G5 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.5 (FACTORY ngoài phạm vi → 403; ADMIN → 403; danh sách chỉ nhà máy gán); `db/blocks.db.test.ts` | |
 
-## 3. Story chưa code, chưa có test
+## 3. Story code sau cùng (bước 12, 15; trước đây là "story chưa code, chưa có test")
 
-Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và loại test cần có.
+Trạng thái 28/10/2026: mọi AC dưới đây đã có test thật. Cột cuối "Test phải có khi code" nay ghi phần kiểm giao diện hoặc DB còn lại, nếu có.
 
 | Story, AC | BR / nguồn | Test phải có khi code |
 |---|---|---|
@@ -138,6 +138,8 @@ Mọi AC dưới đây ở trạng thái "—". Cột cuối là nguồn và lo�
 | Cộng | 51 + 12 + 32 = 95 |
 | Bước 15 (F08b, 27/10/2026) | 3 AC SUP-10 đã có test thật (ba dòng SUP-10.x ở mục 3 đã cập nhật tại chỗ); các số trên là trước bước 15 |
 | Bước 12 (F04b, 27/10/2026) | 7 AC đã có test thật: AC-LOC-03.1 → .5, AC-POS-02.3, AC-POS-02.4 (các dòng ở mục 2, 3 đã cập nhật tại chỗ); số liệu trên là trước bước 12 (51 → 58 AC đã có test thật). Hai file domain `demand-override/overrideRules.ts`, `position/demandOverride.ts` đã có test đáp án tính tay (`unit/demandOverrideDomain.test.ts`); file mới `position/domain/stockFlags.ts` có `unit/stockFlags.test.ts` |
+
+| **Trạng thái 28/10/2026 (rà soát chéo, RS-11)** | Mọi story trong `USER-STORIES.md` ở trạng thái `ĐÃ CÓ`; 97 dòng AC của bảng này đều trỏ tới test thật (script đối chiếu: không file test thiếu, không ca bị skip hay xóa). Các con số 51/12/32 ở trên là mốc trước bước 12, 13, 15, giữ làm lịch sử |
 
 Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.
