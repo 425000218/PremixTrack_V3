@@ -226,7 +226,7 @@ Plan, quyết định D1–D10, User Story, AC Given-When-Then: plan TASK-B01 (�
 ### Giới hạn đã biết
 - Danh sách token thu hồi (đăng xuất, đổi mật khẩu) và bộ đếm lần sai nằm trong bộ nhớ: khởi động lại server là mất. Token đã đăng xuất dùng lại được tới hết hạn 8h.
 - Khi chưa có DB, đăng nhập trả 500 với thông báo chung. Health vẫn báo `NOT_RUN` đúng.
-- `/api/docs` chưa giới hạn quyền `api-docs.view` (Q-005). IP sau reverse proxy chưa xử lý (Q-006).
+- `/api/docs` chưa giới hạn quyền `api-docs.view`: chủ dự án chốt 28/10/2026 để luôn mở (Q-005). IP sau reverse proxy: `TRUST_PROXY` đã có (RS-03), bật khi deploy (Q-006, Q-058).
 
 ## 3c. Kết quả bước 2 — F01b (17/10/2026)
 
@@ -653,6 +653,17 @@ Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật,
 - **Ghi nhận, không sửa:** RS-05, 06, 08, 10, 13, 15; RS-12 thành Q-052 (`PROPOSED`).
 - **`NOT_RUN`:** `test:db` và giao diện với DB thật trong phiên này (không có thay đổi SP/giao diện lớn); RS-09, RS-14 chỉ kiểm bằng build client (client chưa có bộ test).
 
+## 3z. Chốt câu hỏi giảng viên 28/10/2026 (nhánh `chore/ghi-tra-loi-giang-vien`)
+
+Chủ dự án chốt phương án nhóm; **chưa có trả lời của giảng viên**, mọi mục "chờ giảng viên xác nhận". Chỉ đổi tài liệu, không đổi mã, không chạy SQL.
+- **Q-N02 (a)** (Q-053): mọi SELECT cũng qua SP, công thức ở `domain/` (G3). Q-002 → `CONFIRMED`: `/health` dùng SP `usp_System_Health`, SP do PR health (`feat/health-qua-sp`) thêm.
+- **Q-N03 (a)** (Q-054): SQL Server 2022 mức 150; G10 giữ. **Q-N04 (a)** (Q-055): giữ gói `{ success, message, data, meta }`.
+- **Q-N05: chưa chốt** (chủ dự án rà lại Q-012); giữ nguyên Q-012 và Q-N05.
+- **Q-023:** giữ không phân trang, xác nhận lại 28/10. **R1 (a)** (Q-056): SheetJS bản mới từ CDN (`xlsx` 0.20.3). **R2 (b)** (Q-057): bỏ react-query; V3 cũng không cài `axios` (dùng `fetch`), nên R2 không còn hiệu lực, danh sách xin duyệt đã sửa theo thực tế.
+- **Q-005 (b):** `/api/docs` luôn mở; `api-docs.view` giữ trong ma trận, không chặn trang (đặc tả 3.3, `roles-permissions.md` sửa; không đổi seed).
+- **Q-006:** giao task deploy; mới **Q-058** (`NEEDS_CONFIRMATION`) liệt kê 7 điều thiếu cho deploy LXC 101 (`/opt/Premixtrac_V3`).
+- **Docs sửa:** `open-questions.md`, `CAU-HOI-GUI-GIANG-VIEN.md`, `DANH-SACH-CONG-NGHE-XIN-DUYET.md`, đặc tả (3.3, 16.2), `roles-permissions.md`, mục này và mục 4. Số phiên bản đặc tả giữ nguyên vì chỉ ghi quyết định chờ xác nhận.
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
@@ -662,10 +673,10 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
 2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
-3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), Q-002 (health đọc metadata); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
-4. Câu hỏi gửi giảng viên vẫn đang treo: Q-N02 (công thức ở domain), Q-N03 (2022 + compat 150), Q-N04, Q-N05 (bước 1 làm theo JWT Bearer), R1 (`xlsx`).
+3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), ~~Q-002 (health đọc metadata)~~ (chốt 28/10/2026, SP ở PR health); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
+4. Câu hỏi gửi giảng viên vẫn đang treo (chủ dự án đã chốt phương án nhóm 28/10/2026, mục 3z, **chờ giảng viên xác nhận**): Q-N02, Q-N03, Q-N04, R1, R2, Q-023, Q-005. **Q-N05 chưa chốt** (rà lại Q-012).
 5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
-6. Trả lời Q-005 (giới hạn `/api/docs`) và Q-006 (`trust proxy`, chốt trước khi triển khai).
+6. ~~Trả lời Q-005 và Q-006~~ (chốt 28/10/2026: `/api/docs` luôn mở; `trust proxy` giao task deploy). Còn: trả lời Q-058 (deploy LXC 101: thư mục import/export, tên thư mục hoa/thường, HĐH và Node, reverse proxy/HTTPS, vị trí DB và chuỗi kết nối, systemd/pm2, cách cập nhật).
 7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
 8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
 9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).

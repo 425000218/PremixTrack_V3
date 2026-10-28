@@ -169,7 +169,7 @@ Một người một vai trò. 4 vai trò trên chỉ là **dữ liệu khởi t
 | Người dùng | `user.delete` | Xóa tài khoản chưa có dữ liệu | | | |
 | Phân quyền | `role.view` | Xem vai trò, danh mục quyền | | | |
 | Phân quyền | `role.manage` | Tạo, sửa, xóa vai trò | | | |
-| Hệ thống | `api-docs.view` | Trang tài liệu API (Swagger) | | | |
+| Hệ thống | `api-docs.view` | Trang tài liệu API (Swagger). Chủ dự án chốt 28/10/2026 (Q-005, chờ giảng viên): trang `/api/docs` luôn mở trong mạng nội bộ; mã giữ trong ma trận nhưng không dùng để chặn trang | | | |
 
 Không có mã (mọi người đã đăng nhập): đổi mật khẩu của mình; API tra cứu dùng chung (A5). Chưa có API: tải lại file gốc của lần nạp (khi làm thì thêm mã quyền mới).
 
@@ -747,7 +747,7 @@ Bốn tham số *(mới)* chưa có trong schema cũ (Phụ lục A, mục 11); 
 | Tài khoản | F01 | `user.view`; nút theo `user.create`, `user.update`, `user.delete` |
 | Phân quyền (danh sách vai trò × ma trận quyền) | F01 | `role.view`; sửa `role.manage` |
 | Đổi mật khẩu (hộp thoại trong menu người dùng) | F01 | Mọi người |
-| Tài liệu API | Hệ thống | `api-docs.view` |
+| Tài liệu API | Hệ thống | `api-docs.view` (mã giữ trong ma trận, không chặn trang `/api/docs`; Q-005) |
 
 Vai trò không có `dashboard.view` → trang chủ là màn hình đầu tiên người đó được xem. Mở thẳng đường dẫn một màn hình không có quyền → trang "không có quyền" (không gọi API dữ liệu).
 
@@ -900,10 +900,10 @@ Quy ước:
 | Mã | Câu hỏi | Ảnh hưởng |
 |---|---|---|
 | Q-N01 | NestJS + TypeORM bắt buộc (đã theo trong dự án mới) — có yêu cầu thêm về cấu trúc module không? | Kiến trúc |
-| Q-N02 | "Mọi thao tác dữ liệu qua stored procedure" có gồm SELECT không? Công thức tính vị thế đặt ở Domain (TypeScript) có được, hay phải trong SQL? | Toàn bộ tầng dữ liệu, DEC-04 |
-| Q-N03 | SQL Server 2019 bắt buộc hay dùng 2022 với compatibility level 150 được? | CSDL |
-| Q-N04 | Gói phản hồi `{ success, message, data, meta }` theo mẫu Swagger là bắt buộc? | API, giao diện |
-| Q-N05 | Xác thực bằng JWT Bearer (như mẫu Swagger, có refresh token) hay cookie HttpOnly? | F01 |
+| Q-N02 | "Mọi thao tác dữ liệu qua stored procedure" có gồm SELECT không? Công thức tính vị thế đặt ở Domain (TypeScript) có được, hay phải trong SQL? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) mọi SELECT cũng qua SP, công thức ở Domain (Q-053)** | Toàn bộ tầng dữ liệu, DEC-04 |
+| Q-N03 | SQL Server 2019 bắt buộc hay dùng 2022 với compatibility level 150 được? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) chấp nhận 2022 mức 150, G10 giữ nguyên (Q-054)** | CSDL |
+| Q-N04 | Gói phản hồi `{ success, message, data, meta }` theo mẫu Swagger là bắt buộc? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) giữ đúng gói (Q-055)** | API, giao diện |
+| Q-N05 | Xác thực bằng JWT Bearer (như mẫu Swagger, có refresh token) hay cookie HttpOnly? **Chưa chốt** (chủ dự án đang rà lại Q-012) | F01 |
 | Q-N06 | Chấp nhận phần làm ứng dụng kéo sang đầu tháng 11 (M03 ghi đến 01/11)? | Tiến độ |
 
 ### 16.3. Nguồn

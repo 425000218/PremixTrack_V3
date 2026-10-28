@@ -51,7 +51,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Người dùng, phân quyền | `user.delete` | xóa tài khoản chưa có dữ liệu | ✓ | | | |
 | Người dùng, phân quyền | `role.view` | màn hình Phân quyền, `GET /roles`, `GET /permissions` (bản 3: `GET /roles` mở cho `role.view` **hoặc** `user.view` để màn hình Tài khoản có ô chọn vai trò — chủ dự án chốt 17/10/2026, TASK-B02 D2) | ✓ | | | |
 | Người dùng, phân quyền | `role.manage` | tạo, sửa, xóa vai trò | ✓ | | | |
-| Hệ thống | `api-docs.view` | `/api/docs/` (gọi thử vẫn theo quyền của từng API) | ✓ | | | |
+| Hệ thống | `api-docs.view` | `/api/docs/` (gọi thử vẫn theo quyền của từng API). Trang luôn mở trong mạng nội bộ, mã không dùng để chặn trang (Q-005, chủ dự án chốt 28/10/2026) | ✓ | | | |
 | Hệ thống | `audit.view` | màn hình Nhật ký thao tác, API xem nhật ký (mới 25/10/2026, Q7) | ✓ | | | |
 
 Không có mã (mọi người đã đăng nhập): đổi mật khẩu của mình; tra cứu dùng chung `GET /factories`, `/materials`, `/suppliers`, `/factory-materials`, `/config/system`, `/config/thresholds` (A5) và `GET /position/snapshot-dates` (ô chọn ngày của Tổng quan, Tồn bị khóa, Đề nghị mua, Vị thế); mọi dữ liệu vẫn lọc theo phạm vi nhà máy.
