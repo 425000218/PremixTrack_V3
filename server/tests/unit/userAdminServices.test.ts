@@ -16,7 +16,7 @@ import { ASSIGN_FACTORIES_FIRST, UpdateUserService } from '../../src/modules/aut
 import type { UserAdminActor } from '../../src/modules/auth/services/user-admin.support.js';
 import { ListFactoriesService } from '../../src/modules/master-data/services/list-factories.service.js';
 import { toAuthUser } from '../../src/modules/auth/ports.js';
-import { FakeAuthUserRepository, FakeClock, FakeHasher, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
+import { FakeAuthUserRepository, FakeClock, FakeHasher, FakeRefreshTokenRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { fakeFactories, FakeFactoryRepository, FakeRoleRepository, FakeUserAccountRepository } from '../support/userAdminFakes.js';
 
 describe('domain userDataUsage (D3)', () => {
@@ -58,6 +58,7 @@ interface Ctx {
   audit: RecordingAuditWriter;
   hasher: FakeHasher;
   revoked: InMemoryTokenRevocationStore;
+  refresh: FakeRefreshTokenRepository;
   clock: FakeClock;
   admin: UserAdminActor;
   /** Vai trò USER_ADMIN tự tạo: có user.* nhưng không phải ADMIN (A7). */
@@ -92,6 +93,7 @@ function setup(): Ctx {
     audit: new RecordingAuditWriter(),
     hasher: new FakeHasher(),
     revoked: new InMemoryTokenRevocationStore(),
+    refresh: new FakeRefreshTokenRepository(),
     clock: new FakeClock(Date.UTC(2026, 9, 17, 3, 0, 0)),
     admin: { user: auth.users.get(ADMIN_ID)!.user, ipAddress: '10.0.0.1' },
     helper: { user: auth.users.get(HELPER_ID)!.user, ipAddress: '10.0.0.2' },
@@ -177,7 +179,7 @@ describe('UpdateUserService', () => {
   let service: UpdateUserService;
   beforeEach(() => {
     c = setup();
-    service = new UpdateUserService(c.accounts, c.roles, c.audit);
+    service = new UpdateUserService(c.accounts, c.roles, c.audit, c.refresh, c.clock.asAppClock());
   });
   const base = { fullName: 'Tên mới', email: null, role: 'PLANNER', isActive: true };
 
@@ -235,7 +237,7 @@ describe('ResetUserPasswordService (Q-052, AC-T39.08)', () => {
   let service: ResetUserPasswordService;
   beforeEach(() => {
     c = setup();
-    service = new ResetUserPasswordService(c.accounts, c.hasher, c.revoked, c.audit, c.clock.asAppClock());
+    service = new ResetUserPasswordService(c.accounts, c.hasher, c.revoked, c.audit, c.clock.asAppClock(), c.refresh);
   });
   const token = (userId: number, issuedAtMs: number): VerifiedToken => ({ userId, tokenId: `t-${issuedAtMs}`, issuedAtMs, expiresAtMs: issuedAtMs + 8 * 3600_000 });
 
@@ -313,5 +315,44 @@ describe('ListFactoriesService (A5: lọc theo phạm vi nhà máy)', () => {
     const own = await service.execute({ user: toAuthUser(c.auth.users.get(FACTORY_ID)!.user), page: toPageRequest({ pageSize: 'all' }) });
     expect(own.items.map((f) => f.factoryId)).toEqual([2, 5]);
     expect(repo.lastFilter[1]).toMatchObject({ onlyUserId: FACTORY_ID, sort: 'factoryCode' });
+  });
+});
+
+describe('Thu hồi refresh token khi khóa tài khoản, đặt lại mật khẩu (AC-ALL-03.5)', () => {
+  async function loginRefresh(c: Ctx, userId: number) {
+    const hash = `h-${userId}-${c.refresh.rows.length}`;
+    await c.refresh.issue(userId, hash, new Date(c.clock.nowMs), new Date(c.clock.nowMs + 7 * 86_400_000), null);
+  }
+
+  it('khóa tài khoản → mọi refresh token của người đó bị thu hồi; người khác không bị đụng', async () => {
+    const c = setup();
+    await loginRefresh(c, PLANNER_ID);
+    await loginRefresh(c, PLANNER_ID);
+    await loginRefresh(c, FACTORY_ID);
+    const service = new UpdateUserService(c.accounts, c.roles, c.audit, c.refresh, c.clock.asAppClock());
+    await service.execute({ actor: c.admin, userId: PLANNER_ID, fullName: 'P', email: null, role: 'PLANNER', isActive: false });
+    expect(c.refresh.liveCount(PLANNER_ID)).toBe(0);
+    expect(c.refresh.liveCount(FACTORY_ID)).toBe(1);
+  });
+
+  it('sửa họ tên, mở khóa hoặc bị từ chối (403): không thu hồi', async () => {
+    const c = setup();
+    await loginRefresh(c, PLANNER_ID);
+    const service = new UpdateUserService(c.accounts, c.roles, c.audit, c.refresh, c.clock.asAppClock());
+    await service.execute({ actor: c.admin, userId: PLANNER_ID, fullName: 'Tên khác', email: null, role: 'PLANNER', isActive: true });
+    await expect(service.execute({ actor: c.admin, userId: ADMIN_ID, fullName: 'A', email: null, role: 'ADMIN', isActive: false })).rejects.toThrow(ForbiddenError);
+    expect(c.refresh.liveCount(PLANNER_ID)).toBe(1);
+  });
+
+  it('đặt lại mật khẩu → mọi refresh token của người đó bị thu hồi; không cho chính mình thì không thu hồi gì', async () => {
+    const c = setup();
+    await loginRefresh(c, PLANNER_ID);
+    await loginRefresh(c, ADMIN_ID);
+    const service = new ResetUserPasswordService(c.accounts, c.hasher, c.revoked, c.audit, c.clock.asAppClock(), c.refresh);
+    await expect(service.execute({ actor: c.admin, userId: ADMIN_ID, newPassword: 'mat-khau-moi' })).rejects.toThrow(ValidationError);
+    expect(c.refresh.liveCount(ADMIN_ID)).toBe(1);
+    await service.execute({ actor: c.admin, userId: PLANNER_ID, newPassword: 'mat-khau-moi' });
+    expect(c.refresh.liveCount(PLANNER_ID)).toBe(0);
+    expect(c.refresh.liveCount(ADMIN_ID)).toBe(1);
   });
 });

@@ -26,7 +26,7 @@ Nguồn: `docs/chuyen-giao/USER-STORIES.md` mục I; ma trận quyền `docs/dom
 | ERP D365 (file Excel), bộ phận lập Forecast, bộ phận mua hàng | Secondary | — | Không có tài khoản; đi vào hệ thống qua file do PLANNER nạp hoặc xuất |
 
 ## 3. Bước 3 — User Story và AC
-Nguồn: `USER-STORIES.md` (26 story, 95 AC dạng `AC-<US>-<n>`); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`.
+Nguồn: `USER-STORIES.md` (27 story, 101 AC dạng `AC-<US>-<n>`); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`.
 
 | Nhóm | Story |
 |---|---|
@@ -60,7 +60,7 @@ Nguồn: `docs/modules/README.md` (danh mục, phụ thuộc) và Gói module `M
 - **Kiểm soát:** mỗi task một nhánh `feat/bNN-…`, một PR; skill `implement-feature`, `verify-change`; AC đối chiếu bằng test; `NOT_RUN` khi chưa chạy. Điều kiện bắt đầu code một module: "sẵn sàng code" (WP7).
 
 ## 7. Câu hỏi còn mở ảnh hưởng SRS
-Nguồn duy nhất: `docs/open-questions.md`. Đang chặn hoặc chờ: Q-003 (chống ghi đè lưới, trước bước 10), Q-004 (mức kiểm chéo, trước bước 5), Q-005, Q-006, Q-N02 → Q-N05 (giảng viên), BR-52 và F08b `PROPOSED`, thời gian dự phòng debug (Q-019).
+Nguồn duy nhất: `docs/open-questions.md`. Đang chặn hoặc chờ: Q-003 (chống ghi đè lưới, trước bước 10), Q-004 (mức kiểm chéo, trước bước 5), Q-005, Q-006, Q-N02 → Q-N04 (giảng viên; Q-N05 đã chốt 01/11/2026), BR-52 và F08b `PROPOSED`, thời gian dự phòng debug (Q-019).
 
 ## 8. Danh sách kiểm tay khi sửa nguồn (chống lệch SRS)
 Sau mỗi PR đổi một trong các nguồn dưới đây, kiểm dòng tương ứng của file này:

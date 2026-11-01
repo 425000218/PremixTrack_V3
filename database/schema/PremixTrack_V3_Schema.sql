@@ -281,6 +281,25 @@ CREATE TABLE dbo.sys_Audit_Log (
 CREATE NONCLUSTERED INDEX IX_Audit_At   ON dbo.sys_Audit_Log (OccurredAt);
 CREATE NONCLUSTERED INDEX IX_Audit_User ON dbo.sys_Audit_Log (UserID, OccurredAt);
 
+-- 2.6 Refresh token (bản 3, Q-012 Hybrid, US-ALL-03, migration 006). Chỉ lưu SHA-256 (hex 64 ký tự) của chuỗi ngẫu nhiên 32 byte, KHÔNG lưu token.
+--     Xoay vòng: mỗi lần refresh đánh dấu UsedAt của dòng cũ và thêm dòng mới; token đã dùng bị trình lại thì thu hồi mọi dòng của người dùng
+--     (RevokedAt). Mốc thời gian do app truyền vào (G9), SP không tự lấy giờ. Chưa có dọn dòng hết hạn (chưa có số đo).
+CREATE TABLE dbo.sys_Refresh_Token (
+    TokenID    BIGINT IDENTITY(1,1) NOT NULL,
+    UserID     INT          NOT NULL,
+    TokenHash  CHAR(64)     NOT NULL,
+    IssuedAt   DATETIME2(0) NOT NULL CONSTRAINT DF_Refresh_Issued DEFAULT SYSUTCDATETIME(),
+    ExpiresAt  DATETIME2(0) NOT NULL,
+    UsedAt     DATETIME2(0) NULL,
+    RevokedAt  DATETIME2(0) NULL,
+    IpAddress  NVARCHAR(45) NULL,
+    CONSTRAINT PK_sys_Refresh_Token PRIMARY KEY (TokenID),
+    CONSTRAINT UQ_Refresh_Hash      UNIQUE (TokenHash),
+    CONSTRAINT FK_Refresh_User      FOREIGN KEY (UserID) REFERENCES dbo.sys_User(UserID),
+    CONSTRAINT CK_Refresh_Expiry    CHECK (ExpiresAt > IssuedAt)
+);
+CREATE NONCLUSTERED INDEX IX_Refresh_User ON dbo.sys_Refresh_Token (UserID);
+
 -- ============================================================================
 -- NHÓM 3: CẤU HÌNH (cfg_*)
 -- ============================================================================

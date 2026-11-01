@@ -2,7 +2,14 @@
 import type { AuditEntry, AuditWriter } from '../../src/common/audit/audit-writer.js';
 import type { AppClock } from '../../src/common/time/app-clock.js';
 import { resolvePermissions } from '../../src/modules/auth/domain/permissions.js';
-import type { AuthUserRepository, LoginCredentials, NewInitialAdmin, PasswordHasher, SessionUser } from '../../src/modules/auth/ports.js';
+import type {
+  AuthUserRepository,
+  LoginCredentials,
+  NewInitialAdmin,
+  PasswordHasher,
+  RefreshTokenRepository,
+  SessionUser,
+} from '../../src/modules/auth/ports.js';
 import { SEED_SCOPE, seedPermissions, type SeedRole } from '../fixtures/seedRoles.js';
 
 export interface FakeUser {
@@ -107,5 +114,60 @@ export class FakeClock {
 
   asAppClock(): AppClock {
     return this as unknown as AppClock;
+  }
+}
+
+interface StoredRefreshToken {
+  userId: number;
+  hash: string;
+  issuedAt: Date;
+  expiresAt: Date;
+  usedAt: Date | null;
+  revokedAt: Date | null;
+}
+
+/**
+ * Kho refresh token trong bộ nhớ, MÔ PHỎNG đúng usp_Auth_RotateRefreshToken (Q-012): xoay vòng, token đã dùng bị trình lại thì thu hồi mọi token
+ * của người đó và từ chối, token thu hồi / hết hạn / tài khoản khóa thì từ chối. Hành vi thật của SP kiểm ở tests/db/refreshToken.db.test.ts.
+ */
+export class FakeRefreshTokenRepository implements RefreshTokenRepository {
+  readonly rows: StoredRefreshToken[] = [];
+  /** UserID của mỗi lần phát hiện dùng lại token đã xoay (SP thật ghi nhật ký auth.refresh.reuse). */
+  readonly reuseDetected: number[] = [];
+
+  constructor(private readonly isActive: (userId: number) => boolean = () => true) {}
+
+  async issue(userId: number, tokenHash: string, now: Date, expiresAt: Date, _ipAddress?: string | null): Promise<void> {
+    if (!this.isActive(userId)) throw Object.assign(new Error('Phiên đăng nhập không còn hiệu lực'), { number: 50401 });
+    if (this.rows.some((r) => r.hash === tokenHash)) throw new Error('UQ_Refresh_Hash');
+    this.rows.push({ userId, hash: tokenHash, issuedAt: now, expiresAt, usedAt: null, revokedAt: null });
+  }
+
+  async rotate(oldHash: string, newHash: string, now: Date, newExpiresAt: Date, _ipAddress?: string | null): Promise<number | null> {
+    const row = this.rows.find((r) => r.hash === oldHash);
+    if (!row) return null;
+    if (row.usedAt) {
+      for (const r of this.rows) if (r.userId === row.userId && !r.revokedAt) r.revokedAt = now;
+      this.reuseDetected.push(row.userId);
+      return null;
+    }
+    if (row.revokedAt || row.expiresAt.getTime() <= now.getTime() || !this.isActive(row.userId)) return null;
+    row.usedAt = now;
+    this.rows.push({ userId: row.userId, hash: newHash, issuedAt: now, expiresAt: newExpiresAt, usedAt: null, revokedAt: null });
+    return row.userId;
+  }
+
+  async revoke(tokenHash: string, now: Date): Promise<void> {
+    const row = this.rows.find((r) => r.hash === tokenHash && !r.revokedAt);
+    if (row) row.revokedAt = now;
+  }
+
+  async revokeAllForUser(userId: number, now: Date): Promise<void> {
+    for (const r of this.rows) if (r.userId === userId && !r.revokedAt) r.revokedAt = now;
+  }
+
+  /** Số token còn dùng được (chưa dùng, chưa thu hồi) của người dùng. */
+  liveCount(userId: number): number {
+    return this.rows.filter((r) => r.userId === userId && !r.usedAt && !r.revokedAt).length;
   }
 }

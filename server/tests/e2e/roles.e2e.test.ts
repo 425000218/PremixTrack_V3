@@ -14,6 +14,8 @@ import { DatabaseModule } from '../../src/database/database.module.js';
 import { AuditLogsController } from '../../src/modules/audit/controllers/audit-logs.controller.js';
 import { AUDIT_LOG_REPOSITORY } from '../../src/modules/audit/ports.js';
 import { ListAuditLogsService } from '../../src/modules/audit/services/list-audit-logs.service.js';
+import { REFRESH_TOKEN_REPOSITORY } from '../../src/modules/auth/ports.js';
+import { FakeRefreshTokenRepository } from '../support/authFakes.js';
 import { AUTH_SERVICES } from '../../src/modules/auth/auth.module.js';
 import { CreateRoleService } from '../../src/modules/auth/services/create-role.service.js';
 import { DeleteRoleService } from '../../src/modules/auth/services/delete-role.service.js';
@@ -75,6 +77,7 @@ async function createApp(): Promise<TestApp> {
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
       { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
+      { provide: REFRESH_TOKEN_REPOSITORY, useClass: FakeRefreshTokenRepository },
       ...AUTH_SERVICES,
       ListRolesService,
       CreateRoleService,

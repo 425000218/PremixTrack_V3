@@ -1,14 +1,16 @@
 // Ký và kiểm JWT Bearer bằng @nestjs/jwt (danh sách công nghệ #7). HS256 cố định khi ký và khi kiểm (chống đổi thuật toán).
 // Payload chỉ có sub (UserID) và jti; không có mật khẩu, vai trò, quyền (payload chỉ mã hóa base64, ai cũng đọc được;
-// quyền đọc lại từ CSDL mỗi request — A6). Khóa: JWT_SECRET; hạn: JWT_EXPIRES_IN (mặc định 8h).
+// quyền đọc lại từ CSDL mỗi request — A6). Khóa: JWT_SECRET; hạn: JWT_EXPIRES_IN (mặc định 15 phút, Q-012).
+// Cũng sinh và băm refresh token (infrastructure/refresh-token.ts): chuỗi ngẫu nhiên, không phải JWT.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedError } from '../../../common/errors.js';
 import { APP_CONFIG, type AppConfig } from '../../../config/configuration.js';
-import type { IssuedToken, TokenService, VerifiedToken } from '../ports.js';
+import type { IssuedToken, NewRefreshToken, TokenService, VerifiedToken } from '../ports.js';
 import { SESSION_INVALID } from '../services/authenticate-request.service.js';
+import { createRefreshToken, hashRefreshToken, isRefreshTokenFormat } from './refresh-token.js';
 
 interface Claims {
   sub?: unknown;
@@ -21,6 +23,7 @@ interface Claims {
 export class JwtTokenService implements TokenService {
   private readonly jwt: JwtService;
   private readonly ttlSeconds: number;
+  private readonly refreshTtlDays: number;
 
   constructor(@Inject(ConfigService) config: ConfigService) {
     const { auth } = config.getOrThrow<AppConfig>(APP_CONFIG);
@@ -31,6 +34,7 @@ export class JwtTokenService implements TokenService {
       new Logger('Auth').warn('Chưa đặt JWT_SECRET: dùng khóa tạm, khởi động lại server là phải đăng nhập lại');
     }
     this.ttlSeconds = auth.tokenTtlSeconds;
+    this.refreshTtlDays = auth.refreshTokenTtlDays;
     this.jwt = new JwtService({
       secret,
       signOptions: { algorithm: 'HS256', expiresIn: this.ttlSeconds },
@@ -45,6 +49,14 @@ export class JwtTokenService implements TokenService {
     if (issuedAfterMs !== undefined) payload.iat = Math.floor(issuedAfterMs / 1000) + 1;
     const token = this.jwt.sign(payload, { jwtid: randomUUID() });
     return { token, expiresInSeconds: this.ttlSeconds };
+  }
+
+  newRefreshToken(now: Date): NewRefreshToken {
+    return createRefreshToken(now, this.refreshTtlDays);
+  }
+
+  hashRefreshToken(token: string): string | null {
+    return isRefreshTokenFormat(token) ? hashRefreshToken(token) : null;
   }
 
   verify(token: string): VerifiedToken {

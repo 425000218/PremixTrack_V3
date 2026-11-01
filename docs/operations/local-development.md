@@ -138,7 +138,9 @@ powershell -File database/scripts/run-sql.ps1 -Step procedures -Execute   # tạ
 Thêm vào `server/.env` (không commit):
 
 - `JWT_SECRET`: chuỗi ngẫu nhiên dài ít nhất 32 ký tự. Tạo bằng `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`. Để trống thì máy dev dùng khóa tạm, và khởi động lại server là phải đăng nhập lại. Khi `NODE_ENV=production` thì bắt buộc phải có.
-- `JWT_EXPIRES_IN`: thời hạn token, ví dụ `8h` (mặc định) hoặc `30m`.
+- `JWT_EXPIRES_IN`: thời hạn **access token**, ví dụ `15m` (mặc định từ Q-012, 01/11/2026; trước đó `8h`) hoặc `30m`. Để mặc định thì **xóa dòng này** khỏi `server/.env` (nếu còn `8h` từ trước, nó ghi đè mặc định mới).
+- `REFRESH_TOKEN_TTL_DAYS`: refresh token sống bao nhiêu ngày, mặc định `7`. Refresh token nằm ở cookie `pt_refresh` (`HttpOnly; SameSite=Strict; Path=/api/v1/auth`), không có trong body; server chỉ lưu SHA-256 trong `dbo.sys_Refresh_Token` (mục 22).
+- `COOKIE_SECURE`: cờ `Secure` của cookie refresh. Mặc định `true` khi `NODE_ENV=production`, `false` ở dev (http, Vite proxy cùng origin nên không cần CORS). Chỉ đặt tay khi cần ghi đè; sau reverse proxy HTTPS cần `true` thì phải bật `TRUST_PROXY` để Express biết kết nối gốc là HTTPS.
 
 Tạo tài khoản ADMIN đầu tiên. Lệnh này chỉ chạy được khi chưa có ADMIN nào đang hoạt động. Mật khẩu được hỏi tại chỗ, không hiện chữ và phải nhập 2 lần; mật khẩu không nằm trong lệnh, file hay log:
 
@@ -240,7 +242,7 @@ DB `PremixTrack_V3` đã dựng đang có 59 dòng quyền. Migration `database/
 Có ghi vào dữ liệu nên **backup trước** (đường dẫn `<thư mục backup>` do chủ dự án chọn), rồi chạy:
 
 ```powershell
-sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'<thư mục backup>\PremixTrack_V3_truoc_003.bak' WITH INIT, COMPRESSION"
+sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'/var/opt/mssql/backups/PremixTrack_V3_truoc_003.bak' WITH INIT, COMPRESSION"
 sqlcmd -C -b -I -f 65001 -d PremixTrack_V3 -i database/migrations/003_permission_matrix_5a.sql
 ```
 
@@ -409,7 +411,7 @@ Bước 1 của F08b (CSDL) thêm **bảng mới** `dbo.fact_Purchase_Need` (mig
 1. **Sao lưu** (đổi đường dẫn cho máy của bạn):
 
 ```powershell
-sqlcmd -C -d master -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'D:\Backup\PremixTrack_V3_truoc_F08b.bak' WITH INIT, COMPRESSION"
+sqlcmd -C -d master -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'/var/opt/mssql/backups/PremixTrack_V3_truoc_F08b.bak' WITH INIT, COMPRESSION"
 ```
 
 2. **Migration 004 (bảng) rồi 005 (quyền)**:
@@ -463,3 +465,45 @@ cd server; npm run test:db      # thêm tests/db/health.db.test.ts (3 ca: SP có
 ```
 
 Kiểm tay (chỉ đọc): `sqlcmd -C -d PremixTrack_V3 -f 65001 -Q "EXEC dbo.usp_System_Health"` phải ra một dòng `DbName = PremixTrack_V3`, `CompatibilityLevel = 150`; sau đó `GET /api/v1/health` báo `database.status = UP`.
+
+## 22. Refresh token (Q-012, US-ALL-03), chặng 1 CSDL — chờ chủ dự án sao lưu, duyệt và chạy
+
+Chặng 1 của `feat/auth-refresh-token` thêm **bảng mới** `dbo.sys_Refresh_Token` (migration 006) và 4 SP `auth/usp_Auth_IssueRefreshToken`, `_RotateRefreshToken`, `_RevokeRefreshToken`, `_RevokeUserRefreshTokens`. Chưa có API hay giao diện dùng chúng (chặng 2, 3), nên chạy xong **server hiện tại vẫn chạy như cũ**. **Đây là lệnh ghi lên `PremixTrack_V3`: agent không tự chạy.** Thứ tự: sao lưu → migration 006 → 4 SP → `test:db`. Mọi lệnh chạy lại được (`IF OBJECT_ID`, `CREATE OR ALTER`). Không đụng `PremixTrackDB`, `PremixTrack_DB`.
+
+1. **Sao lưu.** SQL Server chạy trong container Linux, nên `BACKUP ... TO DISK` ghi vào đường dẫn **trên máy chủ SQL**, không phải ổ của laptop: đường dẫn kiểu `D:\Backup\...` vẫn báo thành công nhưng file nằm trong container, ngoài volume, coi như **không có bản sao lưu** (phát hiện 01/11/2026). Chỉ dùng `/var/opt/mssql/backups/` (trên host là `/opt/services/sql-server/backups/`):
+
+```powershell
+sqlcmd -C -d master -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'/var/opt/mssql/backups/PremixTrack_V3_truoc_refresh_token.bak' WITH INIT, COMPRESSION"
+# kiểm file có thật (chỉ đọc):
+sqlcmd -C -d master -f 65001 -b -Q "EXEC master.sys.xp_dirtree N'/var/opt/mssql/backups', 1, 1"
+```
+
+   Chưa thấy file `PremixTrack_V3_truoc_refresh_token.bak` trong kết quả thì **chưa chạy migration 006**.
+
+2. **Migration 006 (bảng)**:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/006_sys_Refresh_Token.sql
+```
+
+3. **Bốn SP**:
+
+```powershell
+foreach ($f in 'usp_Auth_IssueRefreshToken','usp_Auth_RotateRefreshToken','usp_Auth_RevokeRefreshToken','usp_Auth_RevokeUserRefreshTokens') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/auth/$f.sql" }
+```
+
+4. **Kiểm tra nhanh** (chỉ đọc): bảng có 8 cột; 4 SP có mặt.
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS Cot FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.sys_Refresh_Token'); SELECT name FROM sys.procedures WHERE name LIKE N'usp[_]Auth[_]%RefreshToken%' ORDER BY name"
+```
+
+5. **`test:db`**: `cd server; npm run test:db`. File mới `tests/db/refreshToken.db.test.ts` (người dùng thử `zz_rt_…`, ghi trong transaction rồi hoàn tác); `schema.db.test.ts` nay đòi thêm bảng (26 bảng, 241 cột, 68 CHECK, 56 FK, 18 UNIQUE). Dán số ca PASS vào mô tả PR.
+6. **Ca reuse ghi thật (tùy chọn, ngoại lệ G8)**: trong `withRollback`, COMMIT của SP chỉ giảm `@@TRANCOUNT` rồi CATCH ROLLBACK tất cả, nên không quan sát được "thu hồi còn hiệu lực sau THROW 50401". Ca đó nằm trong `describe` riêng, **tắt mặc định**, chỉ chạy khi bạn duyệt và đặt `DB_TEST_ALLOW_COMMIT=1`; nó ghi thật một người dùng `zz_rt_commit` rồi tự xóa (token, nhật ký, người dùng) trong `afterAll`. Login test cần quyền `DELETE` ba bảng đó.
+
+```powershell
+cd server; $env:DB_TEST_ALLOW_COMMIT = '1'; npx vitest run --project db tests/db/refreshToken.db.test.ts
+```
+
+7. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu hoặc `DROP TABLE dbo.sys_Refresh_Token`; 4 SP bỏ bằng `DROP PROCEDURE`.
+8. Lưu ý đã biết: bảng có khóa ngoại tới `sys_User` (không `CASCADE`). Người có refresh token chắc chắn đã đăng nhập nên đã có dòng `sys_Audit_Log`, tức đã bị `usp_User_Delete` coi là "có dữ liệu" (D3); hai ràng buộc không mâu thuẫn. Dọn dòng hết hạn: chưa làm (chưa có số đo, `.agent/rules.md`).

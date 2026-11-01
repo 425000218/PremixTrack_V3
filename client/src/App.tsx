@@ -1,5 +1,6 @@
 // Khung giao diện: chưa đăng nhập → trang đăng nhập (ở mọi đường dẫn); đã đăng nhập → khung có menu theo quyền và các màn hình.
-// Token chỉ trong bộ nhớ (F5 phải đăng nhập lại); sau khi đăng nhập, router hiện đúng đường dẫn đang mở.
+// Access token chỉ trong bộ nhớ; F5 thì khôi phục phiên bằng cookie refresh HttpOnly (Q-012) nên không phải đăng nhập lại.
+// Sau khi đăng nhập hoặc khôi phục, router hiện đúng đường dẫn đang mở.
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { can } from './auth/authApi';
@@ -28,7 +29,15 @@ function IndexPage() {
 }
 
 function Shell() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // Đang khôi phục phiên: chưa biết có đăng nhập hay chưa, nên không nháy trang đăng nhập.
+  if (loading) {
+    return (
+      <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center text-sm text-slate-600 dark:text-slate-300">
+        Đang kiểm tra phiên đăng nhập…
+      </div>
+    );
+  }
   if (!user) return <LoginPage />;
   return (
     <Routes>

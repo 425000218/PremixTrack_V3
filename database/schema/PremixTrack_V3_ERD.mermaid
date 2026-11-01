@@ -116,6 +116,17 @@ erDiagram
         NVARCHAR IpAddress
     }
 
+    sys_Refresh_Token {
+        BIGINT TokenID PK
+        INT UserID FK
+        CHAR TokenHash "UQ, SHA-256 hex, khong luu token"
+        DATETIME2 IssuedAt "UTC"
+        DATETIME2 ExpiresAt "CK > IssuedAt"
+        DATETIME2 UsedAt "NULL; da xoay vong"
+        DATETIME2 RevokedAt "NULL; da thu hoi"
+        NVARCHAR IpAddress
+    }
+
     %% ===== CAU HINH =====
     cfg_System {
         TINYINT ConfigID PK "luon = 1, chi co MOT dong"
@@ -343,6 +354,7 @@ erDiagram
     sys_User ||--o{ fact_Demand_Override : "sua tay"
     sys_User ||--o{ fact_Purchase_Need : "them vao danh sach"
     sys_User |o--o{ sys_Audit_Log : "thao tac (ban 3)"
+    sys_User ||--o{ sys_Refresh_Token : "phien dang nhap (Q-012)"
     sys_Import_Batch ||--o{ sys_Data_Quality_Issue : "kiem tra chat luong"
     sys_Import_Batch ||--o{ fact_Inventory_SOH : "thuoc lan nap"
     sys_Import_Batch ||--o{ fact_Demand_Forecast : "thuoc lan nap"

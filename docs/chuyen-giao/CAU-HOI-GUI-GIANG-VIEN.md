@@ -5,7 +5,7 @@ Soạn 28/10/2026 (phiên điều phối, chủ dự án ủy quyền) để ch�
 Nguồn: `docs/open-questions.md` (Q-023, Q-005, Q-006), `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md` (R1, R2, Q-N02 → Q-N05), mục 16.2 của đặc tả.
 Công sức "làm lại" dưới đây là **ước tính của người soạn, chưa đo**; đóng băng code 09/11/2026, nên câu trả lời đến càng muộn càng khó đổi.
 
-**Cập nhật 28/10/2026:** chủ dự án đã chốt phương án nhóm cho các câu dưới đây (ghi ở mục "Nhóm đang làm theo" của từng câu, mã Q-053 → Q-058 ở `docs/open-questions.md`). Đó là quyết định của chủ dự án, **chưa có trả lời của giảng viên**; mọi mục đều "chờ giảng viên xác nhận". **Q-N05 chưa chốt** (chủ dự án đang rà lại Q-012).
+**Cập nhật 28/10/2026:** chủ dự án đã chốt phương án nhóm cho các câu dưới đây (ghi ở mục "Nhóm đang làm theo" của từng câu, mã Q-053 → Q-058 ở `docs/open-questions.md`). Đó là quyết định của chủ dự án, **chưa có trả lời của giảng viên**; mọi mục đều "chờ giảng viên xác nhận". **Q-N05: đã chốt** (chủ dự án chọn Hybrid ngày 01/11/2026, Q-012, và báo giảng viên đã chốt đúng phương án này; không cần gửi nữa).
 
 Thứ tự gửi nên theo mức ảnh hưởng: Q-N02 → Q-N05, Q-023, R1, R2, rồi Q-005.
 
@@ -44,7 +44,7 @@ Thứ tự gửi nên theo mức ảnh hưởng: Q-N02 → Q-N05, Q-023, R1, R2,
 **Câu gửi thầy:** "Đăng nhập dùng JWT Bearer (gửi token trong header, như mẫu Swagger) hay cookie HttpOnly? Em đang dùng JWT Bearer, quyền được đọc lại từ CSDL mỗi request."
 
 - **Phương án:** (a) JWT Bearer (token trong bộ nhớ giao diện, không lưu `localStorage`). (b) Cookie HttpOnly.
-- **Nhóm đang làm theo:** (a) hiện tại, nhưng **Q-N05 chưa chốt** (chủ dự án đang rà lại Q-012, phương án Hybrid); chưa ghi quyết định.
+- **Đã chốt (chủ dự án chốt 01/11/2026; giảng viên đã chốt đúng phương án này theo chủ dự án báo cùng ngày, chưa có văn bản):** (c) **Hybrid**: access token JWT Bearer 15 phút trong bộ nhớ giao diện + refresh token 7 ngày ở cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`, xoay vòng, thu hồi khi đăng xuất. Làm trước khi thầy trả lời. Lệch mẫu slide ở một điểm: refresh token không nằm trong body (vì ở cookie HttpOnly); hỏi thầy chấp nhận không. Kế hoạch: `docs/plans/TASK-AUTH-REFRESH-plan.md`.
 - **Nếu thầy chọn (b):** đổi cách phát, đọc token ở auth của server; thêm cấu hình CORS, cookie, chống CSRF; sửa client (bỏ header, bật `withCredentials`) và test đăng nhập. Ước tính 1 đến 2 ngày.
 
 ---

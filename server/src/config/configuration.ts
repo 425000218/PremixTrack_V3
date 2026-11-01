@@ -20,8 +20,12 @@ export interface DatabaseConfig {
 export interface AuthConfig {
   /** JWT_SECRET (≥ 32 ký tự). null = chưa đặt: máy dev/test sinh khóa ngẫu nhiên mỗi lần chạy; production từ chối khởi động. */
   jwtSecret: string | null;
-  /** JWT_EXPIRES_IN (vd 8h, 30m, 3600) đổi ra giây; mặc định 8 giờ (chủ dự án chốt 16/10/2026). */
+  /** JWT_EXPIRES_IN (vd 15m, 30m, 3600) đổi ra giây; mặc định 15 phút (Q-012 Hybrid, 01/11/2026; trước đó 8 giờ, chốt 16/10/2026). */
   tokenTtlSeconds: number;
+  /** REFRESH_TOKEN_TTL_DAYS: refresh token sống bao nhiêu ngày; mặc định 7 (Q-012). */
+  refreshTokenTtlDays: number;
+  /** COOKIE_SECURE: cờ Secure của cookie refresh. Mặc định bật khi NODE_ENV=production, tắt ở dev (http, Vite proxy cùng origin). */
+  cookieSecure: boolean;
 }
 
 export interface AppConfig {
@@ -40,7 +44,8 @@ export const DEFAULT_IMPORT_RAW_DIR = 'storage/imports';
 
 /** Độ dài tối thiểu của JWT_SECRET (HS256 cần khóa ít nhất 256 bit). */
 export const MIN_JWT_SECRET_LENGTH = 32;
-export const DEFAULT_JWT_EXPIRES_IN = '8h';
+export const DEFAULT_JWT_EXPIRES_IN = '15m';
+export const DEFAULT_REFRESH_TOKEN_TTL_DAYS = 7;
 
 const DURATION_UNIT_SECONDS: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86400 };
 
@@ -60,8 +65,13 @@ function authOf(env: Env, nodeEnv: string): AuthConfig {
   }
   const expiresIn = env.JWT_EXPIRES_IN?.trim() || DEFAULT_JWT_EXPIRES_IN;
   const tokenTtlSeconds = parseDurationSeconds(expiresIn);
-  if (tokenTtlSeconds === null) throw new Error(`JWT_EXPIRES_IN không hợp lệ: ${expiresIn} (ví dụ 8h, 30m, 3600)`);
-  return { jwtSecret: secret === '' ? null : secret, tokenTtlSeconds };
+  if (tokenTtlSeconds === null) throw new Error(`JWT_EXPIRES_IN không hợp lệ: ${expiresIn} (ví dụ 15m, 8h, 3600)`);
+  return {
+    jwtSecret: secret === '' ? null : secret,
+    tokenTtlSeconds,
+    refreshTokenTtlDays: intOf(env, 'REFRESH_TOKEN_TTL_DAYS', DEFAULT_REFRESH_TOKEN_TTL_DAYS),
+    cookieSecure: boolOf(env, 'COOKIE_SECURE', nodeEnv === 'production'),
+  };
 }
 
 type Env = Record<string, string | undefined>;

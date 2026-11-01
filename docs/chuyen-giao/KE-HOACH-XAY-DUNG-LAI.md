@@ -48,6 +48,7 @@ Theo thứ tự E.3 của đặc tả; mỗi bước là một task, một phiê
 | 2 | 20–26/10 | 2 F01b Tài khoản + audit · 3 F02a Danh mục · 4 F03a Nạp Master · 5 F03b Bộ 5 file + Forecast · 5a Cập nhật ma trận quyền và BR theo `USER-STORIES.md` 1.1 (làm trước F04, F05; việc đăng nhập Hybrid hoãn sau bước này) | Có dữ liệu ngày chốt từ bộ mock đã duyệt |
 | 3 | 27/10–02/11 | 6 F04a Vị thế · 7 F05 Bảng điều khiển · 8 F06 Khóa hàng · 9 F02b Cấu hình, ngưỡng · 10 F07 Kế hoạch giao | Số trên màn hình khớp bản FE với cùng dữ liệu |
 | 4 | 03–09/11 | 11 F08 Đề nghị mua · 12 F04b Sửa nhu cầu, PO trễ, cờ BR-49 → 51, BR-48 · 13 F04c Dự phóng, đề xuất lịch giao · 14 F01c Phân quyền động + nhật ký | Đủ chức năng của bản FE |
+| | 01–09/11 | Task phụ `feat/auth-refresh-token` (US-ALL-03, Q-012 Hybrid; 4 chặng: tài liệu, CSDL, API, giao diện; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`) | Phiên giữ qua F5; access 15 phút tự refresh |
 | Sau 09/11 | 10–25/11 | 15 F08b Danh sách cần mua (cắt nếu trễ) · deploy song song · báo cáo | |
 | | 10–18/11 | Dự phòng debug, nghiệm thu, sửa lỗi (7 ngày làm việc); không thêm chức năng | Q-019: đề xuất do phiên điều phối chốt theo ủy quyền, 28/10/2026; chủ dự án đọc lại ở PR, sửa số nếu khác |
 | | 19–21/11 | Deploy song song, báo cáo, slide | |
@@ -77,7 +78,8 @@ Mỗi dòng là một kiểm tra phải có trong skill `verify-change` của d�
 | Mã | Rủi ro | Ảnh hưởng nếu thầy trả lời khác |
 |---|---|---|
 | Q-N02 | Thầy yêu cầu công thức nằm trong SQL | Phải dịch 35 hàm domain sang T-SQL: phần lớn tuần 3–4 phải làm lại. Hỏi sớm trước bước 6 |
-| Q-N04, Q-N05 | Gói phản hồi, cách giữ phiên | Chỉ đổi Interceptor và lớp gọi API ở client |
+| Q-N04 | Gói phản hồi | Chỉ đổi Interceptor và lớp gọi API ở client |
+| Q-N05 | Cách giữ phiên: Hybrid, **thầy đã chốt đúng phương án này** (chủ dự án báo 01/11/2026), rủi ro đóng | Không còn |
 | R1 | `xlsx` có lỗ hổng | Đổi thư viện đọc Excel ở bước 4–5 |
 
 ## 7. Việc không làm trong kế hoạch này

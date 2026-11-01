@@ -265,15 +265,16 @@
     }
   },
   "v3": {
-    "tables": 25,
-    "columns": 233,
-    "check": 67,
-    "foreignKey": 55,
-    "unique": 17,
+    "tables": 26,
+    "columns": 241,
+    "check": 68,
+    "foreignKey": 56,
+    "unique": 18,
     "added": {
       "tables": [
         "sys_Audit_Log",
-        "fact_Purchase_Need"
+        "fact_Purchase_Need",
+        "sys_Refresh_Token"
       ],
       "columns": [
         "dim_Factory_Material.IsActive",
@@ -292,15 +293,18 @@
         "CK_cfg_StaleData",
         "CK_cfg_TransitAlert",
         "CK_Need_Qty",
-        "CK_Need_Status"
+        "CK_Need_Status",
+        "CK_Refresh_Expiry"
       ],
       "foreignKey": [
         "FK_Audit_User",
         "FK_Need_Pair",
-        "FK_Need_User"
+        "FK_Need_User",
+        "FK_Refresh_User"
       ],
       "unique": [
-        "UX_Need_Waiting"
+        "UX_Need_Waiting",
+        "UQ_Refresh_Hash"
       ]
     },
     "names": {
@@ -371,7 +375,8 @@
         "CK_DemOv_Reason",
         "CK_cfg_TransitAlert",
         "CK_Need_Qty",
-        "CK_Need_Status"
+        "CK_Need_Status",
+        "CK_Refresh_Expiry"
       ],
       "foreignKey": [
         "FK_FacMat_Factory",
@@ -428,7 +433,8 @@
         "FK_DemOv_Pair",
         "FK_DemOv_User",
         "FK_Need_Pair",
-        "FK_Need_User"
+        "FK_Need_User",
+        "FK_Refresh_User"
       ],
       "unique": [
         "UQ_dim_Factory_Code",
@@ -447,7 +453,8 @@
         "UQ_TO_Key",
         "UQ_Req_Code",
         "UX_Plan_Key",
-        "UX_Need_Waiting"
+        "UX_Need_Waiting",
+        "UQ_Refresh_Hash"
       ]
     },
     "tableColumns": {
@@ -733,6 +740,16 @@
         "NeedStatus",
         "CreatedBy",
         "CreatedAt"
+      ],
+      "sys_Refresh_Token": [
+        "TokenID",
+        "UserID",
+        "TokenHash",
+        "IssuedAt",
+        "ExpiresAt",
+        "UsedAt",
+        "RevokedAt",
+        "IpAddress"
       ]
     }
   }

@@ -22,14 +22,14 @@ describe('JwtTokenService', () => {
     vi.useRealTimers();
   });
 
-  it('header HS256; payload chỉ có sub, jti, iat, exp (không mật khẩu, vai trò, quyền); hạn mặc định 8h', () => {
+  it('header HS256; payload chỉ có sub, jti, iat, exp (không mật khẩu, vai trò, quyền); hạn mặc định 15 phút (Q-012)', () => {
     const { token, expiresInSeconds } = service().issue(42);
     expect(decodePart(token, 0)).toEqual({ alg: 'HS256', typ: 'JWT' });
     const payload = decodePart(token, 1);
     expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'jti', 'sub']);
     expect(payload.sub).toBe('42');
-    expect((payload.exp as number) - (payload.iat as number)).toBe(8 * 3600);
-    expect(expiresInSeconds).toBe(28_800);
+    expect((payload.exp as number) - (payload.iat as number)).toBe(15 * 60);
+    expect(expiresInSeconds).toBe(900);
   });
 
   it('JWT_EXPIRES_IN đổi hạn token', () => {
@@ -45,7 +45,7 @@ describe('JwtTokenService', () => {
     const b = s.verify(s.issue(7).token);
     expect(a.userId).toBe(7);
     expect(a.tokenId).not.toBe(b.tokenId);
-    expect(a.expiresAtMs - a.issuedAtMs).toBe(28_800_000);
+    expect(a.expiresAtMs - a.issuedAtMs).toBe(900_000);
   });
 
   it('issuedAfterMs → iat là giây kế tiếp sau mốc (token mới sau khi thu hồi)', () => {
@@ -53,8 +53,23 @@ describe('JwtTokenService', () => {
     const mark = Date.now();
     const v = s.verify(s.issue(7, mark).token);
     expect(v.issuedAtMs).toBe((Math.floor(mark / 1000) + 1) * 1000);
-    // exp tính từ iat đã đặt (jsonwebtoken dùng payload.iat làm mốc): thời hạn vẫn đúng 8h
-    expect(v.expiresAtMs - v.issuedAtMs).toBe(28_800_000);
+    // exp tính từ iat đã đặt (jsonwebtoken dùng payload.iat làm mốc): thời hạn vẫn đúng 15 phút
+    expect(v.expiresAtMs - v.issuedAtMs).toBe(900_000);
+  });
+
+  it('refresh token: ngẫu nhiên, không phải JWT, hạn REFRESH_TOKEN_TTL_DAYS; hashRefreshToken từ chối chuỗi sai dạng (Q-012)', () => {
+    const s = service({ REFRESH_TOKEN_TTL_DAYS: '3' });
+    const now = new Date('2026-11-01T00:00:00Z');
+    const a = s.newRefreshToken(now);
+    const b = s.newRefreshToken(now);
+    expect(a.token).not.toBe(b.token);
+    expect(a.token.split('.')).toHaveLength(1);
+    expect(a.expiresAt.toISOString()).toBe('2026-11-04T00:00:00.000Z');
+    expect(s.hashRefreshToken(a.token)).toBe(a.hash);
+    expect(s.hashRefreshToken('khong-dung-dang')).toBeNull();
+    expect(s.hashRefreshToken(a.token + 'x')).toBeNull();
+    // refresh token KHÔNG xác minh được như access token
+    expect(() => s.verify(a.token)).toThrow(UnauthorizedError);
   });
 
   it('token hết hạn → 401', () => {

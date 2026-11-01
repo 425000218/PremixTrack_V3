@@ -6,9 +6,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AUDIT_WRITER, type AuditWriter } from '../../../common/audit/audit-writer.js';
 import { ValidationError } from '../../../common/errors.js';
 import { adminAccountError, checkFactoryScope, checkProfile, checkRole, selfChangeError } from '../domain/userRules.js';
+import { AppClock } from '../../../common/time/app-clock.js';
 import {
+  REFRESH_TOKEN_REPOSITORY,
   ROLE_REPOSITORY,
   USER_ACCOUNT_REPOSITORY,
+  type RefreshTokenRepository,
   type RoleRepository,
   type UserAccount,
   type UserAccountRepository,
@@ -32,6 +35,8 @@ export class UpdateUserService {
     @Inject(USER_ACCOUNT_REPOSITORY) private readonly accounts: UserAccountRepository,
     @Inject(ROLE_REPOSITORY) private readonly roles: RoleRepository,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
+    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
+    @Inject(AppClock) private readonly clock: AppClock,
   ) {}
 
   async execute(input: UpdateUserInput): Promise<UserAccount> {
@@ -51,6 +56,9 @@ export class UpdateUserService {
     if (scope.length > 0) throw new ValidationError(ASSIGN_FACTORIES_FIRST, scope);
 
     await this.accounts.update(input.userId, { fullName, email, role: role.roleCode, isActive: input.isActive }, auditActor(input.actor));
+    // AC-ALL-03.5: khóa tài khoản thì mọi refresh token của người đó bị thu hồi (SP xoay vòng cũng từ chối tài khoản khóa; đây là lớp thứ hai,
+    // và mở khóa sau này không làm sống lại cookie cũ).
+    if (action === 'user.lock') await this.refreshTokens.revokeAllForUser(input.userId, this.clock.now());
     return requireAccount(this.accounts, input.userId);
   }
 }

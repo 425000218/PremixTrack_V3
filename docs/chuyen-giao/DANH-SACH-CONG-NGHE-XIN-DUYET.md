@@ -67,7 +67,7 @@ Cách dùng: gửi thầy mục 1–3 (hoặc tin nhắn mẫu ở mục 5); th�
 |---|---|---|
 | Q-N03 | **Chủ dự án chốt (a) 28/10/2026, chờ thầy (Q-054).** Máy em cài SQL Server **2022 Express**, đặt compatibility level **150** (tương đương 2019) và không dùng hàm riêng của 2022. Thầy chấp nhận cách này, hay bắt buộc cài đúng bản 2019? | CSDL, cài đặt máy chấm |
 | Q-N04 | **Chủ dự án chốt (a) giữ đúng gói 28/10/2026, chờ thầy (Q-055).** Gói phản hồi API `{ success, message, data, meta }` theo mẫu Swagger của thầy là bắt buộc hay tham khảo? (em đang làm theo mẫu) | Toàn bộ API, giao diện |
-| Q-N05 | **Chưa chốt** (chủ dự án đang rà lại Q-012). Đăng nhập dùng **JWT Bearer** (gửi token trong header, như mẫu Swagger) hay **cookie HttpOnly**? Em đang dùng JWT Bearer, quyền đọc lại từ CSDL mỗi request | Xác thực, bảo mật |
+| Q-N05 | **Đã chốt: chủ dự án 01/11/2026 (Q-012) chọn Hybrid và báo giảng viên đã chốt đúng phương án này (chưa có văn bản; không cần gửi nữa).** Hybrid: access token Bearer 15 phút trong bộ nhớ + refresh token cookie HttpOnly 7 ngày, xoay vòng, không thêm thư viện (không `passport`, không `cookie-parser`); làm trước khi thầy trả lời, nếu thầy chọn cookie hoàn toàn thì sửa 1 đến 2 ngày. Câu gốc: đăng nhập dùng **JWT Bearer** (gửi token trong header, như mẫu Swagger) hay **cookie HttpOnly**? Em đang dùng JWT Bearer, quyền đọc lại từ CSDL mỗi request | Xác thực, bảo mật |
 | Q-N02 | **Chủ dự án chốt (a) 28/10/2026, chờ thầy (Q-053).** (gửi riêng) SELECT có bắt buộc qua stored procedure không; công thức nghiệp vụ đặt ở lớp `domain/` TypeScript có được không | Toàn bộ tầng dữ liệu |
 
 ## 5. Tin nhắn mẫu gửi thầy

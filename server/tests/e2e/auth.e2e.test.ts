@@ -6,13 +6,15 @@ import { Controller, Get, Module, type INestApplication, type LoggerService } fr
 import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../../src/app.setup.js';
 import { AppModule } from '../../src/app.module.js';
 import { AUDIT_WRITER } from '../../src/common/audit/audit-writer.js';
 import { CommonModule } from '../../src/common/common.module.js';
 import { AppConfigModule } from '../../src/config/config.module.js';
 import { DatabaseModule } from '../../src/database/database.module.js';
+import { REFRESH_TOKEN_REPOSITORY } from '../../src/modules/auth/ports.js';
 import { AUTH_SERVICES } from '../../src/modules/auth/auth.module.js';
 import { AuthController } from '../../src/modules/auth/controllers/auth.controller.js';
 import { ADMIN_PERMISSIONS, PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
@@ -35,7 +37,7 @@ import { HEALTH_REPOSITORY } from '../../src/modules/health/ports.js';
 import { SqlHealthRepository } from '../../src/modules/health/repositories/sql-health.repository.js';
 import { GetHealthService } from '../../src/modules/health/services/get-health.service.js';
 import { SEED_ROLE_CODES, SEED_SCOPE, seedPermissions, type SeedRole } from '../fixtures/seedRoles.js';
-import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter, type FakeUser } from '../support/authFakes.js';
+import { FakeAuthUserRepository, FakeRefreshTokenRepository, fakeUser, RecordingAuditWriter, type FakeUser } from '../support/authFakes.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-abcdef';
 const PASSWORDS: Record<SeedRole, string> = { ADMIN: 'admin-pass-1', PLANNER: 'planner-pass-1', FACTORY: 'factory-pass-1', VIEWER: 'viewer-pass-1' };
@@ -71,12 +73,15 @@ interface TestApp {
   app: INestApplication;
   users: FakeAuthUserRepository;
   audit: RecordingAuditWriter;
+  refresh: FakeRefreshTokenRepository;
   http: () => ReturnType<typeof request>;
 }
 
 async function createApp(options: { users?: FakeAuthUserRepository; logger?: LoggerService } = {}): Promise<TestApp> {
   const users = options.users ?? new FakeAuthUserRepository(seedUsers());
   const audit = new RecordingAuditWriter();
+  // Kho refresh token giả mô phỏng đúng SP (xoay vòng, reuse, tài khoản khóa); hành vi SP thật kiểm ở tests/db/refreshToken.db.test.ts.
+  const refresh = new FakeRefreshTokenRepository((id) => users.users.get(id)?.user.isActive ?? false);
 
   @Module({
     imports: [AppConfigModule, CommonModule, DatabaseModule],
@@ -90,6 +95,7 @@ async function createApp(options: { users?: FakeAuthUserRepository; logger?: Log
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
       { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
+      { provide: REFRESH_TOKEN_REPOSITORY, useValue: refresh },
       ...AUTH_SERVICES,
     ],
   })
@@ -97,7 +103,7 @@ async function createApp(options: { users?: FakeAuthUserRepository; logger?: Log
 
   const app = configureApp(await NestFactory.create(AuthTestModule, { logger: options.logger ?? false }));
   await app.init();
-  return { app, users, audit, http: () => request(app.getHttpServer()) };
+  return { app, users, audit, refresh, http: () => request(app.getHttpServer()) };
 }
 
 async function loginAs(t: TestApp, role: SeedRole): Promise<string> {
@@ -106,6 +112,27 @@ async function loginAs(t: TestApp, role: SeedRole): Promise<string> {
 }
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** Các dòng Set-Cookie của phản hồi. */
+const setCookies = (res: { headers: Record<string, unknown> }): string[] => (res.headers['set-cookie'] as string[] | undefined) ?? [];
+/** Dòng Set-Cookie của cookie refresh, hoặc undefined. */
+const refreshSetCookie = (res: { headers: Record<string, unknown> }) => setCookies(res).find((c) => c.startsWith('pt_refresh='));
+/** Giá trị cookie refresh vừa được đặt (chuỗi gốc, để gửi lại). */
+const refreshValue = (res: { headers: Record<string, unknown> }): string => {
+  const line = refreshSetCookie(res);
+  if (!line) throw new Error('Phản hồi không đặt cookie pt_refresh');
+  return decodeURIComponent(line.slice('pt_refresh='.length).split(';')[0]);
+};
+const withCookie = (value: string) => ({ Cookie: `pt_refresh=${encodeURIComponent(value)}` });
+/** Phản hồi xóa cookie: giá trị rỗng + hết hạn năm 1970, đúng Path. */
+const clearsRefreshCookie = (res: { headers: Record<string, unknown> }) => {
+  const line = refreshSetCookie(res) ?? '';
+  return line.startsWith('pt_refresh=;') &&/Path=\/api\/v1\/auth/.test(line) && /Expires=Thu, 01 Jan 1970/.test(line);
+};
+async function loginFull(t: TestApp, role: SeedRole) {
+  const res = await t.http().post('/api/v1/auth/login').send({ username: USERNAMES[role], password: PASSWORDS[role] }).expect(200);
+  return { res, token: res.body.data.accessToken as string, cookie: refreshValue(res) };
+}
 
 beforeAll(async () => {
   for (const k of ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'JWT_EXPIRES_IN', 'NODE_ENV']) delete process.env[k];
@@ -130,7 +157,7 @@ describe('POST /auth/login, GET /auth/me (AC-01.01)', () => {
       message: 'Đăng nhập thành công',
       data: {
         tokenType: 'Bearer',
-        expiresIn: 28_800,
+        expiresIn: 900,
         user: { username: USERNAMES[role], role, factoryScope: SEED_SCOPE[role], timeZone: 'Asia/Ho_Chi_Minh' },
       },
     });
@@ -321,7 +348,7 @@ describe('POST /auth/change-password (AC-01.06, plan D10)', () => {
       .set(bearer(old1))
       .send({ currentPassword: PASSWORDS.ADMIN, newPassword: 'mat-khau-moi-admin' })
       .expect(200);
-    expect(res.body).toMatchObject({ success: true, message: 'Đã đổi mật khẩu', data: { tokenType: 'Bearer', expiresIn: 28_800 } });
+    expect(res.body).toMatchObject({ success: true, message: 'Đã đổi mật khẩu', data: { tokenType: 'Bearer', expiresIn: 900 } });
     expect(JSON.stringify(res.body)).not.toMatch(/mat-khau-moi-admin|\$2[aby]\$/);
     expect(t.users.passwordChanges[0].passwordHash).toMatch(/^\$2[aby]\$12\$/);
 
@@ -330,6 +357,178 @@ describe('POST /auth/change-password (AC-01.06, plan D10)', () => {
     await t.http().get('/api/v1/auth/me').set(bearer(res.body.data.accessToken)).expect(200);
     await t.http().post('/api/v1/auth/login').send({ username: USERNAMES.ADMIN, password: 'mat-khau-moi-admin' }).expect(200);
     await t.http().post('/api/v1/auth/login').send({ username: USERNAMES.ADMIN, password: PASSWORDS.ADMIN }).expect(401);
+  });
+});
+
+describe('Refresh token HttpOnly (Q-012, US-ALL-03)', () => {
+  let t: TestApp;
+  beforeAll(async () => {
+    t = await createApp();
+  });
+  afterAll(async () => {
+    await t?.app.close();
+  });
+
+  it('AC-ALL-03.1: đăng nhập đặt cookie refresh HttpOnly; SameSite=Strict; Path=/api/v1/auth; hạn 7 ngày; không Secure ở dev; body không có refresh token', async () => {
+    const before = Date.now();
+    const { res, cookie } = await loginFull(t, 'PLANNER');
+    const line = refreshSetCookie(res)!;
+    expect(line).toMatch(/; Path=\/api\/v1\/auth(;|$)/);
+    expect(line).toMatch(/; HttpOnly/);
+    expect(line).toMatch(/; SameSite=Strict/);
+    expect(line).not.toMatch(/; Secure/);
+    const expires = Date.parse(/Expires=([^;]+)/.exec(line)![1]);
+    expect(Math.abs(expires - (before + 7 * 86_400_000))).toBeLessThan(10_000);
+    expect(cookie).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(res.body.data.expiresIn).toBe(900);
+    expect(JSON.stringify(res.body)).not.toContain(cookie);
+    expect(Object.keys(res.body.data).sort()).toEqual(['accessToken', 'expiresIn', 'tokenType', 'user']);
+  });
+
+  it('AC-ALL-03.1: đăng nhập sai không đặt cookie', async () => {
+    const res = await t.http().post('/api/v1/auth/login').send({ username: USERNAMES.PLANNER, password: 'sai-mat-khau' }).expect(401);
+    expect(refreshSetCookie(res)).toBeUndefined();
+  });
+
+  it('AC-ALL-03.2: refresh không cần Bearer → access token mới + cookie mới (khác cũ); token cũ không dùng lại được', async () => {
+    const first = await loginFull(t, 'VIEWER');
+    const res = await t.http().post('/api/v1/auth/refresh').set(withCookie(first.cookie)).expect(200);
+    expect(res.body).toMatchObject({ success: true, data: { tokenType: 'Bearer', expiresIn: 900, user: { username: USERNAMES.VIEWER } } });
+    expect(res.body.data.accessToken).not.toBe(first.token);
+    expect(Object.keys(res.body.data).sort()).toEqual(['accessToken', 'expiresIn', 'tokenType', 'user']);
+    const next = refreshValue(res);
+    expect(next).not.toBe(first.cookie);
+    expect(refreshSetCookie(res)).toMatch(/; HttpOnly; SameSite=Strict/);
+    await t.http().get('/api/v1/auth/me').set(bearer(res.body.data.accessToken)).expect(200);
+
+    const old = await t.http().post('/api/v1/auth/refresh').set(withCookie(first.cookie)).expect(401);
+    expect(old.body.error.code).toBe('UNAUTHORIZED');
+    expect(clearsRefreshCookie(old)).toBe(true);
+  });
+
+  it('AC-ALL-03.2: phản hồi refresh có người dùng đọc lại từ CSDL (A6): bỏ quyền giữa hai lần refresh thì quyền mới có ngay', async () => {
+    const { cookie } = await loginFull(t, 'PLANNER');
+    const user = t.users.users.get(2)!;
+    const before = [...user.user.permissions];
+    user.user.permissions = before.filter((p) => p !== 'import.run');
+    try {
+      const res = await t.http().post('/api/v1/auth/refresh').set(withCookie(cookie)).expect(200);
+      expect(res.body.data.user.permissions).not.toContain('import.run');
+    } finally {
+      user.user.permissions = before as typeof user.user.permissions;
+    }
+  });
+
+  it('AC-ALL-03.3: dùng lại token đã xoay vòng → 401, mọi refresh token của người đó bị thu hồi (kể cả token mới), cookie bị xóa', async () => {
+    const first = await loginFull(t, 'FACTORY');
+    const other = await loginFull(t, 'FACTORY'); // máy khác của cùng người
+    const rotated = await t.http().post('/api/v1/auth/refresh').set(withCookie(first.cookie)).expect(200);
+    const newest = refreshValue(rotated);
+    const userId = t.users.users.get(3)!.user.userId;
+
+    const replay = await t.http().post('/api/v1/auth/refresh').set(withCookie(first.cookie)).expect(401);
+    expect(clearsRefreshCookie(replay)).toBe(true);
+    expect(t.refresh.reuseDetected).toContain(userId);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(newest)).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(other.cookie)).expect(401);
+    expect(t.refresh.liveCount(userId)).toBe(0);
+  });
+
+  it('AC-ALL-03.2: không cookie, cookie sai dạng, cookie đúng dạng nhưng lạ → cùng 401 và cùng thông báo', async () => {
+    const none = await t.http().post('/api/v1/auth/refresh').expect(401);
+    const garbage = await t.http().post('/api/v1/auth/refresh').set('Cookie', 'pt_refresh=khong-dung-dang').expect(401);
+    const unknown = await t.http().post('/api/v1/auth/refresh').set(withCookie('A'.repeat(43))).expect(401);
+    const messages = new Set([none, garbage, unknown].map((r) => r.body.error.message));
+    expect(messages.size).toBe(1);
+    expect(none.body).toMatchObject({ success: false, error: { code: 'UNAUTHORIZED' } });
+  });
+
+  it('AC-ALL-03.2: refresh chỉ nhận cookie, không nhận refresh token trong body, header hay query', async () => {
+    const { cookie } = await loginFull(t, 'ADMIN');
+    await t.http().post('/api/v1/auth/refresh').send({ refreshToken: cookie }).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set('Authorization', `Bearer ${cookie}`).expect(401);
+    await t.http().post(`/api/v1/auth/refresh?refreshToken=${cookie}`).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(cookie)).expect(200);
+  });
+
+  it('AC-ALL-03.2: tài khoản bị khóa sau khi đăng nhập → refresh 401 (A6), cookie bị xóa', async () => {
+    const { cookie } = await loginFull(t, 'VIEWER');
+    t.users.users.get(4)!.user.isActive = false;
+    try {
+      const res = await t.http().post('/api/v1/auth/refresh').set(withCookie(cookie)).expect(401);
+      expect(clearsRefreshCookie(res)).toBe(true);
+    } finally {
+      t.users.users.get(4)!.user.isActive = true;
+    }
+  });
+
+  it('AC-ALL-03.4: đăng xuất thu hồi refresh token và xóa cookie (đúng Path); refresh và access token sau đó 401', async () => {
+    const a = await loginFull(t, 'PLANNER');
+    const b = await loginFull(t, 'PLANNER');
+    const out = await t.http().post('/api/v1/auth/logout').set(bearer(a.token)).set(withCookie(a.cookie)).expect(200);
+    expect(clearsRefreshCookie(out)).toBe(true);
+    expect(out.body).toEqual({ success: true, message: 'Đã đăng xuất', data: null });
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(a.cookie)).expect(401);
+    await t.http().get('/api/v1/auth/me').set(bearer(a.token)).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(b.cookie)).expect(200); // phiên khác không bị ảnh hưởng
+    expect(t.audit.entries.some((e) => e.action === 'auth.logout' && e.result === 'SUCCESS' && e.username === USERNAMES.PLANNER)).toBe(true);
+  });
+
+  it('AC-ALL-03.4: đăng xuất chỉ bằng cookie (access token đã hết hạn / không gửi) vẫn thu hồi refresh token', async () => {
+    const a = await loginFull(t, 'PLANNER');
+    const out = await t.http().post('/api/v1/auth/logout').set(withCookie(a.cookie)).expect(200);
+    expect(clearsRefreshCookie(out)).toBe(true);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(a.cookie)).expect(401);
+  });
+
+  it('AC-ALL-03.4: đăng xuất không cookie, không token vẫn 200 và vẫn xóa cookie', async () => {
+    const out = await t.http().post('/api/v1/auth/logout').expect(200);
+    expect(clearsRefreshCookie(out)).toBe(true);
+  });
+
+  it('AC-ALL-03.5: đổi mật khẩu thu hồi mọi refresh token (máy khác mất phiên) và đặt cookie mới cho phiên đang đổi', async () => {
+    const here = await loginFull(t, 'ADMIN');
+    const other = await loginFull(t, 'ADMIN');
+    const res = await t
+      .http()
+      .post('/api/v1/auth/change-password')
+      .set(bearer(here.token))
+      .send({ currentPassword: PASSWORDS.ADMIN, newPassword: 'mat-khau-moi-refresh' })
+      .expect(200);
+    expect(Object.keys(res.body.data).sort()).toEqual(['accessToken', 'expiresIn', 'tokenType']);
+    const fresh = refreshValue(res);
+    expect(refreshSetCookie(res)).toMatch(/; HttpOnly; SameSite=Strict/);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(here.cookie)).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(other.cookie)).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(fresh)).expect(200);
+    // trả mật khẩu về như cũ cho các ca sau
+    t.users.users.get(1)!.passwordHash = hashes.ADMIN;
+  });
+
+  it('AC-ALL-03.5: mật khẩu hiện tại sai → không thu hồi, không đặt cookie mới', async () => {
+    const a = await loginFull(t, 'VIEWER');
+    const res = await t.http().post('/api/v1/auth/change-password').set(bearer(a.token)).send({ currentPassword: 'sai-roi', newPassword: 'mat-khau-moi-2' }).expect(400);
+    expect(refreshSetCookie(res)).toBeUndefined();
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(a.cookie)).expect(200);
+  });
+});
+
+describe('Refresh token: cờ Secure theo cấu hình (Q-012)', () => {
+  afterEach(() => {
+    delete process.env.COOKIE_SECURE;
+  });
+
+  it('AC-ALL-03.1: COOKIE_SECURE=true → cookie refresh có Secure, cả khi đặt lẫn khi xóa', async () => {
+    process.env.COOKIE_SECURE = 'true';
+    const t = await createApp();
+    try {
+      const { res, cookie } = await loginFull(t, 'VIEWER');
+      expect(refreshSetCookie(res)).toMatch(/; Secure/);
+      const out = await t.http().post('/api/v1/auth/logout').set(withCookie(cookie)).expect(200);
+      expect(refreshSetCookie(out)).toMatch(/; Secure/);
+    } finally {
+      await t.app.close();
+    }
   });
 });
 
@@ -411,12 +610,24 @@ describe('Log không chứa mật khẩu, token (BR-29, đặc tả mục 11)', 
     await t.http().post('/api/v1/auth/login').send({ username: 'thu.log', password: WRONG }).expect(401);
     const login = await t.http().post('/api/v1/auth/login').send({ username: 'thu.log', password: OLD }).expect(200);
     const token = login.body.data.accessToken as string;
+    const refreshToken = refreshValue(login);
     await t.http().post('/api/v1/auth/change-password').set(bearer(token)).send({ currentPassword: WRONG, newPassword: NEW }).expect(400);
     const changed = await t.http().post('/api/v1/auth/change-password').set(bearer(token)).send({ currentPassword: OLD, newPassword: NEW }).expect(200);
 
     const text = captured.join('\n');
     expect(text).toContain('POST /api/v1/auth/login'); // chứng minh đã bắt được log truy cập
     const audit = JSON.stringify(t.audit.entries);
+    await t.http().post('/api/v1/auth/refresh').set(withCookie(refreshToken)).expect(401); // cookie cũ đã bị thu hồi khi đổi mật khẩu
+    const newRefresh = refreshValue(changed);
+    await t.http().post('/api/v1/auth/logout').set(bearer(changed.body.data.accessToken as string)).set(withCookie(newRefresh)).expect(200);
+    const hashOfRefresh = createHash('sha256').update(newRefresh).digest('hex');
+
+    const text2 = captured.join('\n');
+    for (const secret of [refreshToken, newRefresh]) {
+      expect(text2).not.toContain(secret);
+      expect(JSON.stringify(t.audit.entries)).not.toContain(secret);
+    }
+    expect(JSON.stringify(t.audit.entries)).not.toContain(hashOfRefresh);
     for (const secret of [OLD, NEW, WRONG, token, changed.body.data.accessToken as string]) {
       expect(text).not.toContain(secret);
       expect(audit).not.toContain(secret);
@@ -447,15 +658,16 @@ describe('AppModule thật (không có CSDL)', () => {
     expect(Object.keys(spec.paths).filter((p) => p.includes('/probe'))).toEqual([]);
   });
 
-  it('Swagger có 4 endpoint /auth; /me, /change-password khai Bearer', async () => {
+  it('Swagger có 5 endpoint /auth (thêm /refresh, công khai); /me, /change-password khai Bearer', async () => {
     const spec = (await request(app.getHttpServer()).get('/api/docs-json').expect(200)).body as {
       paths: Record<string, Record<string, { security?: unknown[] }>>;
     };
     expect(Object.keys(spec.paths)).toEqual(
-      expect.arrayContaining(['/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/me', '/api/v1/auth/change-password']),
+      expect.arrayContaining(['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/logout', '/api/v1/auth/me', '/api/v1/auth/change-password']),
     );
     expect(spec.paths['/api/v1/auth/me'].get.security).toEqual([{ bearer: [] }]);
     expect(spec.paths['/api/v1/auth/change-password'].post.security).toEqual([{ bearer: [] }]);
     expect(spec.paths['/api/v1/auth/login'].post.security).toBeUndefined();
+    expect(spec.paths['/api/v1/auth/refresh'].post.security).toBeUndefined();
   });
 });
