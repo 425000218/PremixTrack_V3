@@ -5,10 +5,12 @@ import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { HealthCard, Row } from '../health/HealthCard';
+import { useI18n } from '../i18n';
 import { ALERT_ERROR, CARD } from '../ui/styles';
 
 export function HomePage() {
   const { user, refresh } = useAuth();
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
 
   // Đọc lại người dùng từ server khi mở trang (quyền, vai trò có thể vừa đổi — A6). 401 do AuthProvider xử lý.
@@ -28,18 +30,18 @@ export function HomePage() {
         </p>
       )}
       <section className={`${CARD} p-5`}>
-        <h2 className="mb-3 font-semibold">Tài khoản của tôi</h2>
+        <h2 className="mb-3 font-semibold">{t.home.account}</h2>
         <dl>
-          <Row label="Tên đăng nhập">{user.username}</Row>
-          <Row label="Email">{user.email ?? '—'}</Row>
-          <Row label="Vai trò">
+          <Row label={t.home.username}>{user.username}</Row>
+          <Row label={t.home.email}>{user.email ?? '—'}</Row>
+          <Row label={t.home.role}>
             {user.roleName} ({user.role})
           </Row>
-          <Row label="Phạm vi nhà máy">
-            {user.factoryScope === 'ALL' ? 'Mọi nhà máy' : `Nhà máy được gán: ${user.factoryIds.join(', ') || 'chưa có'}`}
+          <Row label={t.home.factoryScope}>
+            {user.factoryScope === 'ALL' ? t.home.allFactories : t.home.assignedFactories(user.factoryIds.join(', ') || t.home.noneAssigned)}
           </Row>
-          <Row label="Số quyền">{user.permissions.length}</Row>
-          <Row label="Múi giờ">{user.timeZone}</Row>
+          <Row label={t.home.permissionCount}>{user.permissions.length}</Row>
+          <Row label={t.home.timeZone}>{user.timeZone}</Row>
         </dl>
       </section>
       <HealthCard />

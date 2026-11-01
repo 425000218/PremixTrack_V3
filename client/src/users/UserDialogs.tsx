@@ -2,6 +2,7 @@
 // Kiểm ở giao diện chỉ để báo sớm (bắt buộc, ≥ 8 ký tự, nhập lại khớp — AC-T40.07); server kiểm lại mọi quy tắc.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '../api/client';
+import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
 import * as api from './usersApi';
@@ -37,20 +38,22 @@ function ErrorLine({ text }: { text: string | null }) {
 }
 
 function Actions({ onClose, busy, submitLabel, danger = false }: { onClose(): void; busy: boolean; submitLabel: string; danger?: boolean }) {
+  const { t } = useI18n();
   return (
     <div className="flex justify-end gap-2">
       <button type="button" onClick={onClose} className={BUTTON}>
-        Hủy
+        {t.users.dialog.cancel}
       </button>
       <button type="submit" disabled={busy} className={danger ? BUTTON_DANGER : BUTTON_PRIMARY}>
-        {busy ? 'Đang lưu…' : submitLabel}
+        {busy ? t.users.dialog.saving : submitLabel}
       </button>
     </div>
   );
 }
 
 function FactoryChecklist({ factories, selected, onChange }: { factories: FactoryOption[]; selected: number[]; onChange(ids: number[]): void }) {
-  if (factories.length === 0) return <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có nhà máy trong danh mục.</p>;
+  const { t } = useI18n();
+  if (factories.length === 0) return <p className="text-sm text-slate-500 dark:text-slate-400">{t.users.dialog.noFactories}</p>;
   return (
     <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded border border-slate-200 p-2 sm:grid-cols-2 dark:border-slate-800">
       {factories.map((f) => (
@@ -62,7 +65,7 @@ function FactoryChecklist({ factories, selected, onChange }: { factories: Factor
           />
           {f.factoryCode}
           {f.factoryName ? ` · ${f.factoryName}` : ''}
-          {!f.isActive && <span className="text-xs text-slate-500">(ngưng)</span>}
+          {!f.isActive && <span className="text-xs text-slate-500">{t.users.dialog.inactiveFactory}</span>}
         </label>
       ))}
     </div>
@@ -79,6 +82,7 @@ export function UserFormDialog(props: {
   onSaved(user: UserAccount, message: string): void;
 }) {
   const { user, roles, factories } = props;
+  const { t } = useI18n();
   const creating = user === null;
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState(user?.fullName ?? '');
@@ -97,12 +101,12 @@ export function UserFormDialog(props: {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (creating && !username.trim()) return setError('Nhập tên đăng nhập');
-    if (!fullName.trim()) return setError('Nhập họ tên');
-    if (!role) return setError('Chọn vai trò');
-    if (needsFactories && factoryIds.length === 0) return setError('Vai trò này chỉ thấy nhà máy được gán: chọn ít nhất một nhà máy');
-    if (creating && password.length < MIN_PASSWORD_LENGTH) return setError(`Mật khẩu tạm tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`);
-    if (creating && password !== confirm) return setError('Nhập lại mật khẩu không khớp');
+    if (creating && !username.trim()) return setError(t.users.form.needUsername);
+    if (!fullName.trim()) return setError(t.users.form.needFullName);
+    if (!role) return setError(t.users.form.needRole);
+    if (needsFactories && factoryIds.length === 0) return setError(t.users.form.needFactories);
+    if (creating && password.length < MIN_PASSWORD_LENGTH) return setError(t.users.dialog.passwordTooShortTemp(MIN_PASSWORD_LENGTH));
+    if (creating && password !== confirm) return setError(t.users.dialog.passwordMismatch);
     setBusy(true);
     setError(null);
     try {
@@ -110,9 +114,9 @@ export function UserFormDialog(props: {
       const saved = creating
         ? await api.createUser({ ...base, username: username.trim(), factoryIds: needsFactories ? factoryIds : [], password })
         : await api.updateUser(user.userId, { ...base, isActive });
-      props.onSaved(saved, creating ? `Đã tạo tài khoản ${saved.username}` : `Đã lưu tài khoản ${saved.username}`);
+      props.onSaved(saved, creating ? t.users.form.created(saved.username) : t.users.form.saved(saved.username));
     } catch (err) {
-      const text = errorText(err, 'Không lưu được tài khoản');
+      const text = errorText(err, t.users.form.failed);
       if (text) setError(text);
     } finally {
       setBusy(false);
@@ -120,62 +124,63 @@ export function UserFormDialog(props: {
   }
 
   return (
-    <Dialog title={creating ? 'Tạo tài khoản' : `Sửa tài khoản ${user.username}`} onClose={props.onClose} wide>
+    <Dialog title={creating ? t.users.form.createTitle : t.users.form.editTitle(user.username)} onClose={props.onClose} wide>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         {creating && (
-          <Field label="Tên đăng nhập (3–50 ký tự không dấu)">
+          <Field label={t.users.form.username}>
             <input className={INPUT} autoFocus autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
           </Field>
         )}
-        <Field label="Họ tên">
+        <Field label={t.users.form.fullName}>
           <input className={INPUT} autoFocus={!creating} value={fullName} onChange={(e) => setFullName(e.target.value)} />
         </Field>
-        <Field label="Email (không bắt buộc)">
+        <Field label={t.users.form.email}>
           <input className={INPUT} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Vai trò">
+        <Field label={t.users.form.role}>
           <select className={INPUT} value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">— Chọn vai trò —</option>
+            <option value="">{t.users.form.pickRole}</option>
             {roleChoices.map((r) => (
               <option key={r.roleCode} value={r.roleCode}>
-                {r.roleName} ({r.roleCode}) · {r.factoryScope === 'ALL' ? 'mọi nhà máy' : 'nhà máy được gán'}
+                {t.users.form.roleOption(r.roleName, r.roleCode, r.factoryScope === 'ALL' ? t.users.form.scopeAll : t.users.form.scopeAssigned)}
               </option>
             ))}
           </select>
         </Field>
         {needsFactories && (
           <div className="flex flex-col gap-1 text-sm">
-            Nhà máy được gán
+            {t.users.form.assignedFactories}
             <FactoryChecklist factories={factories} selected={factoryIds} onChange={setFactoryIds} />
           </div>
         )}
         {!creating && selectedRole?.factoryScope === 'ASSIGNED' && user.factoryIds.length === 0 && (
-          <p className="text-sm text-amber-700 dark:text-amber-400">Tài khoản chưa có nhà máy: dùng "Gán nhà máy" trước khi đổi sang vai trò này.</p>
+          <p className="text-sm text-amber-700 dark:text-amber-400">{t.users.form.noFactoriesYet}</p>
         )}
         {!creating && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-            Đang hoạt động (bỏ chọn để khóa tài khoản)
+            {t.users.form.isActive}
           </label>
         )}
         {creating && (
           <>
-            <Field label={`Mật khẩu tạm (tối thiểu ${MIN_PASSWORD_LENGTH} ký tự)`}>
+            <Field label={t.users.form.tempPassword(MIN_PASSWORD_LENGTH)}>
               <input className={INPUT} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
-            <Field label="Nhập lại mật khẩu tạm">
+            <Field label={t.users.form.confirmTempPassword}>
               <input className={INPUT} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </Field>
           </>
         )}
         <ErrorLine text={error} />
-        <Actions onClose={props.onClose} busy={busy} submitLabel={creating ? 'Tạo tài khoản' : 'Lưu'} />
+        <Actions onClose={props.onClose} busy={busy} submitLabel={creating ? t.users.form.createTitle : t.users.dialog.save} />
       </form>
     </Dialog>
   );
 }
 
 export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOption[]; onClose(): void; onSaved(user: UserAccount, message: string): void }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<number[]>(props.user.factoryIds);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -183,14 +188,14 @@ export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOp
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (assigned && selected.length === 0) return setError('Vai trò chỉ thấy nhà máy được gán: phải có ít nhất một nhà máy');
+    if (assigned && selected.length === 0) return setError(t.users.factoriesDialog.needOne);
     setBusy(true);
     setError(null);
     try {
       const saved = await api.setUserFactories(props.user.userId, selected);
-      props.onSaved(saved, `Đã gán nhà máy cho ${saved.username}`);
+      props.onSaved(saved, t.users.factoriesDialog.done(saved.username));
     } catch (err) {
-      const text = errorText(err, 'Không gán được nhà máy');
+      const text = errorText(err, t.users.factoriesDialog.failed);
       if (text) setError(text);
     } finally {
       setBusy(false);
@@ -198,20 +203,19 @@ export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOp
   }
 
   return (
-    <Dialog title={`Gán nhà máy · ${props.user.username}`} onClose={props.onClose} wide>
+    <Dialog title={t.users.factoriesDialog.title(props.user.username)} onClose={props.onClose} wide>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        {!assigned && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Vai trò hiện tại thấy mọi nhà máy; danh sách gán chỉ có tác dụng khi đổi sang vai trò "nhà máy được gán".</p>
-        )}
+        {!assigned && <p className="text-sm text-slate-500 dark:text-slate-400">{t.users.factoriesDialog.allScopeNote}</p>}
         <FactoryChecklist factories={props.factories} selected={selected} onChange={setSelected} />
         <ErrorLine text={error} />
-        <Actions onClose={props.onClose} busy={busy} submitLabel="Lưu" />
+        <Actions onClose={props.onClose} busy={busy} submitLabel={t.users.dialog.save} />
       </form>
     </Dialog>
   );
 }
 
 export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void; onDone(message: string): void }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -220,15 +224,15 @@ export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void;
   async function submit(e: FormEvent) {
     e.preventDefault();
     // AC-T40.07: sai ở đây thì không gọi API.
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(`Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự`);
-    if (password !== confirm) return setError('Nhập lại mật khẩu không khớp');
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(t.users.dialog.passwordTooShortNew(MIN_PASSWORD_LENGTH));
+    if (password !== confirm) return setError(t.users.dialog.passwordMismatch);
     setBusy(true);
     setError(null);
     try {
       await api.resetUserPassword(props.user.userId, password);
-      props.onDone(`Đã đặt lại mật khẩu cho ${props.user.username}; các phiên đang mở của tài khoản này đã bị đăng xuất`);
+      props.onDone(t.users.resetDialog.done(props.user.username));
     } catch (err) {
-      const text = errorText(err, 'Không đặt lại được mật khẩu');
+      const text = errorText(err, t.users.resetDialog.failed);
       if (text) setError(text);
     } finally {
       setBusy(false);
@@ -236,16 +240,16 @@ export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void;
   }
 
   return (
-    <Dialog title={`Đặt lại mật khẩu · ${props.user.username}`} onClose={props.onClose}>
+    <Dialog title={t.users.resetDialog.title(props.user.username)} onClose={props.onClose}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <Field label={`Mật khẩu mới (tối thiểu ${MIN_PASSWORD_LENGTH} ký tự)`}>
+        <Field label={t.users.resetDialog.newPassword(MIN_PASSWORD_LENGTH)}>
           <input className={INPUT} type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Field label="Nhập lại mật khẩu mới">
+        <Field label={t.users.resetDialog.confirm}>
           <input className={INPUT} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </Field>
         <ErrorLine text={error} />
-        <Actions onClose={props.onClose} busy={busy} submitLabel="Đặt lại" />
+        <Actions onClose={props.onClose} busy={busy} submitLabel={t.users.resetDialog.submit} />
       </form>
     </Dialog>
   );
@@ -259,6 +263,7 @@ export function DeleteUserDialog(props: {
   onDeleted(message: string): void;
   onLock(): void;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -269,13 +274,13 @@ export function DeleteUserDialog(props: {
     setError(null);
     try {
       await api.deleteUser(props.user.userId);
-      props.onDeleted(`Đã xóa tài khoản ${props.user.username}`);
+      props.onDeleted(t.users.deleteDialog.done(props.user.username));
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setError(err.message);
         setUsage(err.details.map((d) => d.message));
       } else {
-        const text = errorText(err, 'Không xóa được tài khoản');
+        const text = errorText(err, t.users.deleteDialog.failed);
         if (text) setError(text);
       }
     } finally {
@@ -284,10 +289,10 @@ export function DeleteUserDialog(props: {
   }
 
   return (
-    <Dialog title={`Xóa tài khoản · ${props.user.username}`} onClose={props.onClose}>
+    <Dialog title={t.users.deleteDialog.title(props.user.username)} onClose={props.onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {usage === null ? (
-          <p className="text-sm">Chỉ xóa được tài khoản chưa có dữ liệu (chưa đăng nhập, chưa nạp file, khóa tồn, …). Thao tác này không hoàn tác được.</p>
+          <p className="text-sm">{t.users.deleteDialog.warning}</p>
         ) : (
           <div className="flex flex-col gap-2 text-sm">
             <p role="alert" className="text-red-700 dark:text-red-400">
@@ -303,17 +308,17 @@ export function DeleteUserDialog(props: {
         {usage === null && <ErrorLine text={error} />}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={props.onClose} className={BUTTON}>
-            Đóng
+            {t.users.dialog.close}
           </button>
           {usage !== null ? (
             props.canLock && props.user.isActive && (
               <button type="button" onClick={props.onLock} className={BUTTON_PRIMARY}>
-                Khóa tài khoản
+                {t.users.deleteDialog.lock}
               </button>
             )
           ) : (
             <button type="submit" disabled={busy} className={BUTTON_DANGER}>
-              {busy ? 'Đang xóa…' : 'Xóa'}
+              {busy ? t.users.deleteDialog.deleting : t.users.deleteDialog.submit}
             </button>
           )}
         </div>

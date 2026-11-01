@@ -3,9 +3,10 @@
 // Lọc, cắt trang đều do API xử lý (DataTable chỉ hiển thị).
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
+import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
-import { BATCH_TYPE_LABEL, formatDate, formatDateTime, NUMBER, RULE_LABEL } from './importUi';
+import { RULE_CODES, useImportFormat } from './importUi';
 import { BATCH_TYPES, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
 
 interface Filters {
@@ -18,6 +19,7 @@ const NO_FILTERS: Filters = { batchType: '', snapshotFrom: '', snapshotTo: '', i
 
 /** Tải một trang từ API danh sách; trả trạng thái và hàm thử lại. */
 function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: T[]; meta?: PageMeta }>, deps: unknown[]) {
+  const { t } = useI18n();
   const [rows, setRows] = useState<T[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: T[]; me
         if (err instanceof ApiError && err.status === 401) return; // AuthProvider đưa về trang đăng nhập
         setRows([]);
         setMeta(null);
-        setError(err instanceof ApiError ? err.message : 'Không tải được dữ liệu');
+        setError(err instanceof ApiError ? err.message : t.imports.history.loadFailed);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -51,6 +53,9 @@ function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: T[]; me
 }
 
 function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }) {
+  const { t } = useI18n();
+  const h = t.imports.history;
+  const { num, date, dateTime, batchType, rule } = useImportFormat();
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'issueId' });
   const [ruleCode, setRuleCode] = useState('');
   const [header, setHeader] = useState<ImportBatchDetail['batch'] | null>(null);
@@ -66,37 +71,42 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
   );
 
   const columns: Column<ImportIssue>[] = [
-    { key: 'ruleCode', label: 'Quy tắc', sortKey: 'ruleCode', render: (r) => RULE_LABEL[r.ruleCode] ?? r.ruleCode },
-    { key: 'severity', label: 'Mức', sortKey: 'severity', render: (r) => r.severity },
-    { key: 'factoryCode', label: 'Nhà máy', sortKey: 'factoryCode', render: (r) => r.factoryCode ?? '—' },
-    { key: 'materialCode', label: 'Mã NL', sortKey: 'materialCode', render: (r) => r.materialCode ?? '—' },
-    { key: 'materialName', label: 'Tên nguyên liệu', render: (r) => r.materialName ?? '—' },
-    { key: 'detail', label: 'Chi tiết', render: (r) => r.detail ?? '—', className: 'whitespace-normal min-w-72' },
+    { key: 'ruleCode', label: h.issuesCol.rule, sortKey: 'ruleCode', render: (r) => rule(r.ruleCode) },
+    { key: 'severity', label: h.issuesCol.severity, sortKey: 'severity', render: (r) => r.severity },
+    { key: 'factoryCode', label: h.issuesCol.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode ?? '—' },
+    { key: 'materialCode', label: h.issuesCol.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode ?? '—' },
+    { key: 'materialName', label: h.issuesCol.materialName, render: (r) => r.materialName ?? '—' },
+    { key: 'detail', label: h.issuesCol.detail, render: (r) => r.detail ?? '—', className: 'whitespace-normal min-w-72' },
   ];
 
   const shown = header ?? batch;
   return (
-    <section className={`${CARD} flex flex-col gap-3 p-4`} aria-label="Cảnh báo của lần nạp">
+    <section className={`${CARD} flex flex-col gap-3 p-4`} aria-label={h.issuesAria}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold">
-            Lần nạp #{batch.batchId}: {BATCH_TYPE_LABEL[batch.batchType]}, ngày chốt {formatDate(shown.snapshotDate)}
-          </h2>
+          <h2 className="font-semibold">{h.issuesTitle(String(batch.batchId), batchType(batch.batchType), date(shown.snapshotDate))}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            {shown.fileName} · {NUMBER.format(shown.totalRows)} dòng đọc, {NUMBER.format(shown.validRows)} hợp lệ, {NUMBER.format(shown.errorRows)} lỗi · nạp bởi{' '}
-            {shown.importedByName} ({shown.importedByUsername}) lúc {formatDateTime(shown.importedAt)}
+            {h.issuesSummary(
+              shown.fileName,
+              num(shown.totalRows),
+              num(shown.validRows),
+              num(shown.errorRows),
+              shown.importedByName,
+              shown.importedByUsername,
+              dateTime(shown.importedAt),
+            )}
             {shown.notes ? ` · ${shown.notes}` : ''}
           </p>
         </div>
         <button type="button" className={BUTTON} onClick={onClose}>
-          Đóng
+          {t.imports.common.close}
         </button>
       </div>
       {error && (
         <div className={ALERT_ERROR} role="alert">
           {error}
           <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
-            Thử lại
+            {t.imports.common.retry}
           </button>
         </div>
       )}
@@ -108,11 +118,11 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
         query={query}
         onQueryChange={setQuery}
         loading={loading}
-        searchPlaceholder="Chi tiết, nhà máy, mã hoặc tên NL…"
-        emptyText="Lần nạp này không có cảnh báo nào khớp bộ lọc"
+        searchPlaceholder={h.issuesSearch}
+        emptyText={h.issuesEmpty}
         filters={
           <label className="flex flex-col gap-1 text-sm">
-            Quy tắc
+            {h.rule}
             <select
               className={`${INPUT} w-auto`}
               value={ruleCode}
@@ -121,10 +131,10 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
                 setQuery((q) => ({ ...q, page: 1 }));
               }}
             >
-              <option value="">Tất cả</option>
-              {Object.entries(RULE_LABEL).map(([code, label]) => (
+              <option value="">{t.imports.common.all}</option>
+              {RULE_CODES.map((code) => (
                 <option key={code} value={code}>
-                  {label}
+                  {rule(code)}
                 </option>
               ))}
             </select>
@@ -136,6 +146,9 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
 }
 
 export function HistoryTab() {
+  const { t } = useI18n();
+  const h = t.imports.history;
+  const { num, date, dateTime, batchType } = useImportFormat();
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'importedAt', order: 'desc' });
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [userInput, setUserInput] = useState('');
@@ -150,36 +163,36 @@ export function HistoryTab() {
   };
 
   const columns: Column<ImportBatch>[] = [
-    { key: 'batchId', label: 'Lần nạp', sortKey: 'batchId', render: (r) => `#${r.batchId}` },
-    { key: 'batchType', label: 'Loại file', sortKey: 'batchType', render: (r) => BATCH_TYPE_LABEL[r.batchType] },
-    { key: 'snapshotDate', label: 'Ngày chốt', sortKey: 'snapshotDate', render: (r) => formatDate(r.snapshotDate) },
-    { key: 'fileName', label: 'File', sortKey: 'fileName', render: (r) => r.fileName },
-    { key: 'totalRows', label: 'Dòng đọc', sortKey: 'totalRows', render: (r) => NUMBER.format(r.totalRows), className: 'text-right' },
-    { key: 'validRows', label: 'Hợp lệ', sortKey: 'validRows', render: (r) => NUMBER.format(r.validRows), className: 'text-right' },
-    { key: 'errorRows', label: 'Lỗi', sortKey: 'errorRows', render: (r) => NUMBER.format(r.errorRows), className: 'text-right' },
+    { key: 'batchId', label: h.col.batch, sortKey: 'batchId', render: (r) => `#${r.batchId}` },
+    { key: 'batchType', label: h.col.type, sortKey: 'batchType', render: (r) => batchType(r.batchType) },
+    { key: 'snapshotDate', label: h.col.snapshotDate, sortKey: 'snapshotDate', render: (r) => date(r.snapshotDate) },
+    { key: 'fileName', label: h.col.file, sortKey: 'fileName', render: (r) => r.fileName },
+    { key: 'totalRows', label: h.col.totalRows, sortKey: 'totalRows', render: (r) => num(r.totalRows), className: 'text-right' },
+    { key: 'validRows', label: h.col.validRows, sortKey: 'validRows', render: (r) => num(r.validRows), className: 'text-right' },
+    { key: 'errorRows', label: h.col.errorRows, sortKey: 'errorRows', render: (r) => num(r.errorRows), className: 'text-right' },
     {
       key: 'issueCount',
-      label: 'Cảnh báo',
+      label: h.col.issueCount,
       sortKey: 'issueCount',
       className: 'text-right',
       render: (r) =>
         r.issueCount > 0 ? (
           <button type="button" className="font-medium text-sky-700 hover:underline dark:text-sky-400" onClick={() => setSelected(r)}>
-            {NUMBER.format(r.issueCount)}
+            {num(r.issueCount)}
           </button>
         ) : (
           '0'
         ),
     },
-    { key: 'importedBy', label: 'Người nạp', sortKey: 'importedBy', render: (r) => r.importedByUsername },
-    { key: 'importedAt', label: 'Thời điểm', sortKey: 'importedAt', render: (r) => formatDateTime(r.importedAt) },
-    { key: 'notes', label: 'Ghi chú', render: (r) => r.notes ?? '—', className: 'whitespace-normal min-w-48' },
+    { key: 'importedBy', label: h.col.importedBy, sortKey: 'importedBy', render: (r) => r.importedByUsername },
+    { key: 'importedAt', label: h.col.importedAt, sortKey: 'importedAt', render: (r) => dateTime(r.importedAt) },
+    { key: 'notes', label: h.col.notes, render: (r) => r.notes ?? '—', className: 'whitespace-normal min-w-48' },
     {
       key: 'detail',
       label: '',
       render: (r) => (
         <button type="button" className={BUTTON} onClick={() => setSelected(r)}>
-          Chi tiết
+          {h.detail}
         </button>
       ),
     },
@@ -192,7 +205,7 @@ export function HistoryTab() {
           <div className={ALERT_ERROR} role="alert">
             {error}
             <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
-              Thử lại
+              {t.imports.common.retry}
             </button>
           </div>
         )}
@@ -204,31 +217,31 @@ export function HistoryTab() {
           query={query}
           onQueryChange={setQuery}
           loading={loading}
-          searchPlaceholder="Tên file, người nạp…"
-          emptyText="Chưa có lần nạp nào khớp bộ lọc"
+          searchPlaceholder={h.searchPlaceholder}
+          emptyText={h.empty}
           filters={
             <>
               <label className="flex flex-col gap-1 text-sm">
-                Loại file
+                {h.filter.type}
                 <select className={`${INPUT} w-auto`} value={filters.batchType} onChange={(e) => setFilter('batchType', e.target.value)}>
-                  <option value="">Tất cả</option>
-                  {BATCH_TYPES.map((t: BatchType) => (
-                    <option key={t} value={t}>
-                      {BATCH_TYPE_LABEL[t]}
+                  <option value="">{t.imports.common.all}</option>
+                  {BATCH_TYPES.map((bt: BatchType) => (
+                    <option key={bt} value={bt}>
+                      {batchType(bt)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Ngày chốt từ
+                {h.filter.from}
                 <input className={`${INPUT} w-auto`} type="date" value={filters.snapshotFrom} onChange={(e) => setFilter('snapshotFrom', e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                đến
+                {h.filter.to}
                 <input className={`${INPUT} w-auto`} type="date" value={filters.snapshotTo} onChange={(e) => setFilter('snapshotTo', e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Người nạp (tên đăng nhập)
+                {h.filter.importedBy}
                 <input
                   className={`${INPUT} w-44`}
                   value={userInput}
@@ -246,7 +259,7 @@ export function HistoryTab() {
                   setQuery((q) => ({ ...q, page: 1 }));
                 }}
               >
-                Bỏ lọc
+                {h.filter.clear}
               </button>
             </>
           }
