@@ -22,7 +22,8 @@ export interface Formatters {
 
 function number(v: number | null | undefined, min: number, max: number): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return EMPTY;
-  return v.toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max });
+  const text = v.toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max });
+  return /^-0(\.0+)?$/.test(text) ? text.slice(1) : text; // -0 và số âm làm tròn về 0 không hiện dấu trừ
 }
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -32,16 +33,20 @@ function parts(value: string | Date, timeZone: string): { dd: string; MM: string
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   const out: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)) {
-    out[p.type] = p.value;
+  try {
+    for (const p of new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date)) {
+      out[p.type] = p.value;
+    }
+  } catch {
+    return null; // múi giờ lạ (RangeError): hiện "—" thay vì làm sập màn hình
   }
   return { dd: out.day, MM: out.month, yyyy: out.year, HH: out.hour, mm: out.minute };
 }

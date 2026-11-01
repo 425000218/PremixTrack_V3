@@ -129,7 +129,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2 whitespace-nowrap">
           {t.common.table.pageSize}
           <select
             className={`${INPUT} w-auto`}

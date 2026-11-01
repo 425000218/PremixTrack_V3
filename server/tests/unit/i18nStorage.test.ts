@@ -85,3 +85,16 @@ describe('ngôn ngữ giao diện lưu ở trình duyệt', () => {
     expect(browserStore()).toBeNull();
   });
 });
+
+describe('ca biên bổ sung của kho ngôn ngữ', () => {
+  it('AC-ALL-04.3: kho trả giá trị không phải chuỗi (lỗi kiểu) → vi', () => {
+    const odd = { getItem: () => 5 as unknown as string, setItem: () => undefined };
+    expect(readLanguage(odd)).toBe('vi');
+  });
+
+  it('AC-ALL-04.8: ghi thành công trả true và không đụng khóa khác', () => {
+    const store = memoryStore({ khac: '1' });
+    expect(writeLanguage(store, 'vi')).toBe(true);
+    expect([...store.data.keys()].sort()).toEqual(['khac', 'premixtrack_language']);
+  });
+});

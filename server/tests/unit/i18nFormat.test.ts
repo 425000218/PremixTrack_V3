@@ -99,3 +99,30 @@ describe('ngày giờ dd/MM/yyyy HH:mm theo múi giờ truyền vào', () => {
     expect(fmt.date(v, VN)).toBe('—');
   });
 });
+
+describe('ca biên và lỗi của fmt', () => {
+  it('AC-ALL-04.5: số âm và rất lớn: -1234.5 → "-1,234.5"; 1e15 → "1,000,000,000,000,000"', () => {
+    expect(fmt.dec(-1234.5)).toBe('-1,234.5');
+    expect(fmt.kg(-1500)).toBe('-1,500');
+    expect(fmt.kg(1e15)).toBe('1,000,000,000,000,000');
+  });
+
+  it('AC-ALL-04.5: -0 và số âm nhỏ làm tròn về 0 không hiện "-0"', () => {
+    expect(fmt.kg(-0)).toBe('0');
+    expect(fmt.kg(-0.4)).toBe('0');
+    expect(fmt.dec(-0.001)).toBe('0');
+    expect(fmt.day1(-0.01)).toBe('0.0');
+    expect(fmt.kg(-0.6)).toBe('-1');
+  });
+
+  it('AC-ALL-04.5: múi giờ lạ không làm văng lỗi, hiện "—"', () => {
+    expect(() => fmt.dateTime('2026-11-01T17:30:00Z', 'Khong/Co')).not.toThrow();
+    expect(fmt.dateTime('2026-11-01T17:30:00Z', 'Khong/Co')).toBe('—');
+    expect(fmt.date('2026-11-01T17:30:00Z', '')).toBe('—');
+  });
+
+  it('AC-ALL-04.5: Date không hợp lệ → "—"; năm nhuận 29/02/2028 giữ đúng ngày', () => {
+    expect(fmt.dateTime(new Date('x'), VN)).toBe('—');
+    expect(fmt.dateTime('2028-02-29T10:00:00Z', VN)).toBe('29/02/2028 17:00');
+  });
+});
