@@ -334,7 +334,7 @@ export const en: typeof vi = {
       forecastVersion: (date: string) => `Version ${date}`,
       planned: 'Planned (kg/day)',
       mtd: 'Actual MTD (kg)',
-      activeDays: (n: number) => `${n} production days`,
+      activeDays: (n: number) => `${n} production ${n === 1 ? 'day' : 'days'}`,
       actual: 'Actual (kg/day)',
       used: 'Used in calculation (kg/day)',
       usedHint: 'The larger of the two above',
@@ -348,7 +348,7 @@ export const en: typeof vi = {
       source: 'Threshold source',
     },
     po: {
-      title: (n: number) => `Inbound POs (${n} rows, oldest first)`,
+      title: (n: number) => `Inbound POs (${n} ${n === 1 ? 'row' : 'rows'}, oldest first)`,
       poNumber: 'PO number',
       supplier: 'Supplier',
       remaining: 'Remaining (kg)',
@@ -409,7 +409,7 @@ export const en: typeof vi = {
     legendSafety: 'Safety level',
     deliveries: (n: number) => `Suggested deliveries (${n})`,
     delivery: (p: { date: string; kg: string; trips: number; unitKg: string; capped: boolean; from: string; lateMilestone: string | null; doiAfter: string }) =>
-      `${p.date}: ${p.kg} kg (${p.trips} trips × ${p.unitKg} kg${p.capped ? ', capped at the remaining PO' : ''}) from ${p.from}${p.lateMilestone ? `, later than the ${p.lateMilestone} milestone` : ''}; DOI after delivery ${p.doiAfter}`,
+      `${p.date}: ${p.kg} kg (${p.trips} ${p.trips === 1 ? 'trip' : 'trips'} × ${p.unitKg} kg${p.capped ? ', capped at the remaining PO' : ''}) from ${p.from}${p.lateMilestone ? `, later than the ${p.lateMilestone} milestone` : ''}; DOI after delivery ${p.doiAfter}`,
     col: {
       date: 'Date',
       planned: 'Delivery plan (kg)',
@@ -435,7 +435,7 @@ export const en: typeof vi = {
     clear: 'Remove manual figure',
     useForecast: 'Use new Forecast',
     saving: 'Saving…',
-    history: (n: number) => `Manual edit history (${n} rows, newest first)`,
+    history: (n: number) => `Manual edit history (${n} ${n === 1 ? 'row' : 'rows'}, newest first)`,
     historyEmpty: 'No manual edits yet.',
     latest: 'Latest',
     clearedCell: 'Manual figure removed',

@@ -230,7 +230,7 @@ export function DashboardPage() {
                     className="block rounded-lg ring-sky-500 focus-visible:outline-none focus-visible:ring-2"
                     aria-label={d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}
                   >
-                    <Tile label={levelLabel(t, level)} value={fmt.int(data.summary.byLevel[level])} hint={d.pairsUnit} className={LEVEL_CLASS[level]} />
+                    <Tile label={levelLabel(t, level)} value={fmt.int(data.summary.byLevel[level])} hint={d.pairsUnit(data.summary.byLevel[level])} className={LEVEL_CLASS[level]} />
                   </Link>
                 </li>
               ))}
@@ -240,7 +240,7 @@ export function DashboardPage() {
               <div className={`${CARD} p-4`} data-testid="dashboard-blocked">
                 <h2 className="font-semibold">{d.blocked.title}</h2>
                 <p className="mt-1 text-sm">
-                  <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs} ·{' '}
+                  <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs(data.summary.blocked.pairs)} ·{' '}
                   <strong className="tabular-nums">{kg(data.summary.blocked.kg)}</strong> {d.blocked.kg}
                 </p>
               </div>
@@ -251,7 +251,7 @@ export function DashboardPage() {
                 ) : (
                   <>
                     <p className="mt-1 text-sm">
-                      <strong className="tabular-nums">{fmt.int(data.summary.pairsWithWarnings)}</strong> {d.flags.count}
+                      <strong className="tabular-nums">{fmt.int(data.summary.pairsWithWarnings)}</strong> {d.flags.count(data.summary.pairsWithWarnings)}
                     </p>
                     <ul className="mt-2 flex flex-wrap gap-1">
                       {(Object.entries(data.summary.byWarning) as [PositionFlag, number][])

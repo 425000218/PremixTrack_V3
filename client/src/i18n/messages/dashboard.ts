@@ -20,17 +20,17 @@ export const vi = {
   snapshot: 'Ngày chốt: ',
   totalPairs: 'Tổng số cặp: ',
   byLevelLabel: 'Số cặp theo mức',
-  pairsUnit: 'cặp',
+  pairsUnit: (_n: number) => 'cặp',
   levelAria: (level: string, n: number) => `${level}: ${n} cặp`,
   blocked: {
     title: 'Tồn bị khóa',
-    pairs: 'cặp',
+    pairs: (_n: number) => 'cặp',
     kg: 'kg',
   },
   flags: {
     title: 'Cờ dữ liệu',
     none: 'Không có cặp nào có cờ dữ liệu.',
-    count: 'cặp có cờ dữ liệu',
+    count: (_n: number) => 'cặp có cờ dữ liệu',
   },
   imports: {
     title: 'Lần nạp gần nhất',
@@ -70,17 +70,17 @@ export const en: typeof vi = {
   snapshot: 'Snapshot date: ',
   totalPairs: 'Total pairs: ',
   byLevelLabel: 'Pairs by level',
-  pairsUnit: 'pairs',
-  levelAria: (level: string, n: number) => `${level}: ${n} pairs`,
+  pairsUnit: (n: number) => (n === 1 ? 'pair' : 'pairs'),
+  levelAria: (level: string, n: number) => `${level}: ${n} ${n === 1 ? 'pair' : 'pairs'}`,
   blocked: {
     title: 'Blocked stock',
-    pairs: 'pairs',
+    pairs: (n: number) => (n === 1 ? 'pair' : 'pairs'),
     kg: 'kg',
   },
   flags: {
     title: 'Data flags',
     none: 'No pair has a data flag.',
-    count: 'pairs with data flags',
+    count: (n: number) => (n === 1 ? 'pair with data flags' : 'pairs with data flags'),
   },
   imports: {
     title: 'Latest imports',
