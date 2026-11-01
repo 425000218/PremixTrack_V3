@@ -17,16 +17,8 @@ const EXEMPT_T2: Record<string, number> = {
 
 // ───── Khối T3 (nhóm quản trị, nhánh feat/b21-i18n-quan-tri): chỉ T3 sửa các dòng trong khối này ─────
 const EXEMPT_T3: Record<string, number> = {
-  audit: 37,
-  blocks: 52,
-  catalog: 185,
-  'data-freshness': 2,
-  health: 9,
-  home: 7,
-  imports: 132,
-  roles: 47,
-  transfers: 55,
-  users: 74,
+  // Lý do duy nhất: catalog/CatalogPage.tsx giữ giá trị dữ liệu cố định 'Ngoài premix' (CHECK CK_dim_Material_Group) làm bộ lọc gửi server, không dịch (AC-ALL-04.4).
+  catalog: 1,
 };
 
 // Thư mục của T1 (auth, layout, ui, api và file ở gốc client/src như App.tsx, main.tsx) KHÔNG có trong danh sách: bắt buộc bằng 0.

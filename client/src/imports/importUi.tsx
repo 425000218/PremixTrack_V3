@@ -1,42 +1,30 @@
 // Phần dùng chung của các tab màn hình "Nạp dữ liệu": định dạng ngày giờ, số, nhãn loại file, đổi lỗi API sang thông báo.
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
+import { currentMessages, useI18n } from '../i18n';
 import { ALERT_ERROR, BUTTON } from '../ui/styles';
 import type { BatchType } from './importsApi';
 
-export const NUMBER = new Intl.NumberFormat('en-US');
+/** Mã quy tắc kiểm chéo, theo thứ tự hiện trong ô lọc (khớp khóa `imports.rule` ở từ điển). */
+export const RULE_CODES = ['MOV_BALANCE', 'CLOSED_EQ_SOH', 'POR_EQ_RECEIVE', 'TRANSIT_EQ_TO', 'BAG_MULTIPLE', 'PAIR_NOT_IN_MASTER'] as const;
 
-/** Giờ UTC từ server → dd/MM/yyyy HH:mm theo giờ máy (đặc tả mục 9). */
-export function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+/**
+ * Định dạng và nhãn dùng chung của các tab: số `1,234.5`, ngày giờ `dd/MM/yyyy HH:mm` theo múi giờ của tài khoản (AC-ALL-04.5),
+ * nhãn loại file và quy tắc theo ngôn ngữ hiện hành. Số giữ tối đa 3 chữ số lẻ như bộ định dạng cũ nên số hiển thị không đổi.
+ */
+export function useImportFormat() {
+  const { t, fmt } = useI18n();
+  const { user } = useAuth();
+  const timeZone = user?.timeZone ?? '';
+  const rules = t.imports.rule as Record<string, string>;
+  return {
+    num: (n: number) => fmt.dec(n, 3),
+    dateTime: (iso: string) => fmt.dateTime(iso, timeZone),
+    date: (ymd: string | null | undefined) => fmt.date(ymd ? ymd.slice(0, 10) : null, timeZone),
+    batchType: (type: BatchType) => t.imports.batchType[type],
+    rule: (code: string) => rules[code] ?? code,
+  };
 }
-
-/** Ngày YYYY-MM-DD → dd/MM/yyyy (không đổi múi giờ). */
-export function formatDate(ymd: string | null | undefined): string {
-  if (!ymd) return '—';
-  const [y, m, d] = ymd.slice(0, 10).split('-');
-  return `${d}/${m}/${y}`;
-}
-
-export const BATCH_TYPE_LABEL: Record<BatchType, string> = {
-  MASTER: 'Master Data',
-  ONHAND: 'On Hand',
-  MOVEMENT: 'Inventory Movement',
-  PO_PENDING: 'PO Pending',
-  POR: 'PO receipt',
-  TRANSFER: 'Điều chuyển (TO)',
-  FORECAST: 'Forecast',
-};
-
-export const RULE_LABEL: Record<string, string> = {
-  MOV_BALANCE: 'Cân đối Movement',
-  CLOSED_EQ_SOH: 'Closed ≠ SOH RAW',
-  POR_EQ_RECEIVE: 'Tổng POR ≠ Receive',
-  TRANSIT_EQ_TO: 'TRANSIT ≠ Shipped của TO',
-  BAG_MULTIPLE: 'Không phải bội số bao',
-  PAIR_NOT_IN_MASTER: 'Cặp ngoài Plant Items',
-};
 
 export interface ErrorView {
   message: string;
@@ -52,25 +40,26 @@ export function describeError(err: unknown): ErrorView | null {
       .filter((d) => d !== err.message);
     return { message: err.message, details };
   }
-  return { message: 'Không gọi được server', details: [] };
+  return { message: currentMessages().imports.common.networkError, details: [] };
 }
 
 /** Hộp lỗi có nút "Thử lại" (nếu có hành động thử lại). */
 export function ErrorAlert({ error, onRetry, disabled }: { error: ErrorView; onRetry?: () => void; disabled?: boolean }) {
+  const { t, fmt } = useI18n();
   return (
     <div className={ALERT_ERROR} role="alert">
-      <p className="font-semibold">{error.message}</p>
+      <p className="font-semibold">{localizeApiMessage(error.message)}</p>
       {error.details.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
           {error.details.slice(0, 20).map((d, i) => (
             <li key={i}>{d}</li>
           ))}
-          {error.details.length > 20 && <li>… và {error.details.length - 20} lỗi khác (bấm "Xem trước" để xem đủ)</li>}
+          {error.details.length > 20 && <li>{t.imports.common.moreErrors(fmt.int(error.details.length - 20))}</li>}
         </ul>
       )}
       {onRetry && (
         <button type="button" className={`${BUTTON} mt-2`} disabled={disabled} onClick={onRetry}>
-          Thử lại
+          {t.imports.common.retry}
         </button>
       )}
     </div>

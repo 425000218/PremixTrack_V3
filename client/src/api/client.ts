@@ -5,7 +5,7 @@
 // không đọc được, trình duyệt tự gửi kèm /api/v1/auth/* cùng origin (Q-012), nên file này không bao giờ thấy nó.
 // 401 ở API cần đăng nhập → thử làm mới phiên MỘT lần (dùng chung một lần refresh đang chạy, xem sessionRefresh.ts) rồi gửi lại request;
 // vẫn 401 hoặc không refresh được → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
-import { currentMessages } from '../i18n/dictionary';
+import { currentMessages, MESSAGES } from '../i18n/dictionary';
 import { actionOnUnauthorized } from './sessionRefresh';
 
 export interface PageMeta {
@@ -158,4 +158,19 @@ export async function apiDownload(path: string, body: unknown, fallbackName: str
     throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? currentMessages().common.api.http(res.status), failure?.error?.details);
   }
   return { blob: await res.blob(), fileName: fileNameOf(res, fallbackName) };
+}
+
+/**
+ * Chữ lỗi do CHÍNH client sinh (mất kết nối, HTTP không có thân lỗi) được lưu thành chuỗi ở state của màn hình; hàm này dịch lại theo ngôn ngữ
+ * hiện hành khi HIỂN THỊ để đổi VI/EN sau khi lỗi đã hiện vẫn đúng. Thông báo do server trả không khớp mẫu nào nên giữ nguyên (AC-ALL-04.4).
+ */
+export function localizeApiMessage(text: string | null): string {
+  if (text === null) return '';
+  const now = currentMessages().common.api;
+  for (const lang of [MESSAGES.vi, MESSAGES.en]) {
+    if (text === lang.common.api.network) return now.network;
+    const status = /HTTP (\d{3})\)$/.exec(text)?.[1];
+    if (status && text === lang.common.api.http(Number(status))) return now.http(Number(status));
+  }
+  return text;
 }

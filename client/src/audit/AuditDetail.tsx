@@ -2,12 +2,7 @@
 // {"changedCells","oldTotalKg","newTotalKg"} (lưu kế hoạch giao), {"added":[…],"removed":[…]} (đổi quyền).
 // Chi tiết không phải JSON (các hành động cũ ghi chữ thường) hiện nguyên văn.
 import type { ReactNode } from 'react';
-
-const FIELD_LABEL: Record<string, string> = {
-  changedCells: 'Số ô đổi',
-  oldTotalKg: 'Tổng cũ (kg)',
-  newTotalKg: 'Tổng mới (kg)',
-};
+import { useI18n } from '../i18n';
 
 function parse(detail: string): Record<string, unknown> | null {
   try {
@@ -21,7 +16,8 @@ function parse(detail: string): Record<string, unknown> | null {
 const show = (v: unknown): string => (v === null || v === undefined ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
 function Chips({ items, tone }: { items: unknown[]; tone: 'add' | 'remove' }) {
-  if (items.length === 0) return <span className="text-slate-500 dark:text-slate-400">không có</span>;
+  const { t } = useI18n();
+  if (items.length === 0) return <span className="text-slate-500 dark:text-slate-400">{t.audit.detail.empty}</span>;
   const cls = tone === 'add' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300';
   return (
     <span className="flex flex-wrap gap-1">
@@ -46,6 +42,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Bảng cũ → mới theo từng trường của `old` và `new` (một bên có thể null). */
 function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }) {
   const asObj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  const { t } = useI18n();
   const o = asObj(oldValue);
   const n = asObj(newValue);
   const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])];
@@ -53,9 +50,9 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
     <table className="w-full text-left text-sm">
       <thead className="text-slate-500 dark:text-slate-400">
         <tr>
-          <th className="py-1 font-medium">Trường</th>
-          <th className="py-1 font-medium">Cũ</th>
-          <th className="py-1 font-medium">Mới</th>
+          <th className="py-1 font-medium">{t.audit.detail.field}</th>
+          <th className="py-1 font-medium">{t.audit.detail.old}</th>
+          <th className="py-1 font-medium">{t.audit.detail.new}</th>
         </tr>
       </thead>
       <tbody>
@@ -66,7 +63,7 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
               <td className="py-1 pr-2">
                 <code className="text-xs">{k}</code>
               </td>
-              <td className="py-1 pr-2">{oldValue === null ? <span className="text-slate-400">(chưa có)</span> : show(o[k])}</td>
+              <td className="py-1 pr-2">{oldValue === null ? <span className="text-slate-400">{t.audit.detail.notYet}</span> : show(o[k])}</td>
               <td className={`py-1 ${changed ? 'font-semibold' : ''}`}>{show(n[k])}</td>
             </tr>
           );
@@ -77,7 +74,15 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
 }
 
 export function AuditDetail({ detail }: { detail: string | null }) {
-  if (!detail) return <p className="text-sm text-slate-500 dark:text-slate-400">Không có chi tiết.</p>;
+  const { t, fmt } = useI18n();
+  if (!detail) return <p className="text-sm text-slate-500 dark:text-slate-400">{t.audit.detail.none}</p>;
+  const fieldLabel: Record<string, string> = {
+    added: t.audit.detail.added,
+    removed: t.audit.detail.removed,
+    changedCells: t.audit.detail.changedCells,
+    oldTotalKg: t.audit.detail.oldTotalKg,
+    newTotalKg: t.audit.detail.newTotalKg,
+  };
   const data = parse(detail);
   if (!data) return <p className="whitespace-pre-wrap break-words text-sm">{detail}</p>;
 
@@ -86,13 +91,13 @@ export function AuditDetail({ detail }: { detail: string | null }) {
   return (
     <dl>
       {hasOldNew && (
-        <Row label="Giá trị cũ → mới">
+        <Row label={t.audit.detail.oldNew}>
           <OldNew oldValue={data.old} newValue={data.new} />
         </Row>
       )}
       {rest.map(([k, v]) => (
-        <Row key={k} label={k === 'added' ? 'Quyền thêm' : k === 'removed' ? 'Quyền bớt' : (FIELD_LABEL[k] ?? k)}>
-          {Array.isArray(v) ? <Chips items={v} tone={k === 'removed' ? 'remove' : 'add'} /> : typeof v === 'number' ? v.toLocaleString('vi-VN') : show(v)}
+        <Row key={k} label={fieldLabel[k] ?? k}>
+          {Array.isArray(v) ? <Chips items={v} tone={k === 'removed' ? 'remove' : 'add'} /> : typeof v === 'number' ? fmt.dec(v, 3) : show(v)}
         </Row>
       ))}
     </dl>

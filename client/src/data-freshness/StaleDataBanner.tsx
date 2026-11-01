@@ -4,16 +4,13 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
+import { useI18n } from '../i18n';
 import { ALERT_WARN } from '../ui/styles';
 import { getDataFreshness, type DataFreshness } from './dataFreshnessApi';
 
-function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-}
-
 export function StaleDataBanner() {
   const { user } = useAuth();
+  const { t, fmt } = useI18n();
   const [freshness, setFreshness] = useState<DataFreshness | null>(null);
   const allowed = can(user, 'dashboard.view') || can(user, 'position.view');
 
@@ -29,8 +26,12 @@ export function StaleDataBanner() {
   if (!freshness?.isStale || freshness.latestSnapshotDate === null || freshness.ageDays === null) return null;
   return (
     <p role="status" className={ALERT_WARN}>
-      <strong>Dữ liệu cũ.</strong> Ngày chốt mới nhất đang có là {formatDate(freshness.latestSnapshotDate)}, cách hôm nay{' '}
-      {freshness.ageDays} ngày (ngưỡng {freshness.staleDataDays} ngày). Số liệu bên dưới tính theo ngày chốt đó.
+      <strong>{t.dataFreshness.staleTitle}</strong>{' '}
+      {t.dataFreshness.staleBody(
+        fmt.date(freshness.latestSnapshotDate, user?.timeZone ?? ''),
+        fmt.int(freshness.ageDays),
+        fmt.int(freshness.staleDataDays),
+      )}
     </p>
   );
 }
