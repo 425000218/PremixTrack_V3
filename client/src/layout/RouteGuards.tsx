@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
+import { useI18n } from '../i18n';
 import { CARD } from '../ui/styles';
 
 export function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
@@ -12,21 +13,24 @@ export function RequirePermission({ permission, children }: { permission: string
 }
 
 function MessagePage({ title, text }: { title: string; text: string }) {
+  const { t } = useI18n();
   return (
     <section className={`${CARD} flex flex-col items-start gap-3 p-6`}>
       <h1 className="text-xl font-bold">{title}</h1>
       <p className="text-sm text-slate-600 dark:text-slate-300">{text}</p>
       <Link to="/" className="text-sm text-sky-700 underline dark:text-sky-400">
-        Về trang chủ
+        {t.layout.backHome}
       </Link>
     </section>
   );
 }
 
 export function ForbiddenPage() {
-  return <MessagePage title="Không có quyền" text="Tài khoản của bạn không có quyền mở màn hình này. Liên hệ quản trị nếu cần." />;
+  const { t } = useI18n();
+  return <MessagePage title={t.layout.forbidden.title} text={t.layout.forbidden.text} />;
 }
 
 export function NotFoundPage() {
-  return <MessagePage title="Không tìm thấy trang" text="Đường dẫn không tồn tại." />;
+  const { t } = useI18n();
+  return <MessagePage title={t.layout.notFound.title} text={t.layout.notFound.text} />;
 }

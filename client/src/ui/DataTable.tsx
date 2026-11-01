@@ -2,6 +2,7 @@
 // bộ lọc riêng của từng màn hình. Bảng chỉ hiển thị; dữ liệu, tổng số dòng do API trả (meta), không tự lọc, cắt trang ở đây.
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
+import { useI18n } from '../i18n';
 import { BUTTON, INPUT } from './styles';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
@@ -49,17 +50,16 @@ interface DataTableProps<T> {
   emptyText?: string;
 }
 
-const PAGE_SIZE_LABEL: Record<PageSize, string> = { all: 'Tất cả', '50': '50', '20': '20', '10': '10' };
-
 export function DataTable<T>(props: DataTableProps<T>) {
   const { columns, rows, rowKey, meta, query, onQueryChange, loading = false } = props;
+  const { t, fmt } = useI18n();
   const [search, setSearch] = useState(query.search);
 
   // Gõ xong 300 ms mới gọi API; đổi từ khóa thì về trang 1.
   useEffect(() => {
     if (search === query.search) return;
-    const t = setTimeout(() => onQueryChange({ ...query, search, page: 1 }), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => onQueryChange({ ...query, search, page: 1 }), 300);
+    return () => clearTimeout(timer);
   }, [search, query, onQueryChange]);
 
   function toggleSort(sortKey: string) {
@@ -72,7 +72,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm">
-          Tìm kiếm
+          {t.common.table.search}
           <input className={INPUT} type="search" value={search} placeholder={props.searchPlaceholder} onChange={(e) => setSearch(e.target.value)} />
         </label>
         {props.filters}
@@ -110,7 +110,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">
-                  {loading ? 'Đang tải…' : (props.emptyText ?? 'Không có dòng nào')}
+                  {loading ? t.common.loading : (props.emptyText ?? t.common.noRows)}
                 </td>
               </tr>
             ) : (
@@ -129,8 +129,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <label className="flex items-center gap-2">
-          Số dòng mỗi trang
+        <label className="flex items-center gap-2 whitespace-nowrap">
+          {t.common.table.pageSize}
           <select
             className={`${INPUT} w-auto`}
             value={query.pageSize}
@@ -138,26 +138,24 @@ export function DataTable<T>(props: DataTableProps<T>) {
           >
             {PAGE_SIZES.map((s) => (
               <option key={s} value={s}>
-                {PAGE_SIZE_LABEL[s]}
+                {s === 'all' ? t.common.table.all : s}
               </option>
             ))}
           </select>
         </label>
-        <span className="text-slate-500 dark:text-slate-400">{meta ? `${meta.totalItems} dòng` : ''}</span>
+        <span className="text-slate-500 dark:text-slate-400">{meta ? t.common.table.rows(fmt.int(meta.totalItems)) : ''}</span>
         <div className="flex items-center gap-2">
           <button type="button" className={BUTTON} disabled={query.page <= 1 || loading} onClick={() => onQueryChange({ ...query, page: query.page - 1 })}>
-            Trước
+            {t.common.table.prev}
           </button>
-          <span>
-            Trang {totalPages === 0 ? 0 : query.page} / {totalPages}
-          </span>
+          <span>{t.common.table.page(fmt.int(totalPages === 0 ? 0 : query.page), fmt.int(totalPages))}</span>
           <button
             type="button"
             className={BUTTON}
             disabled={query.page >= totalPages || loading}
             onClick={() => onQueryChange({ ...query, page: query.page + 1 })}
           >
-            Sau
+            {t.common.table.next}
           </button>
         </div>
       </div>

@@ -5,6 +5,7 @@
 // không đọc được, trình duyệt tự gửi kèm /api/v1/auth/* cùng origin (Q-012), nên file này không bao giờ thấy nó.
 // 401 ở API cần đăng nhập → thử làm mới phiên MỘT lần (dùng chung một lần refresh đang chạy, xem sessionRefresh.ts) rồi gửi lại request;
 // vẫn 401 hoặc không refresh được → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
+import { currentMessages } from '../i18n/dictionary';
 import { actionOnUnauthorized } from './sessionRefresh';
 
 export interface PageMeta {
@@ -113,17 +114,17 @@ export async function apiRequest<T>(
     });
   } catch (err) {
     if (options.signal?.aborted) throw err;
-    throw new ApiError(0, 'NETWORK_ERROR', 'Không gọi được server');
+    throw new ApiError(0, 'NETWORK_ERROR', currentMessages().common.api.network);
   }
   // 204 (đặt lại mật khẩu, xóa tài khoản): thành công, không có thân.
-  if (res.status === 204) return { success: true, message: 'Thành công', data: null as T };
+  if (res.status === 204) return { success: true, message: currentMessages().common.api.ok, data: null as T };
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
   if (!res.ok || !body || body.success !== true) {
     const err = body && body.success === false ? body.error : undefined;
     if (res.status === 401 && (await recoverFrom401(options.sessionRequired !== false, alreadyRetried, tokenSent))) {
       return apiRequest<T>(method, path, options, true);
     }
-    throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? `Không gọi được API (HTTP ${res.status})`, err?.details);
+    throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? currentMessages().common.api.http(res.status), err?.details);
   }
   return { ...body, httpStatus: res.status };
 }
@@ -147,14 +148,14 @@ export async function apiDownload(path: string, body: unknown, fallbackName: str
   try {
     res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Không gọi được server');
+    throw new ApiError(0, 'NETWORK_ERROR', currentMessages().common.api.network);
   }
   if (!res.ok) {
     const failure = (await res.json().catch(() => null)) as ApiErrorBody | null;
     if (res.status === 401 && (await recoverFrom401(true, alreadyRetried, tokenSent))) {
       return apiDownload(path, body, fallbackName, true);
     }
-    throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? `Không gọi được API (HTTP ${res.status})`, failure?.error?.details);
+    throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? currentMessages().common.api.http(res.status), failure?.error?.details);
   }
   return { blob: await res.blob(), fileName: fileNameOf(res, fallbackName) };
 }

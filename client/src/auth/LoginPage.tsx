@@ -1,6 +1,7 @@
 // Trang đăng nhập (User Flow 6.2). Sai tên / mật khẩu: server trả một thông báo chung; 429: bị chặn tạm.
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
+import { LanguageSwitch, useI18n } from '../i18n';
 import { useAuth } from './AuthProvider';
 
 const INPUT =
@@ -8,6 +9,7 @@ const INPUT =
 
 export function LoginPage() {
   const { login, notice } = useAuth();
+  const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function LoginPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setError('Nhập tên đăng nhập và mật khẩu');
+      setError(t.auth.login.required);
       return;
     }
     setBusy(true);
@@ -24,7 +26,7 @@ export function LoginPage() {
     try {
       await login(username.trim(), password);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không đăng nhập được');
+      setError(err instanceof ApiError ? err.message : t.auth.login.failed);
       setPassword('');
     } finally {
       setBusy(false);
@@ -33,9 +35,12 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4 py-12">
+      <div className="fixed right-4 top-4">
+        <LanguageSwitch />
+      </div>
       <header className="text-center">
-        <h1 className="text-2xl font-bold">PremixTrack</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Theo dõi tồn kho, đặt hàng nguyên liệu premix</p>
+        <h1 className="text-2xl font-bold">{t.common.appName}</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t.common.tagline}</p>
       </header>
 
       <form
@@ -43,18 +48,18 @@ export function LoginPage() {
         noValidate
         className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
-        <h2 className="font-semibold">Đăng nhập</h2>
+        <h2 className="font-semibold">{t.auth.login.title}</h2>
         {notice && !error && (
           <p role="status" className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-            {notice}
+            {t.auth[notice]}
           </p>
         )}
         <label className="flex flex-col gap-1 text-sm">
-          Tên đăng nhập
+          {t.auth.login.username}
           <input className={INPUT} autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Mật khẩu
+          {t.auth.login.password}
           <input className={INPUT} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {error && (
@@ -67,7 +72,7 @@ export function LoginPage() {
           disabled={busy}
           className="rounded bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
         >
-          {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          {busy ? t.auth.login.busy : t.auth.login.submit}
         </button>
       </form>
     </main>
