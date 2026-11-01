@@ -1,6 +1,7 @@
 // Thẻ trạng thái hệ thống (bước 0): gọi GET /api/v1/health (không cần đăng nhập) để thấy client ↔ server ↔ CSDL.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { apiGet, ApiError } from '../api/client';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { apiGet, ApiError , localizeApiMessage } from '../api/client';
+import { useI18n } from '../i18n';
 
 interface HealthReport {
   status: 'UP' | 'DEGRADED';
@@ -40,6 +41,10 @@ export function Row({ label, children }: { label: string; children: ReactNode })
 }
 
 export function HealthCard() {
+  const { t } = useI18n();
+  // Chữ lỗi dự phòng đọc qua ref để đổi ngôn ngữ không làm tải lại trạng thái.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   const load = useCallback((signal?: AbortSignal) => {
@@ -48,7 +53,7 @@ export function HealthCard() {
       .then((res) => setState({ kind: 'ok', message: res.message, report: res.data }))
       .catch((err: unknown) => {
         if (signal?.aborted) return;
-        setState({ kind: 'error', message: err instanceof ApiError ? err.message : 'Không gọi được server' });
+        setState({ kind: 'error', message: err instanceof ApiError ? err.message : tRef.current.common.api.network });
       });
   }, []);
 
@@ -61,38 +66,38 @@ export function HealthCard() {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">Trạng thái hệ thống</h2>
+        <h2 className="font-semibold">{t.health.title}</h2>
         <button
           type="button"
           onClick={() => load()}
           className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
         >
-          Kiểm tra lại
+          {t.health.recheck}
         </button>
       </div>
-      {state.kind === 'loading' && <p className="text-sm text-slate-500">Đang kiểm tra…</p>}
+      {state.kind === 'loading' && <p className="text-sm text-slate-500">{t.health.checking}</p>}
       {state.kind === 'error' && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {state.message}
+          {localizeApiMessage(state.message)}
         </p>
       )}
       {state.kind === 'ok' && (
         <>
           <p className="mb-2 text-sm">{state.message}</p>
           <dl>
-            <Row label="Ứng dụng">
+            <Row label={t.health.app}>
               <Badge value={state.report.status} />
             </Row>
-            <Row label="Hôm nay">
+            <Row label={t.health.today}>
               {state.report.today.split('-').reverse().join('/')} ({state.report.timeZone})
             </Row>
-            <Row label={`CSDL ${state.report.database.name}`}>
+            <Row label={t.health.database(state.report.database.name)}>
               <Badge value={state.report.database.status} />
             </Row>
-            {state.report.database.reason && <Row label="Lý do">{state.report.database.reason}</Row>}
+            {state.report.database.reason && <Row label={t.health.reason}>{state.report.database.reason}</Row>}
             {state.report.database.compatibilityLevel !== undefined && (
-              <Row label="Mức tương thích">
-                {state.report.database.compatibilityLevel} {state.report.database.compatibilityOk ? '✓' : '(cần 150)'}
+              <Row label={t.health.compatibility}>
+                {state.report.database.compatibilityLevel} {state.report.database.compatibilityOk ? '✓' : t.health.needLevel}
               </Row>
             )}
           </dl>

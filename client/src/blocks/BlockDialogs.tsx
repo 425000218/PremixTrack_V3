@@ -1,8 +1,10 @@
 // Hộp thoại Khóa hàng và Mở khóa (F06). Kiểm nhẹ ở giao diện cho tiện; luật thật (BR-28, BR-28a) do server kiểm và lỗi 400 / 403 / 409
 // của server hiện nguyên văn (kể cả số kg tối đa còn khóa được).
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
+import { useI18n } from '../i18n';
 import { listSnapshotDates } from '../position/positionApi';
 import { Dialog } from '../ui/Dialog';
 import { BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
@@ -27,6 +29,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSaved(block: Block): void }) {
+  const { t } = useI18n();
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
   const [factoryId, setFactoryId] = useState('');
@@ -58,25 +61,25 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
     e.preventDefault();
     setError(null);
     const blockedKg = Number(kg);
-    if (!factoryId || !materialId) return setError('Chọn nhà máy và nguyên liệu');
-    if (!Number.isInteger(blockedKg) || blockedKg <= 0) return setError('Số kg phải là số nguyên lớn hơn 0');
-    if (!startDate) return setError('Chọn ngày bắt đầu');
+    if (!factoryId || !materialId) return setError(t.blocks.create.needFactoryMaterial);
+    if (!Number.isInteger(blockedKg) || blockedKg <= 0) return setError(t.blocks.create.badKg);
+    if (!startDate) return setError(t.blocks.create.needStartDate);
     setBusy(true);
     try {
       onSaved(await createBlock({ factoryId: Number(factoryId), materialId: Number(materialId), blockedKg, reason: reason.trim() || null, startDate }));
     } catch (err) {
-      setError(errorText(err, 'Không khóa được'));
+      setError(errorText(err, t.blocks.create.failed));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog title="Khóa hàng" onClose={onClose} wide>
+    <Dialog title={t.blocks.create.title} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <Field label="Nhà máy">
+        <Field label={t.blocks.create.factory}>
           <select className={INPUT} value={factoryId} onChange={(e) => setFactoryId(e.target.value)} required>
-            <option value="">Chọn nhà máy</option>
+            <option value="">{t.blocks.create.pickFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
                 {f.factoryCode}
@@ -84,9 +87,9 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
             ))}
           </select>
         </Field>
-        <Field label="Nguyên liệu">
+        <Field label={t.blocks.create.material}>
           <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
-            <option value="">Chọn nguyên liệu</option>
+            <option value="">{t.blocks.create.pickMaterial}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
                 {m.materialCode} — {m.materialName}
@@ -94,27 +97,27 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
             ))}
           </select>
         </Field>
-        <Field label="Số kg khóa">
+        <Field label={t.blocks.create.kg}>
           <input className={INPUT} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />
         </Field>
-        <Field label="Lý do (tối đa 250 ký tự)">
+        <Field label={t.blocks.create.reason}>
           <textarea className={INPUT} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        <Field label="Ngày bắt đầu">
+        <Field label={t.blocks.create.startDate}>
           <input className={INPUT} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
         </Field>
-        <p className="text-xs text-slate-600 dark:text-slate-400">Tổng số kg đang khóa của cặp cộng lệnh này không được vượt tồn thực tế (SOH) ở ngày chốt mới nhất.</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{t.blocks.create.hint}</p>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={onClose}>
-            Hủy
+            {t.blocks.create.cancel}
           </button>
           <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-            {busy ? 'Đang khóa…' : 'Khóa hàng'}
+            {busy ? t.blocks.create.busy : t.blocks.create.submit}
           </button>
         </div>
       </form>
@@ -123,6 +126,8 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
 }
 
 export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; onClose(): void; onSaved(block: Block): void }) {
+  const { t, fmt } = useI18n();
+  const { user } = useAuth();
   const [endDate, setEndDate] = useState(block.startDate);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -138,41 +143,41 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!endDate) return setError('Chọn ngày kết thúc');
-    if (endDate < block.startDate) return setError('Ngày kết thúc phải từ ngày bắt đầu trở đi');
+    if (!endDate) return setError(t.blocks.release.needEndDate);
+    if (endDate < block.startDate) return setError(t.blocks.release.endBeforeStart);
     setBusy(true);
     try {
       onSaved(await releaseBlock(block.blockId, endDate, note.trim() || null));
     } catch (err) {
-      setError(errorText(err, 'Không mở khóa được'));
+      setError(errorText(err, t.blocks.release.failed));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog title="Mở khóa" onClose={onClose}>
+    <Dialog title={t.blocks.release.title} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <p className="text-sm">
-          {block.factoryCode} · {block.materialCode} — {block.materialName}: <strong>{block.blockedKg.toLocaleString('en-US')} kg</strong>, khóa từ {block.startDate}.
+          {t.blocks.release.summary(block.factoryCode, block.materialCode, block.materialName, fmt.dec(block.blockedKg, 3), fmt.date(block.startDate, user?.timeZone ?? ''))}
         </p>
-        <Field label="Ngày kết thúc">
+        <Field label={t.blocks.release.endDate}>
           <input className={INPUT} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
         </Field>
-        <Field label="Ghi chú (kiểm định đạt…)">
+        <Field label={t.blocks.release.note}>
           <textarea className={INPUT} rows={2} maxLength={250} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={onClose}>
-            Hủy
+            {t.blocks.release.cancel}
           </button>
           <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-            {busy ? 'Đang mở…' : 'Mở khóa'}
+            {busy ? t.blocks.release.busy : t.blocks.release.submit}
           </button>
         </div>
       </form>

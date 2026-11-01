@@ -2,7 +2,8 @@
 // ngưỡng theo cặp (BR-12a, cảnh báo mềm BR-12c), xóa ghi đè. Kiểm nhẹ ở giao diện cho tiện; luật thật do server kiểm và lỗi
 // 400 / 403 / 404 / 409 của server hiện nguyên văn.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
+import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_WARN, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Material, type Supplier } from './catalogApi';
@@ -41,19 +42,20 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-      {text}
+      {localizeApiMessage(text)}
     </p>
   ) : null;
 }
 
 function Buttons({ onClose, busy, submit }: { onClose(): void; busy: boolean; submit: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex justify-end gap-2">
       <button type="button" className={BUTTON} onClick={onClose}>
-        Hủy
+        {t.catalog.common.cancel}
       </button>
       <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-        {busy ? 'Đang lưu…' : submit}
+        {busy ? t.catalog.common.saving : submit}
       </button>
     </div>
   );
@@ -70,6 +72,7 @@ function parseOptional(text: string): number | null | undefined {
 const text = (v: number | null) => (v === null ? '' : String(v));
 
 export function EditMaterialDialog({ material, onClose, onSaved }: { material: Material; onClose(): void; onSaved(message: string): void }) {
+  const { t } = useI18n();
   const [pic, setPic] = useState(material.pic ?? '');
   const [decimals, setDecimals] = useState(String(material.displayDecimals));
   const [error, setError] = useState<string | null>(null);
@@ -79,39 +82,38 @@ export function EditMaterialDialog({ material, onClose, onSaved }: { material: M
     e.preventDefault();
     setError(null);
     const displayDecimals = Number(decimals);
-    if (!Number.isInteger(displayDecimals) || displayDecimals < 0 || displayDecimals > 3) return setError('Số lẻ hiển thị là số nguyên từ 0 đến 3');
-    if (pic.trim().length > 100) return setError('PIC tối đa 100 ký tự');
+    if (!Number.isInteger(displayDecimals) || displayDecimals < 0 || displayDecimals > 3) return setError(t.catalog.editMaterial.badDecimals);
+    if (pic.trim().length > 100) return setError(t.catalog.editMaterial.picTooLong);
     setBusy(true);
     try {
       await updateMaterial(material.materialId, { pic: pic.trim() || null, displayDecimals });
-      onSaved(`Đã lưu thuộc tính nguyên liệu ${material.materialCode}`);
+      onSaved(t.catalog.editMaterial.saved(material.materialCode));
     } catch (err) {
-      setError(errorText(err, 'Không lưu được'));
+      setError(errorText(err, t.catalog.common.saveFailed));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog title={`Sửa nguyên liệu ${material.materialCode}`} onClose={onClose} wide>
+    <Dialog title={t.catalog.editMaterial.title(material.materialCode)} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {material.materialName}. Mã, tên, Category, Nhóm lấy từ Master Data nên không sửa ở đây; nạp lại Master không ghi đè PIC và số lẻ.
-        </p>
-        <Field label="PIC (người phụ trách, tối đa 100 ký tự)">
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.editMaterial.intro(material.materialName)}</p>
+        <Field label={t.catalog.editMaterial.pic}>
           <input className={INPUT} value={pic} maxLength={100} onChange={(e) => setPic(e.target.value)} />
         </Field>
-        <Field label="Số lẻ hiển thị (0–3)">
+        <Field label={t.catalog.editMaterial.decimals}>
           <input className={INPUT} type="number" min={0} max={3} step={1} inputMode="numeric" value={decimals} onChange={(e) => setDecimals(e.target.value)} required />
         </Field>
         <ErrorLine text={error} />
-        <Buttons onClose={onClose} busy={busy} submit="Lưu" />
+        <Buttons onClose={onClose} busy={busy} submit={t.catalog.common.save} />
       </form>
     </Dialog>
   );
 }
 
 export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: Supplier; onClose(): void; onSaved(message: string): void }) {
+  const { t } = useI18n();
   const [days, setDays] = useState(supplier.leadTimeDays === null ? '' : String(supplier.leadTimeDays));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -120,27 +122,27 @@ export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: S
     e.preventDefault();
     setError(null);
     const leadTimeDays = days.trim() === '' ? null : Number(days);
-    if (leadTimeDays !== null && (!Number.isInteger(leadTimeDays) || leadTimeDays < 0 || leadTimeDays > 365)) return setError('Lead time là số nguyên ngày từ 0 đến 365, hoặc để trống');
+    if (leadTimeDays !== null && (!Number.isInteger(leadTimeDays) || leadTimeDays < 0 || leadTimeDays > 365)) return setError(t.catalog.editLeadTime.bad);
     setBusy(true);
     try {
       await updateSupplierLeadTime(supplier.supplierId, leadTimeDays);
-      onSaved(`Đã lưu lead time của ${supplier.supplierCode}`);
+      onSaved(t.catalog.editLeadTime.saved(supplier.supplierCode));
     } catch (err) {
-      setError(errorText(err, 'Không lưu được'));
+      setError(errorText(err, t.catalog.common.saveFailed));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog title={`Sửa lead time ${supplier.supplierCode}`} onClose={onClose}>
+    <Dialog title={t.catalog.editLeadTime.title(supplier.supplierCode)} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{supplier.supplierName}. Chỉ lead time sửa được; còn lại lấy từ Master Data.</p>
-        <Field label="Lead time (ngày, 0–365; để trống = chưa có)">
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.editLeadTime.intro(supplier.supplierName)}</p>
+        <Field label={t.catalog.editLeadTime.label}>
           <input className={INPUT} type="number" min={0} max={365} step={1} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
         <ErrorLine text={error} />
-        <Buttons onClose={onClose} busy={busy} submit="Lưu" />
+        <Buttons onClose={onClose} busy={busy} submit={t.catalog.common.save} />
       </form>
     </Dialog>
   );
@@ -153,6 +155,7 @@ export function ConfirmDeactivateDialog(props: {
   onClose(): void;
   onConfirm(): Promise<string | null>;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function confirm() {
@@ -163,22 +166,20 @@ export function ConfirmDeactivateDialog(props: {
     if (failure) setError(failure);
   }
   return (
-    <Dialog title="Tắt theo dõi cặp còn đơn mua hàng" onClose={props.onClose} wide>
+    <Dialog title={t.catalog.confirmDeactivate.title} onClose={props.onClose} wide>
       <div className="flex flex-col gap-3">
-        <p className={ALERT_WARN}>Cặp này vẫn còn đơn mua hàng đang chờ nhận, bạn có chắc chắn?</p>
+        <p className={ALERT_WARN}>{t.catalog.confirmDeactivate.warning}</p>
         <p className="text-sm">
-          Cặp <b>{props.pair.factoryCode}</b> / <b>{props.pair.materialCode}</b>. {props.serverMessage.split(';')[0]}.
+          {t.catalog.confirmDeactivate.pair} <b>{props.pair.factoryCode}</b> / <b>{props.pair.materialCode}</b>. {props.serverMessage.split(';')[0]}.
         </p>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Tắt theo dõi thì cặp ẩn khỏi bảng vị thế và đề xuất giao; dữ liệu đã nạp vẫn giữ và có thể bật lại.
-        </p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.confirmDeactivate.effect}</p>
         <ErrorLine text={error} />
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={props.onClose}>
-            Giữ theo dõi
+            {t.catalog.confirmDeactivate.keep}
           </button>
           <button type="button" className={BUTTON_DANGER} disabled={busy} onClick={confirm}>
-            {busy ? 'Đang tắt…' : 'Vẫn tắt theo dõi'}
+            {busy ? t.catalog.confirmDeactivate.busy : t.catalog.confirmDeactivate.confirm}
           </button>
         </div>
       </div>
@@ -205,6 +206,7 @@ export function ThresholdDialog(props: {
   onClose(): void;
   onSaved(message: string): void;
 }) {
+  const { t, fmt } = useI18n();
   const [target, setTarget] = useState<PairRef | null>(props.target);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [pairs, setPairs] = useState<FactoryMaterial[]>([]);
@@ -274,7 +276,7 @@ export function ThresholdDialog(props: {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!target) return setError('Chọn nhà máy và nguyên liệu');
+    if (!target) return setError(t.catalog.thresholdDialog.needPair);
     const parsed = {
       warningDays: parseOptional(values.warningDays),
       overstockDays: parseOptional(values.overstockDays),
@@ -282,12 +284,12 @@ export function ThresholdDialog(props: {
       deliveryDays: parseOptional(values.deliveryDays),
       deliveryQtyKg: parseOptional(values.deliveryQtyKg),
     };
-    if (Object.values(parsed).some((v) => v === undefined)) return setError('Các ô số phải là số hoặc để trống');
+    if (Object.values(parsed).some((v) => v === undefined)) return setError(t.catalog.thresholdDialog.needNumbers);
     const payload: ThresholdValues = { ...(parsed as Omit<ThresholdValues, 'note'>), note: values.note.trim() || null };
     setBusy(true);
     try {
       const result = await saveThreshold(target.factoryId, target.materialId, payload);
-      const message = `Đã lưu ngưỡng ghi đè của ${target.factoryCode}/${target.materialCode}`;
+      const message = t.catalog.thresholdDialog.saved(`${target.factoryCode}/${target.materialCode}`);
       if (result.warnings.length > 0) {
         setWarnings(result.warnings);
         props.onSaved(message);
@@ -296,7 +298,7 @@ export function ThresholdDialog(props: {
         props.onClose();
       }
     } catch (err) {
-      setError(errorText(err, 'Không lưu được'));
+      setError(errorText(err, t.catalog.common.saveFailed));
     } finally {
       setBusy(false);
     }
@@ -308,10 +310,10 @@ export function ThresholdDialog(props: {
     setError(null);
     try {
       await deleteThreshold(target.factoryId, target.materialId);
-      props.onSaved(`Đã xóa ghi đè của ${target.factoryCode}/${target.materialCode}, cặp dùng lại ngưỡng mặc định`);
+      props.onSaved(t.catalog.thresholdDialog.deleted(`${target.factoryCode}/${target.materialCode}`));
       props.onClose();
     } catch (err) {
-      setError(errorText(err, 'Không xóa được'));
+      setError(errorText(err, t.catalog.thresholdDialog.deleteFailed));
       setAskDelete(false);
     } finally {
       setBusy(false);
@@ -319,11 +321,13 @@ export function ThresholdDialog(props: {
   }
 
   const cfg = props.config;
-  const defaults = cfg ? `Mặc định chung: Critical ${cfg.criticalDays}, Warning ${cfg.warningDays}, Overstock ${cfg.overstockDays} ngày.` : undefined;
+  const defaults = cfg
+    ? t.catalog.thresholdDialog.defaults(fmt.dec(cfg.criticalDays, 3), fmt.dec(cfg.warningDays, 3), fmt.dec(cfg.overstockDays, 3))
+    : undefined;
 
   if (warnings) {
     return (
-      <Dialog title="Đã lưu ghi đè ngưỡng" onClose={props.onClose} wide>
+      <Dialog title={t.catalog.thresholdDialog.savedTitle} onClose={props.onClose} wide>
         <div className="flex flex-col gap-3">
           {warnings.map((w) => (
             <p key={w.code} role="status" className={ALERT_WARN}>
@@ -332,7 +336,7 @@ export function ThresholdDialog(props: {
           ))}
           <div className="flex justify-end">
             <button type="button" className={BUTTON_PRIMARY} onClick={props.onClose}>
-              Đã hiểu
+              {t.catalog.thresholdDialog.understood}
             </button>
           </div>
         </div>
@@ -342,18 +346,19 @@ export function ThresholdDialog(props: {
 
   if (askDelete && target) {
     return (
-      <Dialog title="Xóa ghi đè ngưỡng" onClose={() => setAskDelete(false)}>
+      <Dialog title={t.catalog.thresholdDialog.deleteTitle} onClose={() => setAskDelete(false)}>
         <div className="flex flex-col gap-3">
           <p className="text-sm">
-            Xóa ghi đè của <b>{target.factoryCode}</b> / <b>{target.materialCode}</b>? Cặp dùng lại ngưỡng mặc định trong Cấu hình chung.
+            {t.catalog.thresholdDialog.deleteQuestionBefore} <b>{target.factoryCode}</b> / <b>{target.materialCode}</b>
+            {t.catalog.thresholdDialog.deleteQuestionAfter}
           </p>
           <ErrorLine text={error} />
           <div className="flex justify-end gap-2">
             <button type="button" className={BUTTON} onClick={() => setAskDelete(false)}>
-              Hủy
+              {t.catalog.common.cancel}
             </button>
             <button type="button" className={BUTTON_DANGER} disabled={busy} onClick={remove}>
-              {busy ? 'Đang xóa…' : 'Xóa ghi đè'}
+              {busy ? t.catalog.thresholdDialog.deleting : t.catalog.thresholdDialog.deleteOverride}
             </button>
           </div>
         </div>
@@ -362,15 +367,15 @@ export function ThresholdDialog(props: {
   }
 
   return (
-    <Dialog title={target ? `Ngưỡng ghi đè ${target.factoryCode} / ${target.materialCode}` : 'Thêm ghi đè ngưỡng'} onClose={props.onClose} wide>
+    <Dialog title={target ? t.catalog.thresholdDialog.titleFor(target.factoryCode, target.materialCode) : t.catalog.thresholdDialog.titleAdd} onClose={props.onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         {props.target ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">{props.target.materialName}</p>
         ) : (
           <>
-            <Field label="Nhà máy">
+            <Field label={t.catalog.thresholdDialog.factory}>
               <select className={INPUT} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); setMaterialId(''); setExisting(null); }} required>
-                <option value="">Chọn nhà máy</option>
+                <option value="">{t.catalog.thresholdDialog.pickFactory}</option>
                 {factories.map((f) => (
                   <option key={f.factoryId} value={f.factoryId}>
                     {f.factoryCode}
@@ -378,9 +383,9 @@ export function ThresholdDialog(props: {
                 ))}
               </select>
             </Field>
-            <Field label="Nguyên liệu">
+            <Field label={t.catalog.thresholdDialog.material}>
               <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
-                <option value="">Chọn nguyên liệu</option>
+                <option value="">{t.catalog.thresholdDialog.pickMaterial}</option>
                 {pairs.map((p) => (
                   <option key={p.materialId} value={p.materialId}>
                     {p.materialCode} — {p.materialName}
@@ -390,26 +395,28 @@ export function ThresholdDialog(props: {
             </Field>
           </>
         )}
-        {existing && <p className="text-xs text-slate-500 dark:text-slate-400">Đang sửa ghi đè hiện có (cập nhật bởi {existing.updatedByName ?? '—'}).</p>}
-        <p className="text-xs text-slate-600 dark:text-slate-400">Ô để trống = dùng mặc định. {defaults}</p>
+        {existing && <p className="text-xs text-slate-500 dark:text-slate-400">{t.catalog.thresholdDialog.editingExisting(existing.updatedByName ?? '—')}</p>}
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          {t.catalog.thresholdDialog.emptyMeansDefault} {defaults}
+        </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Warning (ngày)" hint="Lớn hơn Critical chung, nhỏ hơn Overstock hiệu lực (BR-12a)">
+          <Field label={t.catalog.thresholdDialog.warning} hint={t.catalog.thresholdDialog.warningHint}>
             <input className={INPUT} inputMode="decimal" value={values.warningDays} onChange={set('warningDays')} />
           </Field>
-          <Field label="Overstock (ngày)" hint="Lớn hơn Warning hiệu lực">
+          <Field label={t.catalog.thresholdDialog.overstock} hint={t.catalog.thresholdDialog.overstockHint}>
             <input className={INPUT} inputMode="decimal" value={values.overstockDays} onChange={set('overstockDays')} />
           </Field>
-          <Field label="Số ngày an toàn (0–365)" hint="Để trống = Critical chung (BR-35)">
+          <Field label={t.catalog.thresholdDialog.safety} hint={t.catalog.thresholdDialog.safetyHint}>
             <input className={INPUT} inputMode="decimal" value={values.safetyDays} onChange={set('safetyDays')} />
           </Field>
-          <Field label="N riêng (1–365 ngày)" hint="Số ngày tiêu hao mỗi lần giao (BR-36a)">
+          <Field label={t.catalog.thresholdDialog.ownN} hint={t.catalog.thresholdDialog.ownNHint}>
             <input className={INPUT} inputMode="decimal" value={values.deliveryDays} onChange={set('deliveryDays')} />
           </Field>
-          <Field label="Định mức một chuyến (kg)" hint="Số kg nguyên > 0. Lớn hơn nhu cầu tháng thì chỉ cảnh báo, vẫn lưu (BR-12c)">
+          <Field label={t.catalog.thresholdDialog.quota} hint={t.catalog.thresholdDialog.quotaHint}>
             <input className={INPUT} inputMode="numeric" value={values.deliveryQtyKg} onChange={set('deliveryQtyKg')} />
           </Field>
         </div>
-        <Field label="Ghi chú (tối đa 250 ký tự)">
+        <Field label={t.catalog.thresholdDialog.note}>
           <textarea className={INPUT} rows={2} maxLength={250} value={values.note} onChange={set('note')} />
         </Field>
         <ErrorLine text={error} />
@@ -417,16 +424,16 @@ export function ThresholdDialog(props: {
           <div>
             {existing && props.canDelete && (
               <button type="button" className={`${BUTTON} text-red-700 dark:text-red-400`} onClick={() => setAskDelete(true)}>
-                Xóa ghi đè
+                {t.catalog.thresholdDialog.deleteOverride}
               </button>
             )}
           </div>
           <div className="flex gap-2">
             <button type="button" className={BUTTON} onClick={props.onClose}>
-              Hủy
+              {t.catalog.common.cancel}
             </button>
             <button type="submit" className={BUTTON_PRIMARY} disabled={busy || !target}>
-              {busy ? 'Đang lưu…' : 'Lưu ghi đè'}
+              {busy ? t.catalog.common.saving : t.catalog.thresholdDialog.saveOverride}
             </button>
           </div>
         </div>

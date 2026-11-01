@@ -3,18 +3,12 @@
 // làm ngay ở trình duyệt thay vì gọi API.
 import { useMemo, useState } from 'react';
 import type { PageMeta } from '../api/client';
+import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, type Column, type TableQuery } from '../ui/DataTable';
 import { INPUT } from '../ui/styles';
 import type { RowIssue } from './importsApi';
 
 type IssueRow = RowIssue & { key: number };
-
-const COLUMNS: Column<IssueRow>[] = [
-  { key: 'sheet', label: 'Sheet', sortKey: 'sheet', render: (r) => r.sheet },
-  { key: 'row', label: 'Dòng', sortKey: 'row', render: (r) => r.row ?? '—', className: 'text-right' },
-  { key: 'column', label: 'Cột', sortKey: 'column', render: (r) => r.column ?? '—' },
-  { key: 'message', label: 'Lỗi', render: (r) => r.message, className: 'whitespace-normal min-w-64' },
-];
 
 /** So sánh để sắp xếp: chuỗi theo tiếng Việt, số theo giá trị; ô trống xếp cuối. */
 function compare(a: IssueRow, b: IssueRow, key: string): number {
@@ -26,6 +20,13 @@ function compare(a: IssueRow, b: IssueRow, key: string): number {
 }
 
 export function IssueTable({ issues }: { issues: RowIssue[] }) {
+  const { t } = useI18n();
+  const columns: Column<IssueRow>[] = [
+    { key: 'sheet', label: t.imports.issues.sheet, sortKey: 'sheet', render: (r) => r.sheet },
+    { key: 'row', label: t.imports.issues.row, sortKey: 'row', render: (r) => r.row ?? '—', className: 'text-right' },
+    { key: 'column', label: t.imports.issues.column, sortKey: 'column', render: (r) => r.column ?? '—' },
+    { key: 'message', label: t.imports.issues.error, render: (r) => r.message, className: 'whitespace-normal min-w-64' },
+  ];
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, pageSize: '20' });
   const [sheet, setSheet] = useState('');
   const sheets = useMemo(() => [...new Set(issues.map((i) => i.sheet))].sort(), [issues]);
@@ -53,17 +54,17 @@ export function IssueTable({ issues }: { issues: RowIssue[] }) {
 
   return (
     <DataTable
-      columns={COLUMNS}
+      columns={columns}
       rows={rows}
       rowKey={(r) => r.key}
       meta={meta}
       query={{ ...query, page: meta.page }}
       onQueryChange={setQuery}
-      searchPlaceholder="Sheet, cột, nội dung lỗi…"
-      emptyText="Không có lỗi nào khớp bộ lọc"
+      searchPlaceholder={t.imports.issues.searchPlaceholder}
+      emptyText={t.imports.issues.empty}
       filters={
         <label className="flex flex-col gap-1 text-sm">
-          Sheet
+          {t.imports.issues.sheet}
           <select
             className={`${INPUT} w-auto`}
             value={sheet}
@@ -72,7 +73,7 @@ export function IssueTable({ issues }: { issues: RowIssue[] }) {
               setQuery((q) => ({ ...q, page: 1 }));
             }}
           >
-            <option value="">Tất cả</option>
+            <option value="">{t.imports.common.all}</option>
             {sheets.map((s) => (
               <option key={s} value={s}>
                 {s}

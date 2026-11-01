@@ -1,100 +1,44 @@
 // Tab "Cấu hình chung" (F02b, US-ADM-05): 17 tham số cfg_System. Mọi người đã đăng nhập xem được (A5); chỉ người có
 // system-config.edit (ADMIN) thấy nút Lưu. Luật (BR-12 thứ tự ngưỡng, BR-12b không làm sai ghi đè của cặp) do server kiểm:
 // 400 hiện lỗi từng ô, 409 hiện danh sách cặp cần sửa hoặc xóa ghi đè. Mức cảnh báo của vị thế đổi theo vì vị thế đọc cấu hình mỗi lần tính.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ApiError } from '../api/client';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
+import { useI18n } from '../i18n';
 import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
 import { Field } from './CatalogDialogs';
 import { getSystemConfig, saveSystemConfig, type SystemConfig, type SystemConfigInput } from './catalogWriteApi';
 
 type Key = keyof SystemConfigInput;
+type GroupId = 'thresholds' | 'usage' | 'poLate' | 'delivery' | 'flags' | 'stale';
 
-interface FieldDef {
-  key: Key;
-  label: string;
-  hint?: string;
-  /** Ô chọn thay vì ô số. */
-  options?: [string, string][];
-}
-
-const GROUPS: { title: string; note: string; fields: FieldDef[] }[] = [
-  {
-    title: 'Ngưỡng cảnh báo tồn (BR-12)',
-    note: 'Critical < Warning < Overstock ≤ Overstock NL dùng ít. Cặp có ghi đè riêng xem tab Ngưỡng theo cặp.',
-    fields: [
-      { key: 'criticalDays', label: 'Critical (ngày)', hint: 'Cũng là số ngày an toàn mặc định (BR-35)' },
-      { key: 'warningDays', label: 'Warning (ngày)' },
-      { key: 'overstockDays', label: 'Overstock (ngày)' },
-      { key: 'overstockDaysLowUsage', label: 'Overstock NL dùng ít (ngày)' },
-      { key: 'lowUsageKgPerMonth', label: 'NL dùng ít khi dưới (kg/tháng)' },
-    ],
-  },
-  {
-    title: 'Tính tiêu hao',
-    note: 'Ngày chuẩn của tháng và cửa sổ tiêu hao thực tế.',
-    fields: [
-      { key: 'standardMonthDays', label: 'Số ngày chuẩn một tháng (20–31)' },
-      { key: 'minActiveDays', label: 'Số ngày chạy máy tối thiểu' },
-      { key: 'actualWindowDays', label: 'Cửa sổ tiêu hao thực tế (ngày)', hint: 'Không nhỏ hơn số ngày chạy máy tối thiểu' },
-    ],
-  },
-  {
-    title: 'PO trễ hạn nhận (BR-19c)',
-    note: 'Ngưỡng tuổi PO và mốc tính tuổi.',
-    fields: [
-      { key: 'poLateMonths', label: 'PO trễ khi quá (tháng, 1–24)' },
-      {
-        key: 'poAgeReference',
-        label: 'Mốc tính tuổi PO',
-        options: [
-          ['SNAPSHOT', 'Ngày chốt đang xem'],
-          ['TODAY', 'Hôm nay'],
-        ],
-      },
-    ],
-  },
-  {
-    title: 'Lượng giao hàng (BR-36a)',
-    note: 'Dùng khi cặp không có định mức hoặc N riêng.',
-    fields: [
-      { key: 'deliveryDays', label: 'N chung (ngày tiêu hao mỗi lần giao, 1–365)' },
-      { key: 'bulkDeliveryKg', label: 'Lượng mặc định một lần giao hàng xá (kg)' },
-    ],
-  },
-  {
-    title: 'Cờ cảnh báo tồn (BR-49 → BR-51)',
-    note: 'Mặc định đã chốt: 60 ngày, 20 ngày, 30%.',
-    fields: [
-      { key: 'unusedStockDays', label: 'Tồn không phát sinh từ (ngày)' },
-      { key: 'reorderCoverDays', label: 'Bao phủ gợi ý đặt lại (ngày)' },
-      { key: 'usageDeviationPct', label: 'Lệch tiêu hao so với nhu cầu (%)' },
-    ],
-  },
-  {
-    title: 'Dữ liệu cũ và điều chuyển (BR-48, BR-44)',
-    note: 'Chỉ hiển thị cảnh báo, không đổi mức.',
-    fields: [
-      { key: 'staleDataDays', label: 'Dữ liệu cũ khi quá (ngày)', hint: 'Mặc định 2 vì Chủ nhật không có file' },
-      { key: 'transitAlertDays', label: 'TO đi đường lâu từ (ngày, 1–365)' },
-    ],
-  },
+/** Khung các nhóm ô: chỉ có mã khóa và thứ tự; chữ (tiêu đề, ghi chú, nhãn, gợi ý) lấy từ từ điển `catalog.config`. */
+const GROUPS: { id: GroupId; fields: Key[] }[] = [
+  { id: 'thresholds', fields: ['criticalDays', 'warningDays', 'overstockDays', 'overstockDaysLowUsage', 'lowUsageKgPerMonth'] },
+  { id: 'usage', fields: ['standardMonthDays', 'minActiveDays', 'actualWindowDays'] },
+  { id: 'poLate', fields: ['poLateMonths', 'poAgeReference'] },
+  { id: 'delivery', fields: ['deliveryDays', 'bulkDeliveryKg'] },
+  { id: 'flags', fields: ['unusedStockDays', 'reorderCoverDays', 'usageDeviationPct'] },
+  { id: 'stale', fields: ['staleDataDays', 'transitAlertDays'] },
 ];
+const HINT_KEYS: Key[] = ['criticalDays', 'actualWindowDays', 'staleDataDays'];
+const PO_AGE_OPTIONS = ['SNAPSHOT', 'TODAY'] as const;
 
-const ALL_KEYS = GROUPS.flatMap((g) => g.fields.map((f) => f.key));
+const ALL_KEYS = GROUPS.flatMap((g) => g.fields);
 
 function toForm(c: SystemConfig): Record<Key, string> {
   return Object.fromEntries(ALL_KEYS.map((k) => [k, String(c[k])])) as Record<Key, string>;
 }
 
-function formatInstant(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-}
-
 export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void }) {
   const { user } = useAuth();
+  const { t, fmt } = useI18n();
+  // Chữ lỗi dự phòng đọc qua ref để đổi ngôn ngữ không làm `load` chạy lại và ghi đè form đang sửa dở.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const c = t.catalog.config;
+  const labelOf = (key: Key): string => c.field[key as keyof typeof c.field] ?? key;
   const canEdit = can(user, 'system-config.edit');
   const [config, setConfig] = useState<SystemConfig | null>(null);
   const [form, setForm] = useState<Record<Key, string> | null>(null);
@@ -113,7 +57,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       })
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.status === 401) return;
-        setLoadError(err instanceof ApiError ? err.message : 'Không tải được cấu hình chung');
+        setLoadError(err instanceof ApiError ? err.message : tRef.current.catalog.config.loadFailed);
       });
   }, [onChanged]);
 
@@ -131,7 +75,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
         continue;
       }
       const n = Number(form[k].trim().replace(',', '.'));
-      if (form[k].trim() === '' || !Number.isFinite(n)) return setError({ message: `Ô "${labelOf(k)}" phải là số`, details: [] });
+      if (form[k].trim() === '' || !Number.isFinite(n)) return setError({ message: c.mustBeNumber(labelOf(k)), details: [] });
       input[k] = n;
     }
     setBusy(true);
@@ -140,12 +84,12 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       setConfig(saved);
       setForm(toForm(saved));
       onChanged(saved);
-      setNotice('Đã lưu cấu hình chung. Mức cảnh báo ở bảng Vị thế đổi theo ngay.');
+      setNotice(c.saved);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status !== 401) setError({ message: err.message, details: err.details });
       } else {
-        setError({ message: 'Không lưu được', details: [] });
+        setError({ message: c.saveFailed, details: [] });
       }
     } finally {
       setBusy(false);
@@ -155,20 +99,20 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
   if (loadError) {
     return (
       <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-        <span>{loadError}</span>
+        <span>{localizeApiMessage(loadError)}</span>
         <button type="button" className={BUTTON} onClick={load}>
-          Thử lại
+          {t.catalog.common.retry}
         </button>
       </div>
     );
   }
-  if (!config || !form) return <p className="text-sm text-slate-500">Đang tải…</p>;
+  if (!config || !form) return <p className="text-sm text-slate-500">{t.catalog.common.loading}</p>;
 
   const conflict = error?.details.length ? error : null;
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        {canEdit ? 'Sửa rồi bấm Lưu.' : 'Chỉ xem: bạn không có quyền sửa cấu hình chung (chỉ ADMIN).'} Lần sửa gần nhất: {config.updatedByName ?? '—'}, {formatInstant(config.updatedAt)}.
+        {canEdit ? c.editHint : c.readOnlyHint} {c.lastEdit(config.updatedByName ?? '—', fmt.dateTime(config.updatedAt, user?.timeZone ?? ''))}
       </p>
       {notice && (
         <p role="status" className={ALERT_OK}>
@@ -177,7 +121,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       )}
       {error && (
         <div role="alert" className={ALERT_ERROR}>
-          <p>{error.message}</p>
+          <p>{localizeApiMessage(error.message)}</p>
           {conflict && (
             <ul className="mt-1 list-disc pl-5">
               {conflict.details.map((d, i) => (
@@ -192,17 +136,17 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
         </div>
       )}
       {GROUPS.map((g) => (
-        <fieldset key={g.title} className="flex flex-col gap-2 rounded border border-slate-200 p-3 dark:border-slate-800">
-          <legend className="px-1 text-sm font-semibold">{g.title}</legend>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{g.note}</p>
+        <fieldset key={g.id} className="flex flex-col gap-2 rounded border border-slate-200 p-3 dark:border-slate-800">
+          <legend className="px-1 text-sm font-semibold">{c.group[g.id].title}</legend>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{c.group[g.id].note}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {g.fields.map((f) => (
-              <Field key={f.key} label={f.label} hint={f.hint}>
-                {f.options ? (
-                  <select className={INPUT} value={form[f.key]} disabled={!canEdit} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>
-                    {f.options.map(([v, text]) => (
+            {g.fields.map((key) => (
+              <Field key={key} label={labelOf(key)} hint={HINT_KEYS.includes(key) ? c.hint[key as keyof typeof c.hint] : undefined}>
+                {key === 'poAgeReference' ? (
+                  <select className={INPUT} value={form[key]} disabled={!canEdit} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
+                    {PO_AGE_OPTIONS.map((v) => (
                       <option key={v} value={v}>
-                        {text}
+                        {c.poAge[v]}
                       </option>
                     ))}
                   </select>
@@ -210,10 +154,10 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
                   <input
                     className={INPUT}
                     inputMode="decimal"
-                    value={form[f.key]}
+                    value={form[key]}
                     disabled={!canEdit}
-                    aria-invalid={error?.details.some((d) => d.field === f.key) || undefined}
-                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                    aria-invalid={error?.details.some((d) => d.field === key) || undefined}
+                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                   />
                 )}
               </Field>
@@ -224,18 +168,13 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       {canEdit && (
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className={BUTTON} disabled={busy} onClick={() => { setForm(toForm(config)); setError(null); setNotice(null); }}>
-            Hoàn lại
+            {c.revert}
           </button>
           <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-            {busy ? 'Đang lưu…' : 'Lưu cấu hình'}
+            {busy ? t.catalog.common.saving : c.submit}
           </button>
         </div>
       )}
     </form>
   );
-}
-
-function labelOf(key: Key): string {
-  for (const g of GROUPS) for (const f of g.fields) if (f.key === key) return f.label;
-  return key;
 }
