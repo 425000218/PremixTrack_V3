@@ -1,12 +1,15 @@
-// Trạng thái phiên đăng nhập của giao diện. Token chỉ trong bộ nhớ (api/client.ts): mở trang (F5) luôn bắt đầu chưa đăng nhập.
-// API trả 401 (token hết hạn, bị thu hồi, tài khoản bị khóa) → về trang đăng nhập kèm thông báo.
+// Trạng thái phiên đăng nhập của giao diện. Access token chỉ trong bộ nhớ (api/client.ts). Mở trang (F5) thì gọi /auth/refresh MỘT lần
+// để khôi phục phiên từ cookie refresh HttpOnly (Q-012); trong lúc đó `loading` = true để không nháy trang đăng nhập.
+// API trả 401 mà không làm mới được (hết 7 ngày, bị thu hồi, tài khoản bị khóa) → về trang đăng nhập kèm thông báo.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { setUnauthorizedHandler } from '../api/client';
+import { setSessionRefresher, setUnauthorizedHandler } from '../api/client';
 import * as authApi from './authApi';
 import type { CurrentUser } from './authApi';
 
 interface AuthState {
   user: CurrentUser | null;
+  /** Đang khôi phục phiên lúc mở trang: chưa biết có đăng nhập hay không, đừng hiện trang đăng nhập. */
+  loading: boolean;
   /** Lý do vừa bị đưa về trang đăng nhập (phiên hết hiệu lực). */
   notice: string | null;
   login(username: string, password: string): Promise<void>;
@@ -21,13 +24,36 @@ export const SESSION_EXPIRED = 'Phiên đăng nhập đã hết hiệu lực, vu
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
       setNotice(SESSION_EXPIRED);
     });
-    return () => setUnauthorizedHandler(null);
+    // Mọi API cần đăng nhập nhận 401 sẽ gọi hàm này một lần rồi gửi lại; chung một lần refresh với bước khôi phục phiên bên dưới.
+    setSessionRefresher(async () => (await authApi.refreshSession()) !== null);
+    return () => {
+      setUnauthorizedHandler(null);
+      setSessionRefresher(null);
+    };
+  }, []);
+
+  // Khôi phục phiên lúc mở trang. StrictMode chạy effect hai lần ở dev nhưng refreshSession dùng chung một Promise nên chỉ có MỘT request.
+  useEffect(() => {
+    let active = true;
+    authApi
+      .refreshSession()
+      .then((u) => {
+        if (active && u) setUser(u);
+      })
+      .catch(() => undefined) // mất mạng hoặc server lỗi: coi như chưa đăng nhập, người dùng đăng nhập tay
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
@@ -47,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await authApi.fetchMe());
   }, []);
 
-  const value = useMemo(() => ({ user, notice, login, logout, refresh }), [user, notice, login, logout, refresh]);
+  const value = useMemo(() => ({ user, loading, notice, login, logout, refresh }), [user, loading, notice, login, logout, refresh]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

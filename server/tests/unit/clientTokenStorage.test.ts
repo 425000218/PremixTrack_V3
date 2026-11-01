@@ -1,6 +1,6 @@
-// Chốt chặn tĩnh cho giao diện (đặc tả mục 11; chủ dự án chốt 16/10/2026: token JWT chỉ giữ trong bộ nhớ của trang).
-// Quét client/src: không dùng localStorage, sessionStorage, document.cookie, IndexedDB, Cache Storage.
-// Thay cho kiểm bằng trình duyệt tự động (Playwright chưa có trong danh sách công nghệ). Bỏ chú thích trước khi quét.
+// Chốt chặn tĩnh cho giao diện (đặc tả mục 11; chủ dự án chốt 16/10/2026: access token JWT chỉ giữ trong bộ nhớ của trang).
+// Quét client/src: không dùng localStorage, sessionStorage, document.cookie, IndexedDB, Cache Storage. Refresh token (Q-012) ở cookie HttpOnly
+// nên client không bao giờ đọc nó; test này chính là bằng chứng client không tự lưu gì. Kiểm bằng trình duyệt thật: Playwright MCP (docs/playwright-mcp). Bỏ chú thích trước khi quét.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

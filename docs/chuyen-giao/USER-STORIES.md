@@ -65,8 +65,18 @@ Nguồn: đặc tả 5.1, 6.2; AC-01.01, AC-01.02.
 **As a** người dùng, **I want to** đổi mật khẩu và đăng xuất, **So that** tôi giữ an toàn tài khoản.
 - **AC-ALL-02.1 (Happy):** Given đã đăng nhập; When nhập mật khẩu cũ đúng và mật khẩu mới ≥ 8 ký tự; Then đổi thành công, mật khẩu mới dùng được.
 - **AC-ALL-02.2 (Error):** Given mật khẩu cũ sai; When bấm đổi; Then 400, mật khẩu cũ vẫn dùng được.
-- **AC-ALL-02.3 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then phiên hủy, gọi API sau đó → 401.
+- **AC-ALL-02.3 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then phiên hủy, gọi API sau đó → 401. (Từ US-ALL-03: đăng xuất còn thu hồi refresh token, xem AC-ALL-03.4.)
 Nguồn: đặc tả 5.1.
+
+#### US-ALL-03: Duy trì phiên đăng nhập (F01a) · `ĐÃ CÓ` (task `feat/auth-refresh-token`, Q-012 Hybrid, bổ sung 01/11/2026; chờ merge `dev`)
+**As a** người dùng đã đăng nhập, **I want to** giữ phiên khi tải lại trang và khi access token hết hạn, **So that** tôi không bị bắt đăng nhập lại giữa ca làm việc mà token bị đánh cắp cũng chỉ dùng được trong thời gian ngắn.
+- **AC-ALL-03.1 (Security):** Given đăng nhập đúng; When server trả phản hồi; Then có cookie refresh token với cờ `HttpOnly; Secure (production); SameSite=Strict; Path=/api/v1/auth`, access token sống 15 phút, và body **không** chứa refresh token.
+- **AC-ALL-03.2 (Happy):** Given cookie refresh còn hạn (7 ngày); When gọi `POST /auth/refresh`; Then nhận access token mới và cookie mới, refresh token cũ không dùng lại được.
+- **AC-ALL-03.3 (Security):** Given một refresh token đã được xoay vòng; When ai đó trình lại token cũ; Then 401, mọi refresh token của người dùng đó bị thu hồi, có dòng nhật ký `auth.refresh.reuse`.
+- **AC-ALL-03.4 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then refresh token trong CSDL bị thu hồi, cookie bị xóa, gọi `/auth/refresh` sau đó → 401.
+- **AC-ALL-03.5 (Security):** Given một người dùng có phiên; When đổi mật khẩu, quản trị đặt lại mật khẩu, khóa hoặc xóa tài khoản; Then mọi refresh token của người đó bị thu hồi.
+- **AC-ALL-03.6 (Happy):** Given đã đăng nhập; When tải lại trang (F5) hoặc access token hết hạn giữa chừng; Then giao diện tự refresh một lần, gọi lại request, không bị đưa về trang đăng nhập; refresh thất bại mới về trang đăng nhập.
+Nguồn: `open-questions.md` Q-012; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`; đặc tả 5.1, 11, GV-11.
 
 #### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `ĐÃ CÓ` (bước 6, 26/10/2026; dự phóng 28 ngày ở chi tiết: bước 13, 27/10/2026)
 **As a** người dùng có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** xem mức cảnh báo, số ngày tồn (DOI) và chi tiết từng cặp (nhà máy, nguyên liệu), **So that** tôi biết cặp nào sắp thiếu hoặc tồn dư để hành động.

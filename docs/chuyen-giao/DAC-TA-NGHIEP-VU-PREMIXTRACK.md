@@ -221,8 +221,9 @@ Mỗi module dưới đây khi làm ở dự án mới theo yêu cầu riêng �
 
 | Chức năng | Input | Processing | Output / từ chối |
 |---|---|---|---|
-| Đăng nhập | username, password (không rỗng) | So hash bcrypt; tài khoản phải `IsActive`; quá **5 lần sai trong 15 phút từ một IP** → chặn tạm | Thành công: phiên đăng nhập + thông tin người dùng và danh sách quyền (không có hash, không có token trong body). Sai: **một thông báo chung**, không nói sai phần nào |
-| Đăng xuất | — | Hủy phiên | Gọi API sau đó → 401 |
+| Đăng nhập | username, password (không rỗng) | So hash bcrypt; tài khoản phải `IsActive`; quá **5 lần sai trong 15 phút từ một IP** → chặn tạm | Thành công: access token 15 phút (trong body, giữ trong bộ nhớ trang, gửi `Authorization: Bearer`) + thông tin người dùng và danh sách quyền (không có hash; **refresh token không nằm trong body**, chỉ ở cookie `HttpOnly; Secure (production); SameSite=Strict; Path=/api/v1/auth`, sống 7 ngày). Sai: **một thông báo chung**, không nói sai phần nào |
+| Làm mới phiên (`POST /auth/refresh`, công khai) | cookie refresh | Một thủ tục, một transaction: kiểm token còn hạn và chưa dùng, đánh dấu đã dùng, tạo token mới (chỉ lưu SHA-256). Token đã dùng bị trình lại → thu hồi mọi refresh token của người đó | Thành công: access token mới + cookie mới. Không cookie, sai, hết hạn, đã thu hồi, tài khoản khóa, phát hiện dùng lại → 401 và xóa cookie |
+| Đăng xuất | — | Thu hồi access token đang gửi và refresh token trong cookie (CSDL); xóa cookie | Gọi API hoặc `/auth/refresh` sau đó → 401. Đổi mật khẩu, đặt lại mật khẩu, khóa, xóa tài khoản cũng thu hồi mọi refresh token của người đó |
 | Xem mình | — | Đọc lại người dùng + vai trò + quyền mỗi request (tài khoản bị khóa → phiên bị từ chối ở request kế tiếp, A6) | Thông tin, mã vai trò, tên vai trò, phạm vi nhà máy (`ALL`/`ASSIGNED`), nhà máy gán, danh sách mã quyền, múi giờ ứng dụng |
 | Đổi mật khẩu | currentPassword, newPassword | Mật khẩu cũ đúng; mới **≥ 8 ký tự** | Cũ sai → 400, mật khẩu cũ vẫn dùng được |
 | Danh sách tài khoản | — | Không trả hash | Tên đăng nhập, họ tên, email, vai trò (mã + tên), nhà máy gán, trạng thái |
@@ -781,7 +782,7 @@ Quy ước:
 ## 11. Bảo mật và vận hành
 
 - Đăng nhập tài khoản nội bộ; mật khẩu bcrypt; quá 5 lần sai / 15 phút / IP → chặn tạm; mật khẩu mới ≥ 8 ký tự.
-- Phiên: token không lưu ở `localStorage` (dự án cũ dùng cookie HttpOnly; dự án mới chọn theo yêu cầu giảng viên, xem Q-N05).
+- Phiên: access token (15 phút) không lưu ở `localStorage`, `sessionStorage` hay `document.cookie`, chỉ ở bộ nhớ trang. Refresh token (7 ngày) ở cookie `HttpOnly; Secure (production); SameSite=Strict; Path=/api/v1/auth`, server chỉ lưu SHA-256, xoay vòng mỗi lần dùng, dùng lại token cũ thì thu hồi cả người dùng (Q-012 Hybrid, 01/11/2026). Cùng origin, không bật CORS. Giảng viên đã chốt Q-N05 theo phương án này (chủ dự án báo 01/11/2026).
 - Không trả mật khẩu, hash ra API; lỗi 500 không lộ chi tiết SQL.
 - Không đưa mật khẩu, khóa bí mật, chuỗi kết nối, IP nội bộ vào source, docs, log, test.
 - Múi giờ: CSDL lưu UTC; ứng dụng có cấu hình `APP_TIMEZONE` (mặc định `Asia/Ho_Chi_Minh`); **một hàm duy nhất** tính "hôm nay"; Domain không gọi thời gian hệ thống, ngày chốt luôn là tham số (DEC-19).
@@ -903,7 +904,7 @@ Quy ước:
 | Q-N02 | "Mọi thao tác dữ liệu qua stored procedure" có gồm SELECT không? Công thức tính vị thế đặt ở Domain (TypeScript) có được, hay phải trong SQL? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) mọi SELECT cũng qua SP, công thức ở Domain (Q-053)** | Toàn bộ tầng dữ liệu, DEC-04 |
 | Q-N03 | SQL Server 2019 bắt buộc hay dùng 2022 với compatibility level 150 được? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) chấp nhận 2022 mức 150, G10 giữ nguyên (Q-054)** | CSDL |
 | Q-N04 | Gói phản hồi `{ success, message, data, meta }` theo mẫu Swagger là bắt buộc? **Chủ dự án chốt 28/10/2026 (chờ giảng viên): (a) giữ đúng gói (Q-055)** | API, giao diện |
-| Q-N05 | Xác thực bằng JWT Bearer (như mẫu Swagger, có refresh token) hay cookie HttpOnly? **Chưa chốt** (chủ dự án đang rà lại Q-012) | F01 |
+| Q-N05 | Xác thực bằng JWT Bearer (như mẫu Swagger, có refresh token) hay cookie HttpOnly? **Chủ dự án chốt 01/11/2026: Hybrid, access Bearer 15 phút + refresh cookie HttpOnly 7 ngày (Q-012); giảng viên đã chốt đúng phương án này (chủ dự án báo 01/11/2026, chưa có văn bản)** | F01 |
 | Q-N06 | Chấp nhận phần làm ứng dụng kéo sang đầu tháng 11 (M03 ghi đến 01/11)? | Tiến độ |
 
 ### 16.3. Nguồn
@@ -952,7 +953,7 @@ Quy ước:
 - **CHECK mẫu mã vai trò với collation không phân biệt hoa thường:** collation `…_CI_…` coi `admin` khớp `[A-Z]`; phải so bằng `COLLATE Latin1_General_BIN` trong CHECK (đã làm ở DM-27).
 - **Script migration nhắc tới bảng vừa tạo trong cùng lô:** SQL Server biên dịch cả lô trước khi bảng tồn tại → lệnh `INSERT` vào bảng mới phải chạy ở lô riêng (`EXEC (N'…')` hoặc tách `GO`).
 - **Tự nâng quyền:** phân quyền động cho phép tạo vai trò có `user.update` → người đó tự gán ADMIN cho mình nếu không có quy tắc A7 và cấm tự đổi vai trò. Viết test cho cả hai.
-- **Quyền cũ trong phiên:** nếu quyền nằm trong JWT thì bỏ quyền không có hiệu lực tới khi token hết hạn. Dự án cũ đọc lại quyền từ CSDL mỗi request (A6); dự án mới chọn JWT Bearer (Q-N05) cũng phải giữ A6.
+- **Quyền cũ trong phiên:** nếu quyền nằm trong JWT thì bỏ quyền không có hiệu lực tới khi token hết hạn. Dự án cũ đọc lại quyền từ CSDL mỗi request (A6); dự án mới chọn Hybrid (access Bearer 15 phút, Q-012) cũng phải giữ A6; hạn 15 phút còn giảm thời gian token bị đánh cắp có hiệu lực.
 - **Đổi đơn vị kg ↔ tấn:** API trả tấn cho lưới phải làm tròn 3 số lẻ ở server, nếu không giao diện gửi lại số lẻ hơn quy tắc nhập → 400 khi Lưu.
 - **Thông báo lỗi server chỉ tiếng Việt** (409, A7…), giao diện EN hiện nguyên câu tiếng Việt. Dự án mới nếu muốn VI/EN đầy đủ thì trả mã lỗi (`error.code`) và để giao diện dịch.
 - **Tài khoản:** dự án mới không chép dữ liệu `sys_User` của dự án cũ; tạo tài khoản mới, mỗi tài khoản một mật khẩu riêng.
@@ -1223,7 +1224,7 @@ So với dự án cũ: tầng Domain gộp vào lớp Service (vẫn là thư m�
 | GV-08 | **Mọi bảng danh sách quản lý có phân trang (Tất cả / 50 / 20 / 10), sắp xếp, lọc, tìm kiếm** — cả API lẫn giao diện | SK §8, SW | Query chung `page`, `pageSize` (`all` = tất cả), `sort`, `order`, `search` + bộ lọc riêng; `meta { page, pageSize, totalItems, totalPages }`; một component bảng dùng chung ở giao diện | Chưa có phân trang |
 | GV-09 | **Audit log** cho thao tác quan trọng: ai, khi nào, hành động, đối tượng, kết quả; không ghi mật khẩu, token | SK §5 | Bảng `sys_Audit_Log` + `usp_Audit_Write`; ghi trong cùng transaction với thao tác; màn hình xem (phân trang) cho ADMIN | Chưa có |
 | GV-10 | **Log truy cập HTTP** (method, URL, mã, thời gian) | C5 | Interceptor hoặc middleware log của NestJS (tương đương Morgan) | Chưa có |
-| GV-11 | **Bảo mật**: kiểm quyền ở server mọi request (Guard), deny by default, hash mật khẩu, rate limit đăng nhập, security headers, timeout phiên | SK §5 | Guard đăng nhập + Guard quyền theo mã (mục 3.3) + kiểm phạm vi nhà máy; `helmet`. JWT Bearer hay cookie: **Q-N05** | Thêm security headers |
+| GV-11 | **Bảo mật**: kiểm quyền ở server mọi request (Guard), deny by default, hash mật khẩu, rate limit đăng nhập, security headers, timeout phiên | SK §5 | Guard đăng nhập + Guard quyền theo mã (mục 3.3) + kiểm phạm vi nhà máy; `helmet`. Hybrid (access Bearer 15 phút + refresh cookie HttpOnly, Q-012); giảng viên đã chốt **Q-N05** theo phương án này | Thêm security headers |
 | GV-12 | **Tài liệu OpenAPI / Swagger** cho mọi endpoint, khớp hành vi thật | C4, SW | `@nestjs/swagger` sinh từ DTO và decorator; trang `/api/docs` cho ADMIN | Viết tay → sinh từ code |
 | GV-13 | **Business rule ở backend**, không chỉ ở giao diện; công thức một nơi | SK §3 | Giữ DEC-04 nếu Q-N02 cho phép | Như cũ |
 | GV-14 | Giao diện **Tailwind CSS** | AR | Giữ React + Tailwind của dự án cũ | Như cũ |

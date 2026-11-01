@@ -10,11 +10,14 @@ import {
   AUTH_USER_REPOSITORY,
   LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
+  REFRESH_TOKEN_REPOSITORY,
   TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   type AuthUserRepository,
   type LoginAttemptStore,
   type PasswordHasher,
+  type RefreshCookieValue,
+  type RefreshTokenRepository,
   type SessionUser,
   type TokenRevocationStore,
   type TokenService,
@@ -26,11 +29,17 @@ export interface LoginInput {
   ipAddress: string;
 }
 
+/** Phần trả ra body của /auth/login và /auth/refresh. Không có refresh token (Q-012, AC-ALL-03.1). */
 export interface LoginResult {
   accessToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
   user: SessionUser;
+}
+
+/** Kết quả của service: body + refresh token để Controller đặt cookie HttpOnly rồi bỏ khỏi body. */
+export interface SessionResult extends LoginResult {
+  refresh: RefreshCookieValue;
 }
 
 /**
@@ -60,14 +69,15 @@ export class LoginService {
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
+    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
   ) {}
 
   /** RS-02: request cùng IP chạy lần lượt, nên 100 request song song không cùng thấy "0 lần sai" rồi cùng được thử mật khẩu. */
-  execute(input: LoginInput): Promise<LoginResult> {
+  execute(input: LoginInput): Promise<SessionResult> {
     return this.attempts.exclusive(input.ipAddress, () => this.attempt(input));
   }
 
-  private async attempt(input: LoginInput): Promise<LoginResult> {
+  private async attempt(input: LoginInput): Promise<SessionResult> {
     const nowMs = this.clock.now().getTime();
     const retryAfter = loginRetryAfterSeconds(this.attempts.failures(input.ipAddress, nowMs), nowMs);
     // Lần bị chặn không ghi nhật ký: tránh bị dùng để làm đầy sys_Audit_Log (log truy cập vẫn có dòng 429).
@@ -96,6 +106,10 @@ export class LoginService {
     if (!user || !user.isActive) throw new UnauthorizedError(LOGIN_FAILED);
 
     const issued = this.tokens.issue(user.userId, issuedAfterForLogin(this.revoked.revokedUpTo(user.userId), nowMs));
+    // Refresh token (Q-012): chỉ HASH vào CSDL; chuỗi gốc đi ra cookie ở Controller. Lưu xong mới ghi nhật ký thành công.
+    const now = this.clock.now();
+    const refresh = this.tokens.newRefreshToken(now);
+    await this.refreshTokens.issue(user.userId, refresh.hash, now, refresh.expiresAt, input.ipAddress);
     await this.audit.write({
       userId: user.userId,
       username: user.username,
@@ -105,6 +119,12 @@ export class LoginService {
       result: 'SUCCESS',
       ipAddress: input.ipAddress,
     });
-    return { accessToken: issued.token, tokenType: 'Bearer', expiresIn: issued.expiresInSeconds, user };
+    return {
+      accessToken: issued.token,
+      tokenType: 'Bearer',
+      expiresIn: issued.expiresInSeconds,
+      user,
+      refresh: { token: refresh.token, expiresAt: refresh.expiresAt },
+    };
   }
 }

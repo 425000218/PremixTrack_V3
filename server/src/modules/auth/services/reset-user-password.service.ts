@@ -9,9 +9,11 @@ import { AppClock } from '../../../common/time/app-clock.js';
 import { adminAccountError, checkPassword } from '../domain/userRules.js';
 import {
   PASSWORD_HASHER,
+  REFRESH_TOKEN_REPOSITORY,
   TOKEN_REVOCATION_STORE,
   USER_ACCOUNT_REPOSITORY,
   type PasswordHasher,
+  type RefreshTokenRepository,
   type TokenRevocationStore,
   type UserAccountRepository,
 } from '../ports.js';
@@ -33,6 +35,7 @@ export class ResetUserPasswordService {
     @Inject(TOKEN_REVOCATION_STORE) private readonly revoked: TokenRevocationStore,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
+    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
   ) {}
 
   async execute(input: ResetUserPasswordInput): Promise<void> {
@@ -47,6 +50,9 @@ export class ResetUserPasswordService {
     if (forbidden) await denyWithAudit(this.audit, input.actor, 'user.reset-password', String(target.userId), forbidden);
 
     await this.accounts.setPassword(input.userId, await this.hasher.hash(input.newPassword), auditActor(input.actor));
-    this.revoked.revokeUserTokensUpTo(input.userId, this.clock.now().getTime());
+    const now = this.clock.now();
+    this.revoked.revokeUserTokensUpTo(input.userId, now.getTime());
+    // AC-ALL-03.5: refresh token của người đó cũng hết dùng, nếu không họ vẫn làm mới phiên được bằng cookie cũ.
+    await this.refreshTokens.revokeAllForUser(input.userId, now);
   }
 }

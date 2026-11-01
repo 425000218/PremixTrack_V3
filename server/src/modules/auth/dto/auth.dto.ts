@@ -63,7 +63,7 @@ export class MeView extends SessionUserView {
 export class TokenView {
   @ApiProperty() accessToken: string;
   @ApiProperty({ example: 'Bearer' }) tokenType: string;
-  @ApiProperty({ example: 28800, description: 'Thời hạn token, giây (JWT_EXPIRES_IN)' }) expiresIn: number;
+  @ApiProperty({ example: 900, description: 'Thời hạn access token, giây (JWT_EXPIRES_IN, mặc định 15 phút). Refresh token không nằm trong body, chỉ ở cookie HttpOnly.' }) expiresIn: number;
 }
 
 export class LoginView extends TokenView {

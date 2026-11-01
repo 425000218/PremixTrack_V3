@@ -1,4 +1,4 @@
-// Module F01: đăng nhập, xem mình, đổi mật khẩu, đăng xuất (bước 1); quản lý tài khoản, danh sách vai trò (bước 2);
+// Module F01: đăng nhập, xem mình, đổi mật khẩu, đăng xuất (bước 1), làm mới phiên bằng refresh token (Q-012); quản lý tài khoản, danh sách vai trò (bước 2);
 // Guard toàn cục cho MỌI route của ứng dụng (G5). Gắn cài đặt lớp Repository vào interface ở ports.ts bằng DI token (E.0).
 import { Module, type Provider } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -13,12 +13,14 @@ import {
   AUTH_USER_REPOSITORY,
   LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
+  REFRESH_TOKEN_REPOSITORY,
   ROLE_REPOSITORY,
   TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   USER_ACCOUNT_REPOSITORY,
 } from './ports.js';
 import { SqlAuthUserRepository } from './repositories/sql-auth-user.repository.js';
+import { SqlRefreshTokenRepository } from './repositories/sql-refresh-token.repository.js';
 import { SqlRoleRepository } from './repositories/sql-role.repository.js';
 import { SqlUserAccountRepository } from './repositories/sql-user-account.repository.js';
 import { AuthenticateRequestService } from './services/authenticate-request.service.js';
@@ -33,6 +35,7 @@ import { ListRolesService } from './services/list-roles.service.js';
 import { ListUsersService } from './services/list-users.service.js';
 import { LoginService } from './services/login.service.js';
 import { LogoutService } from './services/logout.service.js';
+import { RefreshSessionService } from './services/refresh-session.service.js';
 import { ResetUserPasswordService } from './services/reset-user-password.service.js';
 import { SetUserFactoriesService } from './services/set-user-factories.service.js';
 import { UpdateRoleService } from './services/update-role.service.js';
@@ -41,6 +44,7 @@ import { UpdateUserService } from './services/update-user.service.js';
 /** Cài đặt lớp Repository / hạ tầng; CLI dùng lại (cli/cli.module.ts). */
 export const AUTH_INFRASTRUCTURE: Provider[] = [
   { provide: AUTH_USER_REPOSITORY, useClass: SqlAuthUserRepository },
+  { provide: REFRESH_TOKEN_REPOSITORY, useClass: SqlRefreshTokenRepository },
   { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
   { provide: TOKEN_SERVICE, useClass: JwtTokenService },
   { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
@@ -59,6 +63,7 @@ export const AUTH_SERVICES: Provider[] = [
   AuthenticateRequestService,
   ChangePasswordService,
   LogoutService,
+  RefreshSessionService,
   CreateInitialAdminService,
   { provide: APP_GUARD, useClass: AuthGuard },
 ];

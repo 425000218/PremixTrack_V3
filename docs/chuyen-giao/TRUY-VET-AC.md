@@ -126,6 +126,19 @@ Trạng thái 28/10/2026: mọi AC dưới đây đã có test thật. Cột cu�
 | LOC-03.4 | BR-05a, BR-05b, BR-53, G2a | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.4 (mỗi lần sửa hoặc bỏ là dòng mới, dòng cũ không đổi; nhật ký old/new); `unit/demandOverrideSqlContract.test.ts` (3 SP không UPDATE, DELETE); `db/demandOverride.db.test.ts` (3 lần sửa = 3 dòng) | `db/` chờ chủ dự án chạy SP |
 | LOC-03.5 | G5 | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.5 (FACTORY nhà máy ngoài phạm vi → 403, ADMIN → 403, lịch sử và danh sách cũng 403); `db/demandOverride.db.test.ts` (OnlyUserID) | `db/` chờ chủ dự án chạy SP |
 
+## 3b. Story mới 01/11/2026 (US-ALL-03, task feat/auth-refresh-token)
+
+Chặng 0 (tài liệu), 1 (CSDL), 2 (API) xong 01/11/2026; chặng 3 (giao diện) và 4 (bàn giao) chưa. Tên ca test chứa mã AC (D4). Chưa tính vào các số ở mục 4 (đó là số ngày 26/10/2026: 95 AC; cộng 6 AC này là 101).
+
+| Story, AC | BR / nguồn | Test |
+|---|---|---|
+| ALL-03.1 | Q-012, G5, đặc tả 11 | Test thật: `e2e/auth.e2e.test.ts` AC-ALL-03.1 (Set-Cookie: HttpOnly, SameSite=Strict, Path=/api/v1/auth, hạn 7 ngày, Secure theo COOKIE_SECURE; body chỉ có accessToken, tokenType, expiresIn=900, user; đăng nhập sai không đặt cookie); `unit/refreshToken.test.ts` (cờ cookie, Path khớp API_PREFIX); `unit/configuration.test.ts`, `unit/jwtTokenService.test.ts` (mặc định 15 phút, đổi từ 8h theo Q-012); `db/refreshToken.db.test.ts` (SP lưu hash) |
+| ALL-03.2 | Q-012 (2) | Test thật: `db/refreshToken.db.test.ts` (xoay vòng, chuỗi a→b→c, hết hạn, thu hồi, khóa → 50401); `unit/authServices.test.ts` RefreshSessionService; `e2e/auth.e2e.test.ts` AC-ALL-03.2 (không cần Bearer, cookie mới khác cũ, token cũ 401 + xóa cookie, A6, chỉ nhận cookie); `unit/refreshTokenSqlContract.test.ts` (repository khớp 4 SP) |
+| ALL-03.3 | Q-012 (3), G7 | Test thật: `e2e/auth.e2e.test.ts` AC-ALL-03.3 (dùng lại → 401, token mới cũng chết, máy khác chết); `db/refreshToken.db.test.ts` AC-ALL-03.3 (50401, và **thu hồi + nhật ký auth.refresh.reuse còn hiệu lực sau THROW**: ca ghi thật tắt mặc định, PASS 01/11/2026 với DB_TEST_ALLOW_COMMIT=1); `unit/refreshTokenSqlContract.test.ts` (COMMIT trước THROW) |
+| ALL-03.4 | Q-012 | Test thật: `e2e/auth.e2e.test.ts` AC-ALL-03.4 (xóa cookie đúng Path, refresh và access sau đó 401, phiên khác sống, chỉ bằng cookie vẫn thu hồi, nhật ký auth.logout); `unit/authServices.test.ts` LogoutService; `db/refreshToken.db.test.ts` AC-ALL-03.4 |
+| ALL-03.5 | Q-012, A6 | Test thật: `unit/authServices.test.ts` (đổi mật khẩu thu hồi mọi token, phát token mới cho phiên đang đổi); `unit/userAdminServices.test.ts` (khóa, đặt lại mật khẩu); `e2e/auth.e2e.test.ts` AC-ALL-03.5 (đổi mật khẩu); `db/refreshToken.db.test.ts` AC-ALL-03.5. **Xóa tài khoản:** tài khoản đã đăng nhập thì có nhật ký nên `usp_User_Delete` trả 409 (D3), và FK chặn thêm; chưa đăng nhập thì chưa có refresh token. Không có ca "xóa rồi token còn sống" |
+| ALL-03.6 | Q-012 (single-flight) | Test thật (logic): `unit/sessionRefresh.test.ts` (nhiều lời gọi đồng thời chỉ chạy một lần, thử lại đúng một lần, token đổi giữa chừng thì gửi lại ngay). Giao diện kiểm 01/11/2026 bằng trình duyệt tích hợp (không phải Playwright MCP): F5 giữ phiên với đúng một request refresh, hết hạn tự refresh một lần cho nhiều API rồi gửi lại, đăng xuất rồi F5 về đăng nhập, hai tab, 375/768/1280 + nền tối không cuộn ngang (`docs/playwright-mcp/kq-refresh-*.jpg`; chi tiết ở `tien-do.md` mục 3z3). Còn `NOT_RUN`: giao diện Playwright MCP (F5 giữ phiên, hết hạn tự refresh, logout rồi F5, hai tab, 375px; ảnh `docs/playwright-mcp/kq-*.png`); `unit/clientTokenStorage.test.ts` (token không ở `localStorage`, `sessionStorage`, `document.cookie`) |
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

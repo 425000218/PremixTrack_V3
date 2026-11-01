@@ -12,6 +12,8 @@ import { AUDIT_WRITER } from '../../src/common/audit/audit-writer.js';
 import { CommonModule } from '../../src/common/common.module.js';
 import { AppConfigModule } from '../../src/config/config.module.js';
 import { DatabaseModule } from '../../src/database/database.module.js';
+import { REFRESH_TOKEN_REPOSITORY } from '../../src/modules/auth/ports.js';
+import { FakeRefreshTokenRepository } from '../support/authFakes.js';
 import { AUTH_SERVICES } from '../../src/modules/auth/auth.module.js';
 import { AuthController } from '../../src/modules/auth/controllers/auth.controller.js';
 import { BcryptPasswordHasher } from '../../src/modules/auth/infrastructure/bcrypt-password-hasher.js';
@@ -92,6 +94,7 @@ beforeAll(async () => {
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
       { provide: TOKEN_REVOCATION_STORE, useClass: InMemoryTokenRevocationStore },
       { provide: LOGIN_ATTEMPT_STORE, useClass: InMemoryLoginAttemptStore },
+      { provide: REFRESH_TOKEN_REPOSITORY, useClass: FakeRefreshTokenRepository },
       ...importProviders(fakes),
       ...AUTH_SERVICES,
       ...IMPORT_SERVICES,

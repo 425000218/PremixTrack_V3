@@ -27,10 +27,10 @@ describe('loadConfig', () => {
 });
 
 describe('loadConfig: JWT (bước 1)', () => {
-  it('mặc định: chưa có khóa (máy dev sinh khóa tạm), hạn 8h = 28 800 giây', () => {
+  it('mặc định: chưa có khóa (máy dev sinh khóa tạm), access token 15 phút = 900 giây (Q-012, trước đó 8h), refresh 7 ngày, cookie không Secure ở dev', () => {
     expect(loadConfig({}).trustProxyHops).toBe(0); // RS-03: mặc định không tin X-Forwarded-For
     expect(loadConfig({ TRUST_PROXY: '1' }).trustProxyHops).toBe(1);
-    expect(loadConfig({}).auth).toEqual({ jwtSecret: null, tokenTtlSeconds: 28_800 });
+    expect(loadConfig({}).auth).toEqual({ jwtSecret: null, tokenTtlSeconds: 900, refreshTokenTtlDays: 7, cookieSecure: false });
   });
 
   it.each([
@@ -41,6 +41,15 @@ describe('loadConfig: JWT (bước 1)', () => {
     ['1d', 86_400],
   ])('JWT_EXPIRES_IN=%s → %i giây', (raw, seconds) => {
     expect(loadConfig({ JWT_EXPIRES_IN: raw }).auth.tokenTtlSeconds).toBe(seconds);
+  });
+
+  it('REFRESH_TOKEN_TTL_DAYS đổi số ngày; COOKIE_SECURE mặc định theo NODE_ENV=production và ghi đè được (Q-012)', () => {
+    expect(loadConfig({ REFRESH_TOKEN_TTL_DAYS: '30' }).auth.refreshTokenTtlDays).toBe(30);
+    for (const raw of ['0', '-1', '1.5', 'bay']) expect(() => loadConfig({ REFRESH_TOKEN_TTL_DAYS: raw }), raw).toThrow(/REFRESH_TOKEN_TTL_DAYS/);
+    expect(loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'k'.repeat(32) }).auth.cookieSecure).toBe(true);
+    expect(loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'k'.repeat(32), COOKIE_SECURE: 'false' }).auth.cookieSecure).toBe(false);
+    expect(loadConfig({ COOKIE_SECURE: 'true' }).auth.cookieSecure).toBe(true);
+    expect(() => loadConfig({ COOKIE_SECURE: 'co' })).toThrow(/COOKIE_SECURE/);
   });
 
   it('từ chối hạn sai dạng hoặc bằng 0', () => {

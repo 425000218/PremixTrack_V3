@@ -13,11 +13,14 @@ import {
   AUTH_USER_REPOSITORY,
   LOGIN_ATTEMPT_STORE,
   PASSWORD_HASHER,
+  REFRESH_TOKEN_REPOSITORY,
   TOKEN_REVOCATION_STORE,
   TOKEN_SERVICE,
   type AuthUserRepository,
   type LoginAttemptStore,
   type PasswordHasher,
+  type RefreshCookieValue,
+  type RefreshTokenRepository,
   type SessionUser,
   type TokenRevocationStore,
   type TokenService,
@@ -31,10 +34,16 @@ export interface ChangePasswordInput {
   ipAddress: string;
 }
 
+/** Phần trả ra body (không có refresh token, Q-012). */
 export interface ChangePasswordResult {
   accessToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
+}
+
+/** Kết quả của service: body + refresh token MỚI cho phiên hiện tại (cookie cũ đã bị thu hồi cùng mọi token khác). */
+export interface ChangePasswordOutcome extends ChangePasswordResult {
+  refresh: RefreshCookieValue;
 }
 
 export const CHANGE_PASSWORD_THROTTLED = 'Nhập sai mật khẩu hiện tại quá nhiều lần, vui lòng thử lại sau';
@@ -50,14 +59,15 @@ export class ChangePasswordService {
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
     @Inject(AppClock) private readonly clock: AppClock,
     @Inject(LOGIN_ATTEMPT_STORE) private readonly attempts: LoginAttemptStore,
+    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
   ) {}
 
   /** RS-07: cùng giới hạn 5 lần sai / 15 phút như đăng nhập, theo người dùng (token bị đánh cắp không dò được mật khẩu hiện tại). */
-  execute(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+  execute(input: ChangePasswordInput): Promise<ChangePasswordOutcome> {
     return this.attempts.exclusive(`user:${input.user.userId}`, () => this.change(input));
   }
 
-  private async change(input: ChangePasswordInput): Promise<ChangePasswordResult> {
+  private async change(input: ChangePasswordInput): Promise<ChangePasswordOutcome> {
     const details = checkPassword(input.newPassword, 'newPassword');
     if (details.length > 0) throw new ValidationError('Dữ liệu đổi mật khẩu không hợp lệ', details);
 
@@ -86,9 +96,20 @@ export class ChangePasswordService {
     }
     await this.users.changePassword(input.user.userId, await this.hasher.hash(input.newPassword), input.ipAddress);
 
-    const changedAtMs = this.clock.now().getTime();
+    const changedAt = this.clock.now();
+    const changedAtMs = changedAt.getTime();
     this.revoked.revokeUserTokensUpTo(input.user.userId, changedAtMs);
+    // AC-ALL-03.5: thu hồi MỌI refresh token (máy khác cũng mất phiên), rồi phát một token mới cho phiên đang đổi mật khẩu để người
+    // dùng này không bị đẩy ra trang đăng nhập khi access token hết hạn.
+    await this.refreshTokens.revokeAllForUser(input.user.userId, changedAt);
+    const refresh = this.tokens.newRefreshToken(changedAt);
+    await this.refreshTokens.issue(input.user.userId, refresh.hash, changedAt, refresh.expiresAt, input.ipAddress);
     const issued = this.tokens.issue(input.user.userId, changedAtMs);
-    return { accessToken: issued.token, tokenType: 'Bearer', expiresIn: issued.expiresInSeconds };
+    return {
+      accessToken: issued.token,
+      tokenType: 'Bearer',
+      expiresIn: issued.expiresInSeconds,
+      refresh: { token: refresh.token, expiresAt: refresh.expiresAt },
+    };
   }
 }

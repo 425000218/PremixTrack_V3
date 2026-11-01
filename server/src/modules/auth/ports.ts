@@ -76,6 +76,38 @@ export interface TokenService {
   issue(userId: number, issuedAfterMs?: number): IssuedToken;
   /** Ném UnauthorizedError khi sai chữ ký, sai thuật toán, hết hạn hoặc thiếu trường. */
   verify(token: string): VerifiedToken;
+  /** Sinh refresh token mới (chuỗi ngẫu nhiên, không phải JWT) phát tại `now`, hạn theo REFRESH_TOKEN_TTL_DAYS (Q-012). */
+  newRefreshToken(now: Date): NewRefreshToken;
+  /** SHA-256 hex của refresh token từ cookie; null khi chuỗi sai dạng (không cần hỏi CSDL). */
+  hashRefreshToken(token: string): string | null;
+}
+
+/** Refresh token vừa sinh. `token` chỉ đi vào cookie; chỉ `hash` được lưu. */
+export interface NewRefreshToken {
+  token: string;
+  hash: string;
+  expiresAt: Date;
+}
+
+/** Phần refresh token của một phiên để Controller đặt cookie. Không bao giờ nằm trong body (Q-012). */
+export interface RefreshCookieValue {
+  token: string;
+  expiresAt: Date;
+}
+
+/** usp_Auth_*RefreshToken (Q-012): chỉ nhận HASH, mốc thời gian do app truyền vào (G9). */
+export interface RefreshTokenRepository {
+  /** usp_Auth_IssueRefreshToken: lưu token mới của người dùng còn hoạt động. */
+  issue(userId: number, tokenHash: string, now: Date, expiresAt: Date, ipAddress: string | null): Promise<void>;
+  /**
+   * usp_Auth_RotateRefreshToken: một transaction đánh dấu token cũ đã dùng và lưu token mới; trả UserID.
+   * null khi bị từ chối (không có, hết hạn, đã thu hồi, tài khoản khóa, hoặc token đã dùng bị trình lại: lúc đó SP đã thu hồi mọi token của người đó).
+   */
+  rotate(oldHash: string, newHash: string, now: Date, newExpiresAt: Date, ipAddress: string | null): Promise<number | null>;
+  /** usp_Auth_RevokeRefreshToken: thu hồi một token (đăng xuất); không có thì bỏ qua. */
+  revoke(tokenHash: string, now: Date): Promise<void>;
+  /** usp_Auth_RevokeUserRefreshTokens: thu hồi mọi token còn hiệu lực của người dùng. */
+  revokeAllForUser(userId: number, now: Date): Promise<void>;
 }
 
 /** Token bị thu hồi trước hạn: đăng xuất (một token) và đổi mật khẩu (mọi token phát tới mốc đó, chủ dự án chốt 16/10/2026). */
@@ -237,3 +269,4 @@ export const PASSWORD_HASHER = Symbol('PasswordHasher');
 export const TOKEN_SERVICE = Symbol('TokenService');
 export const TOKEN_REVOCATION_STORE = Symbol('TokenRevocationStore');
 export const LOGIN_ATTEMPT_STORE = Symbol('LoginAttemptStore');
+export const REFRESH_TOKEN_REPOSITORY = Symbol('RefreshTokenRepository');

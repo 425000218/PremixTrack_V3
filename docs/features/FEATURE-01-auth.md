@@ -20,9 +20,11 @@ Mọi vai trò (đăng nhập, đổi mật khẩu); người có quyền `user.
 | Tạo tài khoản | username, fullName, email (tùy chọn), role, factoryIds, mật khẩu tạm | Có, trừ email | Username duy nhất; role thuộc 4 giá trị; FACTORY phải có ≥ 1 nhà máy |
 
 ## Luồng thành công
-1. Người dùng nhập tên và mật khẩu → server so hash → đặt cookie HttpOnly chứa JWT → trả thông tin người dùng (không có token, không có hash).
-2. Mỗi request sau: middleware đọc cookie → gắn người dùng → kiểm vai trò và phạm vi nhà máy.
-3. Đăng xuất: xóa cookie.
+> Bản 3 (Q-012 Hybrid, 01/11/2026) khác dự án cũ ở ba bước dưới đây; phần còn lại của file này viết cho bản FE.
+
+1. Người dùng nhập tên và mật khẩu → server so hash → trả access token JWT 15 phút trong body (giữ trong bộ nhớ trang) + thông tin người dùng (không có hash), đặt cookie refresh token `HttpOnly; Secure (production); SameSite=Strict; Path=/api/v1/auth`, sống 7 ngày; server chỉ lưu SHA-256 của refresh token.
+2. Mỗi request sau: Guard đọc `Authorization: Bearer` → gắn người dùng → kiểm vai trò và phạm vi nhà máy. Access token hết hạn hoặc tải lại trang: giao diện gọi `POST /auth/refresh` (xoay vòng, dùng lại token cũ thì thu hồi cả user).
+3. Đăng xuất: thu hồi access token và refresh token trong CSDL, xóa cookie. Đổi mật khẩu, đặt lại mật khẩu, khóa, xóa tài khoản: thu hồi mọi refresh token của người đó. Story: `US-ALL-03`.
 
 ## Quy tắc và quyền
 BR-29; `domain/roles-permissions.md` mục 2 và 3; DEC-06.

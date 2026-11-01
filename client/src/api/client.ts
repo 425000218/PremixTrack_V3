@@ -1,8 +1,11 @@
 // Lớp gọi API dùng chung: mọi API nằm dưới /api/v1 và trả { success, message, data, meta } hoặc
 // { success: false, error: { code, message, details } } (GV-07).
-// Token JWT Bearer chỉ giữ trong BỘ NHỚ của trang (biến dưới đây; chủ dự án chốt 16/10/2026, đặc tả mục 11):
-// không localStorage, không sessionStorage, không cookie. F5 hoặc tab mới → chưa có token → về trang đăng nhập.
-// 401 ở API cần đăng nhập → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
+// Access token JWT Bearer (15 phút) chỉ giữ trong BỘ NHỚ của trang (biến dưới đây; chủ dự án chốt 16/10/2026, đặc tả mục 11):
+// không localStorage, không sessionStorage, không document.cookie. Refresh token (7 ngày) ở cookie HttpOnly do server đặt: JavaScript
+// không đọc được, trình duyệt tự gửi kèm /api/v1/auth/* cùng origin (Q-012), nên file này không bao giờ thấy nó.
+// 401 ở API cần đăng nhập → thử làm mới phiên MỘT lần (dùng chung một lần refresh đang chạy, xem sessionRefresh.ts) rồi gửi lại request;
+// vẫn 401 hoặc không refresh được → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
+import { actionOnUnauthorized } from './sessionRefresh';
 
 export interface PageMeta {
   page: number;
@@ -41,6 +44,7 @@ export const API_BASE = '/api/v1';
 
 let accessToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
+let refresher: (() => Promise<boolean>) | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
@@ -50,24 +54,54 @@ export function hasAccessToken(): boolean {
   return accessToken !== null;
 }
 
-/** AuthProvider đăng ký hàm chạy khi phiên hết hiệu lực (401). */
+/** AuthProvider đăng ký hàm chạy khi phiên hết hiệu lực (401 mà không làm mới được). */
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
+}
+
+/** AuthProvider đăng ký hàm làm mới phiên: trả true khi đã có access token mới trong bộ nhớ. */
+export function setSessionRefresher(fn: (() => Promise<boolean>) | null): void {
+  refresher = fn;
 }
 
 interface RequestOptions {
   body?: unknown;
   signal?: AbortSignal;
-  /** false: 401 là kết quả bình thường của chính request này (đăng nhập sai), không đá về trang đăng nhập. */
+  /** false: 401 là kết quả bình thường của chính request này (đăng nhập sai, chính /auth/refresh), không refresh, không đá về trang đăng nhập. */
   sessionRequired?: boolean;
 }
 
-export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, options: RequestOptions = {}): Promise<ApiSuccess<T>> {
+/**
+ * Xử lý 401 chung cho apiRequest và apiDownload: trả true nếu nên gửi lại request (đã có access token mới), false nếu bỏ cuộc
+ * (đã bỏ token và báo AuthProvider). Chỉ gọi khi sessionRequired và chưa gửi lại lần nào.
+ */
+async function recoverFrom401(sessionRequired: boolean, alreadyRetried: boolean, tokenSent: string | null): Promise<boolean> {
+  const action = actionOnUnauthorized({ sessionRequired, alreadyRetried, hasRefresher: refresher !== null, tokenSent, tokenNow: accessToken });
+  if (action === 'retry-now') return true;
+  if (action === 'refresh-then-retry') {
+    // Lỗi mạng khi refresh không phải lý do để đăng xuất: coi như chưa làm mới được và để request báo lỗi 401 của nó.
+    const refreshed = await refresher!().catch(() => false);
+    if (refreshed) return true;
+  }
+  if (sessionRequired) {
+    accessToken = null;
+    onUnauthorized?.();
+  }
+  return false;
+}
+
+export async function apiRequest<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  options: RequestOptions = {},
+  alreadyRetried = false,
+): Promise<ApiSuccess<T>> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   // FormData (tải file lên): để trình duyệt tự đặt Content-Type multipart kèm boundary; còn lại gửi JSON.
   const isForm = options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const tokenSent = accessToken;
+  if (tokenSent) headers.Authorization = `Bearer ${tokenSent}`;
 
   let res: Response;
   try {
@@ -86,9 +120,8 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', p
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
   if (!res.ok || !body || body.success !== true) {
     const err = body && body.success === false ? body.error : undefined;
-    if (res.status === 401 && options.sessionRequired !== false) {
-      accessToken = null;
-      onUnauthorized?.();
+    if (res.status === 401 && (await recoverFrom401(options.sessionRequired !== false, alreadyRetried, tokenSent))) {
+      return apiRequest<T>(method, path, options, true);
     }
     throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? `Không gọi được API (HTTP ${res.status})`, err?.details);
   }
@@ -106,9 +139,10 @@ function fileNameOf(res: Response, fallback: string): string {
 }
 
 /** POST rồi nhận một FILE (xuất Excel): thành công trả nội dung file, lỗi vẫn là gói lỗi JSON như mọi API. */
-export async function apiDownload(path: string, body: unknown, fallbackName: string): Promise<{ blob: Blob; fileName: string }> {
+export async function apiDownload(path: string, body: unknown, fallbackName: string, alreadyRetried = false): Promise<{ blob: Blob; fileName: string }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const tokenSent = accessToken;
+  if (tokenSent) headers.Authorization = `Bearer ${tokenSent}`;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
@@ -117,9 +151,8 @@ export async function apiDownload(path: string, body: unknown, fallbackName: str
   }
   if (!res.ok) {
     const failure = (await res.json().catch(() => null)) as ApiErrorBody | null;
-    if (res.status === 401) {
-      accessToken = null;
-      onUnauthorized?.();
+    if (res.status === 401 && (await recoverFrom401(true, alreadyRetried, tokenSent))) {
+      return apiDownload(path, body, fallbackName, true);
     }
     throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? `Không gọi được API (HTTP ${res.status})`, failure?.error?.details);
   }

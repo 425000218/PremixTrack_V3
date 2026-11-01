@@ -35,7 +35,7 @@ export function summarizeSchema(sql: string): SchemaSummary {
     for (const raw of m[2].split('\n')) {
       const line = raw.trim();
       if (!line || /^CONSTRAINT\b/i.test(line)) continue;
-      const col = /^(\w+)\s+(?:INT|BIGINT|SMALLINT|TINYINT|BIT|DECIMAL|NVARCHAR|VARCHAR|DATE|DATETIME2)\b/i.exec(line);
+      const col = /^(\w+)\s+(?:INT|BIGINT|SMALLINT|TINYINT|BIT|DECIMAL|NVARCHAR|VARCHAR|CHAR|DATE|DATETIME2)\b/i.exec(line);
       if (col) columns.push(col[1]);
     }
     tables[m[1]] = columns;
