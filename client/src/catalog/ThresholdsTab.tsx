@@ -2,7 +2,7 @@
 // Mọi người đã đăng nhập xem được (A5, lọc theo nhà máy gán); nút Thêm / Sửa / Xóa chỉ hiện khi có threshold.edit (ADMIN, PLANNER).
 // Danh sách chỉ hiện giá trị ghi đè thô; mức cảnh báo của cặp xem ở bảng Vị thế (cùng một cách tính, không tính lại ở đây).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
@@ -110,7 +110,7 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
       )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{localizeApiMessage(error)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.catalog.common.retry}
           </button>

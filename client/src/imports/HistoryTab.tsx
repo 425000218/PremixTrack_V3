@@ -2,7 +2,7 @@
 // phân trang Tất cả / 50 / 20 / 10) và cảnh báo chất lượng của lần nạp được chọn (cũng phân trang, sắp xếp, lọc, tìm).
 // Lọc, cắt trang đều do API xử lý (DataTable chỉ hiển thị).
 import { useEffect, useMemo, useState } from 'react';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
@@ -104,7 +104,7 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
       </div>
       {error && (
         <div className={ALERT_ERROR} role="alert">
-          {error}
+          {localizeApiMessage(error)}
           <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
             {t.imports.common.retry}
           </button>
@@ -119,7 +119,7 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
         onQueryChange={setQuery}
         loading={loading}
         searchPlaceholder={h.issuesSearch}
-        emptyText={h.issuesEmpty}
+        emptyText={error ? h.loadFailed : h.issuesEmpty}
         filters={
           <label className="flex flex-col gap-1 text-sm">
             {h.rule}
@@ -203,7 +203,7 @@ export function HistoryTab() {
       <section className={`${CARD} flex flex-col gap-3 p-4`}>
         {error && (
           <div className={ALERT_ERROR} role="alert">
-            {error}
+            {localizeApiMessage(error)}
             <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
               {t.imports.common.retry}
             </button>
@@ -218,7 +218,7 @@ export function HistoryTab() {
           onQueryChange={setQuery}
           loading={loading}
           searchPlaceholder={h.searchPlaceholder}
-          emptyText={h.empty}
+          emptyText={error ? h.loadFailed : h.empty}
           filters={
             <>
               <label className="flex flex-col gap-1 text-sm">

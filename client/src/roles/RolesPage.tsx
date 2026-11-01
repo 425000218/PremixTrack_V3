@@ -2,7 +2,7 @@
 // vai trò × quyền (chỉ xem), tạo / sửa / xóa vai trò. Nút ẩn theo quyền chỉ để gọn giao diện; server kiểm lại mọi thao tác
 // (role.manage, ADMIN khóa A4, mã quyền A1). Đổi quyền có hiệu lực ở request kế tiếp của người dùng thuộc vai trò (A6).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
@@ -207,12 +207,12 @@ export function RolesPage() {
 
       {message && (
         <p role="status" className={ALERT_OK}>
-          {message.text}
+          {localizeApiMessage(message.text)}
         </p>
       )}
       {loadError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{loadError}</span>
+          <span>{localizeApiMessage(loadError)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.roles.retry}
           </button>
@@ -235,7 +235,7 @@ export function RolesPage() {
             onQueryChange={setQuery}
             loading={loading}
             searchPlaceholder={t.roles.searchPlaceholder}
-            emptyText={t.roles.empty}
+            emptyText={loadError ? t.roles.error.roles : t.roles.empty}
             filters={
               <label className="flex flex-col gap-1 text-sm">
                 {t.roles.scopeFilter}

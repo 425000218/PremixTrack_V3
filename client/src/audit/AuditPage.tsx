@@ -1,7 +1,7 @@
 // Màn hình "Nhật ký" (M09, F01c, US-ADM-03): chỉ đọc — lọc người, hành động, đối tượng, kết quả, khoảng ngày; tìm; sắp xếp;
 // phân trang Tất cả / 50 / 20 / 10; xem chi tiết theo khóa BR-53. KHÔNG có nút sửa hoặc xóa nhật ký (AC-ADM-03.3).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, apiGet, type PageMeta } from '../api/client';
+import { ApiError, apiGet, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
@@ -158,7 +158,7 @@ export function AuditPage() {
 
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{localizeApiMessage(error)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.audit.retry}
           </button>
@@ -180,7 +180,7 @@ export function AuditPage() {
           onQueryChange={setQuery}
           loading={loading}
           searchPlaceholder={t.audit.searchPlaceholder}
-          emptyText={t.audit.empty}
+          emptyText={error ? t.audit.loadFailed : t.audit.empty}
           filters={
             <>
               {field(

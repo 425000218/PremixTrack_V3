@@ -1,7 +1,7 @@
 // Hộp thoại của màn hình Tài khoản (F01b): tạo / sửa, gán nhà máy, đặt lại mật khẩu, xóa.
 // Kiểm ở giao diện chỉ để báo sớm (bắt buộc, ≥ 8 ký tự, nhập lại khớp — AC-T40.07); server kiểm lại mọi quy tắc.
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
@@ -32,7 +32,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-      {text}
+      {localizeApiMessage(text)}
     </p>
   ) : null;
 }
@@ -296,7 +296,7 @@ export function DeleteUserDialog(props: {
         ) : (
           <div className="flex flex-col gap-2 text-sm">
             <p role="alert" className="text-red-700 dark:text-red-400">
-              {error}
+              {localizeApiMessage(error)}
             </p>
             <ul className="list-disc pl-5">
               {usage.map((u) => (

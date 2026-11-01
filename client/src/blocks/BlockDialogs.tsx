@@ -1,7 +1,7 @@
 // Hộp thoại Khóa hàng và Mở khóa (F06). Kiểm nhẹ ở giao diện cho tiện; luật thật (BR-28, BR-28a) do server kiểm và lỗi 400 / 403 / 409
 // của server hiện nguyên văn (kể cả số kg tối đa còn khóa được).
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
@@ -109,7 +109,7 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
         <p className="text-xs text-slate-600 dark:text-slate-400">{t.blocks.create.hint}</p>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
@@ -169,7 +169,7 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
         </Field>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">

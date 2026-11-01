@@ -4,7 +4,7 @@
 // server vẫn kiểm lại mọi API. Nhà máy: chỉ xem (lấy từ Master Data, BR-31).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n, type Messages } from '../i18n';
@@ -144,7 +144,7 @@ function CatalogTable<T>(props: {
       )}
       {list.error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{list.error}</span>
+          <span>{localizeApiMessage(list.error)}</span>
           <button type="button" className={BUTTON} onClick={list.retry}>
             {t.catalog.common.retry}
           </button>

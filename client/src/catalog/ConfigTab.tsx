@@ -2,7 +2,7 @@
 // system-config.edit (ADMIN) thấy nút Lưu. Luật (BR-12 thứ tự ngưỡng, BR-12b không làm sai ghi đè của cặp) do server kiểm:
 // 400 hiện lỗi từng ô, 409 hiện danh sách cặp cần sửa hoặc xóa ghi đè. Mức cảnh báo của vị thế đổi theo vì vị thế đọc cấu hình mỗi lần tính.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
@@ -99,7 +99,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
   if (loadError) {
     return (
       <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-        <span>{loadError}</span>
+        <span>{localizeApiMessage(loadError)}</span>
         <button type="button" className={BUTTON} onClick={load}>
           {t.catalog.common.retry}
         </button>
@@ -121,7 +121,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       )}
       {error && (
         <div role="alert" className={ALERT_ERROR}>
-          <p>{error.message}</p>
+          <p>{localizeApiMessage(error.message)}</p>
           {conflict && (
             <ul className="mt-1 list-disc pl-5">
               {conflict.details.map((d, i) => (

@@ -2,7 +2,7 @@
 // sắp xếp, phân trang Tất cả / 50 / 20 / 10. Chỉ đọc. Lọc, cắt trang và phạm vi nhà máy đều do API xử lý.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions } from '../catalog/catalogApi';
 import type { Factory } from '../catalog/catalogApi';
@@ -208,7 +208,7 @@ export function TransferListPage() {
 
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{localizeApiMessage(error)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.transfers.list.retry}
           </button>

@@ -1,5 +1,5 @@
 // Phần dùng chung của các tab màn hình "Nạp dữ liệu": định dạng ngày giờ, số, nhãn loại file, đổi lỗi API sang thông báo.
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { currentMessages, useI18n } from '../i18n';
 import { ALERT_ERROR, BUTTON } from '../ui/styles';
@@ -48,7 +48,7 @@ export function ErrorAlert({ error, onRetry, disabled }: { error: ErrorView; onR
   const { t, fmt } = useI18n();
   return (
     <div className={ALERT_ERROR} role="alert">
-      <p className="font-semibold">{error.message}</p>
+      <p className="font-semibold">{localizeApiMessage(error.message)}</p>
       {error.details.length > 0 && (
         <ul className="mt-1 list-disc pl-5">
           {error.details.slice(0, 20).map((d, i) => (

@@ -1,7 +1,7 @@
 // Hộp thoại của màn hình Phân quyền (F01c): tạo / sửa / xem vai trò kèm ma trận quyền theo nhóm, xóa vai trò.
 // Kiểm ở giao diện chỉ để báo sớm (bắt buộc, mẫu mã A2); server kiểm lại mọi quy tắc (A1 → A4).
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_WARN, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
@@ -143,7 +143,7 @@ export function RoleFormDialog(props: {
         </div>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
@@ -189,7 +189,7 @@ export function DeleteRoleDialog(props: { role: RoleView; onClose(): void; onDel
         </p>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">

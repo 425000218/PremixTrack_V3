@@ -2,7 +2,7 @@
 // ngưỡng theo cặp (BR-12a, cảnh báo mềm BR-12c), xóa ghi đè. Kiểm nhẹ ở giao diện cho tiện; luật thật do server kiểm và lỗi
 // 400 / 403 / 404 / 409 của server hiện nguyên văn.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_WARN, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
@@ -42,7 +42,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-      {text}
+      {localizeApiMessage(text)}
     </p>
   ) : null;
 }

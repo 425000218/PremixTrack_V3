@@ -2,7 +2,7 @@
 // tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa. Nút ẩn theo quyền chỉ để gọn giao diện; server kiểm lại mọi thao tác
 // (quyền, A7, không tự thao tác trên tài khoản mình).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
@@ -206,7 +206,7 @@ export function UsersPage() {
 
       {message && (
         <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'ok' ? ALERT_OK : ALERT_ERROR}>
-          {message.text}
+          {localizeApiMessage(message.text)}
         </p>
       )}
 
@@ -220,7 +220,7 @@ export function UsersPage() {
           onQueryChange={setQuery}
           loading={loading}
           searchPlaceholder={t.users.searchPlaceholder}
-          emptyText={t.users.empty}
+          emptyText={message?.kind === 'error' ? t.users.error.list : t.users.empty}
           filters={
             <>
               {filterSelect(t.users.filter.role, roleFilter, setRoleFilter, roles.map((r) => [r.roleCode, r.roleName]))}

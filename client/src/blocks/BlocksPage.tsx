@@ -2,7 +2,7 @@
 // phân trang Tất cả / 50 / 20 / 10), nút Khóa hàng (block.create) và Mở khóa (block.release) chỉ hiện khi có quyền.
 // Lọc, cắt trang, phạm vi nhà máy do API xử lý. Số tồn khả dụng, DOI, mức xem ở màn hình Vị thế (cùng một cách tính).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
@@ -167,7 +167,7 @@ export function BlocksPage() {
       )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{localizeApiMessage(error)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.blocks.retry}
           </button>

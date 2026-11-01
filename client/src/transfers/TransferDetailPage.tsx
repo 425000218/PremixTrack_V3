@@ -2,7 +2,7 @@
 // nguyên liệu. Chỉ đọc. 404 và 403 báo rõ; 403 là TO ngoài phạm vi nhà máy được gán (BR-45).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import type { Messages } from '../i18n';
@@ -55,7 +55,7 @@ export function TransferDetailPage() {
 
       {error && (
         <div role="alert" className={ALERT_ERROR}>
-          {error}
+          {localizeApiMessage(error)}
         </div>
       )}
 

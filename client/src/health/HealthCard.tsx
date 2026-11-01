@@ -1,6 +1,6 @@
 // Thẻ trạng thái hệ thống (bước 0): gọi GET /api/v1/health (không cần đăng nhập) để thấy client ↔ server ↔ CSDL.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { apiGet, ApiError } from '../api/client';
+import { apiGet, ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 
 interface HealthReport {
@@ -78,7 +78,7 @@ export function HealthCard() {
       {state.kind === 'loading' && <p className="text-sm text-slate-500">{t.health.checking}</p>}
       {state.kind === 'error' && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {state.message}
+          {localizeApiMessage(state.message)}
         </p>
       )}
       {state.kind === 'ok' && (
