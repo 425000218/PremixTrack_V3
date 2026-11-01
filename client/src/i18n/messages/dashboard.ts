@@ -1,4 +1,100 @@
-// Chữ của module dashboard: file rỗng hợp lệ do T1 tạo sẵn; nhóm T2/T3 điền vi và en (cùng bộ khóa), không sửa index.ts và common.ts.
-export const vi = {};
+// Chữ của Bảng điều khiển (client/src/dashboard/). Nhãn mức và cờ dùng chung ở messages/position.ts. Tên NL, nhà máy, Category giữ nguyên (AC-ALL-04.4).
+export const vi = {
+  title: 'Bảng điều khiển',
+  subtitle: 'Tổng quan tồn kho theo mức cảnh báo tại ngày chốt. Số liệu lấy từ bảng Vị thế, chỉ xem.',
+  optionsError: 'Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.',
+  loadError: 'Không tải được Bảng điều khiển',
+  noSnapshotTitle: 'Chưa có dữ liệu ngày chốt',
+  noSnapshotNeed: 'Bảng điều khiển cần bộ 5 file ngày chốt (On Hand, Movement, PO Pending, PO Receipt, TO).',
+  importBefore: 'Hãy ',
+  importLink: 'nạp bộ ngày chốt',
+  importAfter: ' ở màn hình Nạp dữ liệu.',
+  askPlanner: 'Hãy nhờ người có quyền nạp dữ liệu (kế hoạch viên) nạp bộ file ngày chốt.',
+  filter: {
+    snapshotDate: 'Ngày chốt',
+    latest: (date: string | null) => (date ? `Mới nhất (${date})` : 'Mới nhất'),
+    factory: 'Nhà máy',
+    category: 'Category',
+    group: 'Nhóm',
+  },
+  snapshot: 'Ngày chốt: ',
+  totalPairs: 'Tổng số cặp: ',
+  byLevelLabel: 'Số cặp theo mức',
+  pairsUnit: 'cặp',
+  levelAria: (level: string, n: number) => `${level}: ${n} cặp`,
+  blocked: {
+    title: 'Tồn bị khóa',
+    pairs: 'cặp',
+    kg: 'kg',
+  },
+  flags: {
+    title: 'Cờ dữ liệu',
+    none: 'Không có cặp nào có cờ dữ liệu.',
+    count: 'cặp có cờ dữ liệu',
+  },
+  imports: {
+    title: 'Lần nạp gần nhất',
+    never: 'Chưa nạp',
+  },
+  matrix: {
+    title: 'Ma trận nguyên liệu × nhà máy',
+    help: 'Màu theo mức, số là DOI (ngày). Nguyên liệu mức nặng nhất ở trên. Bấm một ô để mở chi tiết cặp.',
+    empty: 'Không có cặp nào khớp bộ lọc.',
+    material: 'Nguyên liệu',
+    notTracked: 'Không theo dõi',
+    cellAria: (material: string, factory: string, level: string, doi: string) => `${material} tại ${factory}: ${level}, DOI ${doi}`,
+    legend: 'Chú giải màu',
+    flagLegend: '⚑ có cờ dữ liệu',
+  },
+  retry: 'Thử lại',
+};
 
-export const en: typeof vi = {};
+export const en: typeof vi = {
+  title: 'Dashboard',
+  subtitle: 'Inventory overview by alert level at the snapshot date. Figures come from the Position table, view only.',
+  optionsError: 'Could not load the filter lists (factories, material groups). Reload the page to try again.',
+  loadError: 'Could not load the Dashboard',
+  noSnapshotTitle: 'No snapshot data yet',
+  noSnapshotNeed: 'The Dashboard needs the 5 snapshot files (On Hand, Movement, PO Pending, PO Receipt, TO).',
+  importBefore: 'Please ',
+  importLink: 'import the snapshot set',
+  importAfter: ' on the Data import screen.',
+  askPlanner: 'Ask someone with the data import permission (a planner) to import the snapshot files.',
+  filter: {
+    snapshotDate: 'Snapshot date',
+    latest: (date: string | null) => (date ? `Latest (${date})` : 'Latest'),
+    factory: 'Factory',
+    category: 'Category',
+    group: 'Group',
+  },
+  snapshot: 'Snapshot date: ',
+  totalPairs: 'Total pairs: ',
+  byLevelLabel: 'Pairs by level',
+  pairsUnit: 'pairs',
+  levelAria: (level: string, n: number) => `${level}: ${n} pairs`,
+  blocked: {
+    title: 'Blocked stock',
+    pairs: 'pairs',
+    kg: 'kg',
+  },
+  flags: {
+    title: 'Data flags',
+    none: 'No pair has a data flag.',
+    count: 'pairs with data flags',
+  },
+  imports: {
+    title: 'Latest imports',
+    never: 'Not imported',
+  },
+  matrix: {
+    title: 'Material × factory matrix',
+    help: 'Colour shows the level, the number is DOI (days). Most severe materials are on top. Click a cell to open the pair details.',
+    empty: 'No pair matches the filters.',
+    material: 'Material',
+    notTracked: 'Not tracked',
+    cellAria: (material: string, factory: string, level: string, doi: string) => `${material} at ${factory}: ${level}, DOI ${doi}`,
+    legend: 'Colour legend',
+    flagLegend: '⚑ has data flags',
+  },
+  retry: 'Retry',
+};

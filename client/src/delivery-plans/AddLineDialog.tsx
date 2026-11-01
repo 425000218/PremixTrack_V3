@@ -1,7 +1,10 @@
 // Hộp thoại "Thêm dòng" của lưới kế hoạch giao (F07): chọn nhà máy, nguyên liệu, PO còn lại (FIFO) hoặc không PO, nhà cung cấp, ghi chú.
 // Chọn PO thì nhà cung cấp điền theo PO. Chỉ thêm dòng vào bản nháp trên màn hình; kiểm thật và ghi do server khi bấm Lưu kế hoạch.
+// Chữ qua t, số qua fmt (US-ALL-04); lỗi cất dạng hàm để đổi ngôn ngữ khi hộp thoại đang mở vẫn đúng.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
+import { useI18n } from '../i18n';
+import { held, type Held } from '../purchase-requests/heldMessage';
 import { Dialog } from '../ui/Dialog';
 import { BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
 import { listPoOptions, type PoOption } from './deliveryPlanApi';
@@ -19,8 +22,6 @@ export interface NewLine {
   note: string | null;
 }
 
-const TONS = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
@@ -31,6 +32,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFactoryId?: string; onClose(): void; onAdd(line: NewLine): void }) {
+  const { t, fmt } = useI18n();
+  const d = t.deliveryPlans.dialog;
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -40,7 +43,7 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
   const [poNumber, setPoNumber] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [note, setNote] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Held | null>(null);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -80,8 +83,8 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
     const factory = factories.find((f) => String(f.factoryId) === factoryId);
     const material = materials.find((m) => String(m.materialId) === materialId);
     const supplier = suppliers.find((s) => String(s.supplierId) === supplierId);
-    if (!factory || !material) return setError('Chọn nhà máy và nguyên liệu');
-    if (!supplier) return setError('Chọn nhà cung cấp');
+    if (!factory || !material) return setError(held((m) => m.deliveryPlans.dialog.needFactoryMaterial));
+    if (!supplier) return setError(held((m) => m.deliveryPlans.dialog.needSupplier));
     onAdd({
       factoryId: factory.factoryId,
       factoryCode: factory.factoryCode,
@@ -98,11 +101,11 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
 
   const poLocksSupplier = poNumber !== '';
   return (
-    <Dialog title="Thêm dòng kế hoạch" onClose={onClose} wide>
+    <Dialog title={d.title} onClose={onClose} wide>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field label="Nhà máy">
+        <Field label={d.factory}>
           <select className={INPUT} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
-            <option value="">Chọn nhà máy</option>
+            <option value="">{d.chooseFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
                 {f.factoryCode}
@@ -111,9 +114,9 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
             ))}
           </select>
         </Field>
-        <Field label="Nguyên liệu">
+        <Field label={d.material}>
           <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
-            <option value="">{factoryId ? 'Chọn nguyên liệu' : 'Chọn nhà máy trước'}</option>
+            <option value="">{factoryId ? d.chooseMaterial : d.chooseFactoryFirst}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
                 {m.materialCode} · {m.materialName}
@@ -121,19 +124,19 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
             ))}
           </select>
         </Field>
-        <Field label="PO còn lại (cũ trước)">
+        <Field label={d.po}>
           <select className={INPUT} value={poNumber} onChange={(e) => pickPo(e.target.value)} disabled={!materialId}>
-            <option value="">Không PO</option>
+            <option value="">{d.noPo}</option>
             {pos.map((p) => (
               <option key={p.poNumber} value={p.poNumber}>
-                {p.poNumber} · {p.supplierCode} · còn {TONS.format(p.remaining)} tấn
+                {d.poOption(p.poNumber, p.supplierCode, fmt.dec(p.remaining, 3))}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Nhà cung cấp">
+        <Field label={d.supplier}>
           <select className={INPUT} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={poLocksSupplier}>
-            <option value="">Chọn nhà cung cấp</option>
+            <option value="">{d.chooseSupplier}</option>
             {suppliers.map((s) => (
               <option key={s.supplierId} value={s.supplierId}>
                 {s.supplierCode} · {s.supplierName}
@@ -141,20 +144,20 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
             ))}
           </select>
         </Field>
-        <Field label="Ghi chú (tùy chọn)">
+        <Field label={d.note}>
           <input className={INPUT} value={note} maxLength={250} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={onClose}>
-            Hủy
+            {t.common.cancel}
           </button>
           <button type="submit" className={BUTTON_PRIMARY}>
-            Thêm dòng
+            {d.submit}
           </button>
         </div>
       </form>

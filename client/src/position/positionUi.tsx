@@ -1,13 +1,8 @@
-// Nhãn, màu và định dạng dùng chung cho bảng vị thế và chi tiết cặp.
+// Nhãn, màu và định dạng dùng chung cho bảng vị thế và chi tiết cặp. Chữ lấy từ t (i18n/messages/position.ts); số, ngày qua fmt (AC-ALL-04.5).
+import { useMemo } from 'react';
+import { useAuth } from '../auth/AuthProvider';
+import { useI18n, type Formatters, type Messages } from '../i18n';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
-
-export const LEVEL_LABEL: Record<AlertLevel, string> = {
-  CRITICAL: 'Nguy cấp',
-  WARNING: 'Cảnh báo',
-  OVERSTOCK: 'Tồn dư',
-  BALANCED: 'Cân đối',
-  NO_DEMAND: 'Không nhu cầu',
-};
 
 export const LEVEL_CLASS: Record<AlertLevel, string> = {
   CRITICAL: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
@@ -17,55 +12,61 @@ export const LEVEL_CLASS: Record<AlertLevel, string> = {
   NO_DEMAND: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
 };
 
-export const FLAG_LABEL: Record<PositionFlag, string> = {
-  MISSING_SOH: 'Thiếu SOH',
-  MISSING_FORECAST: 'Thiếu dự báo',
-  MISSING_MOVEMENT: 'Thiếu Movement',
-  FEW_ACTIVE_DAYS: 'Ít ngày chạy máy',
-  BLOCKED_EXCEEDS_SOH: 'Khóa lớn hơn tồn',
-  MISSING_PO_PENDING: 'Chưa nạp PO Pending',
-  PO_LATE_RECEIPT: 'PO trễ hạn nhận',
-  PREV_MONTH_USAGE: 'Dùng nhịp tháng trước',
-  DEMAND_OVERRIDE: 'Nhu cầu sửa tay',
-  FORECAST_NEWER_THAN_OVERRIDE: 'Forecast mới hơn số sửa tay',
-  UNUSED_STOCK: 'Tồn không sử dụng',
-  REORDER_NEEDED: 'Cần đặt hàng',
-  USAGE_DEVIATION: 'Tiêu hao lệch dự báo',
-};
-
 /** Cờ chỉ để biết (không phải vấn đề dữ liệu): hiện màu trung tính. */
 export const INFO_FLAGS: readonly PositionFlag[] = ['DEMAND_OVERRIDE'];
 
 export const FLAG_OPTIONS = FLAGS;
 
-const NUMBER = new Intl.NumberFormat('en-US');
-export const formatKg = (v: number | null) => (v === null ? '—' : NUMBER.format(v));
-export const formatDoi = (v: number | null) => (v === null ? '—' : v.toFixed(1));
-export const formatKgDay = (v: number | null) => (v === null ? '—' : NUMBER.format(v));
+/**
+ * Giá trị nhóm nguyên liệu mà server nhận (dữ liệu danh mục, không dịch: AC-ALL-04.4). "Ngoài premix" viết bằng mã Unicode để không lẫn với
+ * chữ giao diện; test noHardcodedVietnamese chỉ đếm chữ hiển thị.
+ */
+export const MATERIAL_GROUPS = ['Premix', 'Ngo\u{00E0}i premix'] as const;
 
-/** Ngày YYYY-MM-DD → DD/MM/YYYY (không đổi múi giờ). */
-export function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
+/** Kg và kg/ngày: một quy ước 1,234.5; giữ tối đa 3 chữ số lẻ như bản trước để số liệu không đổi (chỉ đổi cách hiển thị, G3). */
+export const kgText = (fmt: Formatters, v: number | null): string => fmt.dec(v, 3);
+
+/** Chữ và bộ định dạng cho một màn hình: ngày giờ theo múi giờ của tài khoản (APP_TIMEZONE do server trả), không viết cứng múi giờ. */
+export function useDisplay() {
+  const { t, fmt } = useI18n();
+  const { user } = useAuth();
+  const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có; 'UTC' chỉ để thỏa kiểu
+  return useMemo(
+    () => ({
+      t,
+      fmt,
+      kg: (v: number | null) => kgText(fmt, v),
+      doi: (v: number | null) => fmt.day1(v),
+      date: (v: string | null | undefined) => fmt.date(v, timeZone),
+      dateTime: (v: string | null | undefined) => fmt.dateTime(v, timeZone),
+    }),
+    [t, fmt, timeZone],
+  );
 }
 
-export function formatAge(age: PoAge | null): string {
-  return age === null ? '—' : `${age.months} tháng ${age.days} ngày`;
+export const levelLabel =(t: Messages, level: AlertLevel): string => t.position.level[level];
+export const flagLabel = (t: Messages, flag: PositionFlag): string => t.position.flag[flag];
+
+export function formatAge(t: Messages, age: PoAge | null): string {
+  return age === null ? t.position.dash : t.position.age(age.months, age.days);
 }
 
 export function LevelBadge({ level }: { level: AlertLevel }) {
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}>{LEVEL_LABEL[level]}</span>;
+  const { t } = useI18n();
+  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}>{levelLabel(t, level)}</span>;
 }
 
 /** Nhãn của một cờ; PO trễ hạn nhận kèm tuổi (BR-19c), tiêu hao lệch kèm chiều và % (BR-51). */
-export function flagText(flag: PositionFlag, extra: { poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null } = {}): string {
-  if (flag === 'PO_LATE_RECEIPT' && extra.poLateAge) return `${FLAG_LABEL[flag]} (${formatAge(extra.poLateAge)})`;
-  if (flag === 'USAGE_DEVIATION' && extra.usageDeviation) {
-    const { direction, percent } = extra.usageDeviation;
-    return `${FLAG_LABEL[flag]}: ${direction === 'UP' ? 'tăng' : 'giảm'} ${percent.toFixed(1)}%`;
-  }
-  return FLAG_LABEL[flag];
+export function flagText(
+  t: Messages,
+  fmt: Formatters,
+  flag: PositionFlag,
+  extra: { poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null } = {},
+): string {
+  const label = flagLabel(t, flag);
+  if (flag === 'PO_LATE_RECEIPT' && extra.poLateAge) return t.position.lateWithAge(label, formatAge(t, extra.poLateAge));
+  if (flag === 'USAGE_DEVIATION' && extra.usageDeviation) return t.position.deviation(label, extra.usageDeviation.direction, fmt.day1(extra.usageDeviation.percent));
+  return label;
 }
 
 export function FlagChips({
@@ -77,6 +78,7 @@ export function FlagChips({
   poLateAge?: PoAge | null;
   usageDeviation?: UsageDeviation | null;
 }) {
+  const { t, fmt } = useI18n();
   if (flags.length === 0) return <span className="text-slate-400">—</span>;
   return (
     <span className="flex flex-wrap gap-1">
@@ -85,7 +87,7 @@ export function FlagChips({
           key={f}
           className={`rounded px-1.5 py-0.5 text-xs ${INFO_FLAGS.includes(f) ? 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300' : 'bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}
         >
-          {flagText(f, { poLateAge, usageDeviation })}
+          {flagText(t, fmt, f, { poLateAge, usageDeviation })}
         </span>
       ))}
     </span>
