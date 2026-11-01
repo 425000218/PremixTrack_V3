@@ -5,7 +5,7 @@
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04). Thông báo và lỗi do client sinh được giữ dạng hàm `(t) => chữ` trong state, dịch lúc vẽ,
 // nên đổi ngôn ngữ khi hộp thoại đang mở hay thông báo đang hiện vẫn đúng; lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import type { Messages } from '../i18n';
@@ -28,7 +28,7 @@ function errorOf(err: unknown, fallback: Msg): Held | null {
     if (err.status === 401) return null; // AuthProvider đưa về trang đăng nhập
     const details = err.details.map((d) => d.message).filter((m) => m !== err.message);
     const text = details.length > 0 ? `${err.message}: ${details.join('; ')}` : err.message;
-    return { msg: () => text };
+    return { msg: () => localizeApiMessage(text) };
   }
   return { msg: fallback };
 }

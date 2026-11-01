@@ -5,7 +5,7 @@
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
@@ -180,7 +180,7 @@ export function DashboardPage() {
       )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error.server ?? d.loadError}</span>
+          <span>{error.server !== null ? localizeApiMessage(error.server) : d.loadError}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {d.retry}
           </button>

@@ -5,7 +5,7 @@
 // Chữ qua t, số và ngày qua fmt (US-ALL-04). Thông báo, lỗi do client sinh cất dạng hàm `(t) => chữ` (heldMessage.ts) và dịch lúc vẽ; lời giải thích
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useState } from 'react';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
@@ -200,7 +200,7 @@ export function DeliveryPlanPage() {
       }
       setCellErrors(cells);
       const serverMessage = err.message;
-      setSaveErrors([held(() => serverMessage), ...messages.filter((x) => x !== serverMessage).map((x) => held(() => x))]);
+      setSaveErrors([held(() => localizeApiMessage(serverMessage)), ...messages.filter((x) => x !== serverMessage).map((x) => held(() => localizeApiMessage(x)))]);
     } finally {
       setSaving(false);
     }
@@ -218,7 +218,7 @@ export function DeliveryPlanPage() {
       if (sug.status !== 'OK') {
         const serverMessage = sug.message;
         setSuggestNotes([
-          serverMessage ? held(() => serverMessage) : held((m) => (sug.status === 'PAST_WEEK' ? m.deliveryPlans.suggestion.pastWeek : m.deliveryPlans.suggestion.noSnapshot)),
+          serverMessage ? held(() => localizeApiMessage(serverMessage)) : held((m) => (sug.status === 'PAST_WEEK' ? m.deliveryPlans.suggestion.pastWeek : m.deliveryPlans.suggestion.noSnapshot)),
         ]);
         return;
       }

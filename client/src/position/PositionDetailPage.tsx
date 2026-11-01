@@ -4,7 +4,7 @@
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { ALERT_ERROR, BUTTON, CARD } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
@@ -73,7 +73,7 @@ export function PositionDetailPage() {
   }, [factoryId, materialId, snapshotDate, reloadKey]);
 
   // 404 và 403 dùng câu của client (hiểu theo ngữ cảnh màn hình); lỗi khác hiện nguyên văn server.
-  const errorMessage = (e: Failure) => (e.status === 404 ? d.notFound : e.status === 403 ? d.forbidden : (e.server ?? d.loadError));
+  const errorMessage = (e: Failure) => (e.status === 404 ? d.notFound : e.status === 403 ? d.forbidden : (e.server !== null ? localizeApiMessage(e.server) : d.loadError));
   const emptyList = <p className="text-sm text-slate-500 dark:text-slate-400">{d.emptyList}</p>;
 
   const p = detail?.position;

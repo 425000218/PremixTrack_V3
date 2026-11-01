@@ -5,7 +5,7 @@
 // nên đổi ngôn ngữ giữa chừng vẫn đúng. Thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
@@ -236,7 +236,7 @@ export function PositionPage() {
       )}
       {datesError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{datesError.server ?? p.datesError}</span>
+          <span>{datesError.server !== null ? localizeApiMessage(datesError.server) : p.datesError}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
             {t.position.retry}
           </button>
@@ -267,7 +267,7 @@ export function PositionPage() {
         <>
           {error && (
             <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-              <span>{error.server ?? p.loadError}</span>
+              <span>{error.server !== null ? localizeApiMessage(error.server) : p.loadError}</span>
               <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
                 {t.position.retry}
               </button>
