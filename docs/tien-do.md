@@ -707,11 +707,29 @@ Kế hoạch: `docs/plans/TASK-AUTH-REFRESH-plan.md` (4 chặng, mỗi chặng d
 
 Ghi chú: Playwright MCP đã kết nối lại ở phiên này (công cụ `mcp__playwright__*` có mặt); chưa chạy kiểm giao diện nào (chặng 0 không đổi mã).
 
+## 3z4. Giao diện song ngữ VI/EN, US-ALL-04 và US-ALL-05 (01 → 02/11/2026)
+
+Kế hoạch: `docs/plans/TASK-I18N-plan.md`; Gói module `docs/modules/M12-giao-dien-da-ngon-ngu.md`; quyết định `Q-059` (chủ dự án chốt 01/11/2026): tự viết bằng Context + từ điển có kiểu (không thêm thư viện), `localStorage` đúng hai khóa `premixtrack_language` và `premixtrack_theme`, lỗi do server và dữ liệu danh mục giữ nguyên tiếng Việt, một quy ước số `1,234.5` và ngày giờ `dd/MM/yyyy HH:mm` theo `APP_TIMEZONE`. Mỗi task do một phiên con làm trong worktree riêng, sau đó một subagent QA kiểm giao diện thật (không sửa mã).
+
+| Task | Nội dung | Trạng thái |
+|---|---|---|
+| T0 | Story `US-ALL-04` (8 AC), `US-ALL-05` (7 AC), M12, Q-059, kế hoạch | `DONE`: [PR #50](https://github.com/425000218/PremixTrack_V3/pull/50), merge commit `b1064c3` |
+| T1 | Hạ tầng: `client/src/i18n/` (storage, format, Provider, từ điển chia theo module), nút VI/EN ở Header và Đăng nhập, dịch auth/layout/ui/api, 4 file test mới, nới `clientTokenStorage` đúng hai khóa. Danh sách miễn trừ ban đầu 1.029 dòng (T2 429, T3 600) | `DONE`: [PR #51](https://github.com/425000218/PremixTrack_V3/pull/51), merge commit `429c01e`; `npm test` 2584. Kiểm đăng nhập thật bởi phiên điều phối: sai mật khẩu giữ lỗi tiếng Việt ở EN, F5 giữ EN, `localStorage` một khóa |
+| T3 | Nhóm quản trị: catalog, imports, blocks, transfers, users, roles, audit, data-freshness, home, health (10 từ điển); `localizeApiMessage` ở `api/client.ts` (dịch lỗi do client sinh khi hiển thị); ẩn dòng "rỗng" khi API lỗi | `DONE`: [PR #52](https://github.com/425000218/PremixTrack_V3/pull/52), merge commit `e232a90`; `npm test` 2575. QA subagent trên trình duyệt thật: bố cục 3 độ rộng, 403/409/tắt server, đổi ngôn ngữ giữa chừng, số và ngày PASS. Miễn trừ còn một mục có lý do: `'Ngoài premix'` (giá trị CHECK) |
+| T2 | Nhóm vị thế: dashboard, position, delivery-plans, purchase-requests (4 từ điển); số ít/số nhiều tiếng Anh (`i18nPlural.test.ts`) | `DONE`: [PR #53](https://github.com/425000218/PremixTrack_V3/pull/53), merge commit `0f2d666`; `npm test` 2583+. QA subagent: số liệu Vị thế, Dashboard, Đề nghị mua khớp API ở VI và EN, 0 request khi đổi ngôn ngữ, 403 theo phạm vi nhà máy, 409, tắt server, 401 PASS |
+| T4 | Nút sáng/tối ba trạng thái, `theme-init.js`, menu 375px | Chưa bắt đầu |
+
+`NOT_RUN` còn lại: xem mắt bố cục 375/768 bằng ảnh (chỉ đo DOM), xuất Excel (cần phép tải file), phân trang 50 và Tất cả ở mọi danh sách, xem trước nạp file (repo không có `.xlsx` mẫu), 401 với thông báo hết phiên ở nhóm T3 (token sống 15 phút).
+
+Vấn đề còn lại, không làm trong T0 → T3 (quyết định của phiên điều phối): nhãn lọc "Category" giữ nguyên (thuật ngữ dữ liệu); Thử lại ở Kế hoạch giao chưa nạp lại ba ô lọc; dialog đổi trạng thái đề nghị mua giữ lỗi cũ sau khi đổi radio, danh sách không tự tải lại sau 409; lỗi 500 hiện tiếng Việt ở EN; nháp lưới kế hoạch mất khi chuyển trang (không lưu bền theo thiết kế); `<title>` tĩnh trong `index.html` còn tiếng Việt thoáng qua trước khi mount.
+
+Dữ liệu thật do QA ghi vào `PremixTrack_V3`: tài khoản thử `zz_i18n_qa1` (VIEWER, đã khóa), đề nghị mua `PR261102-001` (đã CANCELLED), một dòng cần mua BD2/3300680 (đã Dropped), cùng các dòng nhật ký audit. Các bảng này chỉ thêm dòng nên không dọn được. Cùng với `zz_rt_27379` (mục 3z3), đây là các bản ghi thử còn trong DB.
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 01/11/2026: dọn sau PR #49 (xóa bản nháp `docs/plans/_pr-body-auth-refresh.md`, ghi link PR ở mục 1 và 3z3, bỏ dòng Q-012 ở đây). Đi cùng PR của task kế tiếp; xóa dòng này khi PR đó merge.
+- 02/11/2026: mục 3z4 (VI/EN, T0 → T3) do phiên điều phối ghi sau khi PR #53 merge. Đi cùng PR của T4; xóa dòng này khi PR đó merge.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).

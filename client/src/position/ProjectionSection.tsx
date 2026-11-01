@@ -27,7 +27,7 @@ function Chart({ projection, label }: { projection: Projection; label: string })
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-36 w-full" role="img" aria-label={label}>
       <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} className="stroke-slate-300 dark:stroke-slate-700" />
-      <line x1={PAD} x2={W - PAD} y1={y(safetyKg)} y2={y(safetyKg)} strokeDasharray="4 3" className="stroke-amber-500" />
+      <line x1={PAD} x2={W - PAD} y1={y(safetyKg)} y2={y(safetyKg)} strokeDasharray="4 3" className="stroke-amber-600 dark:stroke-amber-400" />
       <polyline points={line((d) => d.stock1Kg)} fill="none" strokeWidth="2" className="stroke-sky-600 dark:stroke-sky-400" />
       <polyline points={line((d) => d.stock2Kg)} fill="none" strokeWidth="2" strokeDasharray="6 3" className="stroke-violet-600 dark:stroke-violet-400" />
     </svg>
@@ -81,7 +81,7 @@ export function ProjectionSection({ projection }: { projection: Projection | nul
           <span className="text-violet-600 dark:text-violet-400">┅</span> {pj.legendSuggested}
         </span>
         <span>
-          <span className="text-amber-500">┅</span> {pj.legendSafety}
+          <span className="text-amber-600 dark:text-amber-400">┅</span> {pj.legendSafety}
         </span>
       </p>
       {projection.deliveries.length > 0 && (

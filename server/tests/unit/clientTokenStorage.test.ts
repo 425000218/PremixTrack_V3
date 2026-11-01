@@ -6,6 +6,7 @@
 // Kiểm bằng trình duyệt thật: Playwright MCP (docs/playwright-mcp). Bỏ chú thích trước khi quét.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const clientSrc = path.resolve(__dirname, '../../../client/src');
@@ -94,8 +95,8 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
     it('mọi hằng *_STORAGE_KEY ở i18n/ và theme/ có giá trị thuộc đúng hai khóa', () => {
       const constants = allowedFiles.flatMap((f) => keyConstants(code(readFileSync(f, 'utf8'))));
       for (const [name, value] of constants) expect(ALLOWED_KEYS, `${name} = ${value}`).toContain(value);
-      // Khóa ngôn ngữ phải có thật (theme/ do task sáng/tối thêm sau).
-      expect(constants.map(([, v]) => v)).toContain('premixtrack_language');
+      // Cả hai khóa phải có thật.
+      expect(constants.map(([, v]) => v).sort()).toEqual(['premixtrack_language', 'premixtrack_theme']);
     });
 
     it('mọi lời gọi getItem/setItem/removeItem ở i18n/ và theme/ dùng một trong hai khóa (qua hằng hoặc chuỗi)', () => {
@@ -116,5 +117,82 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
         }
       }
     });
+  });
+});
+
+// AC-ALL-05.3, .5: đoạn áp chủ đề sớm nằm ở client/public/theme-init.js (file riêng vì helmet() cấm script nội tuyến), nạp từ client/index.html.
+// File này CŨNG được dùng localStorage nhưng chỉ với đúng khóa premixtrack_theme, và vẫn cấm sessionStorage, cookie, IndexedDB, Cache Storage.
+describe('AC-ALL-05.3, .5: client/public/theme-init.js và client/index.html', () => {
+  const clientRoot = path.resolve(__dirname, '../../../client');
+  const themeInit = readFileSync(path.join(clientRoot, 'public/theme-init.js'), 'utf8');
+  const themeInitCode = code(themeInit);
+  const indexHtml = readFileSync(path.join(clientRoot, 'index.html'), 'utf8');
+  const themeStorage = code(readFileSync(path.join(clientSrc, 'theme/themeStorage.ts'), 'utf8'));
+
+  it('theme-init.js chỉ đọc đúng một khóa, trùng với THEME_STORAGE_KEY trong theme/themeStorage.ts', () => {
+    const keyInSource = keyConstants(themeStorage).find(([name]) => name === 'THEME_STORAGE_KEY')?.[1];
+    expect(keyInSource).toBe('premixtrack_theme');
+    const calls = storageCallKeys(themeInitCode);
+    expect(calls).toEqual([`'${keyInSource}'`]);
+    expect([...themeInitCode.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual([keyInSource]);
+  });
+
+  it('đúng hai khóa tổng cộng ở toàn client (src + public + index.html)', () => {
+    const keys = new Set<string>();
+    const texts = [...sourceFiles(clientSrc).map((f) => readFileSync(f, 'utf8')), themeInit, indexHtml];
+    for (const text of texts) for (const m of code(text).matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)) keys.add(m[1]);
+    expect([...keys].sort()).toEqual([...ALLOWED_KEYS].sort());
+  });
+
+  it('theme-init.js không dùng sessionStorage, cookie, IndexedDB, Cache Storage; không ghi (chỉ đọc), không clear/key/length', () => {
+    for (const [name, re] of ALWAYS_FORBIDDEN) expect(themeInitCode, name).not.toMatch(re);
+    expect(themeInitCode).not.toMatch(LOCAL_STORAGE_ENUMERATION);
+    expect(themeInitCode, 'chỉ ghi khi người dùng đổi (ThemeProvider), không ghi lúc khởi tạo').not.toMatch(/\.\s*(setItem|removeItem)\s*\(/);
+  });
+
+  it('theme-init.js chỉ nhận ba giá trị light, dark, system (giá trị lạ, kho ném lỗi → Theo máy); chạy thật trong vm', () => {
+    /** Chạy theme-init.js với localStorage/matchMedia giả; trả về [có lớp dark?, color-scheme]. */
+    function run(stored: string | 'THROW' | null, machineDark: boolean): [boolean, string] {
+      const classes = new Set<string>();
+      const root = { classList: { add: (c: string) => classes.add(c) }, style: { colorScheme: '' } };
+      const window = {
+        localStorage: {
+          getItem: (k: string) => {
+            if (stored === 'THROW') throw new Error('blocked');
+            return k === 'premixtrack_theme' ? stored : null;
+          },
+        },
+        matchMedia: () => ({ matches: machineDark }),
+      };
+      vm.runInNewContext(themeInit, { window, document: { documentElement: root } });
+      return [classes.has('dark'), root.style.colorScheme];
+    }
+    expect(run('dark', false)).toEqual([true, 'dark']); // Tối ghi đè máy sáng
+    expect(run('light', true)).toEqual([false, 'light']); // Sáng ghi đè máy tối
+    expect(run('system', true)).toEqual([true, 'dark']);
+    expect(run('system', false)).toEqual([false, 'light']);
+    expect(run(null, true)).toEqual([true, 'dark']); // chưa chọn → Theo máy
+    for (const bad of ['blue', 'DARK', '', 'null', 'dark ']) expect(run(bad, false), bad).toEqual([false, 'light']); // giá trị lạ → Theo máy (máy sáng)
+    expect(run('blue', true)).toEqual([true, 'dark']);
+    expect(run('THROW', true)).toEqual([true, 'dark']); // kho ném lỗi → Theo máy
+  });
+
+  it('index.html nạp theme-init.js bằng <script src> đặt trong <head> trước thẻ module, và KHÔNG có script nội tuyến', () => {
+    const scripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    expect(scripts.length).toBeGreaterThanOrEqual(2);
+    for (const [, attrs, body] of scripts) {
+      expect(attrs, 'mọi script phải có src (CSP của helmet cấm nội tuyến)').toMatch(/\bsrc="[^"]+"/);
+      expect(body.trim(), 'script không có thân nội tuyến').toBe('');
+    }
+    const head = /<head>([\s\S]*?)<\/head>/i.exec(indexHtml)?.[1] ?? '';
+    expect(head).toMatch(/<script src="\/theme-init\.js"><\/script>/);
+    expect(indexHtml.indexOf('/theme-init.js')).toBeLessThan(indexHtml.indexOf('/src/main.tsx'));
+    expect(indexHtml).not.toMatch(/\bon[a-z]+\s*=\s*["']/i); // không trình xử lý sự kiện nội tuyến
+  });
+
+  it('index.css đổi variant dark sang lớp .dark (Sáng/Tối chọn tay ghi đè được máy) và không còn @media prefers-color-scheme', () => {
+    const css = readFileSync(path.join(clientSrc, 'index.css'), 'utf8');
+    expect(css).toMatch(/@custom-variant dark \(&:where\(\.dark, \.dark \*\)\)/);
+    expect(css).not.toMatch(/@media\s*\(prefers-color-scheme/);
   });
 });
