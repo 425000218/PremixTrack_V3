@@ -24,6 +24,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-12 | Vai trò và ma trận quyền | ADM-04 | mục 8 | Đã có (bước 14, 27/10/2026) |
 | UF-13 | Theo dõi cặp, ngưỡng, cấu hình chung | SUP-02, SUP-09, ADM-05 | mục 9 | Chưa (bước 9) |
 | UF-14 | Danh sách cần mua | SUP-10 | mục 10 | Đã có (bước 15, 27/10/2026) |
+| UF-15 | Đổi ngôn ngữ VI/EN và chế độ sáng/tối | ALL-04, ALL-05 | mục 11 | Chưa (task i18n T1 → T4) |
 
 Story không có flow riêng và lý do:
 
@@ -235,7 +236,7 @@ flowchart TD
 
 | Tiêu chí | Kết quả |
 |---|---|
-| Ít nhất 2 sơ đồ luồng chính | 13 flow: 5 ở đặc tả 6.2 → 6.9, 8 ở file này (kèm UF-11 có hai sơ đồ) |
+| Ít nhất 2 sơ đồ luồng chính | 15 flow: 5 ở đặc tả 6.2 → 6.9, 10 ở file này (kèm UF-11 có hai sơ đồ; UF-14 thêm 27/10/2026, UF-15 thêm 01/11/2026) |
 | Ký hiệu đúng (Start/End oval, Decision thoi) | Mọi sơ đồ dùng `([ ])` cho Start/End và `{ }` cho Decision |
 | Có điểm rẽ nhánh và vòng lặp lỗi | Mọi flow có ít nhất một Decision; vòng lỗi quay về bước nhập (mũi tên về `B`, `D`, `E`…) |
 | Mỗi story chính trỏ tới ít nhất một flow | Mục 1; 4 story không có flow riêng kèm lý do |
@@ -268,3 +269,29 @@ flowchart TD
   Q --> S(["Trạng thái cuối, đổi tiếp trả 409"])
   R --> S
 ```
+
+## 11. UF-15 Đổi ngôn ngữ VI/EN và chế độ sáng/tối (US-ALL-04, US-ALL-05; không có BR, đặc tả mục 9, 11; Q-059)
+
+Hai lựa chọn độc lập, chỉ trên máy người dùng, không gọi API. Khóa lưu: `premixtrack_language` (`vi`, `en`), `premixtrack_theme` (`system`, `light`, `dark`).
+
+```mermaid
+flowchart TD
+  A(["Mở trang (Đăng nhập hoặc sau đăng nhập)"]) --> B{"Đọc được localStorage?"}
+  B -- "Không (bị chặn, ném lỗi)" --> C["Dùng mặc định: vi và system, giữ lựa chọn trong bộ nhớ của phiên"]
+  B -- "Có" --> D{"Giá trị hai khóa hợp lệ?"}
+  D -- "Không hoặc chưa có" --> C
+  D -- "Có" --> E["Áp ngôn ngữ và chủ đề đã lưu"]
+  C --> F["Hiện giao diện, đặt html lang và document.title"]
+  E --> F
+  F --> G{"Người dùng bấm nút ở Header hoặc góc màn Đăng nhập?"}
+  G -- "Ngôn ngữ VI/EN" --> H["Đổi chữ mọi màn hình, html lang, document.title, tên truy cập của nút"]
+  G -- "Sáng/tối: Theo máy, Sáng, Tối" --> I["Áp chủ đề; Theo máy thì theo prefers-color-scheme và đổi theo khi hệ điều hành đổi"]
+  G -- "Không" --> Z(["Tiếp tục làm việc"])
+  H --> J{"Ghi được localStorage?"}
+  I --> J
+  J -- "Có" --> K["Lưu đúng khóa tương ứng"] --> Z
+  J -- "Không" --> L["Bỏ qua lỗi, lựa chọn vẫn có tác dụng trong phiên"] --> Z
+  Z -. "Tải lại trang hoặc mở tab mới" .-> A
+```
+
+Thông báo lỗi do server trả và dữ liệu danh mục không đi qua nhánh "Đổi chữ" ở trên: giữ nguyên tiếng Việt (`AC-ALL-04.4`). Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).

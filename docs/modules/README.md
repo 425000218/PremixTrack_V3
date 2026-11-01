@@ -23,8 +23,9 @@ Quy tắc: không chép nội dung `BR-xx` (chỉ dẫn mã, nguồn `docs/domai
 | M09 | `audit` (dùng chung `common/audit`) | Nhật ký thao tác (F01c) | 14 | Ghi: đã có (`usp_Audit_Write`); xem: đã có (bước 14) |
 | M10 | `transfer` | Tra cứu Điều chuyển nội bộ | — (PR #8) | Đã có |
 | M11 | `data-freshness` | BR-48 Dữ liệu cũ | 12 (phần BR-48) | Đã có |
+| M12 | `giao-dien-da-ngon-ngu` (chỉ `client/src/i18n/`, `client/src/theme/`; không có thư mục ở `server/`) | Giao diện VI/EN và sáng/tối (US-ALL-04, US-ALL-05; Q-059) | Task i18n T1 → T4 (`docs/plans/TASK-I18N-plan.md`), ngoài lộ trình E.3 | Chưa code (Gói module v1.0 01/11/2026) |
 
-Ghi chú: `health` là module kỹ thuật (kiểm tra sức khỏe), không có story, không có Gói module.
+Ghi chú: `health` là module kỹ thuật (kiểm tra sức khỏe), không có story, không có Gói module. M12 là module cắt ngang chỉ ở phía client, không có SP, API, quyền; nên không nằm trong bảng phụ thuộc `import` giữa `server/src/modules/` ở mục 3.
 
 ## 3. Bảng phụ thuộc giữa module (Low Coupling)
 
