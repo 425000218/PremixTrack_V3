@@ -9,6 +9,7 @@ import { CatalogPage } from './catalog/CatalogPage';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { DeliveryPlanPage } from './delivery-plans/DeliveryPlanPage';
 import { HomePage } from './home/HomePage';
+import { useI18n } from './i18n';
 import { ImportPage } from './imports/ImportPage';
 import { AppLayout } from './layout/AppLayout';
 import { NotFoundPage, RequirePermission } from './layout/RouteGuards';
@@ -30,11 +31,12 @@ function IndexPage() {
 
 function Shell() {
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   // Đang khôi phục phiên: chưa biết có đăng nhập hay chưa, nên không nháy trang đăng nhập.
   if (loading) {
     return (
       <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center text-sm text-slate-600 dark:text-slate-300">
-        Đang kiểm tra phiên đăng nhập…
+        {t.auth.sessionChecking}
       </div>
     );
   }

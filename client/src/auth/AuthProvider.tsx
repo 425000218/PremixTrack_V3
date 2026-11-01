@@ -10,8 +10,8 @@ interface AuthState {
   user: CurrentUser | null;
   /** Đang khôi phục phiên lúc mở trang: chưa biết có đăng nhập hay không, đừng hiện trang đăng nhập. */
   loading: boolean;
-  /** Lý do vừa bị đưa về trang đăng nhập (phiên hết hiệu lực). */
-  notice: string | null;
+  /** Lý do vừa bị đưa về trang đăng nhập (phiên hết hiệu lực); là mã, chữ do trang đăng nhập dịch theo ngôn ngữ hiện hành. */
+  notice: 'sessionExpired' | null;
   login(username: string, password: string): Promise<void>;
   logout(): Promise<void>;
   refresh(): Promise<void>;
@@ -19,17 +19,15 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-export const SESSION_EXPIRED = 'Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại';
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AuthState['notice']>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
-      setNotice(SESSION_EXPIRED);
+      setNotice('sessionExpired');
     });
     // Mọi API cần đăng nhập nhận 401 sẽ gọi hàm này một lần rồi gửi lại; chung một lần refresh với bước khôi phục phiên bên dưới.
     setSessionRefresher(async () => (await authApi.refreshSession()) !== null);
@@ -79,6 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth phải nằm trong AuthProvider');
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider'); // lỗi lập trình, không hiển thị cho người dùng
   return ctx;
 }

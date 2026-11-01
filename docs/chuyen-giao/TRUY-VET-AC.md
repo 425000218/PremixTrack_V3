@@ -143,6 +143,8 @@ Chặng 0 (tài liệu), 1 (CSDL), 2 (API) xong 01/11/2026; chặng 3 (giao di�
 
 Trạng thái: **chưa code** (task `chore/story-i18n` chỉ viết tài liệu). Không có BR (đặc tả mục 9, 11); không mã quyền, SP, schema. Cột "Test dự kiến" là test phải có khi code; tên ca test chứa mã AC (D4). Chưa tính vào các số ở mục 4 (cộng 15 AC này: 101 + 15 = 116). Client không có bộ chạy test riêng (không thêm thư viện): test logic thuần đặt ở `server/tests/unit/` và import file `.ts` không chạm DOM của `client/src/`, như `unit/sessionRefresh.test.ts` đã làm. Vì vậy phần chọn, đọc, ghi ngôn ngữ và chủ đề phải viết thành hàm thuần nhận "kho lưu" (storage) và `matchMedia` làm tham số; Provider React chỉ là lớp mỏng. Phần có DOM kiểm bằng trình duyệt thật (Playwright MCP, `docs/playwright-mcp`).
 
+**Cập nhật T1 (`feat/b19-i18n-ha-tang`, 01/11/2026):** hạ tầng đã có. Test thật: `unit/i18nStorage.test.ts` (AC-ALL-04.1, .3, .8), `unit/i18nFormat.test.ts` (AC-ALL-04.5, phần `fmt`), `unit/i18nMessages.test.ts` + `tsc -b` (AC-ALL-04.6, khung), `unit/noHardcodedVietnamese.test.ts` (AC-ALL-04.6, khung; hạn mức miễn trừ ban đầu 1.029 dòng: T2 429, T3 600), `unit/clientTokenStorage.test.ts` đã nới (AC-ALL-04.7). Trình duyệt thật: Đăng nhập và khung VI ↔ EN (AC-ALL-04.2 phần khung; ảnh `docs/playwright-mcp/i18n-t1-*.jpg`). AC-ALL-04.2, .4, .5, .6 còn lại chờ T2, T3.
+
 | Story, AC | BR / nguồn | Test dự kiến | Task code |
 |---|---|---|---|
 | ALL-04.1 | đặc tả 9, Q-059 | `unit/i18nStorage.test.ts` (hàm thuần: không có khóa → `vi`). Trình duyệt thật: `html lang="vi"`, `title` tiếng Việt khi mở lần đầu (xóa `localStorage` trước) | T1 |
