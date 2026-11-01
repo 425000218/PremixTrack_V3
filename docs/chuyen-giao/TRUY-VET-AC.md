@@ -139,6 +139,28 @@ Chặng 0 (tài liệu), 1 (CSDL), 2 (API) xong 01/11/2026; chặng 3 (giao di�
 | ALL-03.5 | Q-012, A6 | Test thật: `unit/authServices.test.ts` (đổi mật khẩu thu hồi mọi token, phát token mới cho phiên đang đổi); `unit/userAdminServices.test.ts` (khóa, đặt lại mật khẩu); `e2e/auth.e2e.test.ts` AC-ALL-03.5 (đổi mật khẩu); `db/refreshToken.db.test.ts` AC-ALL-03.5. **Xóa tài khoản:** tài khoản đã đăng nhập thì có nhật ký nên `usp_User_Delete` trả 409 (D3), và FK chặn thêm; chưa đăng nhập thì chưa có refresh token. Không có ca "xóa rồi token còn sống" |
 | ALL-03.6 | Q-012 (single-flight) | Test thật (logic): `unit/sessionRefresh.test.ts` (nhiều lời gọi đồng thời chỉ chạy một lần, thử lại đúng một lần, token đổi giữa chừng thì gửi lại ngay). Giao diện kiểm 01/11/2026 bằng trình duyệt tích hợp (không phải Playwright MCP): F5 giữ phiên với đúng một request refresh, hết hạn tự refresh một lần cho nhiều API rồi gửi lại, đăng xuất rồi F5 về đăng nhập, hai tab, 375/768/1280 + nền tối không cuộn ngang (`docs/playwright-mcp/kq-refresh-*.jpg`; chi tiết ở `tien-do.md` mục 3z3). Còn `NOT_RUN`: giao diện Playwright MCP (F5 giữ phiên, hết hạn tự refresh, logout rồi F5, hai tab, 375px; ảnh `docs/playwright-mcp/kq-*.png`); `unit/clientTokenStorage.test.ts` (token không ở `localStorage`, `sessionStorage`, `document.cookie`) |
 
+## 3c. Story mới 01/11/2026 (US-ALL-04, US-ALL-05, task i18n; Q-059)
+
+Trạng thái: **chưa code** (task `chore/story-i18n` chỉ viết tài liệu). Không có BR (đặc tả mục 9, 11); không mã quyền, SP, schema. Cột "Test dự kiến" là test phải có khi code; tên ca test chứa mã AC (D4). Chưa tính vào các số ở mục 4 (cộng 15 AC này: 101 + 15 = 116). Client không có bộ chạy test riêng (không thêm thư viện): test logic thuần đặt ở `server/tests/unit/` và import file `.ts` không chạm DOM của `client/src/`, như `unit/sessionRefresh.test.ts` đã làm. Vì vậy phần chọn, đọc, ghi ngôn ngữ và chủ đề phải viết thành hàm thuần nhận "kho lưu" (storage) và `matchMedia` làm tham số; Provider React chỉ là lớp mỏng. Phần có DOM kiểm bằng trình duyệt thật (Playwright MCP, `docs/playwright-mcp`).
+
+| Story, AC | BR / nguồn | Test dự kiến | Task code |
+|---|---|---|---|
+| ALL-04.1 | đặc tả 9, Q-059 | `unit/i18nStorage.test.ts` (hàm thuần: không có khóa → `vi`). Trình duyệt thật: `html lang="vi"`, `title` tiếng Việt khi mở lần đầu (xóa `localStorage` trước) | T1 |
+| ALL-04.2 | đặc tả 9 | Trình duyệt thật: bấm VI/EN ở Header và ở màn Đăng nhập, đối chiếu mọi màn hình T2, T3 (menu, cột, nút, hộp thoại, trống, lỗi, mức cảnh báo), `html lang`, `title`, `aria-label` của nút | T1 (hạ tầng, nút), T2, T3 (màn hình) |
+| ALL-04.3 | đặc tả 9, 11 | `unit/i18nStorage.test.ts` (khóa `premixtrack_language`, giá trị hỏng → `vi`); trình duyệt thật: F5, tab mới, đăng xuất rồi đăng nhập | T1 |
+| ALL-04.4 | đặc tả 9, Phụ lục B | Trình duyệt thật: EN, gây lỗi 409 (ví dụ xóa tài khoản đã có nhật ký) và xem tên NL, vai trò → giữ nguyên tiếng Việt từ server | T2, T3 |
+| ALL-04.5 | đặc tả 9, 11 (`APP_TIMEZONE`) | `unit/i18nFormat.test.ts` của `fmt` (số 1,234.5 ở `vi` và `en`; ngày `dd/MM/yyyy HH:mm` theo múi giờ truyền vào, không đọc múi giờ máy); test quét: không còn `toLocale…('vi-VN')`, `Intl.NumberFormat('en-US')` rời, `'Asia/Ho_Chi_Minh'` trong `.ts`/`.tsx` ngoài `client/src/i18n/` | T1 (`fmt`), T2, T3 (thay chỗ gọi) |
+| ALL-04.6 | đặc tả 9, G4 | `tsc -b` (thiếu khóa `en` báo lỗi); `unit/i18nMessages.test.ts` (cùng bộ khóa `vi` và `en`, không khóa rỗng); **`unit/noHardcodedVietnamese.test.ts` quét chuỗi có dấu tiếng Việt trong `.tsx` ngoài `client/src/i18n/`**, danh sách miễn trừ chỉ được giảm, về 0 ở T3 | T1 (khung test và danh sách), T2, T3 (giảm), T3 chốt về 0 |
+| ALL-04.7 | đặc tả 11; G5 | `server/tests/unit/clientTokenStorage.test.ts` (nới: `localStorage` chỉ trong `client/src/i18n/` và `client/src/theme/`; test mới khẳng định chỉ có hai khóa và không khóa nào khác; vẫn cấm `sessionStorage`, `document.cookie`, `indexedDB`, `caches.open` toàn `client/src/`) | T1 |
+| ALL-04.8 | đặc tả 9 | `unit/i18nStorage.test.ts`: kho lưu ném lỗi → mặc định, ghi lỗi bị nuốt, ngôn ngữ trong bộ nhớ vẫn đổi | T1 |
+| ALL-05.1 | đặc tả 9 | `unit/themeStorage.test.ts` (không khóa → `system`; hàm quyết định chủ đề nhận `matchMedia` giả); trình duyệt thật: `colorScheme` của Playwright (đổi theo máy khi ở "Theo máy") | T4 |
+| ALL-05.2 | đặc tả 9 | Trình duyệt thật: ba trạng thái, đối chiếu màu nền, `<html>` có hoặc không `dark`, mọi màn hình | T4 |
+| ALL-05.3 | đặc tả 9, 11 | Trình duyệt thật: F5 ở chế độ Tối không nháy sáng (ảnh chụp ngay lúc tải); `unit/themeStorage.test.ts` (khóa `premixtrack_theme`) | T4 |
+| ALL-05.4 | đặc tả 9 | `unit/themeStorage.test.ts`: kho lưu ném lỗi, giá trị lạ → `system` | T4 |
+| ALL-05.5 | đặc tả 11; G5 | Cùng `clientTokenStorage.test.ts` (ALL-04.7), quét cả `client/index.html`; test khẳng định đúng hai khóa | T4 (T1 đã dựng test) |
+| ALL-05.6 | đặc tả 9 | Trình duyệt thật 375×812, 768×1024, 1280×800: số hàng Header ≤ 2 ở 375px, `scrollWidth ≤ clientWidth`, mọi mục menu bấm được | T4 |
+| ALL-05.7 | đặc tả 9 | Trình duyệt thật: mọi màn hình × {Sáng, Tối} × {375, 768, 1280}, không cuộn ngang, mức cảnh báo kèm chữ | T4 (kiểm toàn bộ) |
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

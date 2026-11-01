@@ -1,6 +1,6 @@
 # User Stories và Acceptance Criteria — PremixTrack V3 (bước 3 của quy trình 6 bước)
 
-Phiên bản: 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
+Phiên bản: 1.3 (01/11/2026: thêm US-ALL-04, US-ALL-05, Q-059) · 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
 Nguồn: bản nháp 1.0 của chủ dự án (`docs/MOCK_DT/USER-STORIES.md`, 15 story) đã rà theo đặc tả, `docs/domain/business-rules.md`, ma trận quyền và schema hiện có; thêm story còn thiếu; đổi mã AC.
 Đây là **nguồn chính thức cho bước 3** (User Story, AC). Quy tắc nghiệp vụ vẫn ở `docs/domain/business-rules.md` (mã `BR-xx`) và đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md`; file này không chép lại quy tắc, chỉ dẫn mã.
 
@@ -77,6 +77,31 @@ Nguồn: đặc tả 5.1.
 - **AC-ALL-03.5 (Security):** Given một người dùng có phiên; When đổi mật khẩu, quản trị đặt lại mật khẩu, khóa hoặc xóa tài khoản; Then mọi refresh token của người đó bị thu hồi.
 - **AC-ALL-03.6 (Happy):** Given đã đăng nhập; When tải lại trang (F5) hoặc access token hết hạn giữa chừng; Then giao diện tự refresh một lần, gọi lại request, không bị đưa về trang đăng nhập; refresh thất bại mới về trang đăng nhập.
 Nguồn: `open-questions.md` Q-012; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`; đặc tả 5.1, 11, GV-11.
+
+#### US-ALL-04: Đổi ngôn ngữ giao diện VI/EN · `CHƯA LÀM` (Q-059, chủ dự án chốt 01/11/2026; kế hoạch `docs/plans/TASK-I18N-plan.md`, Gói module `docs/modules/M12-giao-dien-da-ngon-ngu.md`)
+**As a** người dùng (mọi vai trò), **I want to** đổi giao diện giữa tiếng Việt và tiếng Anh bằng một nút, **So that** tôi và đồng nghiệp nói tiếng Anh dùng được hệ thống mà không phụ thuộc người khác dịch.
+Không có BR; đặc tả mục 9 (quy ước giao diện) và 11 (lưu ở trình duyệt). Không cần mã quyền mới: ngôn ngữ là lựa chọn trên máy của mỗi người, không chạm ma trận quyền, không SP, không schema, không API.
+- **AC-ALL-04.1 (Happy):** Given chưa từng chọn ngôn ngữ trên máy này; When mở trang (Đăng nhập hoặc sau đăng nhập); Then giao diện tiếng Việt, `document.documentElement.lang` là `vi`, `document.title` tiếng Việt.
+- **AC-ALL-04.2 (Happy):** Given đang ở một màn hình bất kỳ (kể cả màn Đăng nhập); When bấm nút VI/EN ở Header (hoặc ở góc trên màn Đăng nhập); Then mọi chữ cố định của giao diện (menu, tiêu đề, nhãn cột, nút, hộp thoại, trạng thái đang tải, trống, lỗi, nhãn mức cảnh báo) đổi ngay và đồng bộ trên mọi màn hình, không tải lại trang; `document.documentElement.lang` và `document.title` đổi theo; nút có tên truy cập (`aria-label`) theo ngôn ngữ đang chọn và cho đọc được trạng thái đang bật.
+- **AC-ALL-04.3 (Happy):** Given đã chọn EN; When tải lại trang (F5), mở tab mới hoặc đăng xuất rồi đăng nhập lại; Then vẫn là EN. Lựa chọn lưu ở `localStorage` khóa `premixtrack_language`, giá trị `vi` hoặc `en`; giá trị khác (hỏng, bị sửa tay) → dùng mặc định `vi`.
+- **AC-ALL-04.4 (Edge):** Given giao diện EN; When xem thông báo lỗi do server trả (400, 403, 409…), tên nhà máy, nguyên liệu, nhà cung cấp, nhóm, tên và mô tả vai trò, hoặc nội dung nhật ký; Then giữ nguyên đúng bản server trả (tiếng Việt), **không dịch**. Dịch thông báo theo mã lỗi là việc có thể làm sau, **chưa phải yêu cầu** (đặc tả Phụ lục B).
+- **AC-ALL-04.5 (Happy):** Given VI hoặc EN; When hiển thị số và ngày giờ ở bất kỳ màn hình nào; Then số theo **một** quy ước `1,234.5` (dấu phẩy nhóm nghìn, dấu chấm thập phân) ở cả hai ngôn ngữ, ngày giờ theo **một** kiểu `dd/MM/yyyy HH:mm` ở cả hai ngôn ngữ, đúng múi giờ cấu hình `APP_TIMEZONE` (không viết cứng `Asia/Ho_Chi_Minh` trong client), cùng đi qua một bộ định dạng `fmt` (không còn `toLocale…('vi-VN')` hay `Intl.NumberFormat` rời rạc).
+- **AC-ALL-04.6 (Error):** Given từ điển `vi` và `en` chia file theo module; When biên dịch và chạy test; Then TypeScript báo lỗi khi `en` thiếu khóa so với `vi` (cùng bộ khóa, không khóa rỗng); và một test quét các `.tsx` ngoài `client/src/i18n/`, đếm chuỗi có dấu tiếng Việt so với danh sách miễn trừ (chú thích, tên riêng ghi rõ lý do): danh sách chỉ được giảm, **về 0** khi hoàn tất. Đây là chốt chặn hoàn tất của cả nhóm task i18n.
+- **AC-ALL-04.7 (Security):** Given lựa chọn ngôn ngữ và chủ đề (US-ALL-05) cần nhớ trên máy; When quét mã nguồn giao diện; Then `localStorage` chỉ xuất hiện trong `client/src/i18n/` và `client/src/theme/`, chỉ với **đúng hai khóa** `premixtrack_language` và `premixtrack_theme`, không khóa nào khác; `sessionStorage`, `document.cookie`, IndexedDB, Cache Storage vẫn cấm toàn bộ `client/src/`; không lưu token, tên đăng nhập hay dữ liệu cá nhân. Đây là **nới có điều kiện** của `unit/clientTokenStorage.test.ts` (đặc tả mục 11), không phải làm yếu test: giá trị hai khóa không phải token.
+- **AC-ALL-04.8 (Edge):** Given `localStorage` bị chặn hoặc ném lỗi (chế độ riêng tư, chính sách trình duyệt); When mở trang và bấm đổi ngôn ngữ; Then giao diện vẫn dùng được, mặc định `vi`, đổi ngôn ngữ vẫn có tác dụng trong phiên hiện tại, không báo lỗi cho người dùng.
+Nguồn: đặc tả 9, 11, Phụ lục B; Q-059; ý tưởng cơ chế tham khảo (không chép) từ bản FE `src/i18n`.
+
+#### US-ALL-05: Chế độ giao diện sáng/tối · `CHƯA LÀM` (Q-059; cùng task với US-ALL-04)
+**As a** người dùng (mọi vai trò), **I want to** chọn giao diện theo máy, sáng hoặc tối, **So that** tôi đọc số liệu dễ chịu trong điều kiện ánh sáng của mình và không bị buộc theo thiết lập hệ điều hành.
+Không có BR; đặc tả mục 9. Không cần mã quyền mới (lựa chọn trên máy của mỗi người); không chạm ma trận quyền, SP, schema, API. Hiện CSS chỉ theo `prefers-color-scheme`, chưa có nút.
+- **AC-ALL-05.1 (Happy):** Given chưa từng chọn chủ đề trên máy này; When mở trang; Then chế độ là "Theo máy": giao diện theo `prefers-color-scheme` của hệ điều hành, và đổi theo ngay khi hệ điều hành đổi, không tải lại.
+- **AC-ALL-05.2 (Happy):** Given bất kỳ màn hình nào; When bấm nút ba trạng thái (Theo máy / Sáng / Tối) và chọn Sáng hoặc Tối; Then toàn bộ giao diện áp ngay chủ đề đã chọn trên mọi màn hình, ghi đè thiết lập hệ điều hành, không tải lại; nút cho đọc được trạng thái đang chọn (tên truy cập theo ngôn ngữ đang chọn).
+- **AC-ALL-05.3 (Happy):** Given đã chọn Tối; When tải lại trang (F5) hoặc mở tab mới; Then vẫn Tối và **không nháy** chủ đề sai trước khi giao diện vẽ. Lựa chọn lưu ở `localStorage` khóa `premixtrack_theme`, giá trị `system`, `light` hoặc `dark`.
+- **AC-ALL-05.4 (Edge):** Given `localStorage` bị chặn, ném lỗi hoặc giá trị khóa không thuộc ba giá trị trên; When mở trang; Then dùng "Theo máy", giao diện vẫn dùng được, đổi chủ đề vẫn có tác dụng trong phiên.
+- **AC-ALL-05.5 (Security):** Given lựa chọn chủ đề lưu ở trình duyệt; When quét mã nguồn giao diện (kể cả `client/index.html` nếu có đoạn áp chủ đề sớm); Then chỉ đúng hai khóa `premixtrack_language` và `premixtrack_theme` trong `localStorage`, như `AC-ALL-04.7`; không khóa nào khác.
+- **AC-ALL-05.6 (Happy):** Given Header sau đăng nhập; When xem ở 375×812, 768×1024 và 1280×800; Then nút ngôn ngữ và nút sáng/tối **gom thành một cụm nhỏ**; ở 375px Header chiếm tối đa 2 hàng, không cuộn ngang trang, mọi mục menu vẫn tới được (hiện menu xuống 4 hàng ở 375px, việc của T4).
+- **AC-ALL-05.7 (Happy):** Given chế độ Sáng và chế độ Tối; When duyệt mọi màn hình ở 375px, 768px, 1280px; Then không cuộn ngang trang, không chữ chìm vào nền, màu mức cảnh báo vẫn kèm chữ hoặc biểu tượng (đặc tả mục 9).
+Nguồn: đặc tả 9, 11; Q-059.
 
 #### US-POS-01: Xem bảng vị thế và chi tiết cặp (F04, lõi) · `ĐÃ CÓ` (bước 6, 26/10/2026; dự phóng 28 ngày ở chi tiết: bước 13, 27/10/2026)
 **As a** người dùng có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** xem mức cảnh báo, số ngày tồn (DOI) và chi tiết từng cặp (nhà máy, nguyên liệu), **So that** tôi biết cặp nào sắp thiếu hoặc tồn dư để hành động.
@@ -275,6 +300,7 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | Story | Chức năng (đặc tả) | Mã quyền | Bước lộ trình (E.3) |
 |---|---|---|---|
 | ALL-01, ALL-02 | F01 Xác thực | (mọi người đã đăng nhập) | 1 (đã có) |
+| ALL-04, ALL-05 | Giao diện đa ngôn ngữ, sáng/tối (M12) | Không có mã quyền (lựa chọn trên máy, Q-059) | Task i18n T1 → T4 (`docs/plans/TASK-I18N-plan.md`) |
 | POS-01 | F04 Vị thế | `position.view` | 6 |
 | POS-02 | F04 cờ, BR-48 → BR-51 | `position.view`, `dashboard.view` | BR-48 đã có; 12 |
 | ADM-01, ADM-02 | F01 Tài khoản | `user.view`, `user.create`, `user.update`, `user.delete` | 2 (đã có) |
@@ -299,7 +325,7 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 
 | Tiêu chí | Kết quả |
 |---|---|
-| Mỗi actor có 3 đến 5 story | ADMIN 5, PLANNER 10 (vượt 5: nhiều chức năng; SUP-10 `PROPOSED`), FACTORY 4, VIEWER 3, dùng chung 4 (ALL, POS) |
+| Mỗi actor có 3 đến 5 story | ADMIN 5, PLANNER 10 (vượt 5: nhiều chức năng; SUP-10 `PROPOSED`), FACTORY 4, VIEWER 3, dùng chung 7 (ALL-01 → ALL-05, POS-01, POS-02; từ 01/11/2026 thêm ALL-03, ALL-04, ALL-05) |
 | Đúng mẫu "As a, I want to, So that" | Đạt, 100% |
 | 100% có AC Given-When-Then, có Happy và Error | Đạt: mọi story có ít nhất 1 Happy và 1 Error hoặc Security hoặc Edge |
 | Có actor hệ thống (Secondary) | Đạt: mục I.2 |
@@ -327,4 +353,5 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | Q16 | Tách task "cập nhật ma trận quyền và BR" làm trước F04, F05; hoãn việc A (Hybrid) | `KE-HOACH-XAY-DUNG-LAI.md` |
 
 Đã chốt ngày 26/10/2026 (WP0, `docs/open-questions.md`): Q-017 không đưa "tỷ lệ hàng bị khóa" vào Bảng điều khiển; Q-018 duyệt ma trận quyền (ADMIN giữ quyền xem); Q-019 nạp một bộ 5 file ≤ 20 giây, 10 người dùng đồng thời; Q-021 mặc định BR-49 → BR-51 là 60 ngày, 20 ngày, 30%.
+Đã chốt ngày 01/11/2026 (Q-059): giao diện song ngữ VI/EN tự viết (không thêm thư viện) và nút sáng/tối ba trạng thái; thêm `US-ALL-04`, `US-ALL-05` (15 AC).
 Còn mở: thời gian dự phòng debug (Q-019); số nguyên liệu bản thật (Q-009, chốt khi có file Master thật); BR-52 và US-SUP-10 vẫn `PROPOSED`.

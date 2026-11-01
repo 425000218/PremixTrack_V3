@@ -3,7 +3,7 @@
 Phiên bản: 1.3 · Ngày: 25/10/2026 · Người quyết định nghiệp vụ: chủ dự án
 Bản sao trong PremixTrack_V3 (15/10/2026): chỉ đổi tiền tố stored procedure `sp_` → `usp_` theo quyết định C4 của kế hoạch (chủ dự án chốt 15/10/2026, GV-03); nội dung nghiệp vụ giữ nguyên bản 1.2.
 Nguồn: dự án cũ `PremixTrack-FE`, nhánh `refactor`, commit `f23a8ad` (TASK-001 → TASK-036, TASK-038 → TASK-040 DONE; TASK-037 chuyển sang dự án mới). **Dự án cũ dừng ở đây**; mọi việc tiếp theo làm ở dự án mới.
-Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A). · 1.3 (25/10/2026) hợp nhất User Story (`USER-STORIES.md` 1.1), thêm đánh giá khả thi (mục 1.1), tách ADMIN khỏi nghiệp vụ điều phối, FACTORY lập kế hoạch giao và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, quyền `audit.view`, 3 luồng mới (6.7 → 6.9), bước 5a (cập nhật ma trận quyền) ở E.3; chủ dự án chốt Q1 → Q16 · 1.3.1 (28/10/2026) sửa mục 5.9 và dòng F08 ở mục 3.1 cho khớp Q-028 (27/10/2026): `purchase-need.view` cho ADMIN, PLANNER; `purchase-need.edit` chỉ PLANNER
+Lịch sử: 1.0 (12/10/2026) bản đầu · 1.1 (13/10/2026) chốt 12 câu hỏi mở (mục 16.1), kiến trúc 3 lớp (Phụ lục E.0), chi tiết nút "Đề xuất" và trừ kế hoạch không PO theo TASK-036 đã duyệt (BR-36b, BR-36c, mục 5.7) · 1.2 (13/10/2026) TASK-036, TASK-039, TASK-040 đã làm xong và chạy trên bản deploy: thêm quyết định **A7** (chặn tự nâng quyền), quy tắc tự thao tác trên tài khoản mình, chi tiết lỗi API tài khoản và vai trò (mục 3.3, 3.4, 5.1), màn hình Phân quyền (mục 9), AC của TASK-036/039/040, danh sách cần mua (mục 5.9, Q-045), bẫy kỹ thuật mới (Phụ lục B), baseline 23 bảng (Phụ lục A). · 1.3 (25/10/2026) hợp nhất User Story (`USER-STORIES.md` 1.1), thêm đánh giá khả thi (mục 1.1), tách ADMIN khỏi nghiệp vụ điều phối, FACTORY lập kế hoạch giao và sửa nhu cầu, PLANNER bật/tắt theo dõi cặp, quyền `audit.view`, 3 luồng mới (6.7 → 6.9), bước 5a (cập nhật ma trận quyền) ở E.3; chủ dự án chốt Q1 → Q16 · 1.3.2 (01/11/2026) mục 9 (VI/EN, sáng/tối, số và ngày giờ, phần không dịch) và mục 11 (`localStorage` hai khóa) theo Q-059; thêm `US-ALL-04`, `US-ALL-05`, Gói module M12 · 1.3.1 (28/10/2026) sửa mục 5.9 và dòng F08 ở mục 3.1 cho khớp Q-028 (27/10/2026): `purchase-need.view` cho ADMIN, PLANNER; `purchase-need.edit` chỉ PLANNER
 Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án chốt trong dự án cũ; `PROPOSED`, `NEEDS_CONFIRMATION` chưa phải yêu cầu chính thức.
 
 ## 0. Cách dùng file này
@@ -76,7 +76,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 | Dự phóng tồn 28 ngày, nhu cầu tháng sửa tay, PO trễ hạn nhận, đề xuất lịch giao, nút "Đề xuất" trên lưới kế hoạch giao | Đã chốt và làm trong dự án cũ (bản 2; nút "Đề xuất" ở TASK-036) |
 | Phân quyền động (vai trò, quyền trong CSDL, màn hình Phân quyền) | Đã chốt và làm trong dự án cũ (TASK-039, TASK-040, 13/10/2026) |
 | Danh sách cần mua (từ báo thiếu nguồn của nút "Đề xuất") | Đã chốt (Q-045), **chưa làm** ở dự án cũ (TASK-037 chuyển sang dự án mới), mục 5.9 |
-| Giao diện hai ngôn ngữ VI/EN, sáng/tối | Đã chốt 10/10/2026 |
+| Giao diện hai ngôn ngữ VI/EN, sáng/tối | Đã chốt 10/10/2026; chi tiết cách làm chốt 01/11/2026 (Q-059), mục 9 và 11 |
 | Sai số chấp nhận khoảng 5% (NL dùng ít cần chính xác hơn) | |
 
 ### 2.2. Làm sau
@@ -767,7 +767,12 @@ Quy ước:
 - Màu mức: CRITICAL đỏ, WARNING vàng, BALANCED xanh lá, OVERSTOCK tím, NO_DEMAND xám; luôn kèm chữ hoặc biểu tượng.
 - Ngày `dd/MM/yyyy`. Số cùng một quy ước ở VI và EN: dấu phẩy nhóm nghìn, dấu chấm thập phân (1,234.5); file nguồn vẫn đọc theo định dạng riêng.
 - Lượng kg theo `DisplayDecimals`; lưới kế hoạch giao dùng tấn.
-- Hai ngôn ngữ VI/EN đồng bộ mọi màn hình, mặc định tiếng Việt; không dịch thông báo server và dữ liệu danh mục. Sáng/tối theo máy lần đầu, lưu ở trình duyệt.
+- **Hai ngôn ngữ VI/EN** (chủ dự án chốt 10/10/2026, chi tiết chốt 01/11/2026, Q-059; story `US-ALL-04`, Gói module `M12`): mặc định tiếng Việt; đổi bằng nút ở Header và ở góc trên màn Đăng nhập, đổi đồng bộ mọi màn hình, `document.documentElement.lang` và `document.title`. Cơ chế **tự viết** bằng React Context và từ điển có kiểu (`vi` và `en` cùng bộ khóa, TypeScript báo thiếu), chia file theo module ở `client/src/i18n/messages/<module>.ts`; **không thêm thư viện** (không react-i18next).
+- **Không dịch:** thông báo lỗi do server trả (tiếng Việt, hiển thị nguyên văn ở giao diện EN) và dữ liệu danh mục (tên nhà máy, nguyên liệu, NCC, nhóm, tên và mô tả vai trò, nội dung nhật ký). Dịch thông báo theo mã lỗi (`error.code`) **có thể làm sau, chưa phải yêu cầu** (Phụ lục B).
+- **Số và ngày giờ:** một quy ước `1,234.5` cho cả VI và EN; ngày giờ một kiểu `dd/MM/yyyy HH:mm` cho cả hai ngôn ngữ, theo `APP_TIMEZONE` (không viết cứng múi giờ trong client); tất cả qua một bộ định dạng `fmt`.
+- **Sáng/tối** (`US-ALL-05`): nút ba trạng thái Theo máy / Sáng / Tối; lần đầu là Theo máy (`prefers-color-scheme`); ghi đè được và áp ngay mọi màn hình. Nút ngôn ngữ và nút sáng/tối gom thành một cụm nhỏ ở Header; Header ở 375px không quá 2 hàng.
+- **Lưu lựa chọn:** `localStorage` đúng hai khóa `premixtrack_language` (`vi`, `en`) và `premixtrack_theme` (`system`, `light`, `dark`); không phải token (mục 11). Lỗi đọc hoặc ghi thì dùng mặc định.
+- **Quyền:** hai lựa chọn này không cần mã quyền (ai cũng đổi được trên máy mình); không chạm ma trận quyền, stored procedure, schema, API.
 - Bảng vị thế: cột đầu gộp Mức · NM · Mã và tên NL, cố định khi cuộn ngang; mẫu cột **Gọn** / **Đầy đủ**, bật tắt theo nhóm; xếp theo NM hoặc theo NL.
 - Nút ẩn theo quyền chỉ để tiện; quyền thật kiểm ở server.
 - **Yêu cầu mới của giảng viên (`skill.md` mục 8):** mọi bảng danh sách có phân trang (Tất cả / 50 / 20 / 10), sắp xếp, lọc, tìm kiếm.
@@ -783,6 +788,7 @@ Quy ước:
 
 - Đăng nhập tài khoản nội bộ; mật khẩu bcrypt; quá 5 lần sai / 15 phút / IP → chặn tạm; mật khẩu mới ≥ 8 ký tự.
 - Phiên: access token (15 phút) không lưu ở `localStorage`, `sessionStorage` hay `document.cookie`, chỉ ở bộ nhớ trang. Refresh token (7 ngày) ở cookie `HttpOnly; Secure (production); SameSite=Strict; Path=/api/v1/auth`, server chỉ lưu SHA-256, xoay vòng mỗi lần dùng, dùng lại token cũ thì thu hồi cả người dùng (Q-012 Hybrid, 01/11/2026). Cùng origin, không bật CORS. Giảng viên đã chốt Q-N05 theo phương án này (chủ dự án báo 01/11/2026).
+- Lưu ở trình duyệt, ngoại lệ có điều kiện (Q-059, 01/11/2026): **chỉ** lựa chọn giao diện được ghi vào `localStorage`, đúng hai khóa `premixtrack_language` và `premixtrack_theme`, và chỉ trong `client/src/i18n/`, `client/src/theme/` (và file áp chủ đề sớm `client/public/theme-init.js`, nếu có). Không khóa nào khác; không token, tên đăng nhập hay dữ liệu cá nhân. `sessionStorage`, `document.cookie`, IndexedDB, Cache Storage vẫn cấm toàn bộ `client/src/`. Test `unit/clientTokenStorage.test.ts` được **nới có điều kiện** theo đó và có thêm ca khẳng định đúng hai khóa (không làm yếu test: access token vẫn chỉ ở bộ nhớ trang).
 - Không trả mật khẩu, hash ra API; lỗi 500 không lộ chi tiết SQL.
 - Không đưa mật khẩu, khóa bí mật, chuỗi kết nối, IP nội bộ vào source, docs, log, test.
 - Múi giờ: CSDL lưu UTC; ứng dụng có cấu hình `APP_TIMEZONE` (mặc định `Asia/Ho_Chi_Minh`); **một hàm duy nhất** tính "hôm nay"; Domain không gọi thời gian hệ thống, ngày chốt luôn là tham số (DEC-19).
@@ -955,7 +961,7 @@ Quy ước:
 - **Tự nâng quyền:** phân quyền động cho phép tạo vai trò có `user.update` → người đó tự gán ADMIN cho mình nếu không có quy tắc A7 và cấm tự đổi vai trò. Viết test cho cả hai.
 - **Quyền cũ trong phiên:** nếu quyền nằm trong JWT thì bỏ quyền không có hiệu lực tới khi token hết hạn. Dự án cũ đọc lại quyền từ CSDL mỗi request (A6); dự án mới chọn Hybrid (access Bearer 15 phút, Q-012) cũng phải giữ A6; hạn 15 phút còn giảm thời gian token bị đánh cắp có hiệu lực.
 - **Đổi đơn vị kg ↔ tấn:** API trả tấn cho lưới phải làm tròn 3 số lẻ ở server, nếu không giao diện gửi lại số lẻ hơn quy tắc nhập → 400 khi Lưu.
-- **Thông báo lỗi server chỉ tiếng Việt** (409, A7…), giao diện EN hiện nguyên câu tiếng Việt. Dự án mới nếu muốn VI/EN đầy đủ thì trả mã lỗi (`error.code`) và để giao diện dịch.
+- **Thông báo lỗi server chỉ tiếng Việt** (409, A7…), giao diện EN hiện nguyên câu tiếng Việt. Dự án mới nếu muốn VI/EN đầy đủ thì trả mã lỗi (`error.code`) và để giao diện dịch. **V3 (Q-059, 01/11/2026): giữ nguyên thông báo tiếng Việt của server, không dịch; dịch theo mã lỗi có thể làm sau, chưa phải yêu cầu (mục 9).**
 - **Tài khoản:** dự án mới không chép dữ liệu `sys_User` của dự án cũ; tạo tài khoản mới, mỗi tài khoản một mật khẩu riêng.
 
 ## Phụ lục C. Ánh xạ tài liệu dự án cũ
