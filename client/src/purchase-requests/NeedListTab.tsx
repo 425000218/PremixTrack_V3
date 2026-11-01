@@ -1,24 +1,29 @@
 // Tab "Danh sách cần mua" của Đề nghị mua (F08b, US-SUP-10, đặc tả 5.9): lọc trạng thái, nhà máy; tìm mã, tên NL, mã nhà máy; sắp xếp;
 // phân trang Tất cả / 50 / 20 / 10. Người có purchase-need.edit đổi trạng thái dòng CHỜ sang ĐÃ CHUYỂN hoặc BỎ (trạng thái cuối).
 // "Đã chuyển" chỉ là nhãn: hệ thống KHÔNG tự tạo đề nghị mua. Lượng thiếu do server tính tới hết 28 ngày dự phóng + mức an toàn (Q-027).
+// Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
-import { formatDate } from '../position/positionUi';
+import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_ERROR, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
-import { changeNeedStatus, listNeeds, NEED_STATUSES, NEED_STATUS_LABEL, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
-import { errorText } from './RequestDialogs';
+import { held, heldError, heldLoadError, type Held } from './heldMessage';
+import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
 
-const NUMBER = new Intl.NumberFormat('en-US');
 const STATUS_CLASS: Record<NeedStatus, string> = {
   WAITING: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   CONVERTED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
   DROPPED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
 };
 
-export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boolean; reloadToken: number; onNotice(message: string): void }) {
+export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boolean; reloadToken: number; onNotice(message: Held): void }) {
+  const { user } = useAuth();
+  const { t, fmt } = useI18n();
+  const pr = t.purchaseRequests;
+  const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'createdAt', order: 'desc' });
   const [status, setStatus] = useState('');
   const [factoryId, setFactoryId] = useState('');
@@ -26,7 +31,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const [rows, setRows] = useState<PurchaseNeed[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Held | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [changing, setChanging] = useState<PurchaseNeed | null>(null);
 
@@ -50,7 +55,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
         if (err instanceof ApiError && err.status === 401) return;
         setRows([]);
         setMeta(null);
-        setError(err instanceof ApiError ? err.message : 'Không tải được danh sách cần mua');
+        setError(heldLoadError(err, (m) => m.purchaseRequests.needs.loadError));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -59,19 +64,19 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   }, [queryString, reloadKey, reloadToken]);
 
   const columns: Column<PurchaseNeed>[] = [
-    { key: 'factoryCode', label: 'Nhà máy', sortKey: 'factoryCode', render: (r) => r.factoryCode },
-    { key: 'materialCode', label: 'Mã NL', sortKey: 'materialCode', render: (r) => r.materialCode },
-    { key: 'materialName', label: 'Tên nguyên liệu', sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'shortageKg', label: 'Lượng thiếu (kg)', sortKey: 'shortageKg', render: (r) => NUMBER.format(r.shortageKg), className: 'text-right' },
-    { key: 'snapshotDate', label: 'Ngày chốt', sortKey: 'snapshotDate', render: (r) => formatDate(r.snapshotDate) },
+    { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
+    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
+    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
+    { key: 'shortageKg', label: pr.needs.shortage, sortKey: 'shortageKg', render: (r) => fmt.dec(r.shortageKg, 3), className: 'text-right' },
+    { key: 'snapshotDate', label: pr.col.snapshotDate, sortKey: 'snapshotDate', render: (r) => fmt.date(r.snapshotDate, timeZone) },
     {
       key: 'status',
-      label: 'Trạng thái',
+      label: pr.col.status,
       sortKey: 'status',
-      render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{NEED_STATUS_LABEL[r.needStatus]}</span>,
+      render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{pr.needStatus[r.needStatus]}</span>,
     },
-    { key: 'createdByName', label: 'Người thêm', render: (r) => r.createdByName },
-    { key: 'createdAt', label: 'Thời điểm', sortKey: 'createdAt', render: (r) => formatDate(r.createdAt.slice(0, 10)) },
+    { key: 'createdByName', label: pr.col.addedBy, render: (r) => r.createdByName },
+    { key: 'createdAt', label: pr.col.at, sortKey: 'createdAt', render: (r) => fmt.dateTime(r.createdAt, timeZone) },
     ...(canEdit
       ? [
           {
@@ -80,7 +85,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
             render: (r: PurchaseNeed) =>
               r.needStatus === 'WAITING' ? (
                 <button type="button" className={BUTTON} onClick={() => setChanging(r)}>
-                  Đổi trạng thái
+                  {pr.changeStatus}
                 </button>
               ) : null,
           } satisfies Column<PurchaseNeed>,
@@ -93,20 +98,20 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const filterControls = (
     <>
       <label className="flex flex-col gap-1 text-sm">
-        Trạng thái
+        {pr.filter.status}
         <select className={selectClass} value={status} onChange={(e) => { setStatus(e.target.value); resetPage(); }}>
-          <option value="">Tất cả</option>
+          <option value="">{t.common.table.all}</option>
           {NEED_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {NEED_STATUS_LABEL[s]}
+              {pr.needStatus[s]}
             </option>
           ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Nhà máy
+        {pr.filter.factory}
         <select className={selectClass} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); resetPage(); }}>
-          <option value="">Tất cả</option>
+          <option value="">{t.common.table.all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
@@ -120,15 +125,12 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const filtered = query.search.trim() !== '' || status !== '' || factoryId !== '';
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        Cặp thiếu nguồn ghi từ nút "Đưa vào danh sách cần mua" ở Kế hoạch giao. Lượng thiếu tính tới hết 28 ngày dự phóng + mức an toàn tại ngày chốt ghi trong
-        bảng. "Đã chuyển" chỉ là nhãn: hệ thống không tự tạo đề nghị mua.
-      </p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{pr.needs.help}</p>
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{error.msg(t)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            Thử lại
+            {pr.retry}
           </button>
         </div>
       )}
@@ -141,8 +143,8 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           query={query}
           onQueryChange={setQuery}
           loading={loading}
-          searchPlaceholder="Tìm mã hoặc tên NL, mã nhà máy"
-          emptyText={error ? 'Không tải được dữ liệu' : filtered ? 'Không có dòng nào khớp bộ lọc' : 'Chưa có cặp nào trong danh sách cần mua'}
+          searchPlaceholder={pr.needs.searchPlaceholder}
+          emptyText={error ? pr.emptyError : filtered ? pr.needs.emptyFiltered : pr.needs.empty}
           filters={filterControls}
         />
       </div>
@@ -152,7 +154,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           onClose={() => setChanging(null)}
           onSaved={(n) => {
             setChanging(null);
-            onNotice(`Đã đổi ${n.factoryCode} · ${n.materialCode} sang "${NEED_STATUS_LABEL[n.needStatus]}"`);
+            onNotice(held((m) => m.purchaseRequests.needs.changed(n.factoryCode, n.materialCode, m.purchaseRequests.needStatus[n.needStatus])));
             setReloadKey((k) => k + 1);
           }}
         />
@@ -162,8 +164,10 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
 }
 
 function ChangeNeedDialog({ need, onClose, onSaved }: { need: PurchaseNeed; onClose(): void; onSaved(need: PurchaseNeed): void }) {
+  const { t, fmt } = useI18n();
+  const pr = t.purchaseRequests;
   const [status, setStatus] = useState<NeedTargetStatus>('CONVERTED');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Held | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: { preventDefault(): void }) {
@@ -173,7 +177,7 @@ function ChangeNeedDialog({ need, onClose, onSaved }: { need: PurchaseNeed; onCl
     try {
       onSaved(await changeNeedStatus(need.needId, status));
     } catch (err) {
-      setError(errorText(err, 'Không đổi được trạng thái'));
+      setError(heldError(err, (m) => m.purchaseRequests.statusChangeError));
     } finally {
       setBusy(false);
     }
@@ -181,39 +185,41 @@ function ChangeNeedDialog({ need, onClose, onSaved }: { need: PurchaseNeed; onCl
 
   const dropping = status === 'DROPPED';
   return (
-    <Dialog title="Đổi trạng thái dòng cần mua" onClose={onClose}>
+    <Dialog title={pr.needs.dialogTitle} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <p className="text-sm">
-          <strong>{need.factoryCode}</strong> · {need.materialCode} — {need.materialName}: thiếu <strong>{NUMBER.format(need.shortageKg)} kg</strong>
+          <strong>{need.factoryCode}</strong> · {need.materialCode} — {need.materialName}
+          {pr.needs.dialogBefore}
+          <strong>{fmt.dec(need.shortageKg, 3)} kg</strong>
         </p>
         <fieldset className="flex flex-col gap-2 text-sm">
-          <legend className="mb-1">Chuyển sang</legend>
+          <legend className="mb-1">{pr.moveTo}</legend>
           <label className="flex items-center gap-2">
             <input type="radio" name="need-status" value="CONVERTED" checked={status === 'CONVERTED'} onChange={() => setStatus('CONVERTED')} />
-            Đã chuyển (đã đưa sang mua hoặc tạo đề nghị)
+            {pr.needs.converted}
           </label>
           <label className="flex items-center gap-2">
             <input type="radio" name="need-status" value="DROPPED" checked={status === 'DROPPED'} onChange={() => setStatus('DROPPED')} />
-            Bỏ
+            {pr.needs.dropped}
           </label>
         </fieldset>
         {dropping && (
           <p role="alert" className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
-            Bỏ dòng cần mua này? Trạng thái cuối, không đổi lại được (có thể thêm lại cặp từ Kế hoạch giao).
+            {pr.needs.dropWarning}
           </p>
         )}
-        <p className="text-xs text-slate-600 dark:text-slate-400">Đã chuyển và Bỏ là trạng thái cuối; hệ thống không tự tạo đề nghị mua.</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{pr.needs.finalNote}</p>
         {error && (
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
+            {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={onClose}>
-            Đóng
+            {pr.close}
           </button>
           <button type="submit" className={dropping ? BUTTON_DANGER : BUTTON_PRIMARY} disabled={busy}>
-            {busy ? 'Đang lưu…' : dropping ? 'Xác nhận bỏ' : 'Lưu'}
+            {busy ? pr.saving : dropping ? pr.needs.confirmDrop : pr.save}
           </button>
         </div>
       </form>

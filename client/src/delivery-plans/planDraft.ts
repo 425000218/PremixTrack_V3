@@ -1,6 +1,8 @@
 // Dòng nháp của lưới Kế hoạch giao và cách nút "Đề xuất" điền vào lưới (F04c, BR-36b, đặc tả 5.7). Hàm thuần, không gọi API.
 // Quy tắc: PO đã có dòng trong lưới → điền vào ô TRỐNG của dòng đó (ô đã có số giữ nguyên); ngược lại → dòng nháp mới. Bấm lại: bỏ nháp cũ rồi điền lại.
-// Không tính gì về tồn hay lịch: mọi số do server trả (G3).
+// Không tính gì về tồn hay lịch: mọi số do server trả (G3). Lời giải thích và ghi chú KHÔNG cất thành chữ trong nháp: nháp giữ dữ liệu có cấu trúc
+// (lần giao đề xuất, vị trí ô, số PO) và chữ được dựng lúc vẽ theo ngôn ngữ đang chọn (US-ALL-04), nên đổi ngôn ngữ khi lưới đang sửa dở vẫn đúng.
+import type { Formatters, Messages } from '../i18n';
 import type { NewLine } from './AddLineDialog';
 import type { PairSuggestion, PlanSuggestions, SuggestedDelivery } from './deliveryPlanApi';
 
@@ -13,39 +15,34 @@ export interface DraftLine extends NewLine {
   short: number[] | null;
   /** true: dòng nháp do "Đề xuất" tạo, chưa lưu. */
   draft?: boolean;
-  /** Ô (chỉ số ngày) do "Đề xuất" điền → lời giải thích. */
-  hints?: Record<number, string>;
+  /** Ô (chỉ số ngày) do "Đề xuất" điền → lần giao đề xuất tương ứng; lời giải thích dựng bằng explainLines. */
+  hints?: Record<number, SuggestedDelivery>;
 }
 
 const DAY_MS = 86_400_000;
 const dayIndex = (weekStart: string, date: string) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${weekStart}T00:00:00Z`)) / DAY_MS);
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const UNIT_SOURCE: Record<SuggestedDelivery['unitSource'], string> = {
-  PAIR_QTY: 'định mức của cặp',
-  PAIR_DAYS: 'N ngày riêng của cặp',
-  BULK_DEFAULT: 'mặc định hàng xá',
-  DEFAULT_DAYS: 'N ngày chung',
-};
 
 /** Lời giải thích của một lần giao đề xuất: mốc, trễ hay không, tồn trước giao, lượng một chuyến và nguồn, số chuyến, PO còn lại, DOI sau giao. */
-export function explain(d: SuggestedDelivery): string {
-  const milestone = `Mốc cần hàng về trước ${dm(d.milestoneDate)}${d.late ? ` — trễ so với mốc ${dm(d.milestoneDate)}` : ''}`;
+export function explainLines(t: Messages, fmt: Formatters, d: SuggestedDelivery): string[] {
+  const e = t.deliveryPlans.explain;
+  const num = (v: number) => fmt.dec(v, 3);
   return [
-    milestone,
-    `Tồn trước giao ${d.stockBeforeTons} tấn (tiêu hao ${d.dailyTons} tấn/ngày)`,
-    `Lượng một chuyến ${d.unitTons} tấn (${UNIT_SOURCE[d.unitSource]}) × ${d.k} chuyến${d.tons < d.k * d.unitTons ? ` (giao tối đa PO còn lại: ${d.tons} tấn)` : ""}`,
-    `PO còn lại sau giao ${d.poRemainingAfterTons} tấn`,
-    `DOI sau giao ${d.doiAfter} ngày`,
-  ].join('\n');
+    e.milestone(dm(d.milestoneDate), d.late),
+    e.stockBefore(num(d.stockBeforeTons), num(d.dailyTons)),
+    e.unit(num(d.unitTons), e.unitSource[d.unitSource], d.k, d.tons < d.k * d.unitTons ? num(d.tons) : null),
+    e.poRemaining(num(d.poRemainingAfterTons)),
+    e.doiAfter(num(d.doiAfter)),
+  ];
 }
 
 export interface ApplyResult {
   rows: DraftLine[];
   filled: number;
-  /** Ô đã có số nên giữ số cũ, bỏ đề xuất. */
+  /** Ô đã có số nên giữ số cũ, bỏ đề xuất: nhãn "nhà máy · NL · dd/MM" (mã và ngày, không phụ thuộc ngôn ngữ). */
   kept: string[];
   /** Dòng PO không có nhà cung cấp nên không tạo được dòng. */
-  skipped: string[];
+  skipped: { where: string; poNumber: string }[];
 }
 
 /** Điền đề xuất vào lưới hiện tại. `supplierName` tra tên NCC theo id; `newKey` sinh khóa dòng mới. */
@@ -62,20 +59,19 @@ export function applySuggestions(current: DraftLine[], sug: PlanSuggestions, sup
       for (const l of del.lines) {
         const where = `${pair.factoryCode} · ${pair.materialCode} · ${dm(del.date)}`;
         if (l.supplierId === null) {
-          out.skipped.push(`${where} (PO ${l.poNumber} chưa có nhà cung cấp)`);
+          out.skipped.push({ where, poNumber: l.poNumber });
           continue;
         }
         const idx = rows.findIndex((r) => r.factoryId === pair.factoryId && r.materialId === pair.materialId && r.supplierId === l.supplierId && r.poNumber === l.poNumber);
-        const text = explain(del);
         if (idx >= 0) {
           const target = rows[idx];
           if (target.cells[day] !== '') {
             out.kept.push(where);
             continue;
           }
-          rows = rows.map((r, i) => (i === idx ? { ...r, cells: r.cells.map((c, d) => (d === day ? String(l.tons) : c)), hints: { ...r.hints, [day]: text } } : r));
+          rows = rows.map((r, i) => (i === idx ? { ...r, cells: r.cells.map((c, d) => (d === day ? String(l.tons) : c)), hints: { ...r.hints, [day]: del } } : r));
         } else {
-          rows = [...rows, newDraftLine(pair, l.supplierId, l.supplierCode, supplierName(l.supplierId), l.poNumber, day, String(l.tons), text, newKey())];
+          rows = [...rows, newDraftLine(pair, l.supplierId, l.supplierCode, supplierName(l.supplierId), l.poNumber, day, String(l.tons), del, newKey())];
         }
         out.filled += 1;
       }
@@ -85,7 +81,7 @@ export function applySuggestions(current: DraftLine[], sug: PlanSuggestions, sup
   return out;
 }
 
-function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: string | null, name: string | undefined, poNumber: string, day: number, tons: string, hint: string, key: string): DraftLine {
+function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: string | null, name: string | undefined, poNumber: string, day: number, tons: string, hint: SuggestedDelivery, key: string): DraftLine {
   return {
     key,
     factoryId: pair.factoryId,

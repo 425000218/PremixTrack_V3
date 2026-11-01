@@ -7,7 +7,7 @@ export type NeedStatus = (typeof NEED_STATUSES)[number];
 export type NeedTargetStatus = Exclude<NeedStatus, 'WAITING'>;
 
 /** Nhãn theo đặc tả 5.9: CHỜ / ĐÃ CHUYỂN / BỎ. */
-export const NEED_STATUS_LABEL: Record<NeedStatus, string> = { WAITING: 'Chờ', CONVERTED: 'Đã chuyển', DROPPED: 'Bỏ' };
+// (chữ hiển thị ở i18n/messages/purchaseRequests.ts, khóa needStatus; ở đây chỉ giữ mã trạng thái)
 
 export interface PurchaseNeed {
   needId: number;

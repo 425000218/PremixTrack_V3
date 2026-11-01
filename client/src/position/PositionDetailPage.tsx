@@ -1,22 +1,21 @@
 // Khung chi tiết một cặp (F04a, US-POS-01, AC-POS-01.3): thành phần tính, ngưỡng đang áp dụng, dòng PO (FIFO, tuổi, tô đỏ dòng
 // trễ hạn nhận), TO đi đường, lệnh khóa, phiếu nhận sau ngày chốt. Mục "Nhu cầu tháng" (F04b) cho sửa, bỏ nhu cầu khi có quyền; khóa, kế hoạch giao ở các bước sau.
 // Dự phóng tồn 28 ngày (F04c) ở ProjectionSection. 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi.
+// Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { ALERT_ERROR, BUTTON, CARD } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
-import { FlagChips, formatAge, formatDate, formatDoi, formatKg, LevelBadge } from './positionUi';
+import { FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
 
-const SOURCE_LABEL = { DEFAULT: 'Mặc định', LOW_USAGE: 'NL dùng ít', OVERRIDE: 'Ghi đè của cặp' } as const;
-
-function errorText(err: unknown): string {
-  if (err instanceof ApiError && err.status === 404) return 'Không tìm thấy: ngày chốt chưa nạp hoặc cặp không được theo dõi';
-  if (err instanceof ApiError && err.status === 403) return 'Cặp này không thuộc nhà máy được gán cho tài khoản của bạn';
-  return err instanceof ApiError ? err.message : 'Không tải được chi tiết cặp';
+/** Lỗi đang hiện: mã HTTP và nguyên văn thông báo server; chữ của client chọn lúc vẽ để đổi ngôn ngữ giữa chừng vẫn đúng. */
+interface Failure {
+  status: number | null;
+  server: string | null;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -38,19 +37,20 @@ function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: 
   );
 }
 
-const EMPTY = <p className="text-sm text-slate-500 dark:text-slate-400">Không có dòng nào.</p>;
 const HEAD = 'bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300';
 const TH = 'px-3 py-2 font-medium';
 const TD = 'px-3 py-2';
 const ROW = 'border-t border-slate-100 dark:border-slate-800';
 
 export function PositionDetailPage() {
+  const { t, kg, doi, date } = useDisplay();
+  const d = t.position.detail;
   const [params] = useSearchParams();
   const factoryId = params.get('factoryId') ?? '';
   const materialId = params.get('materialId') ?? '';
   const snapshotDate = params.get('snapshotDate') ?? undefined;
   const [detail, setDetail] = useState<PositionDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -64,7 +64,7 @@ export function PositionDetailPage() {
         if (controller.signal.aborted) return;
         if (err instanceof ApiError && err.status === 401) return; // AuthProvider đưa về trang đăng nhập
         setDetail(null);
-        setError(errorText(err));
+        setError(err instanceof ApiError ? { status: err.status, server: err.message } : { status: null, server: null });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -72,20 +72,24 @@ export function PositionDetailPage() {
     return () => controller.abort();
   }, [factoryId, materialId, snapshotDate, reloadKey]);
 
+  // 404 và 403 dùng câu của client (hiểu theo ngữ cảnh màn hình); lỗi khác hiện nguyên văn server.
+  const errorMessage = (e: Failure) => (e.status === 404 ? d.notFound : e.status === 403 ? d.forbidden : (e.server !== null ? localizeApiMessage(e.server) : d.loadError));
+  const emptyList = <p className="text-sm text-slate-500 dark:text-slate-400">{d.emptyList}</p>;
+
   const p = detail?.position;
   return (
     <section className="flex flex-col gap-4">
       <Link to="/position" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
-        ← Bảng vị thế
+        {d.back}
       </Link>
       <StaleDataBanner />
 
-      {loading && <p className="text-sm text-slate-500">Đang tải…</p>}
+      {loading && <p className="text-sm text-slate-500">{t.common.loading}</p>}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{errorMessage(error)}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            Thử lại
+            {t.position.retry}
           </button>
         </div>
       )}
@@ -99,38 +103,37 @@ export function PositionDetailPage() {
             <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
               <LevelBadge level={p.level} />
               <span>
-                Ngày chốt {formatDate(detail.snapshotDate)} · {p.category} · {p.materialGroup}
+                {d.snapshot(date(detail.snapshotDate))} · {p.category} · {p.materialGroup}
               </span>
             </p>
             <FlagChips flags={p.dataWarnings} poLateAge={p.poLateAge} usageDeviation={p.usageDeviation} />
           </header>
 
-          <Section title="Tồn kho và ngày hết hàng">
+          <Section title={d.stock.title}>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Fact label="SOH (kg)" value={formatKg(p.sohKg)} />
-              <Fact label="Lệnh khóa (kg)" value={formatKg(p.blockedKg)} />
-              <Fact label="Tồn khả dụng (kg)" value={formatKg(p.availableKg)} hint="SOH − khóa, không âm" />
-              <Fact label="DOI (ngày)" value={formatDoi(p.doi)} hint="Khả dụng ÷ tiêu hao/ngày" />
-              <Fact label="Ngày hết hàng" value={formatDate(p.stockoutDate)} />
-              <Fact label="Hàng đi đường (kg)" value={formatKg(p.inTransitKg)} />
-              <Fact label="PO đang về (kg)" value={formatKg(p.poPendingKg)} />
-              <Fact label="Số ngày được bảo vệ" value={formatDoi(p.coverDoi)} hint="Chỉ hiển thị, không đổi mức" />
+              <Fact label={d.stock.soh} value={kg(p.sohKg)} />
+              <Fact label={d.stock.blocked} value={kg(p.blockedKg)} />
+              <Fact label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />
+              <Fact label={d.stock.doi} value={doi(p.doi)} hint={d.stock.doiHint} />
+              <Fact label={d.stock.stockoutDate} value={date(p.stockoutDate)} />
+              <Fact label={d.stock.inTransit} value={kg(p.inTransitKg)} />
+              <Fact label={d.stock.poPending} value={kg(p.poPendingKg)} />
+              <Fact label={d.stock.cover} value={doi(p.coverDoi)} hint={d.stock.coverHint} />
             </dl>
           </Section>
 
-          <Section title="Tiêu hao mỗi ngày">
+          <Section title={d.usage.title}>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Fact label="Nhu cầu tháng (kg)" value={formatKg(p.demandMonthKg)} hint={p.demandOverrideKg !== null ? 'Số sửa tay đang áp dụng' : 'Dự báo của file'} />
-              <Fact label="Dự báo của file (kg)" value={formatKg(p.forecastMonthKg)} hint={p.forecastVersionDate ? `Version ${formatDate(p.forecastVersionDate)}` : undefined} />
-              <Fact label="Theo kế hoạch (kg/ngày)" value={formatKg(p.stdDailyKg)} />
-              <Fact label="Thực tế MTD (kg)" value={formatKg(p.mtdUsageKg)} hint={`${p.activeDays} ngày chạy máy`} />
-              <Fact label="Thực tế (kg/ngày)" value={formatKg(p.actualDailyKg)} />
-              <Fact label="Dùng để tính (kg/ngày)" value={formatKg(p.dailyKg)} hint="Lớn hơn của hai số trên" />
+              <Fact label={d.usage.demand} value={kg(p.demandMonthKg)} hint={p.demandOverrideKg !== null ? d.usage.demandManual : d.usage.demandForecast} />
+              <Fact label={d.usage.forecast} value={kg(p.forecastMonthKg)} hint={p.forecastVersionDate ? d.usage.forecastVersion(date(p.forecastVersionDate)) : undefined} />
+              <Fact label={d.usage.planned} value={kg(p.stdDailyKg)} />
+              <Fact label={d.usage.mtd} value={kg(p.mtdUsageKg)} hint={d.usage.activeDays(p.activeDays)} />
+              <Fact label={d.usage.actual} value={kg(p.actualDailyKg)} />
+              <Fact label={d.usage.used} value={kg(p.dailyKg)} hint={d.usage.usedHint} />
             </dl>
             {p.demandOverride && (
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Số sửa tay {formatKg(p.demandOverride.demandKg)} kg (áp dụng từ {formatDate(p.demandOverride.effectiveDate)}) bởi {p.demandOverride.createdBy}:{' '}
-                {p.demandOverride.reason}
+                {d.usage.override(kg(p.demandOverride.demandKg), date(p.demandOverride.effectiveDate), p.demandOverride.createdBy, p.demandOverride.reason)}
               </p>
             )}
           </Section>
@@ -144,29 +147,29 @@ export function PositionDetailPage() {
 
           <ProjectionSection projection={detail.projection} />
 
-          <Section title="Ngưỡng đang áp dụng">
+          <Section title={d.thresholds.title}>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Fact label="Nguy cấp dưới (ngày)" value={p.thresholds.criticalDays} />
-              <Fact label="Cảnh báo dưới (ngày)" value={p.thresholds.warningDays} />
-              <Fact label="Tồn dư trên (ngày)" value={p.thresholds.overstockDays} />
-              <Fact label="Nguồn ngưỡng" value={SOURCE_LABEL[p.thresholds.source]} />
+              <Fact label={d.thresholds.critical} value={p.thresholds.criticalDays} />
+              <Fact label={d.thresholds.warning} value={p.thresholds.warningDays} />
+              <Fact label={d.thresholds.overstock} value={p.thresholds.overstockDays} />
+              <Fact label={d.thresholds.source} value={d.thresholdSource[p.thresholds.source]} />
             </dl>
           </Section>
 
-          <Section title={`PO đang về (${detail.lines.purchaseOrders.length} dòng, cũ trước)`}>
+          <Section title={d.po.title(detail.lines.purchaseOrders.length)}>
             {detail.lines.purchaseOrders.length === 0 ? (
-              EMPTY
+              emptyList
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left text-sm">
                   <thead className={HEAD}>
                     <tr>
-                      <th className={TH}>Số PO</th>
-                      <th className={TH}>NCC</th>
-                      <th className={`${TH} text-right`}>Còn lại (kg)</th>
-                      <th className={TH}>Ngày tạo</th>
-                      <th className={TH}>Tuổi</th>
-                      <th className={TH}>Trạng thái dòng</th>
+                      <th className={TH}>{d.po.poNumber}</th>
+                      <th className={TH}>{d.po.supplier}</th>
+                      <th className={`${TH} text-right`}>{d.po.remaining}</th>
+                      <th className={TH}>{d.po.created}</th>
+                      <th className={TH}>{d.po.age}</th>
+                      <th className={TH}>{d.po.status}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -176,50 +179,47 @@ export function PositionDetailPage() {
                         <td className={TD}>
                           {l.supplierCode} · {l.supplierName}
                         </td>
-                        <td className={`${TD} text-right`}>{formatKg(l.remainingKg)}</td>
-                        <td className={TD}>{formatDate(l.createdDate)}</td>
+                        <td className={`${TD} text-right`}>{kg(l.remainingKg)}</td>
+                        <td className={TD}>{date(l.createdDate)}</td>
                         <td className={TD}>
-                          {formatAge(l.age)}
-                          {l.lateReceipt && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-red-900/40">Trễ hạn nhận</span>}
+                          {formatAge(t, l.age)}
+                          {l.lateReceipt && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-red-900/40">{d.po.late}</span>}
                         </td>
-                        <td className={TD}>{l.lineStatus ?? '—'}</td>
+                        <td className={TD}>{l.lineStatus ?? t.position.dash}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tuổi tính tới {detail.poAgeBasis.reference === 'TODAY' ? 'hôm nay' : 'ngày chốt'} ({formatDate(detail.poAgeBasis.refDate)}); trễ hạn nhận từ{' '}
-              {detail.poAgeBasis.lateMonths} tháng.
-            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
           </Section>
 
-          <Section title={`TO đang đi đường (${detail.lines.inTransit.length})`}>
+          <Section title={d.transit.title(detail.lines.inTransit.length)}>
             {detail.lines.inTransit.length === 0 ? (
-              EMPTY
+              emptyList
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left text-sm">
                   <thead className={HEAD}>
                     <tr>
-                      <th className={TH}>Số TO</th>
-                      <th className={TH}>Kho đi</th>
-                      <th className={TH}>Ngày xuất</th>
-                      <th className={`${TH} text-right`}>Kg xuất</th>
+                      <th className={TH}>{d.transit.toNumber}</th>
+                      <th className={TH}>{d.transit.from}</th>
+                      <th className={TH}>{d.transit.shipped}</th>
+                      <th className={`${TH} text-right`}>{d.transit.shippedKg}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {detail.lines.inTransit.map((t) => (
-                      <tr key={t.transferNumber} className={ROW}>
+                    {detail.lines.inTransit.map((tr) => (
+                      <tr key={tr.transferNumber} className={ROW}>
                         <td className={TD}>
-                          <Link className="text-sky-700 hover:underline dark:text-sky-400" to={`/transfers/${encodeURIComponent(t.transferNumber)}`}>
-                            {t.transferNumber}
+                          <Link className="text-sky-700 hover:underline dark:text-sky-400" to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
+                            {tr.transferNumber}
                           </Link>
                         </td>
-                        <td className={TD}>{t.fromFactoryCode}</td>
-                        <td className={TD}>{formatDate(t.shippedDate)}</td>
-                        <td className={`${TD} text-right`}>{formatKg(t.shippedKg)}</td>
+                        <td className={TD}>{tr.fromFactoryCode}</td>
+                        <td className={TD}>{date(tr.shippedDate)}</td>
+                        <td className={`${TD} text-right`}>{kg(tr.shippedKg)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -228,27 +228,27 @@ export function PositionDetailPage() {
             )}
           </Section>
 
-          <Section title={`Lệnh khóa đang hiệu lực (${detail.lines.blocks.length})`}>
+          <Section title={d.blocks.title(detail.lines.blocks.length)}>
             {detail.lines.blocks.length === 0 ? (
-              EMPTY
+              emptyList
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left text-sm">
                   <thead className={HEAD}>
                     <tr>
-                      <th className={`${TH} text-right`}>Kg khóa</th>
-                      <th className={TH}>Lý do</th>
-                      <th className={TH}>Từ ngày</th>
-                      <th className={TH}>Đến ngày</th>
+                      <th className={`${TH} text-right`}>{d.blocks.kg}</th>
+                      <th className={TH}>{d.blocks.reason}</th>
+                      <th className={TH}>{d.blocks.from}</th>
+                      <th className={TH}>{d.blocks.to}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {detail.lines.blocks.map((b) => (
                       <tr key={b.blockId} className={ROW}>
-                        <td className={`${TD} text-right`}>{formatKg(b.blockedKg)}</td>
-                        <td className={TD}>{b.reason ?? '—'}</td>
-                        <td className={TD}>{formatDate(b.startDate)}</td>
-                        <td className={TD}>{b.endDate ? formatDate(b.endDate) : 'Chưa mở khóa'}</td>
+                        <td className={`${TD} text-right`}>{kg(b.blockedKg)}</td>
+                        <td className={TD}>{b.reason ?? t.position.dash}</td>
+                        <td className={TD}>{date(b.startDate)}</td>
+                        <td className={TD}>{b.endDate ? date(b.endDate) : d.blocks.open}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -257,18 +257,18 @@ export function PositionDetailPage() {
             )}
           </Section>
 
-          <Section title={`Phiếu nhận sau ngày chốt (${detail.lines.receiptsAfter.length})`}>
+          <Section title={d.receipts.title(detail.lines.receiptsAfter.length)}>
             {detail.lines.receiptsAfter.length === 0 ? (
-              EMPTY
+              emptyList
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-left text-sm">
                   <thead className={HEAD}>
                     <tr>
-                      <th className={TH}>Số phiếu</th>
-                      <th className={TH}>Số PO</th>
-                      <th className={TH}>Ngày nhận</th>
-                      <th className={`${TH} text-right`}>Kg nhận</th>
+                      <th className={TH}>{d.receipts.number}</th>
+                      <th className={TH}>{d.receipts.poNumber}</th>
+                      <th className={TH}>{d.receipts.date}</th>
+                      <th className={`${TH} text-right`}>{d.receipts.kg}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -276,15 +276,15 @@ export function PositionDetailPage() {
                       <tr key={r.receiptNumber} className={ROW}>
                         <td className={TD}>{r.receiptNumber}</td>
                         <td className={TD}>{r.poNumber}</td>
-                        <td className={TD}>{formatDate(r.inventoryDate)}</td>
-                        <td className={`${TD} text-right`}>{formatKg(r.receivedKg)}</td>
+                        <td className={TD}>{date(r.inventoryDate)}</td>
+                        <td className={`${TD} text-right`}>{kg(r.receivedKg)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            <p className="text-xs text-slate-500 dark:text-slate-400">Chỉ hiển thị: số này đã nằm trong PO đang về của ngày chốt, không cộng vào tồn.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{d.receipts.note}</p>
           </Section>
         </>
       )}

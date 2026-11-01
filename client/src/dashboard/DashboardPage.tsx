@@ -2,15 +2,16 @@
 // tồn bị khóa (số cặp, tổng kg; không có tỷ lệ — Q-017), cờ dữ liệu, ngày chốt và lần nạp gần nhất. Chỉ xem.
 // Mức và DOI lấy nguyên từ server (kết quả vị thế đã tính); giao diện không tính lại. Bấm ô mức hoặc ô cặp → sang màn hình Vị thế
 // (UF-09) với bộ lọc giữ nhà máy, Category, Nhóm. Thanh "dữ liệu cũ" (BR-48, UF-11a) nằm ở đầu trang.
+// Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
-import { LEVELS, listSnapshotDates, type AlertLevel } from '../position/positionApi';
-import { FLAG_LABEL, formatDate, formatDoi, formatKg, INFO_FLAGS, LEVEL_CLASS, LEVEL_LABEL } from '../position/positionUi';
+import { LEVELS, listSnapshotDates, type AlertLevel, type PositionFlag } from '../position/positionApi';
+import { flagLabel, INFO_FLAGS, LEVEL_CLASS, levelLabel, MATERIAL_GROUPS, useDisplay } from '../position/positionUi';
 import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
 
@@ -22,9 +23,9 @@ interface Filters {
 }
 
 const NO_FILTERS: Filters = { snapshotDate: '', factoryId: '', category: '', materialGroup: '' };
-const GROUPS = ['Premix', 'Ngoài premix'];
 /** Thứ tự hiển thị đặc tả 5.5: nặng → nhẹ, "không nhu cầu" cuối. */
 const LEVEL_ORDER: readonly AlertLevel[] = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'];
+/** Tên loại file nạp: tên riêng của file nguồn, giữ nguyên ở cả hai ngôn ngữ. */
 const IMPORT_LABEL: Record<ImportType, string> = {
   ONHAND: 'On Hand',
   MOVEMENT: 'Movement',
@@ -34,15 +35,9 @@ const IMPORT_LABEL: Record<ImportType, string> = {
   FORECAST: 'Forecast',
 };
 
-const errorText = (err: unknown) => (err instanceof ApiError ? err.message : 'Không tải được Bảng điều khiển');
-
-function formatInstant(iso: string | null, timeZone: string): string {
-  if (!iso) return 'Chưa nạp';
-  try {
-    return new Date(iso).toLocaleString('vi-VN', { timeZone, dateStyle: 'short', timeStyle: 'short' });
-  } catch {
-    return iso;
-  }
+/** Lỗi đang hiện: `server` là nguyên văn thông báo của server; null thì hiện chữ của client theo ngôn ngữ đang chọn (dịch lúc vẽ). */
+interface Failure {
+  server: string | null;
 }
 
 /** Chuỗi lọc truyền sang màn hình Vị thế (giữ ngày chốt, nhà máy, Category, Nhóm). */
@@ -68,13 +63,15 @@ function Tile({ label, value, hint, className = '' }: { label: string; value: st
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { t, fmt, kg, doi, date, dateTime } = useDisplay();
+  const d = t.dashboard;
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [dates, setDates] = useState<string[]>([]);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [optionsError, setOptionsError] = useState(false); // RS-14
 
@@ -100,7 +97,7 @@ export function DashboardPage() {
       .catch((err: unknown) => {
         if (controller.signal.aborted || (err instanceof ApiError && err.status === 401)) return;
         setData(null);
-        setError(errorText(err));
+        setError({ server: err instanceof ApiError ? err.message : null });
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -116,24 +113,25 @@ export function DashboardPage() {
   }, [data]);
 
   const selectClass = `${INPUT} w-auto`;
+  const all = t.common.table.all;
   const snapshotDate = data?.snapshotDate ?? null;
   const filterBar = (
     <div className={`${CARD} flex flex-wrap items-end gap-3 p-3`}>
       <label className="flex flex-col gap-1 text-sm">
-        Ngày chốt
+        {d.filter.snapshotDate}
         <select className={selectClass} value={filters.snapshotDate} onChange={(e) => setFilter('snapshotDate', e.target.value)}>
-          <option value="">Mới nhất{dates[0] ? ` (${formatDate(dates[0])})` : ''}</option>
-          {dates.map((d) => (
-            <option key={d} value={d}>
-              {formatDate(d)}
+          <option value="">{d.filter.latest(dates[0] ? date(dates[0]) : null)}</option>
+          {dates.map((day) => (
+            <option key={day} value={day}>
+              {date(day)}
             </option>
           ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Nhà máy
+        {d.filter.factory}
         <select className={selectClass} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
-          <option value="">Tất cả</option>
+          <option value="">{all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
@@ -142,9 +140,9 @@ export function DashboardPage() {
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Category
+        {d.filter.category}
         <select className={selectClass} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
-          <option value="">Tất cả</option>
+          <option value="">{all}</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -153,10 +151,10 @@ export function DashboardPage() {
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Nhóm
+        {d.filter.group}
         <select className={selectClass} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
-          <option value="">Tất cả</option>
-          {GROUPS.map((g) => (
+          <option value="">{all}</option>
+          {MATERIAL_GROUPS.map((g) => (
             <option key={g} value={g}>
               {g}
             </option>
@@ -169,43 +167,41 @@ export function DashboardPage() {
   return (
     <section className="flex flex-col gap-4">
       <header>
-        <h1 className="text-xl font-semibold">Bảng điều khiển</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Tổng quan tồn kho theo mức cảnh báo tại ngày chốt. Số liệu lấy từ bảng Vị thế, chỉ xem.
-        </p>
+        <h1 className="text-xl font-semibold">{d.title}</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{d.subtitle}</p>
       </header>
 
       <StaleDataBanner />
 
       {optionsError && (
         <div role="alert" className={ALERT_ERROR}>
-          Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.
+          {d.optionsError}
         </div>
       )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{error}</span>
+          <span>{error.server !== null ? localizeApiMessage(error.server) : d.loadError}</span>
           <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            Thử lại
+            {d.retry}
           </button>
         </div>
       )}
 
       {data && !data.hasData && (
         <div className={`${CARD} p-5 text-sm`} data-testid="dashboard-empty">
-          <p className="font-semibold">Chưa có dữ liệu ngày chốt</p>
+          <p className="font-semibold">{d.noSnapshotTitle}</p>
           <p className="mt-1 text-slate-600 dark:text-slate-400">
-            Bảng điều khiển cần bộ 5 file ngày chốt (On Hand, Movement, PO Pending, PO Receipt, TO).{' '}
+            {d.noSnapshotNeed}{' '}
             {can(user, 'import.run') ? (
               <>
-                Hãy{' '}
+                {d.importBefore}
                 <Link className="text-sky-700 hover:underline dark:text-sky-400" to="/imports">
-                  nạp bộ ngày chốt
-                </Link>{' '}
-                ở màn hình Nạp dữ liệu.
+                  {d.importLink}
+                </Link>
+                {d.importAfter}
               </>
             ) : (
-              'Hãy nhờ người có quyền nạp dữ liệu (kế hoạch viên) nạp bộ file ngày chốt.'
+              d.askPlanner
             )}
           </p>
         </div>
@@ -217,22 +213,24 @@ export function DashboardPage() {
           <div aria-busy={loading} className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" data-testid="dashboard-snapshot">
               <span>
-                Ngày chốt: <strong>{formatDate(snapshotDate)}</strong>
+                {d.snapshot}
+                <strong>{date(snapshotDate)}</strong>
               </span>
               <span>
-                Tổng số cặp: <strong>{data.summary.total}</strong>
+                {d.totalPairs}
+                <strong>{fmt.int(data.summary.total)}</strong>
               </span>
             </div>
 
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label="Số cặp theo mức">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={d.byLevelLabel}>
               {LEVEL_ORDER.map((level) => (
                 <li key={level}>
                   <Link
                     to={`/position?${positionQuery(filters, snapshotDate, { level })}`}
                     className="block rounded-lg ring-sky-500 focus-visible:outline-none focus-visible:ring-2"
-                    aria-label={`${LEVEL_LABEL[level]}: ${data.summary.byLevel[level]} cặp`}
+                    aria-label={d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}
                   >
-                    <Tile label={LEVEL_LABEL[level]} value={String(data.summary.byLevel[level])} hint="cặp" className={LEVEL_CLASS[level]} />
+                    <Tile label={levelLabel(t, level)} value={fmt.int(data.summary.byLevel[level])} hint={d.pairsUnit(data.summary.byLevel[level])} className={LEVEL_CLASS[level]} />
                   </Link>
                 </li>
               ))}
@@ -240,23 +238,23 @@ export function DashboardPage() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className={`${CARD} p-4`} data-testid="dashboard-blocked">
-                <h2 className="font-semibold">Tồn bị khóa</h2>
+                <h2 className="font-semibold">{d.blocked.title}</h2>
                 <p className="mt-1 text-sm">
-                  <strong className="tabular-nums">{data.summary.blocked.pairs}</strong> cặp ·{' '}
-                  <strong className="tabular-nums">{formatKg(data.summary.blocked.kg)}</strong> kg
+                  <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs(data.summary.blocked.pairs)} ·{' '}
+                  <strong className="tabular-nums">{kg(data.summary.blocked.kg)}</strong> {d.blocked.kg}
                 </p>
               </div>
               <div className={`${CARD} p-4`} data-testid="dashboard-flags">
-                <h2 className="font-semibold">Cờ dữ liệu</h2>
+                <h2 className="font-semibold">{d.flags.title}</h2>
                 {data.summary.pairsWithWarnings === 0 ? (
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Không có cặp nào có cờ dữ liệu.</p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{d.flags.none}</p>
                 ) : (
                   <>
                     <p className="mt-1 text-sm">
-                      <strong className="tabular-nums">{data.summary.pairsWithWarnings}</strong> cặp có cờ dữ liệu
+                      <strong className="tabular-nums">{fmt.int(data.summary.pairsWithWarnings)}</strong> {d.flags.count(data.summary.pairsWithWarnings)}
                     </p>
                     <ul className="mt-2 flex flex-wrap gap-1">
-                      {(Object.entries(data.summary.byWarning) as [keyof typeof FLAG_LABEL, number][])
+                      {(Object.entries(data.summary.byWarning) as [PositionFlag, number][])
                         .filter(([flag]) => !INFO_FLAGS.includes(flag))
                         .map(([flag, count]) => (
                           <li key={flag}>
@@ -264,7 +262,7 @@ export function DashboardPage() {
                               className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-900 hover:underline dark:bg-amber-900/30 dark:text-amber-200"
                               to={`/position?${positionQuery(filters, snapshotDate, { flag })}`}
                             >
-                              {FLAG_LABEL[flag]}: {count}
+                              {flagLabel(t, flag)}: {fmt.int(count)}
                             </Link>
                           </li>
                         ))}
@@ -275,14 +273,14 @@ export function DashboardPage() {
             </div>
 
             <div className={`${CARD} p-4`} data-testid="dashboard-imports">
-              <h2 className="mb-2 font-semibold">Lần nạp gần nhất</h2>
+              <h2 className="mb-2 font-semibold">{d.imports.title}</h2>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {data.latestImports.map((l) => (
                   <div key={l.batchType} className="flex flex-wrap justify-between gap-x-3">
                     <dt className="text-slate-600 dark:text-slate-400">{IMPORT_LABEL[l.batchType]}</dt>
                     <dd className="text-right">
-                      {l.latestSnapshotDate ? `${formatDate(l.latestSnapshotDate)} · ` : ''}
-                      {formatInstant(l.lastImportedAt, user?.timeZone ?? 'Asia/Ho_Chi_Minh')}
+                      {l.latestSnapshotDate ? `${date(l.latestSnapshotDate)} · ` : ''}
+                      {l.lastImportedAt ? dateTime(l.lastImportedAt) : d.imports.never}
                     </dd>
                   </div>
                 ))}
@@ -290,19 +288,17 @@ export function DashboardPage() {
             </div>
 
             <div className={`${CARD} p-4`}>
-              <h2 className="font-semibold">Ma trận nguyên liệu × nhà máy</h2>
-              <p className="mb-2 text-xs text-slate-600 dark:text-slate-400">
-                Màu theo mức, số là DOI (ngày). Nguyên liệu mức nặng nhất ở trên. Bấm một ô để mở chi tiết cặp.
-              </p>
+              <h2 className="font-semibold">{d.matrix.title}</h2>
+              <p className="mb-2 text-xs text-slate-600 dark:text-slate-400">{d.matrix.help}</p>
               {data.matrix.materials.length === 0 ? (
-                <p className="text-sm text-slate-600 dark:text-slate-400">Không có cặp nào khớp bộ lọc.</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">{d.matrix.empty}</p>
               ) : (
                 <div className="overflow-x-auto" data-testid="dashboard-matrix">
                   <table className="w-full border-separate border-spacing-1 text-sm">
                     <thead>
                       <tr>
                         <th scope="col" className="sticky left-0 z-10 bg-white p-1 text-left dark:bg-slate-900">
-                          Nguyên liệu
+                          {d.matrix.material}
                         </th>
                         {data.matrix.factories.map((f) => (
                           <th key={f.factoryId} scope="col" className="min-w-16 p-1 text-center" title={f.factoryName ?? undefined}>
@@ -324,7 +320,7 @@ export function DashboardPage() {
                             const c = cellMap.get(`${m.materialId}-${f.factoryId}`);
                             if (!c) {
                               return (
-                                <td key={f.factoryId} className="p-1 text-center text-slate-400" aria-label="Không theo dõi">
+                                <td key={f.factoryId} className="p-1 text-center text-slate-400" aria-label={d.matrix.notTracked}>
                                   ·
                                 </td>
                               );
@@ -335,10 +331,10 @@ export function DashboardPage() {
                                 <Link
                                   to={`/position/detail?factoryId=${c.factoryId}&materialId=${c.materialId}${snapshotDate ? `&snapshotDate=${snapshotDate}` : ''}`}
                                   className={`block rounded px-1 py-1.5 text-center text-xs font-semibold tabular-nums hover:ring-2 hover:ring-sky-500 ${LEVEL_CLASS[c.level]}`}
-                                  title={`${m.materialCode} · ${f.factoryCode}: ${LEVEL_LABEL[c.level]}${problems.length ? ` · ${problems.map((p) => FLAG_LABEL[p]).join(', ')}` : ''}`}
-                                  aria-label={`${m.materialCode} tại ${f.factoryCode}: ${LEVEL_LABEL[c.level]}, DOI ${formatDoi(c.doi)}`}
+                                  title={`${m.materialCode} · ${f.factoryCode}: ${levelLabel(t, c.level)}${problems.length ? ` · ${problems.map((p) => flagLabel(t, p)).join(', ')}` : ''}`}
+                                  aria-label={d.matrix.cellAria(m.materialCode, f.factoryCode, levelLabel(t, c.level), doi(c.doi))}
                                 >
-                                  {formatDoi(c.doi)}
+                                  {doi(c.doi)}
                                   {problems.length > 0 && <span aria-hidden="true"> ⚑</span>}
                                 </Link>
                               </td>
@@ -350,20 +346,20 @@ export function DashboardPage() {
                   </table>
                 </div>
               )}
-              <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Chú giải màu">
+              <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label={d.matrix.legend}>
                 {LEVELS.map((l) => (
                   <li key={l} className={`rounded px-2 py-0.5 ${LEVEL_CLASS[l]}`}>
-                    {LEVEL_LABEL[l]}
+                    {levelLabel(t, l)}
                   </li>
                 ))}
-                <li className="px-2 py-0.5 text-slate-600 dark:text-slate-400">⚑ có cờ dữ liệu</li>
+                <li className="px-2 py-0.5 text-slate-600 dark:text-slate-400">{d.matrix.flagLegend}</li>
               </ul>
             </div>
           </div>
         </>
       )}
 
-      {!data && loading && <p className="text-sm text-slate-600 dark:text-slate-400">Đang tải…</p>}
+      {!data && loading && <p className="text-sm text-slate-600 dark:text-slate-400">{t.common.loading}</p>}
     </section>
   );
 }

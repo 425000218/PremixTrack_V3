@@ -47,7 +47,7 @@ export const en: typeof vi = {
     search: 'Search',
     pageSize: 'Rows per page',
     all: 'All',
-    rows: (n: string) => `${n} rows`,
+    rows: (n: string) => `${n} ${n === '1' ? 'row' : 'rows'}`,
     prev: 'Previous',
     next: 'Next',
     page: (page: string, total: string) => `Page ${page} / ${total}`,

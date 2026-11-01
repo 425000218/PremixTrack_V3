@@ -9,10 +9,10 @@ import { describe, expect, it } from 'vitest';
 
 // ───── Khối T2 (nhóm vị thế, nhánh feat/b20-i18n-vi-the): chỉ T2 sửa các dòng trong khối này ─────
 const EXEMPT_T2: Record<string, number> = {
-  dashboard: 40,
-  position: 188,
-  'delivery-plans': 84,
-  'purchase-requests': 117,
+  dashboard: 0,
+  position: 0,
+  'delivery-plans': 0,
+  'purchase-requests': 0,
 };
 
 // ───── Khối T3 (nhóm quản trị, nhánh feat/b21-i18n-quan-tri): chỉ T3 sửa các dòng trong khối này ─────
@@ -95,6 +95,11 @@ describe('không còn chữ Việt viết cứng ngoài client/src/i18n/ (danh s
   });
 
   it.each([ROOT_GROUP, 'auth', 'layout', 'ui', 'api'])('AC-ALL-04.6: thư mục của T1 "%s" phải bằng 0', (group) => {
+    expect(counts[group] ?? 0).toBe(0);
+  });
+
+  it.each(Object.keys(EXEMPT_T2))('AC-ALL-04.2, AC-ALL-04.6: thư mục của nhóm vị thế (T2) "%s" đã dịch xong, bằng 0', (group) => {
+    expect(EXEMPT_T2[group]).toBe(0);
     expect(counts[group] ?? 0).toBe(0);
   });
 
