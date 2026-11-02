@@ -61,7 +61,7 @@ function MatrixGroup(props: { label: string; permissions: PermissionCatalog['per
             const on = r.permissions.includes(p.code);
             return (
               <td key={r.roleCode} className="px-3 py-1.5 text-center">
-                <span className={on ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'} aria-label={on ? t.roles.matrix.granted : t.roles.matrix.notGranted}>
+                <span className={on ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'} aria-label={on ? t.roles.matrix.granted : t.roles.matrix.notGranted}>
                   {on ? '✓' : '–'}
                 </span>
               </td>

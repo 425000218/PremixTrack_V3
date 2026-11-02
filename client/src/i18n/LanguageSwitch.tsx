@@ -14,7 +14,7 @@ export function LanguageSwitch() {
           aria-label={t.common.language[l]}
           aria-pressed={language === l}
           onClick={() => setLanguage(l)}
-          className={`px-2 py-1.5 max-md:min-h-10 max-md:min-w-10 ${language === l ? 'bg-sky-600 text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+          className={`px-2 py-1.5 max-md:min-h-10 max-md:min-w-10 ${language === l ? 'bg-sky-700 text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
         >
           {l.toUpperCase()}
         </button>
