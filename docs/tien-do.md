@@ -731,7 +731,7 @@ Dữ liệu thật do QA ghi vào `PremixTrack_V3`: tài khoản thử `zz_i18n_
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 02/11/2026: mục 3z4 (T4 `DONE`, việc nhỏ từ QA T4) do phiên điều phối ghi sau khi PR #54 merge. Đi cùng PR của task kế tiếp; xóa dòng này khi PR đó merge.
+- 02/11/2026: kế hoạch triển khai LXC 101/102 (`docs/operations/deploy.md`, `docs/plans/PROMPT-ANTIGRAVITY-DEPLOY.md`, Q-058 có đề xuất trả lời) do phiên điều phối soạn trên nhánh `chore/tai-lieu-deploy`; chưa chạy lần nào. Giao Antigravity làm việc 1 → 4 (mỗi việc một PR) sau khi chủ dự án chốt D1–D3. Xóa dòng này khi PR của nhánh này merge.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
