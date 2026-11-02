@@ -1,12 +1,25 @@
 @import 'tailwindcss';
 
-/* Sáng/tối theo máy (đặc tả mục 9); nút đổi tay và lưu ở trình duyệt làm ở bước giao diện khung. */
+/* Sáng/tối (đặc tả mục 9, US-ALL-05): mọi `dark:` chạy theo lớp `dark` trên <html> (ThemeProvider / theme-init.js đặt),
+   không theo prefers-color-scheme trực tiếp, để Sáng/Tối chọn tay ghi đè được máy. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+
+  :root.dark {
+    color-scheme: dark;
   }
 
   body {
     @apply min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
+}
+
+/* Dấu "—" / "·" báo ô trống dùng text-slate-400: ở nền sáng chỉ đạt tỉ lệ tương phản khoảng 2,6:1 (đo ở T4), nên nâng một bậc ở chế độ sáng.
+   Viết NGOÀI @layer để thắng lớp utilities của Tailwind. Chế độ tối giữ nguyên slate-400 (đủ đọc trên nền slate-900). */
+:root:not(.dark) .text-slate-400 {
+  color: var(--color-slate-500);
 }

@@ -1,7 +1,8 @@
 // Trang đăng nhập (User Flow 6.2). Sai tên / mật khẩu: server trả một thông báo chung; 429: bị chặn tạm.
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import { LanguageSwitch, useI18n } from '../i18n';
+import { useI18n } from '../i18n';
+import { UtilityCluster } from '../layout/UtilityCluster';
 import { useAuth } from './AuthProvider';
 
 const INPUT =
@@ -36,7 +37,7 @@ export function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-4 py-12">
       <div className="fixed right-4 top-4">
-        <LanguageSwitch />
+        <UtilityCluster />
       </div>
       <header className="text-center">
         <h1 className="text-2xl font-bold">{t.common.appName}</h1>
