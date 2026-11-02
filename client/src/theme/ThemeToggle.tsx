@@ -18,7 +18,7 @@ export function ThemeToggle() {
           title={t.layout.theme[c]}
           aria-pressed={choice === c}
           onClick={() => setChoice(c)}
-          className={`px-2 py-1.5 max-md:min-h-10 max-md:min-w-10 ${choice === c ? 'bg-sky-600 text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+          className={`px-2 py-1.5 max-md:min-h-10 max-md:min-w-10 ${choice === c ? 'bg-sky-700 text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
         >
           <span aria-hidden="true">{ICONS[c]}</span>
         </button>
