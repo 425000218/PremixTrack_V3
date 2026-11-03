@@ -2,15 +2,12 @@
 import { useMemo } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
+import { LevelBadge } from '../ui/LevelBadge';
+import { LEVEL_SURFACE } from '../ui/levelStyle';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
 
-export const LEVEL_CLASS: Record<AlertLevel, string> = {
-  CRITICAL: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
-  WARNING: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200',
-  OVERSTOCK: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200',
-  BALANCED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
-  NO_DEMAND: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-};
+/** Màu khối theo mức (ô tổng quan, bản đồ nhiệt, chú giải): dùng chung bảng màu ba màu thương hiệu + xám của ui/levelStyle (AC-ALL-06.10). */
+export const LEVEL_CLASS: Record<AlertLevel, string> = LEVEL_SURFACE;
 
 /** Cờ chỉ để biết (không phải vấn đề dữ liệu): hiện màu trung tính. */
 export const INFO_FLAGS: readonly PositionFlag[] = ['DEMAND_OVERRIDE'];
@@ -51,10 +48,7 @@ export function formatAge(t: Messages, age: PoAge | null): string {
   return age === null ? t.position.dash : t.position.age(age.months, age.days);
 }
 
-export function LevelBadge({ level }: { level: AlertLevel }) {
-  const { t } = useI18n();
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}>{levelLabel(t, level)}</span>;
-}
+export { LevelBadge };
 
 /** Nhãn của một cờ; PO trễ hạn nhận kèm tuổi (BR-19c), tiêu hao lệch kèm chiều và % (BR-51). */
 export function flagText(

@@ -32,6 +32,8 @@
   --accent-fg: var(--paper);
   --highlight: var(--brand-yellow); /* chỉ làm nền nhấn, luôn kèm highlight-fg; không làm chữ */
   --highlight-fg: var(--ink);
+  --primary-soft: color-mix(in srgb, var(--primary) 5%, var(--surface)); /* dải nền xanh nhạt phân khối (đầu thẻ, hàng chẵn của bảng) */
+  --primary-tint: color-mix(in srgb, var(--primary) 12%, var(--surface)); /* nền tiêu đề bảng, hàng đang rê chuột, nút phụ khi rê chuột */
 
   --surface: var(--paper);
   --surface-raised: var(--paper);
@@ -84,7 +86,7 @@
 
 /* === NGỮ NGHĨA === */
 /* Màu thông báo (lỗi, cảnh báo, thành công, thông tin; nút xóa, ALERT_*): giữ đỏ/vàng cam/xanh lá/xanh dương ngữ nghĩa,
-   KHÔNG dùng màu thương hiệu (kế hoạch mục 9.7). Chưa có component dùng (M3 chuyển sang); đã đo tương phản ở brandTokens.test.ts. */
+   KHÔNG dùng màu thương hiệu (kế hoạch mục 9.7). Dùng ở ui/ (Button, Field, Alert…) từ M3; đã đo tương phản ở brandTokens.test.ts. */
 :root {
   --danger: #b91c1c;
   --danger-fg: #ffffff;
@@ -131,6 +133,8 @@
   --color-primary: var(--primary);
   --color-primary-fg: var(--primary-fg);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-tint: var(--primary-tint);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-highlight: var(--highlight);

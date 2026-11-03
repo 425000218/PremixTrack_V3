@@ -53,10 +53,10 @@ function positionQuery(filters: Filters, snapshotDate: string | null, extra: Rec
 
 function Tile({ label, value, hint, className = '' }: { label: string; value: string; hint?: string; className?: string }) {
   return (
-    <div className={`rounded-lg px-4 py-3 ${className}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</div>
+    <div className={`rounded px-4 py-3 ${className}`}>
+      <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
       <div className="text-2xl font-bold tabular-nums">{value}</div>
-      {hint && <div className="text-xs opacity-80">{hint}</div>}
+      {hint && <div className="text-xs">{hint}</div>}
     </div>
   );
 }

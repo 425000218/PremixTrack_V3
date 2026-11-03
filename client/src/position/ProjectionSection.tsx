@@ -81,7 +81,7 @@ export function ProjectionSection({ projection }: { projection: Projection | nul
           <span className="text-violet-600 dark:text-violet-400">┅</span> {pj.legendSuggested}
         </span>
         <span>
-          <span className="text-amber-600 dark:text-amber-400">┅</span> {pj.legendSafety}
+          <span className="text-warning">┅</span> {pj.legendSafety}
         </span>
       </p>
       {projection.deliveries.length > 0 && (

@@ -1,11 +1,11 @@
 // Tiêu đề mục theo ảnh chuẩn của trang LHU (US-ALL-07, AC-ALL-07.14): chữ xanh `primary`, đậm, in hoa, ô vuông đặc 8px (góc 4px) phía trước.
 // Màu chỉ qua token: Sáng xanh `#274F9D` (7,80:1 trên trắng), Tối xanh sáng `#8FAEEA` (7,97:1 trên nền tối). Ô vuông trang trí nên aria-hidden.
-// Mới dùng ở trang "Tài khoản của tôi" để minh họa; các trang khác dùng ở M3/M4.
+// Dùng trong Card, Dialog và trang "Tài khoản của tôi"; các trang còn lại chuyển ở M4.
 import type { ReactNode } from 'react';
 
-export function SectionTitle({ children, as: Tag = 'h2', className = '' }: { children: ReactNode; as?: 'h1' | 'h2' | 'h3'; className?: string }) {
+export function SectionTitle({ children, as: Tag = 'h2', className = '', id }: { children: ReactNode; as?: 'h1' | 'h2' | 'h3'; className?: string; id?: string }) {
   return (
-    <Tag className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-primary ${className}`}>
+    <Tag id={id} className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-primary ${className}`}>
       <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-primary" />
       <span className="min-w-0">{children}</span>
     </Tag>

@@ -322,27 +322,16 @@ describe('phẳng (AC-ALL-06.5)', () => {
   type Exempt = Record<string, Record<string, number>>;
   const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
     {
-      block: 'M3 component (ui, hộp thoại đổi mật khẩu)',
-      reason: 'Component dùng chung viết lại ở M3 (CARD, Dialog, DataTable); hộp thoại bỏ bóng, dùng viền line-strong',
-      files: {
-        'src/ui/styles.ts': { 'rounded-lg': 1 },
-        'src/ui/Dialog.tsx': { 'rounded-lg': 1, 'shadow-lg': 1 },
-        'src/ui/DataTable.tsx': { 'rounded-lg': 1 },
-        'src/auth/ChangePasswordDialog.tsx': { 'rounded-lg': 1, 'shadow-lg': 1 },
-      },
-    },
-    {
       block: 'M4a trang nhóm vị thế (dashboard, position, delivery-plans, purchase-requests)',
       reason: 'Trang dọn ở M4a',
       files: {
-        'src/dashboard/DashboardPage.tsx': { 'rounded-lg': 2 },
+        'src/dashboard/DashboardPage.tsx': { 'rounded-lg': 1 },
       },
     },
     {
       block: 'M4b trang nhóm quản trị (còn lại)',
       reason: 'Trang dọn ở M4b',
       files: {
-        'src/health/HealthCard.tsx': { 'rounded-lg': 1 },
         'src/imports/DailySetTab.tsx': { 'rounded-lg': 2 },
         'src/imports/MasterDataTab.tsx': { 'rounded-lg': 1 },
         'src/roles/RolesPage.tsx': { 'rounded-lg': 1 },
@@ -423,6 +412,14 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     ['accent', 'surface', 3, 'vạch/viền/chữ lớn nhận diện'],
     ['accent', 'surface-raised', 3, 'vạch nhận diện trên thẻ nổi'],
     ['highlight-fg', 'highlight', 4.5, 'nền nhấn vàng'],
+    ['primary', 'primary-soft', 4.5, 'chữ xanh trên dải nền xanh nhạt 5% (đầu thẻ, hộp thoại)'],
+    ['primary', 'primary-tint', 4.5, 'tiêu đề bảng, nút phụ khi rê chuột'],
+    ['fg', 'primary-soft', 4.5, 'chữ chính trên hàng chẵn của bảng'],
+    ['fg', 'primary-tint', 4.5, 'chữ chính trên hàng đang rê chuột'],
+    ['fg-muted', 'primary-soft', 4.5, 'chữ phụ trên hàng chẵn'],
+    ['fg-muted', 'primary-tint', 4.5, 'chữ phụ trên hàng đang rê chuột'],
+    ['danger-soft-fg', 'surface', 4.5, 'thông báo lỗi dưới ô nhập'],
+    ['danger-soft-fg', 'surface-raised', 4.5, 'thông báo lỗi trong hộp thoại'],
     ['line-strong', 'surface', 3, 'viền ô nhập, biểu tượng'],
     ['line-strong', 'surface-raised', 3, 'viền trên thẻ nổi'],
     ['level-critical-fg', 'level-critical', 4.5, 'badge CRITICAL'],

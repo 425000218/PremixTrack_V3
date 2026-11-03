@@ -740,8 +740,8 @@ Quyết định bổ sung 03/11/2026 (chủ dự án duyệt PR #57): (a) Roboto
 | Mốc | Nội dung | Trạng thái |
 |---|---|---|
 | M0 | Tài liệu: `US-ALL-06` + AC, Gói module M13, đặc tả mục 9, Q-060, kế hoạch `docs/plans/TASK-UI-BRAND-plan.md` | `DONE`: [PR #57](https://github.com/425000218/PremixTrack_V3/pull/57), merge commit `fbc3f19`, 03/11/2026, CI xanh; `US-ALL-06` (`AC-ALL-06.1 → .13`), `US-ALL-07` (`AC-ALL-07.1 → .12`), M13, Q-060, đặc tả 1.3.3, `TRUY-VET-AC` mục 3d (25 dòng `CHƯA LÀM`), `UF-16`. Chỉ tài liệu |
-| M1 | `brand.css`, `@theme`, Roboto tự lưu, ghi đè `sky`/`slate`, test tĩnh (không hex ngoài `brand.css`, không gradient, không bóng nặng, radius ≤ 4px) | Chưa bắt đầu (chờ M0 merge) |
-| M2 | Khung: header + logo LHU, sidebar (ngăn kéo ở 375px), cụm VI/EN + sáng/tối | Chưa bắt đầu |
+| M1 | `brand.css`, `@theme`, Roboto tự lưu, ghi đè `sky`/`slate`, test tĩnh (không hex ngoài `brand.css`, không gradient, không bóng nặng, radius ≤ 4px) | `DONE`: [PR #58](https://github.com/425000218/PremixTrack_V3/pull/58), merge commit `58bd2a1`, 03/11/2026, CI xanh; `brand.css` hai tầng, Roboto tự lưu (giấy phép **SIL OFL 1.1**, không phải Apache-2.0), `brandTokens.test.ts` 32 ca, tổng 2673 test; ma trận 180 ô trên trình duyệt thật. Bàn giao tương phản chưa đạt (Sáng 5, Tối 2) cho M3/M4: Dashboard "Cân đối" 4,29 và "Không nhu cầu" 4,38 (opacity-80); chi tiết vị thế `text-amber-600` 3,20; Kế hoạch giao `text-slate-500` thiếu `dark:` 2,40 (Tối); chi tiết điều chuyển "Kho đi" 2,65 (Tối). Màu trung tính phụ (chữ phụ 70% ink, viền 15%, nền nhạt 4%/6%, hover 85%) chủ dự án duyệt cùng PR |
+| M2 | Khung: header + logo LHU, sidebar (ngăn kéo ở 375px), cụm VI/EN + sáng/tối | `DONE`: [PR #59](https://github.com/425000218/PremixTrack_V3/pull/59), merge commit `74a9b89`, 03/11/2026, CI xanh; theo ảnh trang LHU: thanh tiện ích xanh (≥ 768px, 36px) chứa VI/EN + sáng/tối, header trắng (Sáng) / tối (Tối) cao 56px một hàng ở 375px, sidebar 240/56px + ngăn kéo < 768px, 12 biểu tượng SVG tự viết, `SectionTitle` (minh họa ở `/home`), ô vàng nhỏ ở mục đang chọn; `AC-ALL-07` mở rộng, `AC-ALL-05.6` siết; 2692 test; QA độc lập hai vòng đạt. Việc chuyển sang M3/M4: logo cần SVG/PNG nền trong suốt (webp hiện có lề trắng, chữ nhỏ); nút Đổi mật khẩu còn `slate-*`; hai thẻ `shadow` ở `/home`; badge Dashboard Tối còn màu cũ; `UtilityCluster` còn `slate-`/`sky-`/`text-white`; menu tài khoản kiểu disclosure (chưa `role=menu`); hộp Đổi mật khẩu chưa đóng bằng Esc; chữ "Apache-2.0" còn ở đặc tả dòng 781 và `TASK-UI-BRAND-plan.md` dòng 31 (sửa đặc tả cần duyệt); nhóm menu "Điều chuyển" đang ở Dữ liệu (chờ chủ dự án chọn) |
 | M3 | Component: nút, badge cảnh báo, bảng, thẻ, input, dialog theo token | Chưa bắt đầu |
 | M4 | Áp dụng vào các trang (hai PR: nhóm vị thế, nhóm quản trị) + QA tổng sáng/tối × VI/EN × 3 độ rộng, đo tương phản | Chưa bắt đầu |
 
@@ -753,7 +753,7 @@ Cần chủ dự án cung cấp: file logo gốc (SVG hoặc PNG nền trong su�
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 03/11/2026: cập nhật mục 3z5 sau khi PR #57 (M0) merge và quyết định mới (font, header 375px, biểu tượng) do phiên điều phối ghi; đi cùng PR của M1. Xóa dòng này khi PR đó merge.
+- 03/11/2026: tiếp tục ghi 3z5 sau khi M3 merge (đây là bản ghi M1, M2 đã áp từ patch của phiên điều phối); xóa dòng này khi PR M3 merge.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).

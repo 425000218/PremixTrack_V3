@@ -6,8 +6,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { HealthCard, Row } from '../health/HealthCard';
 import { useI18n } from '../i18n';
-import { ALERT_ERROR, CARD } from '../ui/styles';
-import { SectionTitle } from '../layout/SectionTitle';
+import { Card } from '../ui/Card';
+import { ALERT_ERROR } from '../ui/styles';
 
 export function HomePage() {
   const { user, refresh } = useAuth();
@@ -30,8 +30,7 @@ export function HomePage() {
           {error}
         </p>
       )}
-      <section className={`${CARD} p-5`}>
-        <SectionTitle className="mb-3">{t.home.account}</SectionTitle>
+      <Card title={t.home.account} band bodyClassName="px-5 py-2">
         <dl>
           <Row label={t.home.username}>{user.username}</Row>
           <Row label={t.home.email}>{user.email ?? '—'}</Row>
@@ -44,7 +43,7 @@ export function HomePage() {
           <Row label={t.home.permissionCount}>{user.permissions.length}</Row>
           <Row label={t.home.timeZone}>{user.timeZone}</Row>
         </dl>
-      </section>
+      </Card>
       <HealthCard />
     </div>
   );
