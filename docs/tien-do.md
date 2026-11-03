@@ -727,11 +727,31 @@ Vấn đề còn lại, không làm trong T0 → T3 (quyết định của phiê
 
 Dữ liệu thật do QA ghi vào `PremixTrack_V3`: tài khoản thử `zz_i18n_qa1` (VIEWER, đã khóa), đề nghị mua `PR261102-001` (đã CANCELLED), một dòng cần mua BD2/3300680 (đã Dropped), cùng các dòng nhật ký audit. Các bảng này chỉ thêm dòng nên không dọn được. Cùng với `zz_rt_27379` (mục 3z3), đây là các bản ghi thử còn trong DB.
 
+## 3z5. Nhận diện thương hiệu LHU, giao diện phẳng, sidebar (03/11/2026)
+
+Yêu cầu chủ dự án (03/11/2026): màu theo logo ĐH Lạc Hồng, ba màu chính đặc (không gradient) đỏ `#8D1D41`, vàng `#DFB240`, xanh `#274F9D`; chế độ tối cùng ba sắc `#E5738F`, `#DFB240`, `#8FAEEA`; nền `#FFFFFF` và `#101826`; chữ `#1E2A3F` (sáng), `#E6EBF5` (tối); không dùng đen `#000`; font Roboto; logo LHU ở header trên nền trắng; phẳng (radius 4px, không bo lớn, không bóng nặng, không gradient). Làm theo mốc, mỗi mốc chủ dự án duyệt rồi mới sang mốc sau. Đặc tả mục 9 đã chốt "giao diện Tailwind 4" từ 10/10/2026; phần màu, font, sidebar là yêu cầu mới, cần story và AC trước khi code (Definition of Ready).
+
+Quyết định đã chốt 03/11/2026 (chủ dự án): (1) Tailwind 4 + component tự viết trong `client/src/ui/`; **không** dùng Ant Design (thư viện mới, ngoài danh sách đã duyệt, vênh với phong cách phẳng, nặng bundle), không cài skill UI/UX ngoài; (2) Roboto **tự lưu** trong `client/public/fonts` (không thêm thư viện, chạy được ở mạng nội bộ); (3) điều hướng **sidebar** theo bản FE (chỉ đọc `PremixTrack-FE/src/components/Sidebar.tsx` lấy ý tưởng): header trắng có logo, sidebar trái theo quyền, ngăn kéo ở 375px; (4) màu thiết kế **hai tầng** để đổi ba màu chính sau này chỉ sửa một file: tầng gốc 6 giá trị (3 sáng + 3 tối) và tầng vai trò (`primary`, `accent`, `highlight`, `surface`, `fg`, `line`…) trong `client/src/theme/brand.css`; mặc định xanh = `primary`, đỏ = `accent`, vàng = `highlight` (chỉ làm nền kèm chữ tối), đổi vai chỉ sửa một dòng ánh xạ; component và trang chỉ dùng tên vai trò, test tĩnh chặn mã màu cố định ngoài `brand.css`; badge mức cảnh báo giữ màu ngữ nghĩa riêng.
+
+Điểm kỹ thuật cần nhớ (đã đo 03/11/2026): Tailwind 4 cấu hình bằng `@theme` trong CSS, không dùng `tailwind.config.js`; vàng `#DFB240` trên trắng chỉ 1,98:1 (không làm chữ, không làm nền chữ trắng; chữ `#1E2A3F` trên vàng 7,26:1); chữ trắng trên `#8FAEEA` 2,23:1 (dùng chữ nền tối `#101826` 7,97:1); đỏ và xanh trên trắng 8,81 và 7,80. Hiện có 417 chỗ `slate-*`, 67 `sky-*`, 215 màu trạng thái, 13 bo góc lớn, 5 bóng, 0 gradient: M1 ghi đè bảng màu `sky`/`slate` bằng `@theme` để đổi cả ứng dụng, M4 dọn dần sang token vai trò. Giữ nguyên cơ chế sáng/tối của T4 (lớp `dark`, `theme-init.js`, đúng hai khóa `localStorage`; `premixtrack_theme` không đổi), logo ở chế độ tối đặt trong ô nền trắng, và mọi test i18n, `noHardcodedVietnamese`.
+
+| Mốc | Nội dung | Trạng thái |
+|---|---|---|
+| M0 | Tài liệu: `US-ALL-06` + AC, Gói module M13, đặc tả mục 9, Q-060, kế hoạch `docs/plans/TASK-UI-BRAND-plan.md` | Chủ dự án duyệt mở 03/11/2026; phiên con đang làm |
+| M1 | `brand.css`, `@theme`, Roboto tự lưu, ghi đè `sky`/`slate`, test tĩnh (không hex ngoài `brand.css`, không gradient, không bóng nặng, radius ≤ 4px) | Chưa bắt đầu (chờ M0 merge) |
+| M2 | Khung: header + logo LHU, sidebar (ngăn kéo ở 375px), cụm VI/EN + sáng/tối | Chưa bắt đầu |
+| M3 | Component: nút, badge cảnh báo, bảng, thẻ, input, dialog theo token | Chưa bắt đầu |
+| M4 | Áp dụng vào các trang (hai PR: nhóm vị thế, nhóm quản trị) + QA tổng sáng/tối × VI/EN × 3 độ rộng, đo tương phản | Chưa bắt đầu |
+
+Lịch: M0 03/11; M1 03–04/11; M2 04–05/11; M3 05–06/11; M4 06–08/11; đệm và đóng băng code 09/11. Nếu trễ, cắt từ cuối: M4 chỉ làm các màn dùng nhiều (Vị thế, Dashboard, Kế hoạch giao, Đề nghị mua, Danh mục), còn lại ghi vào "việc nhỏ"; không cắt test và QA. Mỗi mốc: một phiên con, một PR, một subagent QA trên trình duyệt thật (không sửa mã), chủ dự án duyệt và push (bộ kiểm quyền hay chặn push từ phiên con), phiên điều phối merge khi CI xanh theo lời duyệt rồi ghi mục này.
+
+Cần chủ dự án cung cấp: file logo gốc (SVG hoặc PNG nền trong suốt) nếu có; hiện chỉ có hai ảnh webp (bản ngang, bản dọc) gửi trong chat. Khi chuyển repo sang public (sau khi nộp), rà quyền dùng logo trường (mục 3, "Khi chuyển public").
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 02/11/2026: kế hoạch triển khai LXC 101/102 (`docs/operations/deploy.md`, `docs/plans/PROMPT-ANTIGRAVITY-DEPLOY.md`, Q-058 có đề xuất trả lời) do phiên điều phối soạn trên nhánh `chore/tai-lieu-deploy`; chưa chạy lần nào. Giao Antigravity làm việc 1 → 4 (mỗi việc một PR) sau khi chủ dự án chốt D1–D3. Xóa dòng này khi PR của nhánh này merge.
+- 03/11/2026: mục 3z5 (kế hoạch giao diện thương hiệu LHU) và hai việc chờ ở mục 4 (21, 22) do phiên điều phối ghi; đi cùng PR của M0. Xóa dòng này khi PR đó merge.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
@@ -754,3 +774,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).
 19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
 20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
+21. Triển khai LXC 101/102 ([PR #56](https://github.com/425000218/PremixTrack_V3/pull/56), `docs/operations/deploy.md`, prompt `docs/plans/PROMPT-ANTIGRAVITY-DEPLOY.md`; D1 = server phục vụ giao diện, D2 = dùng `PremixTrack_V3` hiện có, D3 = deploy chạy tay, chốt 02/11/2026). Chờ: giao Antigravity làm bốn việc (phục vụ giao diện `WEB_DIST_DIR`, Dockerfile + compose, workflow deploy, tài liệu; mỗi việc một PR); xác nhận tên thư mục thật ở LXC 101 (đề xuất `premixtrack_v3`); đăng ký runner tự host cho repo bản 3 trên LXC 101; tạo `.env`/secret `ENV_FILE_V3`; Cloudflare Tunnel ở LXC 100; kiểm `TRUST_PROXY` thật; sao lưu rồi chạy lệnh SQL (duyệt từng lệnh); tạo ADMIN thật và đổi hoặc khóa tài khoản demo. Hạn deploy song song 19–21/11 (Q-019).
+22. Giao diện thương hiệu LHU (mục 3z5): duyệt từng mốc M0 → M4; cung cấp file logo gốc nếu có; push nhánh của từng mốc (phiên con bị chặn push); quyết định merge sau QA. Tài khoản thử còn trong DB cần dọn hoặc khóa trước khi mở ra ngoài: `zz_rt_27379`, `zz_i18n_qa1`; đề nghị mua thử `PR261102-001` (CANCELLED).

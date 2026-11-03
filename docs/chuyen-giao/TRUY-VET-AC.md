@@ -168,6 +168,38 @@ Trạng thái: **đã code T1 → T4** (task `chore/story-i18n` chỉ viết tà
 | ALL-05.6 | đặc tả 9 | Trình duyệt thật 375×812, 768×1024, 1280×800: số hàng Header ≤ 2 ở 375px, `scrollWidth ≤ clientWidth`, mọi mục menu bấm được | T4 (xong 02/11) |
 | ALL-05.7 | đặc tả 9 | Trình duyệt thật: mọi màn hình × {Sáng, Tối} × {375, 768, 1280}, không cuộn ngang, mức cảnh báo kèm chữ | T4 (xong 02/11) |
 
+## 3d. Story mới 03/11/2026 (US-ALL-06, US-ALL-07, giao diện thương hiệu LHU; Q-060)
+
+Trạng thái: **mọi dòng `CHƯA LÀM`** (task `chore/story-ui-brand` = M0 chỉ viết tài liệu). Không có BR (đặc tả mục 9, 11); không mã quyền, SP, schema, API. Chưa tính vào các số ở mục 4 (cộng 25 AC này: 116 + 25 = 141). Cột "Test dự kiến" là test phải có khi code; **tên ca test chứa mã AC** (D4). Test logic và test tĩnh đặt ở `server/tests/unit/` (client không có bộ chạy test riêng, như mục 3c); tên file là đề xuất, mốc code có thể đổi tên và ghi lại ở bàn giao. Mốc: M1 token + font, M2 khung, M3 component, M4 áp dụng vào trang (hai PR). Phần "TVT" = trình duyệt thật (Playwright MCP hoặc trình duyệt tích hợp), ảnh lưu `docs/playwright-mcp`; ma trận trang × VI/EN × sáng/tối × 375/768/1280 ở `docs/plans/TASK-UI-BRAND-plan.md` mục 5.
+
+| Story, AC | BR / nguồn | Test dự kiến | Mốc | Trạng thái |
+|---|---|---|---|---|
+| ALL-06.1 | đặc tả 9, Q-060 | `unit/uiBrandTokens.test.ts`: đọc `brand.css`, khẳng định đủ 6 giá trị thương hiệu, bốn giá trị nền và chữ, không `gradient`, không đen thuần. TVT: `getComputedStyle` của `body` và nút chính ở Sáng và Tối | M1 | `CHƯA LÀM` |
+| ALL-06.2 | đặc tả 9, Q-060 | `unit/uiBrandTokens.test.ts`: mỗi vai trò chỉ là `var(--…)` về màu gốc; ánh xạ mặc định. TVT: sửa `--brand-blue` rồi sửa dòng `--primary` ngay trong trình duyệt, đo màu nút chính, liên kết, focus ở ≥ 3 trang đổi theo | M1 (cơ chế), M4 (đo toàn bộ trang) | `CHƯA LÀM` |
+| ALL-06.3 | Q-060 | `unit/uiBrandTokens.test.ts`: quét `client/src/**`, `index.html`, `public/**` ngoài `brand.css` và `public/brand/` không còn mã màu cố định; tự kiểm bộ lọc (chèn mã màu giả → FAIL) | M1 (khóa) | `CHƯA LÀM` |
+| ALL-06.4 | Q-060 | `unit/uiBrandTokens.test.ts` (hoặc `unit/uiRawColorClasses.test.ts`): đếm lớp màu thô, so với danh sách miễn trừ **chỉ được giảm**, về 0 ở cuối M4; khối miễn trừ chia theo nhóm M4 để hai PR không sửa chung hàng | M1 (khởi tạo), M3, M4 (giảm); chốt 0 ở M4 | `CHƯA LÀM` |
+| ALL-06.5 | Q-060 | `unit/uiFlatStyle.test.ts`: không `gradient`, `drop-shadow`, `shadow-md` trở lên; bo lớn và bóng nằm trong danh sách ngoại lệ có lý do, chỉ giảm; `--radius` = 4px trong `brand.css` | M1 (khởi tạo), M3, M4 | `CHƯA LÀM` |
+| ALL-06.6 | Q-060; giấy phép Apache-2.0 | `unit/uiBrandAssets.test.ts`: file woff2 có trong `client/public/fonts/`, `@font-face` trỏ đường dẫn cùng nguồn, không URL `http(s)://` tới nơi khác trong CSS và `index.html`, `README.md` ghi nguồn và giấy phép. TVT: danh sách request font toàn cùng nguồn, `document.fonts.check('16px Roboto', 'Ắ ộ ữ Đ')`, ảnh chữ mẫu có dấu | M1 | `CHƯA LÀM` |
+| ALL-06.7 | WCAG 2.1 (1.4.3, 1.4.11) | `unit/uiBrandContrast.test.ts`: tính tỉ lệ cho mọi cặp vai trò (`fg`/`surface`, `primary-fg`/`primary`, `accent-fg`/`accent`, `highlight-fg`/`highlight`, mức cảnh báo…) ở hai chủ đề, so ngưỡng 4,5 và 3. TVT: script đo `getComputedStyle` mọi phần tử chữ ở mọi trang của ma trận, báo phần tử dưới ngưỡng | M1 (cặp token), M3, M4 (đo trang) | `CHƯA LÀM` |
+| ALL-06.8 | Q-060 | `unit/uiBrandContrast.test.ts` (cặp `*-fg`) và quét tĩnh: không `text-highlight`; `bg-highlight` luôn đi với `text-highlight-fg`. TVT: nhìn các chỗ dùng nền vàng ở Sáng và Tối | M1 (cặp), M3, M4 | `CHƯA LÀM` |
+| ALL-06.9 | Q-060; quyền dùng logo (tien-do mục 3) | `unit/uiBrandAssets.test.ts`: file `client/public/brand/logo-lhu.*` có thật, khóa `alt` đủ `vi` và `en` (`unit/i18nMessages.test.ts` bao phủ). TVT: logo ở Header và Đăng nhập, ô trắng ở Tối, đổi `alt` khi đổi ngôn ngữ, 375px không tràn | M2 | `CHƯA LÀM` |
+| ALL-06.10 | đặc tả 9 (màu mức) | `unit/uiBrandContrast.test.ts` (cặp chữ/nền của 5 mức ở hai chủ đề); test tĩnh: bộ màu mức không trỏ về `--brand-*`. TVT: Dashboard, Vị thế, Kế hoạch giao, Đề nghị mua ở VI/EN, Sáng/Tối; đổi `--brand-blue` không đổi màu mức | M3 (badge), M4 (trang) | `CHƯA LÀM` |
+| ALL-06.11 | `skill.md` mục 2; `DANH-SACH-CONG-NGHE-XIN-DUYET.md` | `unit/uiBrandTokens.test.ts`: không có `client/tailwind.config.*`; `index.css` còn `@custom-variant dark`; `@theme` có trong CSS. So `client/package.json` với `dev` (không thêm dependency) trong `verify-change` | M1 | `CHƯA LÀM` |
+| ALL-06.12 | G4; `AC-ALL-04.6`, `.7`, `AC-ALL-05.5` | `npm test` ở `server/` (gồm `noHardcodedVietnamese`, `i18nMessages`, `clientTokenStorage`, `themeStorage`), `tsc -b` và `vite build`. TVT: số liệu Vị thế, Dashboard, Đề nghị mua trước/sau khớp API; phân trang, sắp xếp, lọc, tìm giữ nguyên; `localStorage` hai khóa; không nháy F5 ở Tối | M1 → M4 (mỗi mốc) | `CHƯA LÀM` |
+| ALL-06.13 | `.agent/rules.md` mục Kiểm chứng | TVT theo ma trận của mốc (kết quả trong mô tả PR và `docs/playwright-mcp`); không có test tự động | M1 → M4 (mỗi mốc) | `CHƯA LÀM` |
+| ALL-07.1 | đặc tả 9; mã `*.view` hiện có | `unit/uiShellMenu.test.ts`: lọc `MENU` (tách thành hàm thuần ở `layout/menu.ts`) theo quyền của bốn vai trò, đủ số mục và thứ tự đáp án (đo lại từ tài khoản thật trước khi sửa). TVT: sidebar của `admin`, `demo_planner`, tài khoản FACTORY, VIEWER | M2 | `CHƯA LÀM` |
+| ALL-07.2 | đặc tả 9 | TVT: Header ở 375/768/1280, VI và EN, Sáng và Tối: nền trắng, logo, tên người dùng, cụm tiện ích, Đổi mật khẩu/Đăng xuất hoạt động | M2 | `CHƯA LÀM` |
+| ALL-07.3 | đặc tả 9 | TVT: 1280 (mở rộng), 768 (chỉ biểu tượng, có `title`/`aria-label`), 375 (ẩn); `scrollWidth ≤ clientWidth` | M2 | `CHƯA LÀM` |
+| ALL-07.4 | `AC-ALL-04.7`, `AC-ALL-05.5` | TVT: bấm thu gọn/mở rộng, đọc `aria-expanded`, F5 trở về mặc định; `unit/clientTokenStorage.test.ts` khẳng định không thêm khóa `localStorage` (đúng hai khóa) | M2 | `CHƯA LÀM` |
+| ALL-07.5 | WCAG 2.1 (2.1.2, 2.4.3) | TVT 375×812: mở/đóng ngăn kéo bằng nút, lớp phủ, Esc, chọn mục; focus bị giữ trong ngăn kéo và trả về nút menu; trang nền không cuộn | M2 | `CHƯA LÀM` |
+| ALL-07.6 | `AC-ALL-05.6` (siết) | TVT 375×812 × {VI, EN} × {Sáng, Tối}: số hàng Header = 1 (chiều cao ≤ 64px), `scrollWidth ≤ clientWidth`, vùng chạm ≥ 40px | M2 | `CHƯA LÀM` |
+| ALL-07.7 | Q-060 | TVT: mục đang chọn có `aria-current="page"`, dấu `accent`, đo tương phản chữ mục chọn và vòng focus ở Sáng và Tối | M2 | `CHƯA LÀM` |
+| ALL-07.8 | WCAG 2.1 (4.1.2) | TVT: duyệt bàn phím Tab/Shift+Tab/Enter/Esc; cây truy cập (`read_page`) cho `nav`, `aria-label`, `aria-expanded`, `aria-controls`; không nút nào thiếu tên | M2 | `CHƯA LÀM` |
+| ALL-07.9 | G5; A6; `RouteGuards` | `unit/uiShellMenu.test.ts` (mục ẩn theo quyền, không thêm mã quyền); TVT: mở thẳng `/users` bằng VIEWER → trang "không có quyền", không có request API dữ liệu | M2 | `CHƯA LÀM` |
+| ALL-07.10 | `AC-ALL-02.x`, `AC-ALL-03.6`, `AC-ALL-04.x`, `AC-ALL-05.x` | `npm test`; TVT: đăng xuất, đổi mật khẩu, F5 giữ phiên, đổi VI/EN và sáng/tối giữ ô lọc, 0 request thừa | M2 | `CHƯA LÀM` |
+| ALL-07.11 | đặc tả 9 | TVT: EN, tên người dùng/vai trò dài, 375×667 với 12 mục: không tràn, sidebar cuộn dọc trong khung | M2 | `CHƯA LÀM` |
+| ALL-07.12 | WCAG 2.1 (2.4.3) | TVT: mở ngăn kéo rồi đổi kích thước qua 768px, xoay, Back: ngăn kéo đóng, không kẹt khóa cuộn hay lớp phủ | M2 | `CHƯA LÀM` |
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

@@ -26,11 +26,11 @@ Nguồn: `docs/chuyen-giao/USER-STORIES.md` mục I; ma trận quyền `docs/dom
 | ERP D365 (file Excel), bộ phận lập Forecast, bộ phận mua hàng | Secondary | — | Không có tài khoản; đi vào hệ thống qua file do PLANNER nạp hoặc xuất |
 
 ## 3. Bước 3 — User Story và AC
-Nguồn: `USER-STORIES.md` (29 story, 116 AC dạng `AC-<US>-<n>`; 01/11/2026 thêm ALL-04, ALL-05 = 15 AC, Q-059); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`.
+Nguồn: `USER-STORIES.md` (31 story, 141 AC dạng `AC-<US>-<n>`; 01/11/2026 thêm ALL-04, ALL-05 = 15 AC, Q-059; 03/11/2026 thêm ALL-06, ALL-07 = 25 AC, Q-060); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`.
 
 | Nhóm | Story |
 |---|---|
-| ALL | ALL-01 → ALL-05 (ALL-04 đổi ngôn ngữ VI/EN, ALL-05 sáng/tối: `CHƯA LÀM`), POS-01, POS-02 |
+| ALL | ALL-01 → ALL-07 (ALL-04 đổi ngôn ngữ VI/EN, ALL-05 sáng/tối: đã code; ALL-06 thương hiệu LHU và giao diện phẳng, ALL-07 khung sidebar: `CHƯA LÀM`), POS-01, POS-02 |
 | ADMIN | ADM-01 → ADM-05 |
 | PLANNER | SUP-01 → SUP-10 (SUP-10 `PROPOSED`) |
 | FACTORY | LOC-01 → LOC-04 |
@@ -39,10 +39,10 @@ Nguồn: `USER-STORIES.md` (29 story, 116 AC dạng `AC-<US>-<n>`; 01/11/2026 th
 Trạng thái code: 7 story `ĐÃ CÓ` (ALL-01, ALL-02, ADM-01, ADM-02, SUP-01, LOC-04, POS-02 phần BR-48); còn lại theo lộ trình E.3.
 
 ## 4. Bước 4 — User Flow
-Nguồn: `docs/flows/USER-FLOWS.md` (UF-06 → UF-15 và chỉ mục flow ↔ story); UF-01 → UF-05 ở đặc tả mục 6.2, 6.3, 6.7 → 6.9. 15 flow (UF-15 đổi ngôn ngữ, sáng/tối thêm 01/11/2026), mỗi flow có Start/End, Decision, vòng lặp lỗi.
+Nguồn: `docs/flows/USER-FLOWS.md` (UF-06 → UF-16 và chỉ mục flow ↔ story); UF-01 → UF-05 ở đặc tả mục 6.2, 6.3, 6.7 → 6.9. 16 flow (UF-15 đổi ngôn ngữ, sáng/tối thêm 01/11/2026; UF-16 điều hướng sidebar và ngăn kéo thêm 03/11/2026), mỗi flow có Start/End, Decision, vòng lặp lỗi.
 
 ## 5. Bước 5 — Module và I-P-O
-Nguồn: `docs/modules/README.md` (danh mục, phụ thuộc) và Gói module `M01 → M12`; I-P-O gốc theo bản FE ở đặc tả mục 5.1 → 5.9.
+Nguồn: `docs/modules/README.md` (danh mục, phụ thuộc) và Gói module `M01 → M13`; I-P-O gốc theo bản FE ở đặc tả mục 5.1 → 5.9.
 
 | Mã | Module | Mã | Module |
 |---|---|---|---|
@@ -52,6 +52,7 @@ Nguồn: `docs/modules/README.md` (danh mục, phụ thuộc) và Gói module `M
 | M04 | position, demand-override | M10 | transfer |
 | M05 | dashboard | M11 | data-freshness |
 | M06 | blocks | M12 | giao-dien-da-ngon-ngu (chỉ client: VI/EN, sáng/tối) |
+| | | M13 | giao-dien-thuong-hieu (chỉ client: màu LHU, Roboto, phẳng, sidebar) |
 
 ## 6. Bước 6 — Cách làm với AI (Vibe Coding)
 - **Tài liệu bắt buộc đọc:** `CLAUDE.md`, `AGENTS.md`, `.agent/rules.md`, `docs/tien-do.md`, Gói module của module được giao, `USER-STORIES.md` (story, AC được giao), `business-rules.md` (chỉ các mã được link).
