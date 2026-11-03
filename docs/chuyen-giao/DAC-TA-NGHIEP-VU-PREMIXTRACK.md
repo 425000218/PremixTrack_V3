@@ -765,7 +765,7 @@ Vai trò không có `dashboard.view` → trang chủ là màn hình đầu tiên
 Trạng thái mọi màn hình: đang tải; trống (kèm hành động gợi ý, ví dụ "Chưa có dữ liệu, hãy nạp file"); lỗi (thông báo từ API, nút thử lại); 403 (không hiện dữ liệu); 401 (về trang đăng nhập).
 
 Quy ước:
-- Màu mức: CRITICAL đỏ, WARNING vàng, BALANCED xanh lá, OVERSTOCK tím, NO_DEMAND xám; luôn kèm chữ hoặc biểu tượng. Là bộ màu **ngữ nghĩa riêng**, không lấy từ ba màu thương hiệu bên dưới (Q-060).
+- Màu mức: CRITICAL đỏ, WARNING vàng, BALANCED xanh lá, OVERSTOCK tím, NO_DEMAND xám; luôn kèm chữ hoặc biểu tượng. Từ 03/11/2026 (Q-060) badge **chỉ dùng ba màu thương hiệu cộng xám trung tính** qua các vai `level-*` (mặc định CRITICAL đỏ, WARNING vàng kèm chữ `#1E2A3F`, BALANCED xanh, NO_DEMAND xám, OVERSTOCK xanh kiểu viền), nên phân biệt **không chỉ bằng màu**: mỗi badge có nhãn chữ và biểu tượng riêng, tương phản ≥ 4,5:1, bo 4px; màu `accent` ngoài badge không tô nền nút hành động. Mapping cụ thể chủ dự án duyệt bằng ảnh ở mốc M3; header ở chế độ tối là header tối, logo trong ô nền trắng.
 - Ngày `dd/MM/yyyy`. Số cùng một quy ước ở VI và EN: dấu phẩy nhóm nghìn, dấu chấm thập phân (1,234.5); file nguồn vẫn đọc theo định dạng riêng.
 - Lượng kg theo `DisplayDecimals`; lưới kế hoạch giao dùng tấn.
 - **Hai ngôn ngữ VI/EN** (chủ dự án chốt 10/10/2026, chi tiết chốt 01/11/2026, Q-059; story `US-ALL-04`, Gói module `M12`): mặc định tiếng Việt; đổi bằng nút ở Header và ở góc trên màn Đăng nhập, đổi đồng bộ mọi màn hình, `document.documentElement.lang` và `document.title`. Cơ chế **tự viết** bằng React Context và từ điển có kiểu (`vi` và `en` cùng bộ khóa, TypeScript báo thiếu), chia file theo module ở `client/src/i18n/messages/<module>.ts`; **không thêm thư viện** (không react-i18next).
