@@ -403,8 +403,8 @@ export function DeliveryPlanPage() {
       )}
 
       <div className={`${CARD} overflow-x-auto`} aria-busy={loading}>
-        {loading && <p className="p-4 text-sm text-slate-500">{t.common.loading}</p>}
-        {!loading && empty && <p className="p-4 text-sm text-slate-500">{filteredView || factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
+        {loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
+        {!loading && empty && <p className="p-4 text-sm text-fg-muted">{filteredView || factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
         {!loading && !loadError && draft.length > 0 && (
           <table className="w-full min-w-[56rem] text-sm">
             <thead className="bg-slate-50 text-left dark:bg-slate-800/50">
@@ -414,7 +414,7 @@ export function DeliveryPlanPage() {
                 {days.map((d, i) => (
                   <th key={d} className="px-2 py-2 text-right font-semibold">
                     {dp.days[i]}
-                    <span className="block text-xs font-normal text-slate-500">{fmt.date(d, timeZone).slice(0, 5)}</span>
+                    <span className="block text-xs font-normal text-fg-muted">{fmt.date(d, timeZone).slice(0, 5)}</span>
                   </th>
                 ))}
                 <th className="px-3 py-2 text-right font-semibold">{dp.grid.total}</th>
@@ -471,7 +471,7 @@ function PlanRows({
   const { t, fmt } = useI18n();
   const g = t.deliveryPlans.grid;
   const tons = (v: number) => fmt.dec(v, 3);
-  const muted = 'text-xs text-slate-500 dark:text-slate-400';
+  const muted = 'text-xs text-fg-muted';
   const draftRow = line.draft ? 'bg-violet-50 dark:bg-violet-950/30' : '';
   // Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi.
   const shortVisible = line.short !== null && !dirty;

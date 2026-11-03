@@ -9,7 +9,7 @@ export function ThemeToggle({ onBar = false }: { onBar?: boolean }) {
   const { choice, setChoice } = useTheme();
   const { t } = useI18n();
   return (
-    <div role="group" aria-label={t.layout.theme.group} className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${onBar ? 'border-utility-bar-fg' : 'border-slate-300 dark:border-slate-700'}`}>
+    <div role="group" aria-label={t.layout.theme.group} className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}>
       {THEME_CHOICES.map((c) => (
         <button
           key={c}
@@ -18,14 +18,16 @@ export function ThemeToggle({ onBar = false }: { onBar?: boolean }) {
           title={t.layout.theme[c]}
           aria-pressed={choice === c}
           onClick={() => setChoice(c)}
-          className={`px-2 py-1.5 max-md:min-h-10 max-md:min-w-10 ${
+          className={`px-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 max-md:min-h-10 max-md:min-w-10 ${
+            onBar ? 'focus-visible:outline-utility-bar-fg' : 'focus-visible:outline-primary'
+          } ${
             onBar
               ? choice === c
                 ? 'bg-utility-bar-fg text-utility-bar'
                 : 'text-utility-bar-fg hover:underline'
               : choice === c
-                ? 'bg-sky-700 text-white'
-                : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-primary text-primary-fg'
+                : 'text-fg hover:bg-primary-tint'
           }`}
         >
           <span aria-hidden="true">{ICONS[c]}</span>

@@ -51,7 +51,7 @@ export function TransferDetailPage() {
         {t.transfers.detail.back}
       </Link>
 
-      {loading && <p className="text-sm text-slate-500">{t.common.loading}</p>}
+      {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
 
       {error && (
         <div role="alert" className={ALERT_ERROR}>
@@ -65,19 +65,19 @@ export function TransferDetailPage() {
             <h1 className="text-xl font-semibold">{t.transfers.detail.title(detail.transferNumber)}</h1>
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-slate-500">{t.transfers.col.fromFactory}</dt>
+                <dt className="text-fg-muted">{t.transfers.col.fromFactory}</dt>
                 <dd className="font-medium">{detail.fromFactoryCode}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t.transfers.col.toFactory}</dt>
+                <dt className="text-fg-muted">{t.transfers.col.toFactory}</dt>
                 <dd className="font-medium">{detail.toFactoryCode}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t.transfers.detail.headStatus}</dt>
+                <dt className="text-fg-muted">{t.transfers.detail.headStatus}</dt>
                 <dd className="font-medium">{t.transfers.status[detail.displayStatus]}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t.transfers.detail.asOf}</dt>
+                <dt className="text-fg-muted">{t.transfers.detail.asOf}</dt>
                 <dd className="font-medium">{date(detail.snapshotDate)}</dd>
               </div>
             </dl>

@@ -1,19 +1,35 @@
-// Lớp Tailwind dùng chung cho các màn hình (sáng / tối theo máy). Giữ ở một chỗ để các bảng, hộp thoại trông giống nhau.
+// Lớp Tailwind dùng chung cho các màn hình. Chỉ dùng TÊN VAI TRÒ của brand.css (bg-primary, text-fg, border-line…), không lớp màu thô (US-ALL-06, M3).
+// Giữ ở một chỗ để nút, ô nhập, thẻ, thông báo trông giống nhau; muốn đổi màu thương hiệu chỉ sửa brand.css.
+// Chủ đề Sáng/Tối chạy theo biến CSS nên không cần `dark:`. Phẳng: viền mảnh, góc 4px, không bóng (Q-060).
 
+/** Vòng focus bàn phím: viền 2px màu `primary`, chỉ hiện khi dùng bàn phím (:focus-visible). */
+export const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+// max-md:min-h-10 = vùng chạm ≥ 40px ở màn hẹp (AC-ALL-07.6); từ 768px giữ gọn như trước để bảng không đổi bố cục.
+const BUTTON_BASE = `inline-flex items-center justify-center gap-2 rounded border px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-10 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+
+/** Nút phụ: viền xanh, nền thường. */
+export const BUTTON = `${BUTTON_BASE} border-primary bg-surface text-primary hover:bg-primary-tint`;
+
+/** Nút chính: xanh đặc. Đỏ (`accent`) và vàng (`highlight`) KHÔNG bao giờ tô nền nút (AC-ALL-06.10). */
+export const BUTTON_PRIMARY = `${BUTTON_BASE} border-primary bg-primary font-semibold text-primary-fg hover:border-primary-hover hover:bg-primary-hover`;
+
+/** Nút trơn: chỉ chữ xanh, có nền khi rê chuột. Dành cho thao tác phụ trong hàng, thanh công cụ. */
+export const BUTTON_GHOST = `${BUTTON_BASE} border-transparent text-primary hover:bg-primary-tint`;
+
+/** Nút nguy hiểm (xóa…): màu ngữ nghĩa `danger`, không phải đỏ thương hiệu. */
+export const BUTTON_DANGER = `${BUTTON_BASE} border-danger bg-danger font-semibold text-danger-fg hover:border-danger-hover hover:bg-danger-hover`;
+
+/** Ô nhập, ô chọn, vùng văn bản. Viền `line-strong` (≥ 3:1), focus viền + vòng xanh; `aria-invalid` đổi sang viền `danger`. */
 export const INPUT =
-  'w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950';
+  'w-full rounded border border-line-strong bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-primary focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus:ring-danger/40 max-md:min-h-10';
 
-export const BUTTON =
-  'rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800';
+/** Thẻ phẳng: viền `line`, không bóng. Tiêu đề và dải nền xanh nhạt: dùng `Card` (ui/Card.tsx). */
+export const CARD = 'rounded border border-line bg-surface-raised text-fg';
 
-export const BUTTON_PRIMARY = 'rounded bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60';
+// Thông báo: màu ngữ nghĩa (không dùng màu thương hiệu, kế hoạch 9.7) + vạch trái để nhận ra không chỉ bằng màu nền.
+export const ALERT_ERROR = 'rounded border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg';
 
-export const BUTTON_DANGER = 'rounded bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60';
+export const ALERT_WARN = 'rounded border-l-4 border-warning bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg';
 
-export const CARD = 'rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900';
-
-export const ALERT_ERROR = 'rounded bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-300';
-
-export const ALERT_WARN = 'rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200';
-
-export const ALERT_OK = 'rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300';
+export const ALERT_OK = 'rounded border-l-4 border-success bg-success-soft px-3 py-2 text-sm text-success-soft-fg';

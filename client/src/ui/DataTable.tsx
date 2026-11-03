@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
-import { BUTTON, INPUT } from './styles';
+import { Button } from './Button';
+import { INPUT } from './styles';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -78,9 +79,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         {props.filters}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+      <div className="overflow-x-auto rounded border border-line">
         <table className="w-full min-w-max text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+          <thead className="bg-primary-tint text-primary">
             <tr>
               {columns.map((c) => {
                 const active = c.sortKey !== undefined && query.sort === c.sortKey;
@@ -88,11 +89,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   <th
                     key={c.key}
                     scope="col"
-                    className={`px-3 py-2 font-medium ${c.className ?? ''}`}
+                    className={`px-3 py-2 font-semibold ${c.className ?? ''}`}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (
-                      <button type="button" className="inline-flex items-center gap-1 hover:underline" onClick={() => toggleSort(c.sortKey!)}>
+                      <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10" onClick={() => toggleSort(c.sortKey!)}>
                         {c.label}
                         <span aria-hidden="true" className="text-xs">
                           {active ? (query.order === 'asc' ? '▲' : '▼') : '↕'}
@@ -109,13 +110,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <tbody className={loading ? 'opacity-60' : undefined}>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">
+                <td colSpan={columns.length} className="px-3 py-6 text-center text-fg-muted">
                   {loading ? t.common.loading : (props.emptyText ?? t.common.noRows)}
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-slate-100 dark:border-slate-800">
+                <tr key={rowKey(row)} className="border-t border-line even:bg-primary-soft hover:bg-primary-tint">
                   {columns.map((c) => (
                     <td key={c.key} className={`px-3 py-2 align-top ${c.className ?? ''}`}>
                       {c.render(row)}
@@ -143,20 +144,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
             ))}
           </select>
         </label>
-        <span className="text-slate-500 dark:text-slate-400">{meta ? t.common.table.rows(fmt.int(meta.totalItems)) : ''}</span>
+        <span className="text-fg-muted">{meta ? t.common.table.rows(fmt.int(meta.totalItems)) : ''}</span>
         <div className="flex items-center gap-2">
-          <button type="button" className={BUTTON} disabled={query.page <= 1 || loading} onClick={() => onQueryChange({ ...query, page: query.page - 1 })}>
+          <Button disabled={query.page <= 1 || loading} onClick={() => onQueryChange({ ...query, page: query.page - 1 })}>
             {t.common.table.prev}
-          </button>
+          </Button>
           <span>{t.common.table.page(fmt.int(totalPages === 0 ? 0 : query.page), fmt.int(totalPages))}</span>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={query.page >= totalPages || loading}
-            onClick={() => onQueryChange({ ...query, page: query.page + 1 })}
-          >
+          <Button disabled={query.page >= totalPages || loading} onClick={() => onQueryChange({ ...query, page: query.page + 1 })}>
             {t.common.table.next}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
