@@ -10,7 +10,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/40 px-4 py-6">
+    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-20 flex items-center justify-center overflow-y-auto bg-overlay px-4 py-6">
       <div
         className={`flex max-h-full w-full ${wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded-lg border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-800 dark:bg-slate-900`}
       >

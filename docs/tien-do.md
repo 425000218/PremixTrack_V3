@@ -733,11 +733,13 @@ Yêu cầu chủ dự án (03/11/2026): màu theo logo ĐH Lạc Hồng, ba màu
 
 Quyết định đã chốt 03/11/2026 (chủ dự án): (1) Tailwind 4 + component tự viết trong `client/src/ui/`; **không** dùng Ant Design (thư viện mới, ngoài danh sách đã duyệt, vênh với phong cách phẳng, nặng bundle), không cài skill UI/UX ngoài; (2) Roboto **tự lưu** trong `client/public/fonts` (không thêm thư viện, chạy được ở mạng nội bộ); (3) điều hướng **sidebar** theo bản FE (chỉ đọc `PremixTrack-FE/src/components/Sidebar.tsx` lấy ý tưởng): header trắng có logo, sidebar trái theo quyền, ngăn kéo ở 375px; (4) màu thiết kế **hai tầng** để đổi ba màu chính sau này chỉ sửa một file: tầng gốc 6 giá trị (3 sáng + 3 tối) và tầng vai trò (`primary`, `accent`, `highlight`, `surface`, `fg`, `line`…) trong `client/src/theme/brand.css`; mặc định xanh = `primary`, đỏ = `accent`, vàng = `highlight` (chỉ làm nền kèm chữ tối), đổi vai chỉ sửa một dòng ánh xạ; component và trang chỉ dùng tên vai trò, test tĩnh chặn mã màu cố định ngoài `brand.css`; (5) badge mức cảnh báo chỉ dùng ba màu thương hiệu + xám, phân biệt bằng nhãn chữ và biểu tượng; (6) header tối, logo trong ô trắng.
 
+Quyết định bổ sung 03/11/2026 (chủ dự án duyệt PR #57): (a) Roboto: chủ dự án **duyệt một lệnh tải** từ nguồn chính thức, M1 soạn lệnh (3 file woff2 400/500/700 có tiếng Việt, giấy phép Apache-2.0), chủ dự án chạy; không thêm thư viện vào `package.json`; (b) Header 1 hàng ở 375px: đưa cụm VI/EN + sáng/tối vào **menu tài khoản dưới 768px** (đổi phần "cụm ở Header" của `AC-ALL-05.6`), Header chỉ còn nút menu, logo, nút tài khoản; (c) biểu tượng sidebar: **SVG tự viết** (không cài `lucide-react`); (d) badge mức cảnh báo chỉ dùng ba màu thương hiệu + xám, phân biệt bằng nhãn chữ và biểu tượng, mapping duyệt lại bằng ảnh ở M3; (e) header tối, logo trong ô nền trắng. Các điểm còn lại ở mục 9 của kế hoạch giữ mặc định (nhóm menu có tiêu đề, màu trung tính phụ tính bằng `color-mix` rồi duyệt ở M1, màu ngữ nghĩa lỗi/cảnh báo/thành công/thông tin giữ nguyên, bóng thay bằng viền, nút tài khoản vuông 4px, điểm gãy 1024/768, `/home` giữ thứ tự hiện tại).
+
 Điểm kỹ thuật cần nhớ (đã đo 03/11/2026): Tailwind 4 cấu hình bằng `@theme` trong CSS, không dùng `tailwind.config.js`; vàng `#DFB240` trên trắng chỉ 1,98:1 (không làm chữ, không làm nền chữ trắng; chữ `#1E2A3F` trên vàng 7,26:1); chữ trắng trên `#8FAEEA` 2,23:1 (dùng chữ nền tối `#101826` 7,97:1); đỏ và xanh trên trắng 8,81 và 7,80. Hiện có 417 chỗ `slate-*`, 67 `sky-*`, 215 màu trạng thái, 13 bo góc lớn, 5 bóng, 0 gradient: M1 ghi đè bảng màu `sky`/`slate` bằng `@theme` để đổi cả ứng dụng, M4 dọn dần sang token vai trò. Giữ nguyên cơ chế sáng/tối của T4 (lớp `dark`, `theme-init.js`, đúng hai khóa `localStorage`; `premixtrack_theme` không đổi), logo ở chế độ tối đặt trong ô nền trắng, và mọi test i18n, `noHardcodedVietnamese`.
 
 | Mốc | Nội dung | Trạng thái |
 |---|---|---|
-| M0 | Tài liệu: `US-ALL-06` + AC, Gói module M13, đặc tả mục 9, Q-060, kế hoạch `docs/plans/TASK-UI-BRAND-plan.md` | Chủ dự án duyệt mở 03/11/2026; phiên con đang làm |
+| M0 | Tài liệu: `US-ALL-06` + AC, Gói module M13, đặc tả mục 9, Q-060, kế hoạch `docs/plans/TASK-UI-BRAND-plan.md` | `DONE`: [PR #57](https://github.com/425000218/PremixTrack_V3/pull/57), merge commit `fbc3f19`, 03/11/2026, CI xanh; `US-ALL-06` (`AC-ALL-06.1 → .13`), `US-ALL-07` (`AC-ALL-07.1 → .12`), M13, Q-060, đặc tả 1.3.3, `TRUY-VET-AC` mục 3d (25 dòng `CHƯA LÀM`), `UF-16`. Chỉ tài liệu |
 | M1 | `brand.css`, `@theme`, Roboto tự lưu, ghi đè `sky`/`slate`, test tĩnh (không hex ngoài `brand.css`, không gradient, không bóng nặng, radius ≤ 4px) | Chưa bắt đầu (chờ M0 merge) |
 | M2 | Khung: header + logo LHU, sidebar (ngăn kéo ở 375px), cụm VI/EN + sáng/tối | Chưa bắt đầu |
 | M3 | Component: nút, badge cảnh báo, bảng, thẻ, input, dialog theo token | Chưa bắt đầu |
@@ -751,7 +753,7 @@ Cần chủ dự án cung cấp: file logo gốc (SVG hoặc PNG nền trong su�
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 03/11/2026: mục 3z5 (kế hoạch giao diện thương hiệu LHU) và hai việc chờ ở mục 4 (21, 22) do phiên điều phối ghi; đi cùng PR của M0. Xóa dòng này khi PR đó merge.
+- 03/11/2026: cập nhật mục 3z5 sau khi PR #57 (M0) merge và quyết định mới (font, header 375px, biểu tượng) do phiên điều phối ghi; đi cùng PR của M1. Xóa dòng này khi PR đó merge.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).

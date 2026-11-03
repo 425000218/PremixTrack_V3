@@ -35,7 +35,7 @@ export function ChangePasswordDialog({ onClose, onDone }: { onClose(): void; onD
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="change-password-title" className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 px-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="change-password-title" className="fixed inset-0 z-10 flex items-center justify-center bg-overlay px-4">
       <form
         onSubmit={submit}
         noValidate

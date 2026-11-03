@@ -1,0 +1,296 @@
+/* Nhận diện ĐH Lạc Hồng (Q-060, US-ALL-06, Gói module M13). ĐÂY LÀ FILE DUY NHẤT CHỨA MÃ MÀU của giao diện.
+   Test tĩnh server/tests/unit/brandTokens.test.ts chặn mã màu ở mọi file client khác và kiểm các điều bên dưới.
+   Thiết kế hai tầng:
+     1) TẦNG GỐC: sáu màu thương hiệu (ba sáng, ba tối) cộng nền và chữ. Đổi màu chính của trường: chỉ sửa tầng này.
+     2) TẦNG VAI TRÒ: primary, accent, highlight, surface, fg, line… chỉ là var(--…) về tầng gốc. Đổi vai: sửa MỘT dòng.
+   Chế độ tối theo lớp `dark` trên <html> (theme-init.js / ThemeProvider), không theo prefers-color-scheme trực tiếp.
+   Các marker `=== … ===` bên dưới là chỗ test cắt khối; đừng đổi chữ. */
+
+/* === TẦNG GỐC === */
+:root {
+  /* Thương hiệu, chủ đề sáng */
+  --brand-red: #8d1d41;
+  --brand-yellow: #dfb240;
+  --brand-blue: #274f9d;
+  /* Thương hiệu, chủ đề tối */
+  --brand-red-dark: #e5738f;
+  --brand-yellow-dark: #dfb240;
+  --brand-blue-dark: #8faeea;
+  /* Nền và chữ (không dùng đen thuần) */
+  --paper: #ffffff;
+  --paper-dark: #101826;
+  --ink: #1e2a3f;
+  --ink-dark: #e6ebf5;
+}
+
+/* === TẦNG VAI TRÒ === */
+:root {
+  --primary: var(--brand-blue); /* nút chính, liên kết, vòng focus */
+  --primary-fg: var(--paper);
+  --primary-hover: color-mix(in srgb, var(--brand-blue) 85%, var(--ink));
+  --accent: var(--brand-red); /* thanh nhận diện, mục sidebar đang chọn; KHÔNG tô nền nút hành động */
+  --accent-fg: var(--paper);
+  --highlight: var(--brand-yellow); /* chỉ làm nền nhấn, luôn kèm highlight-fg; không làm chữ */
+  --highlight-fg: var(--ink);
+
+  --surface: var(--paper);
+  --surface-raised: var(--paper);
+  --surface-muted: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --page: var(--surface-muted);
+  --fg: var(--ink);
+  --fg-muted: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
+  --line-strong: color-mix(in srgb, var(--ink) 55%, var(--paper));
+  --overlay: color-mix(in srgb, var(--paper-dark) 55%, transparent);
+
+  /* Badge mức cảnh báo: chỉ ba màu thương hiệu + xám (plan mục 3, 9.12). `-fg` là chữ/biểu tượng trên nền đó. */
+  --level-critical: var(--accent);
+  --level-critical-fg: var(--accent-fg);
+  --level-warning: var(--highlight);
+  --level-warning-fg: var(--highlight-fg);
+  --level-balanced: var(--primary);
+  --level-balanced-fg: var(--primary-fg);
+  --level-overstock: var(--surface); /* kiểu viền: nền thường, viền và chữ màu primary */
+  --level-overstock-fg: var(--primary);
+  --level-overstock-border: var(--primary);
+  --level-none: var(--surface-muted);
+  --level-none-fg: var(--fg-muted);
+}
+
+:root.dark {
+  --primary: var(--brand-blue-dark);
+  --primary-fg: var(--paper-dark);
+  --primary-hover: color-mix(in srgb, var(--brand-blue-dark) 85%, var(--paper-dark));
+  --accent: var(--brand-red-dark);
+  --accent-fg: var(--paper-dark);
+  --highlight: var(--brand-yellow-dark);
+  --highlight-fg: var(--ink);
+
+  --surface: var(--paper-dark);
+  --surface-raised: var(--ink);
+  --surface-muted: color-mix(in srgb, var(--ink-dark) 6%, var(--paper-dark));
+  --page: var(--paper-dark);
+  --fg: var(--ink-dark);
+  --fg-muted: color-mix(in srgb, var(--ink-dark) 70%, var(--paper-dark));
+  --line: color-mix(in srgb, var(--ink-dark) 15%, var(--paper-dark));
+  --line-strong: color-mix(in srgb, var(--ink-dark) 55%, var(--paper-dark));
+  --overlay: color-mix(in srgb, var(--paper-dark) 70%, transparent);
+}
+
+/* === NGỮ NGHĨA === */
+/* Màu thông báo (lỗi, cảnh báo, thành công, thông tin; nút xóa, ALERT_*): giữ đỏ/vàng cam/xanh lá/xanh dương ngữ nghĩa,
+   KHÔNG dùng màu thương hiệu (kế hoạch mục 9.7). Chưa có component dùng (M3 chuyển sang); đã đo tương phản ở brandTokens.test.ts. */
+:root {
+  --danger: #b91c1c;
+  --danger-fg: #ffffff;
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, var(--ink));
+  --danger-soft: #fef2f2;
+  --danger-soft-fg: #991b1b;
+  --warning: #b45309;
+  --warning-fg: #ffffff;
+  --warning-soft: #fffbeb;
+  --warning-soft-fg: #78350f;
+  --success: #047857;
+  --success-fg: #ffffff;
+  --success-soft: #ecfdf5;
+  --success-soft-fg: #065f46;
+  --info: #0369a1;
+  --info-fg: #ffffff;
+  --info-soft: #f0f9ff;
+  --info-soft-fg: #075985;
+}
+
+:root.dark {
+  --danger: #f87171;
+  --danger-fg: var(--paper-dark);
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, var(--paper-dark));
+  --danger-soft: color-mix(in srgb, var(--danger) 18%, var(--paper-dark));
+  --danger-soft-fg: #fca5a5;
+  --warning: #fbbf24;
+  --warning-fg: var(--paper-dark);
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--paper-dark));
+  --warning-soft-fg: #fde68a;
+  --success: #34d399;
+  --success-fg: var(--paper-dark);
+  --success-soft: color-mix(in srgb, var(--success) 16%, var(--paper-dark));
+  --success-soft-fg: #a7f3d0;
+  --info: #38bdf8;
+  --info-fg: var(--paper-dark);
+  --info-soft: color-mix(in srgb, var(--info) 16%, var(--paper-dark));
+  --info-soft-fg: #bae6fd;
+}
+
+/* === CẦU NỐI TAILWIND === */
+/* Tailwind 4 cấu hình bằng CSS (không có tailwind.config.js). `inline`: tiện ích đọc thẳng var(--vai-tro) nên đổi chủ đề chạy theo lớp `dark`. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-highlight: var(--highlight);
+  --color-highlight-fg: var(--highlight-fg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-page: var(--page);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-overlay: var(--overlay);
+  --color-level-critical: var(--level-critical);
+  --color-level-critical-fg: var(--level-critical-fg);
+  --color-level-warning: var(--level-warning);
+  --color-level-warning-fg: var(--level-warning-fg);
+  --color-level-balanced: var(--level-balanced);
+  --color-level-balanced-fg: var(--level-balanced-fg);
+  --color-level-overstock: var(--level-overstock);
+  --color-level-overstock-fg: var(--level-overstock-fg);
+  --color-level-overstock-border: var(--level-overstock-border);
+  --color-level-none: var(--level-none);
+  --color-level-none-fg: var(--level-none-fg);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-fg: var(--danger-soft-fg);
+  --color-warning: var(--warning);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-fg: var(--warning-soft-fg);
+  --color-success: var(--success);
+  --color-success-fg: var(--success-fg);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-fg: var(--success-soft-fg);
+  --color-info: var(--info);
+  --color-info-fg: var(--info-fg);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-fg: var(--info-soft-fg);
+}
+
+/* Giai đoạn chuyển tiếp M1 → M4: ghi đè thang `slate` và `sky` của Tailwind để các lớp cũ (slate-*, sky-*) tự mang màu mới.
+   Hai thang KHÔNG đổi theo chủ đề (giống thang gốc của Tailwind: nơi dùng tự ghép `dark:`). Slate pha từ ink/paper; sky pha từ xanh thương hiệu.
+   M4b xóa hai khối này khi không còn lớp cũ (kế hoạch mục 4). */
+@theme {
+  --color-slate-50: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --color-slate-100: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  --color-slate-200: color-mix(in srgb, var(--ink) 16%, var(--paper));
+  --color-slate-300: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  --color-slate-400: color-mix(in srgb, var(--ink) 45%, var(--paper));
+  --color-slate-500: color-mix(in srgb, var(--ink) 70%, var(--paper));
+  --color-slate-600: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  --color-slate-700: color-mix(in srgb, var(--ink) 87%, var(--paper));
+  --color-slate-800: color-mix(in srgb, var(--ink) 94%, var(--paper));
+  --color-slate-900: var(--ink);
+  --color-slate-950: var(--paper-dark);
+
+  --color-sky-50: color-mix(in srgb, var(--brand-blue) 6%, var(--paper));
+  --color-sky-100: color-mix(in srgb, var(--brand-blue) 12%, var(--paper));
+  --color-sky-200: color-mix(in srgb, var(--brand-blue-dark) 30%, var(--paper));
+  --color-sky-300: color-mix(in srgb, var(--brand-blue-dark) 60%, var(--paper));
+  --color-sky-400: var(--brand-blue-dark);
+  --color-sky-500: color-mix(in srgb, var(--brand-blue) 70%, var(--brand-blue-dark));
+  --color-sky-600: var(--brand-blue);
+  --color-sky-700: color-mix(in srgb, var(--brand-blue) 85%, var(--ink));
+  --color-sky-800: color-mix(in srgb, var(--brand-blue) 60%, var(--ink));
+  --color-sky-900: color-mix(in srgb, var(--brand-blue) 35%, var(--ink));
+  --color-sky-950: color-mix(in srgb, var(--brand-blue) 20%, var(--paper-dark));
+}
+
+/* Phẳng, bo 4px, không bóng (Q-060): thang bo góc lớn thu về 4px; `rounded-full` là giá trị cố định của Tailwind nên do test chặn.
+   Bóng của Tailwind tắt hết; phần tử nổi dùng viền `line-strong` (kế hoạch mục 9.8). */
+@theme {
+  --radius: 4px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+  --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* === FONT === */
+/* Roboto tự lưu (SIL OFL 1.1, nguồn ở client/public/fonts/LICENSE-Roboto.txt). Cùng nguồn gốc, hợp CSP font-src 'self'; không gọi máy chủ ngoài.
+   Ba tập ký tự x ba độ đậm; trình duyệt chỉ tải tập có ký tự xuất hiện (unicode-range). `vietnamese` giữ dấu tiếng Việt. */
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/roboto-vietnamese-400-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/roboto-vietnamese-500-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/roboto-vietnamese-700-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/roboto-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
