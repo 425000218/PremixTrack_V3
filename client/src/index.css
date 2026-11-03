@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Màu, bo góc, font: toàn bộ ở theme/brand.css (file duy nhất chứa mã màu, M13). */
+@import './theme/brand.css';
 
 /* Sáng/tối (đặc tả mục 9, US-ALL-05): mọi `dark:` chạy theo lớp `dark` trên <html> (ThemeProvider / theme-init.js đặt),
    không theo prefers-color-scheme trực tiếp, để Sáng/Tối chọn tay ghi đè được máy. */
@@ -14,7 +16,7 @@
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply min-h-screen bg-page text-fg antialiased;
   }
 }
 
