@@ -322,14 +322,6 @@ describe('phẳng (AC-ALL-06.5)', () => {
   type Exempt = Record<string, Record<string, number>>;
   const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
     {
-      block: 'M2 khung (layout, đăng nhập)',
-      reason: 'Header/ngăn kéo/đăng nhập được viết lại ở M2 (nút tài khoản tròn → vuông 4px, menu thả xuống bỏ bóng)',
-      files: {
-        'src/layout/AppLayout.tsx': { 'rounded-full': 1, 'rounded-lg': 1, 'shadow-lg': 1 },
-        'src/auth/LoginPage.tsx': { 'rounded-lg': 1 },
-      },
-    },
-    {
       block: 'M3 component (ui, hộp thoại đổi mật khẩu)',
       reason: 'Component dùng chung viết lại ở M3 (CARD, Dialog, DataTable); hộp thoại bỏ bóng, dùng viền line-strong',
       files: {
@@ -427,6 +419,7 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     ['primary', 'page', 4.5, 'liên kết trên nền trang'],
     ['primary', 'surface-raised', 4.5, 'liên kết trên thẻ nổi'],
     ['accent-fg', 'accent', 4.5, 'chữ trên nền nhận diện'],
+    ['utility-bar-fg', 'utility-bar', 4.5, 'chữ trên thanh tiện ích xanh'],
     ['accent', 'surface', 3, 'vạch/viền/chữ lớn nhận diện'],
     ['accent', 'surface-raised', 3, 'vạch nhận diện trên thẻ nổi'],
     ['highlight-fg', 'highlight', 4.5, 'nền nhấn vàng'],

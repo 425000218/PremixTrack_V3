@@ -1,6 +1,11 @@
 // Chữ của khung trang sau đăng nhập và trang chặn quyền (client/src/layout/).
 export const vi = {
   mainMenu: 'Menu chính',
+  openMenu: 'Mở menu',
+  closeMenu: 'Đóng menu',
+  sidebar: { collapse: 'Thu gọn thanh bên', expand: 'Mở rộng thanh bên' },
+  groups: { monitor: 'Theo dõi', planning: 'Kế hoạch', data: 'Dữ liệu', admin: 'Quản trị', personal: 'Cá nhân' },
+  logoAlt: 'Logo Trường Đại học Lạc Hồng',
   menu: {
     dashboard: 'Bảng điều khiển',
     position: 'Vị thế',
@@ -37,6 +42,11 @@ export const vi = {
 
 export const en: typeof vi = {
   mainMenu: 'Main menu',
+  openMenu: 'Open menu',
+  closeMenu: 'Close menu',
+  sidebar: { collapse: 'Collapse sidebar', expand: 'Expand sidebar' },
+  groups: { monitor: 'Monitoring', planning: 'Planning', data: 'Data', admin: 'Administration', personal: 'Personal' },
+  logoAlt: 'Lac Hong University logo',
   menu: {
     dashboard: 'Dashboard',
     position: 'Position',

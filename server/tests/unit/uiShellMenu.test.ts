@@ -1,0 +1,185 @@
+// Menu điều hướng của khung giao diện (US-ALL-07; AC-ALL-07.1, .9). client/src/layout/menu.ts là hàm thuần nên nạp lúc chạy như themeStorage.test.ts.
+// Đáp án số mục mỗi vai trò lấy từ ma trận quyền docs/domain/roles-permissions.md (mã `*.view`) và khớp số QA T4 đo trên tài khoản thật: 12/9/7/7.
+// Kiểm bằng trình duyệt thật (đăng nhập bốn vai trò, mở thẳng /users bằng VIEWER → "không có quyền", F5, drawer): ảnh ở docs/playwright-mcp/ui-m2-*.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+interface Item {
+  to: string;
+  label: string;
+  permission: string | null;
+  group: string;
+  icon: string;
+}
+interface Section {
+  group: string;
+  items: Item[];
+}
+interface MenuModule {
+  MENU: Item[];
+  visibleMenu(items: readonly Item[], can: (permission: string) => boolean): Item[];
+  groupMenu(items: readonly Item[]): Section[];
+  isActivePath(itemTo: string, pathname: string): boolean;
+}
+const modulePath = path.resolve(__dirname, '../../../client/src/layout/menu.ts');
+const { MENU, visibleMenu, groupMenu, isActivePath } = (await import(/* @vite-ignore */ pathToFileURL(modulePath).href)) as MenuModule;
+
+const ALL_VIEW = [
+  'dashboard.view',
+  'position.view',
+  'block.view',
+  'delivery-plan.view',
+  'purchase-request.view',
+  'catalog.view',
+  'import.view',
+  'transfer.view',
+  'user.view',
+  'role.view',
+  'audit.view',
+];
+// Mã `*.view` của từng vai trò theo ma trận (bỏ các mã ghi dữ liệu; menu chỉ dùng `.view`).
+const ROLES: Record<string, string[]> = {
+  ADMIN: ALL_VIEW,
+  PLANNER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'purchase-request.view', 'catalog.view', 'import.view', 'transfer.view'],
+  FACTORY: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view'],
+  VIEWER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view'],
+};
+const menuFor = (role: string) => visibleMenu(MENU, (p) => ROLES[role].includes(p)).map((m) => m.label);
+
+describe('menu điều hướng (AC-ALL-07.1)', () => {
+  it('AC-ALL-07.1: MENU giữ đúng 12 mục và thứ tự cũ (không thêm, bớt, đổi chỗ)', () => {
+    expect(MENU.map((m) => m.label)).toEqual([
+      'dashboard',
+      'position',
+      'blocks',
+      'deliveryPlans',
+      'purchaseRequests',
+      'catalog',
+      'imports',
+      'transfers',
+      'users',
+      'roles',
+      'audit',
+      'home',
+    ]);
+    expect(MENU.map((m) => m.to)).toEqual([
+      '/',
+      '/position',
+      '/blocks',
+      '/delivery-plans',
+      '/purchase-requests',
+      '/catalog',
+      '/imports',
+      '/transfers',
+      '/users',
+      '/roles',
+      '/audit',
+      '/home',
+    ]);
+  });
+
+  it('AC-ALL-07.1: số mục mỗi vai trò = 12 / 9 / 7 / 7 (ADMIN / PLANNER / FACTORY / VIEWER)', () => {
+    expect(menuFor('ADMIN')).toHaveLength(12);
+    expect(menuFor('PLANNER')).toHaveLength(9);
+    expect(menuFor('FACTORY')).toHaveLength(7);
+    expect(menuFor('VIEWER')).toHaveLength(7);
+  });
+
+  it('AC-ALL-07.1: vai trò hạn chế không thấy mục quản trị, vẫn thấy "Tài khoản của tôi" ở cuối, thứ tự giữ nguyên', () => {
+    expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'catalog', 'transfers', 'home']);
+    expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'catalog', 'imports', 'transfers', 'home']);
+    for (const role of ['PLANNER', 'FACTORY', 'VIEWER']) {
+      for (const hidden of ['users', 'roles', 'audit']) expect(menuFor(role), `${role} không được thấy ${hidden}`).not.toContain(hidden);
+    }
+  });
+
+  it('AC-ALL-07.9: không có quyền nào thì chỉ còn mục không cần quyền (home); không thêm mã quyền ngoài mã `*.view` đã có', () => {
+    expect(visibleMenu(MENU, () => false).map((m) => m.label)).toEqual(['home']);
+    const codes = MENU.map((m) => m.permission).filter((p): p is string => p !== null);
+    expect(codes.sort()).toEqual([...ALL_VIEW].sort());
+  });
+
+  it('AC-ALL-07.1: nhóm gom các mục liền nhau, nhóm rỗng tự ẩn, tổng mục không đổi', () => {
+    const admin = groupMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)));
+    expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'admin', 'personal']);
+    expect(admin.flatMap((s) => s.items)).toHaveLength(12);
+    const viewer = groupMenu(visibleMenu(MENU, (p) => ROLES.VIEWER.includes(p)));
+    expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'personal']); // không còn nhóm quản trị
+    expect(groupMenu([])).toEqual([]);
+  });
+
+  it('AC-ALL-07.7: isActivePath chọn đúng mục (trang chủ chỉ khớp "/", mục khác khớp cả đường dẫn con, không khớp tiền tố giả)', () => {
+    expect(isActivePath('/', '/')).toBe(true);
+    expect(isActivePath('/', '/position')).toBe(false);
+    expect(isActivePath('/position', '/position')).toBe(true);
+    expect(isActivePath('/position', '/position/detail')).toBe(true);
+    expect(isActivePath('/blocks', '/blocks-old')).toBe(false);
+  });
+});
+
+describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
+  const layoutDir = path.resolve(__dirname, '../../../client/src/layout');
+  const sources = ['AppLayout.tsx', 'Sidebar.tsx', 'BrandLogo.tsx', 'menu.ts', 'navIcons.tsx', 'useMediaQuery.ts'].map((f) => readFileSync(path.join(layoutDir, f), 'utf8'));
+
+  it('AC-ALL-07.4: trạng thái thu gọn chỉ ở React state, khung không đụng localStorage/sessionStorage', () => {
+    for (const code of sources) expect(code.replace(/\/\/.*$/gm, '')).not.toMatch(/localStorage|sessionStorage/); // bỏ chú thích dòng
+  });
+
+  it('AC-ALL-06.9: logo dùng hai file webp có thật, alt lấy từ từ điển (không viết cứng)', () => {
+    const logo = sources[2];
+    expect(logo).toContain('/brand/logo-lhu-ngang.webp');
+    expect(logo).toContain('/brand/logo-lhu-doc.webp');
+    expect(logo).toContain('t.layout.logoAlt');
+    for (const f of ['logo-lhu-ngang.webp', 'logo-lhu-doc.webp']) {
+      const bytes = readFileSync(path.resolve(__dirname, '../../../client/public/brand', f));
+      expect(bytes.subarray(0, 4).toString('ascii'), f).toBe('RIFF');
+      expect(bytes.subarray(8, 12).toString('ascii'), f).toBe('WEBP');
+    }
+  });
+
+  it('AC-ALL-07.8: biểu tượng luôn aria-hidden; nút menu có aria-expanded và aria-controls', () => {
+    expect(sources[4]).toContain('aria-hidden="true"');
+    const app = sources[0];
+    expect(app).toContain('aria-expanded={drawerOpen}');
+    expect(app).toContain('aria-controls={DRAWER_ID}');
+  });
+
+  it('AC-ALL-07.13: thanh tiện ích xanh chỉ từ 768px, nền/chữ qua vai utility-bar (có bản sáng và tối), header chính không còn vạch accent', () => {
+    const app = noComments(sources[0]);
+    expect(app).toMatch(/isMd && \(\s*<div className="[^"]*bg-utility-bar[^"]*text-utility-bar-fg/);
+    expect(app).not.toContain('border-accent');
+    expect(app).toContain('bg-surface'); // header chính theo chủ đề: trắng ở Sáng, tối ở Tối
+    const css = readFileSync(path.resolve(__dirname, '../../../client/src/theme/brand.css'), 'utf8');
+    const light = css.split(':root.dark')[0];
+    expect(light).toMatch(/--utility-bar:\s*var\(--primary\)/);
+    expect(css).toMatch(/:root\.dark \{[\s\S]*--utility-bar:\s*color-mix\(in srgb, var\(--brand-blue-dark\)/);
+    expect(css).toContain('--color-utility-bar: var(--utility-bar)');
+    expect(css).toContain('--color-utility-bar-fg: var(--utility-bar-fg)');
+  });
+
+  it('AC-ALL-07.14: SectionTitle chữ xanh primary, ô vuông đặc primary aria-hidden, không màu thô', () => {
+    const code = noComments(readFileSync(path.join(layoutDir, 'SectionTitle.tsx'), 'utf8'));
+    expect(code).toContain('text-primary');
+    expect(code).toContain('bg-primary');
+    expect(code).toContain('aria-hidden="true"');
+    expect(code).not.toMatch(/slate-|sky-|text-highlight|#[0-9a-fA-F]{3,8}/);
+  });
+
+  it('AC-ALL-07.8: menu tài khoản không khai aria-haspopup (không phải role=menu), dùng aria-expanded + aria-controls', () => {
+    const app = sources[0];
+    expect(app).not.toContain('aria-haspopup');
+    expect(app).toContain('aria-controls={ACCOUNT_MENU_ID}');
+  });
+
+  it('AC-ALL-07.7: vàng ở sidebar chỉ làm nền nhỏ kèm highlight-fg, không làm chữ', () => {
+    const side = noComments(sources[1]);
+    expect(side).toMatch(/bg-highlight text-highlight-fg/);
+    expect(side).not.toMatch(/text-highlight(?!-fg)/);
+  });
+});
+
+function noComments(code: string): string {
+  return code.replace(/\/\/.*$/gm, '');
+}

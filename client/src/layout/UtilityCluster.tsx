@@ -2,11 +2,11 @@
 import { LanguageSwitch } from '../i18n';
 import { ThemeToggle } from '../theme';
 
-export function UtilityCluster() {
+export function UtilityCluster({ onBar = false }: { onBar?: boolean }) {
   return (
     <div className="inline-flex items-center gap-1.5">
-      <LanguageSwitch />
-      <ThemeToggle />
+      <LanguageSwitch onBar={onBar} />
+      <ThemeToggle onBar={onBar} />
     </div>
   );
 }
