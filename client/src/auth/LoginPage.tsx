@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { useI18n } from '../i18n';
+import { BrandLogo } from '../layout/BrandLogo';
 import { UtilityCluster } from '../layout/UtilityCluster';
 import { useAuth } from './AuthProvider';
 
@@ -39,7 +40,8 @@ export function LoginPage() {
       <div className="fixed right-4 top-4">
         <UtilityCluster />
       </div>
-      <header className="text-center">
+      <header className="flex flex-col items-center gap-3 text-center">
+        <BrandLogo variant="vertical" />
         <h1 className="text-2xl font-bold">{t.common.appName}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">{t.common.tagline}</p>
       </header>
@@ -47,7 +49,7 @@ export function LoginPage() {
       <form
         onSubmit={submit}
         noValidate
-        className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        className="flex flex-col gap-4 rounded border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         <h2 className="font-semibold">{t.auth.login.title}</h2>
         {notice && !error && (

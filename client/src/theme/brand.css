@@ -42,6 +42,7 @@
   --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
   --line-strong: color-mix(in srgb, var(--ink) 55%, var(--paper));
   --overlay: color-mix(in srgb, var(--paper-dark) 55%, transparent);
+  --logo-bg: var(--paper); /* ô nền của logo: trắng ở CẢ HAI chủ đề (AC-ALL-06.9); logo gốc là ảnh nền trắng, không đặt trực tiếp lên nền tối */
 
   /* Badge mức cảnh báo: chỉ ba màu thương hiệu + xám (plan mục 3, 9.12). `-fg` là chữ/biểu tượng trên nền đó. */
   --level-critical: var(--accent);
@@ -139,6 +140,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-overlay: var(--overlay);
+  --color-logo-bg: var(--logo-bg);
   --color-level-critical: var(--level-critical);
   --color-level-critical-fg: var(--level-critical-fg);
   --color-level-warning: var(--level-warning);

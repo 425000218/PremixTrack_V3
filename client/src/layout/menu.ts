@@ -1,0 +1,73 @@
+// Menu điều hướng và hàm lọc theo quyền (US-ALL-07; AC-ALL-07.1, .9). File THUẦN: không import React, không đọc thời gian hay window,
+// để test (server/tests/unit/uiShellMenu.test.ts) nạp thẳng. Mục ẩn chỉ để tiện: quyền thật kiểm ở server và RouteGuards (đặc tả 3.4).
+// Thứ tự MENU là thứ tự cũ của AppLayout (không thêm, bớt, đổi chỗ); nhóm chỉ là tiêu đề đặt trên các mục LIỀN NHAU.
+import type { Messages } from '../i18n';
+
+export type NavIconName =
+  | 'dashboard'
+  | 'position'
+  | 'blocks'
+  | 'deliveryPlans'
+  | 'purchaseRequests'
+  | 'catalog'
+  | 'imports'
+  | 'transfers'
+  | 'users'
+  | 'roles'
+  | 'audit'
+  | 'home';
+
+/** Khóa tiêu đề nhóm trong t.layout.groups. */
+export type MenuGroupKey = keyof Messages['layout']['groups'];
+
+export interface MenuItem {
+  to: string;
+  /** Khóa chữ trong t.layout.menu. */
+  label: keyof Messages['layout']['menu'];
+  /** null = mọi người đã đăng nhập. */
+  permission: string | null;
+  group: MenuGroupKey;
+  icon: NavIconName;
+}
+
+export const MENU: MenuItem[] = [
+  { to: '/', label: 'dashboard', permission: 'dashboard.view', group: 'monitor', icon: 'dashboard' },
+  { to: '/position', label: 'position', permission: 'position.view', group: 'monitor', icon: 'position' },
+  { to: '/blocks', label: 'blocks', permission: 'block.view', group: 'monitor', icon: 'blocks' },
+  { to: '/delivery-plans', label: 'deliveryPlans', permission: 'delivery-plan.view', group: 'planning', icon: 'deliveryPlans' },
+  { to: '/purchase-requests', label: 'purchaseRequests', permission: 'purchase-request.view', group: 'planning', icon: 'purchaseRequests' },
+  { to: '/catalog', label: 'catalog', permission: 'catalog.view', group: 'data', icon: 'catalog' },
+  { to: '/imports', label: 'imports', permission: 'import.view', group: 'data', icon: 'imports' },
+  { to: '/transfers', label: 'transfers', permission: 'transfer.view', group: 'data', icon: 'transfers' },
+  { to: '/users', label: 'users', permission: 'user.view', group: 'admin', icon: 'users' },
+  { to: '/roles', label: 'roles', permission: 'role.view', group: 'admin', icon: 'roles' },
+  { to: '/audit', label: 'audit', permission: 'audit.view', group: 'admin', icon: 'audit' },
+  { to: '/home', label: 'home', permission: null, group: 'personal', icon: 'home' },
+];
+
+/** Các mục người dùng được thấy, giữ nguyên thứ tự của `items`. `can` nhận mã quyền (vd. 'user.view'). */
+export function visibleMenu(items: readonly MenuItem[], can: (permission: string) => boolean): MenuItem[] {
+  return items.filter((m) => m.permission === null || can(m.permission));
+}
+
+export interface MenuSection {
+  group: MenuGroupKey;
+  items: MenuItem[];
+}
+
+/** Gom các mục liền nhau cùng nhóm; nhóm không còn mục nào (không có quyền) tự biến mất. Không đổi thứ tự mục. */
+export function groupMenu(items: readonly MenuItem[]): MenuSection[] {
+  const sections: MenuSection[] = [];
+  for (const m of items) {
+    const last = sections[sections.length - 1];
+    if (last && last.group === m.group) last.items.push(m);
+    else sections.push({ group: m.group, items: [m] });
+  }
+  return sections;
+}
+
+/** Mục đang chọn theo đường dẫn: `/` chỉ khớp đúng trang chủ, các mục khác khớp cả đường dẫn con (vd. /position/…). */
+export function isActivePath(itemTo: string, pathname: string): boolean {
+  if (itemTo === '/') return pathname === '/';
+  return pathname === itemTo || pathname.startsWith(`${itemTo}/`);
+}
