@@ -10,7 +10,7 @@ export const LEVEL_STYLE: Record<Level, string> = {
   WARNING: 'border-transparent bg-level-warning text-level-warning-fg',
   BALANCED: 'border-transparent bg-level-balanced text-level-balanced-fg',
   OVERSTOCK: 'border-level-overstock-border bg-level-overstock text-level-overstock-fg',
-  NO_DEMAND: 'border-transparent bg-level-none text-level-none-fg',
+  NO_DEMAND: 'border-line-strong bg-level-none text-level-none-fg', // viền rõ: nền xám nhạt gần trùng nền trang nên cần viền để thấy ranh giới
 };
 
 /** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô tổng quan, ô bản đồ nhiệt, chú giải) để cùng kích thước giữa các mức. */

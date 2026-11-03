@@ -2,11 +2,18 @@
 // Bàn phím: Esc đóng; Tab/Shift+Tab xoay vòng trong hộp thoại; mở thì focus vào hộp thoại (giữ nếu nội dung đã tự focus, ví dụ autoFocus), đóng thì trả focus về nút đã mở.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { SectionTitle } from '../layout/SectionTitle';
-import { isCloseKey, trapTarget } from './dialogKeys';
+import { useI18n } from '../i18n';
+import { createDialogStack, isCloseKey, trapTarget } from './dialogKeys';
+import { FOCUS_RING } from './styles';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Ngăn xếp chung của mọi hộp thoại đang mở: Esc chỉ đóng hộp trên cùng; khóa cuộn nền gỡ khi hộp cuối đóng.
+const stack = createDialogStack();
+let savedOverflow = '';
+
 export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+  const { t } = useI18n();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -16,10 +23,16 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
 
   useEffect(() => {
     const panel = panelRef.current;
+    const self = Symbol('dialog');
+    if (stack.push(self) === 'lock') {
+      savedOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
     const focusables = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    if (panel && !panel.contains(document.activeElement)) (focusables()[0] ?? panel).focus();
+    if (panel && !panel.contains(document.activeElement)) (focusables().find((n) => !n.hasAttribute('data-dialog-close')) ?? focusables()[0] ?? panel).focus(); // ưu tiên ô/nút nội dung, không phải nút ×
 
     const onKey = (e: KeyboardEvent) => {
+      if (!stack.isTop(self)) return;
       if (isCloseKey(e.key)) {
         e.preventDefault();
         onCloseRef.current();
@@ -38,6 +51,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      if (stack.remove(self) === 'unlock') document.body.style.overflow = savedOverflow;
       if (opener?.isConnected) opener.focus();
     };
   }, [opener]);
@@ -49,8 +63,20 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
         tabIndex={-1}
         className={`flex max-h-full w-full ${wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded border border-line-strong bg-surface-raised p-5 text-fg outline-none`}
       >
-        <div className="-mx-5 -mt-5 border-b border-line bg-primary-soft px-5 py-3">
+        <div className="-mx-5 -mt-5 flex items-center justify-between gap-2 border-b border-line bg-primary-soft py-2 pl-5 pr-2">
           <SectionTitle id={titleId}>{title}</SectionTitle>
+          <button
+            type="button"
+            data-dialog-close
+            onClick={onClose}
+            aria-label={t.common.close}
+            title={t.common.close}
+            className={`flex size-8 shrink-0 items-center justify-center rounded text-primary hover:bg-primary-tint max-md:size-10 ${FOCUS_RING}`}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
         {children}
       </div>

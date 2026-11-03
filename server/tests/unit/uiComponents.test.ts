@@ -63,13 +63,12 @@ describe('lớp màu thô (AC-ALL-06.4)', () => {
       },
     },
     {
-      block: 'M4b trang nhóm quản trị và phần còn lại (catalog, imports, blocks, transfers, users, roles, audit, auth/LoginPage, App, RouteGuards)',
-      reason: 'Trang dọn ở M4b (feat/b28-ui-trang-quan-tri); M4b cũng xóa ghi đè thang sky/slate ở brand.css; 342 lớp đo sau M3',
+      block: 'M4b trang nhóm quản trị và phần còn lại (catalog, imports, blocks, transfers, users, roles, audit, App, RouteGuards)',
+      reason: 'Trang dọn ở M4b (feat/b28-ui-trang-quan-tri); M4b cũng xóa ghi đè thang sky/slate ở brand.css; 321 lớp đo sau M3',
       files: {
         'src/App.tsx': 2,
         'src/audit/AuditDetail.tsx': 21,
         'src/audit/AuditPage.tsx': 15,
-        'src/auth/LoginPage.tsx': 21,
         'src/blocks/BlockDialogs.tsx': 6,
         'src/blocks/BlocksPage.tsx': 12,
         'src/catalog/CatalogDialogs.tsx': 18,
@@ -107,7 +106,7 @@ describe('lớp màu thô (AC-ALL-06.4)', () => {
 
   it('AC-ALL-06.4: mỗi khối miễn trừ có lý do và không có file nào của M3 (component dùng chung) trong danh sách', () => {
     for (const b of EXEMPT) expect(b.reason.length, b.block).toBeGreaterThan(10);
-    const m3 = /^src\/(ui\/|auth\/ChangePasswordDialog|i18n\/LanguageSwitch|theme\/ThemeToggle|layout\/(?!RouteGuards)|home\/|health\/)/;
+    const m3 = /^src\/(ui\/|auth\/(?:ChangePasswordDialog|LoginPage)|i18n\/LanguageSwitch|theme\/ThemeToggle|layout\/(?!RouteGuards)|home\/|health\/)/;
     for (const b of EXEMPT) for (const f of Object.keys(b.files)) expect(m3.test(f), `${f} thuộc phạm vi M3, phải về 0`).toBe(false);
   });
 
@@ -201,6 +200,53 @@ describe('Dialog (AC-ALL-06.14)', () => {
     expect(trapTarget(3, -1, true)).toBe(2);
     expect(trapTarget(1, 0, false)).toBe(0); // một phần tử: Tab ở lại đó
     expect(trapTarget(0, -1, false)).toBeNull();
+  });
+
+  it('AC-ALL-06.14: ngăn xếp hộp thoại: chỉ hộp trên cùng nhận Esc/Tab; khóa cuộn nền bật ở hộp đầu và chỉ gỡ khi hộp cuối đóng', async () => {
+    const { createDialogStack } = await load<{ createDialogStack(): { push(id: symbol): 'lock' | null; remove(id: symbol): 'unlock' | null; isTop(id: symbol): boolean; size(): number } }>('ui/dialogKeys.ts');
+    const st = createDialogStack();
+    const a = Symbol('a');
+    const b = Symbol('b');
+    expect(st.isTop(a)).toBe(false);
+    expect(st.push(a)).toBe('lock');
+    expect(st.push(b)).toBeNull(); // hộp lồng: không khóa lần hai
+    expect(st.isTop(b)).toBe(true);
+    expect(st.isTop(a)).toBe(false); // Esc không đóng hộp dưới
+    expect(st.remove(b)).toBeNull(); // đóng hộp trên: chưa gỡ khóa
+    expect(st.isTop(a)).toBe(true);
+    expect(st.remove(a)).toBe('unlock');
+    expect(st.remove(a)).toBeNull(); // gỡ hai lần không sao
+    expect(st.size()).toBe(0);
+    // đóng hộp dưới trước hộp trên (hiếm): khóa chỉ gỡ khi hết hộp
+    expect(st.push(a)).toBe('lock');
+    expect(st.push(b)).toBeNull();
+    expect(st.remove(a)).toBeNull();
+    expect(st.isTop(b)).toBe(true);
+    expect(st.remove(b)).toBe('unlock');
+  });
+
+  it('AC-ALL-06.14: Dialog có nút đóng × (aria-label t.common.close, ≥ 40px dưới 768px), khóa cuộn có gỡ trong cleanup, KHÔNG đóng khi bấm lớp phủ', () => {
+    const dialog = read('ui/Dialog.tsx');
+    expect(dialog).toContain('aria-label={t.common.close}');
+    expect(dialog).toContain('max-md:size-10');
+    expect(dialog).toContain("document.body.style.overflow = 'hidden'");
+    expect(dialog).toContain("stack.remove(self) === 'unlock'");
+    expect(dialog).toContain('stack.isTop(self)');
+    const overlay = dialog.slice(dialog.indexOf('<div role="dialog"'), dialog.indexOf('<div role="dialog"') + 220);
+    expect(overlay).not.toMatch(/onClick|onMouseDown|onPointerDown/);
+  });
+
+  it('AC-ALL-06.14: LoginPage dùng Card/Field/Input/Button, lỗi gắn ô mật khẩu, không lớp màu thô', () => {
+    const login = read('auth/LoginPage.tsx');
+    expect(rawCount(login)).toBe(0);
+    for (const c of ['<Card', '<Field', '<Input', '<Button']) expect(login).toContain(c);
+    expect(login).toContain('<Field label={t.auth.login.password} error={error}>');
+    expect(login).not.toMatch(/shadow|bg-white|text-white/);
+  });
+
+  it('AC-ALL-06.10: ô Không nhu cầu có viền line-strong (nền xám nhạt gần trùng nền trang)', async () => {
+    const m = await load<{ LEVEL_STYLE: Record<string, string> }>('ui/levelStyle.ts');
+    expect(m.LEVEL_STYLE.NO_DEMAND).toContain('border-line-strong');
   });
 
   it('AC-ALL-06.14: Dialog nghe Esc và Tab bằng hàm thuần, trả focus về nút đã mở; ChangePasswordDialog dùng Dialog nên đóng được bằng Esc', () => {
