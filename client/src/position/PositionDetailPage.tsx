@@ -6,7 +6,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
-import { ALERT_ERROR, BUTTON, CARD } from '../ui/styles';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
@@ -20,27 +22,27 @@ interface Failure {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`${CARD} flex flex-col gap-3 p-4`}>
-      <h2 className="font-semibold">{title}</h2>
+    <Card title={title} band bodyClassName="flex flex-col gap-3 p-4">
       {children}
-    </section>
+    </Card>
   );
 }
 
 function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="flex flex-col">
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+      <dt className="text-xs text-fg-muted">{label}</dt>
       <dd className="font-medium">{value}</dd>
-      {hint && <dd className="text-xs text-slate-500 dark:text-slate-400">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }
 
-const HEAD = 'bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300';
-const TH = 'px-3 py-2 font-medium';
+// Đầu bảng cùng kiểu DataTable: nền xanh nhạt 12%, chữ xanh; hàng chẵn tô xanh 5% (xem ROW).
+const HEAD = 'bg-primary-tint text-primary';
+const TH = 'px-3 py-2 font-semibold';
 const TD = 'px-3 py-2';
-const ROW = 'border-t border-slate-100 dark:border-slate-800';
+const ROW = 'border-t border-line even:bg-primary-soft';
 
 export function PositionDetailPage() {
   const { t, kg, doi, date } = useDisplay();
@@ -74,33 +76,31 @@ export function PositionDetailPage() {
 
   // 404 và 403 dùng câu của client (hiểu theo ngữ cảnh màn hình); lỗi khác hiện nguyên văn server.
   const errorMessage = (e: Failure) => (e.status === 404 ? d.notFound : e.status === 403 ? d.forbidden : (e.server !== null ? localizeApiMessage(e.server) : d.loadError));
-  const emptyList = <p className="text-sm text-slate-500 dark:text-slate-400">{d.emptyList}</p>;
+  const emptyList = <p className="text-sm text-fg-muted">{d.emptyList}</p>;
 
   const p = detail?.position;
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/position" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+      <Link to="/position" className={`inline-flex items-center self-start rounded text-sm font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
         {d.back}
       </Link>
       <StaleDataBanner />
 
-      {loading && <p className="text-sm text-slate-500">{t.common.loading}</p>}
+      {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{errorMessage(error)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {t.position.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{t.position.retry}</Button>
         </div>
       )}
 
       {detail && p && (
         <>
           <header className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold">
+            <h1 className="text-xl font-bold">
               {p.factoryCode} · {p.materialCode} — {p.materialName}
             </h1>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+            <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
               <LevelBadge level={p.level} />
               <span>
                 {d.snapshot(date(detail.snapshotDate))} · {p.category} · {p.materialGroup}
@@ -132,7 +132,7 @@ export function PositionDetailPage() {
               <Fact label={d.usage.used} value={kg(p.dailyKg)} hint={d.usage.usedHint} />
             </dl>
             {p.demandOverride && (
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-fg-muted">
                 {d.usage.override(kg(p.demandOverride.demandKg), date(p.demandOverride.effectiveDate), p.demandOverride.createdBy, p.demandOverride.reason)}
               </p>
             )}
@@ -174,7 +174,7 @@ export function PositionDetailPage() {
                   </thead>
                   <tbody>
                     {detail.lines.purchaseOrders.map((l) => (
-                      <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} ${l.lateReceipt ? 'bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-200' : ''}`}>
+                      <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
                         <td className={TD}>{l.poNumber}</td>
                         <td className={TD}>
                           {l.supplierCode} · {l.supplierName}
@@ -183,7 +183,7 @@ export function PositionDetailPage() {
                         <td className={TD}>{date(l.createdDate)}</td>
                         <td className={TD}>
                           {formatAge(t, l.age)}
-                          {l.lateReceipt && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold dark:bg-red-900/40">{d.po.late}</span>}
+                          {l.lateReceipt && <span className="ml-2 rounded border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
                         </td>
                         <td className={TD}>{l.lineStatus ?? t.position.dash}</td>
                       </tr>
@@ -192,7 +192,7 @@ export function PositionDetailPage() {
                 </table>
               </div>
             )}
-            <p className="text-xs text-slate-500 dark:text-slate-400">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
+            <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
           </Section>
 
           <Section title={d.transit.title(detail.lines.inTransit.length)}>
@@ -213,7 +213,7 @@ export function PositionDetailPage() {
                     {detail.lines.inTransit.map((tr) => (
                       <tr key={tr.transferNumber} className={ROW}>
                         <td className={TD}>
-                          <Link className="text-sky-700 hover:underline dark:text-sky-400" to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
+                          <Link className="text-primary hover:underline" to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
                             {tr.transferNumber}
                           </Link>
                         </td>
@@ -284,7 +284,7 @@ export function PositionDetailPage() {
                 </table>
               </div>
             )}
-            <p className="text-xs text-slate-500 dark:text-slate-400">{d.receipts.note}</p>
+            <p className="text-xs text-fg-muted">{d.receipts.note}</p>
           </Section>
         </>
       )}

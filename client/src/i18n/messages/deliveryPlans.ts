@@ -39,6 +39,7 @@ export const vi = {
       `${p.factory} · ${p.material} · PO ${p.po}: kế hoạch sau ngày chốt ${p.date} là ${p.planned} tấn, PO còn lại ${p.remaining} tấn`,
   },
   grid: {
+    title: 'Lưới kế hoạch tuần',
     factoryMaterial: 'Nhà máy · Nguyên liệu',
     supplierPoNote: 'NCC · PO · Ghi chú',
     total: 'Tổng (tấn)',
@@ -148,6 +149,7 @@ export const en: typeof vi = {
       `${p.factory} · ${p.material} · PO ${p.po}: the plan after snapshot date ${p.date} is ${p.planned} tons, the remaining PO is ${p.remaining} tons`,
   },
   grid: {
+    title: 'Weekly plan grid',
     factoryMaterial: 'Factory · Material',
     supplierPoNote: 'Supplier · PO · Note',
     total: 'Total (tons)',

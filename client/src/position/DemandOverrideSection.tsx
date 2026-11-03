@@ -4,13 +4,16 @@
 // DOI, mức tính lại ở server: lưu xong gọi onSaved để tải lại chi tiết (giao diện không tính lại, G3).
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04). Thông báo và lỗi do client sinh được giữ dạng hàm `(t) => chữ` trong state, dịch lúc vẽ,
 // nên đổi ngôn ngữ khi hộp thoại đang mở hay thông báo đang hiện vẫn đúng; lỗi do server trả giữ nguyên (AC-ALL-04.4).
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import type { Messages } from '../i18n';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { Field, Input, Textarea } from '../ui/Field';
+import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { getDemandOverrideHistory, saveDemandOverride, type DemandOverrideHistory, type DemandOverrideItem, type EditableMonth } from './demandOverrideApi';
 import { useDisplay } from './positionUi';
 
@@ -31,15 +34,6 @@ function errorOf(err: unknown, fallback: Msg): Held | null {
     return { msg: () => localizeApiMessage(text) };
   }
   return { msg: fallback };
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-    </label>
-  );
 }
 
 interface DialogProps {
@@ -82,27 +76,25 @@ function EditDemandDialog({ factoryId, materialId, month, onClose, onSaved }: Di
     <Dialog title={dd.editDialog.title(formatMonth(month.periodMonth))} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <Field label={dd.editDialog.kg}>
-          <input className={INPUT} type="number" min={0} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />
+          {(c) => <Input {...c} type="number" min={0} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />}
         </Field>
         <Field label={dd.editDialog.reason}>
-          <textarea className={INPUT} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />
+          {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />}
         </Field>
         <Field label={dd.editDialog.effective}>
-          <input className={INPUT} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />
+          {(c) => <Input {...c} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />}
         </Field>
-        <p className="text-xs text-slate-600 dark:text-slate-400">{dd.editDialog.help}</p>
+        <p className="text-xs text-fg-muted">{dd.editDialog.help}</p>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.common.cancel}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
+          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button type="submit" variant="primary" loading={busy}>
             {busy ? dd.saving : t.common.save}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -144,23 +136,21 @@ function ClearDemandDialog({ factoryId, materialId, month, onClose, onSaved, kin
           {dd.clearDialog.afterStrong}
         </p>
         <Field label={dd.clearDialog.reason}>
-          <textarea className={INPUT} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />
+          {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />}
         </Field>
         <Field label={dd.editDialog.effective}>
-          <input className={INPUT} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />
+          {(c) => <Input {...c} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />}
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.common.cancel}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
+          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button type="submit" variant="primary" loading={busy}>
             {busy ? dd.saving : action}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>
@@ -224,8 +214,7 @@ export function DemandOverrideSection({
 
   const items = history?.items ?? [];
   return (
-    <section className={`${CARD} flex flex-col gap-3 p-4`} aria-label={dd.title}>
-      <h2 className="font-semibold">{dd.title}</h2>
+    <Card title={dd.title} band bodyClassName="flex flex-col gap-3 p-4">
       {notice && (
         <p role="status" className={ALERT_OK}>
           {notice.msg(t)}
@@ -236,34 +225,30 @@ export function DemandOverrideSection({
           {error.msg(t)}
         </p>
       )}
-      {forecastNewer && <p className="text-sm text-amber-800 dark:text-amber-300">{dd.forecastNewer}</p>}
+      {forecastNewer && <p className={ALERT_WARN}>{dd.forecastNewer}</p>}
 
-      {history && history.editableMonths.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">{dd.noSnapshot}</p>}
+      {history && history.editableMonths.length === 0 && <p className="text-sm text-fg-muted">{dd.noSnapshot}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {history?.editableMonths.map((m) => (
-          <div key={m.periodMonth} className="flex flex-col gap-2 rounded border border-slate-200 p-3 dark:border-slate-800">
+          <div key={m.periodMonth} className="flex flex-col gap-2 rounded border border-line bg-primary-soft p-3">
             <p className="font-medium">{dd.month(formatMonth(m.periodMonth))}</p>
-            <p className="text-sm text-slate-600 dark:text-slate-400">{stateText(m)}</p>
+            <p className="text-sm text-fg-muted">{stateText(m)}</p>
             {m.current && m.current.demandKg !== null && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-fg-muted">
                 {m.current.createdByName}: {m.current.reason}
               </p>
             )}
             {canEdit && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BUTTON_PRIMARY} onClick={() => setAction({ kind: 'edit', month: m })}>
+                <Button variant="primary" onClick={() => setAction({ kind: 'edit', month: m })}>
                   {dd.edit}
-                </button>
+                </Button>
                 {m.hasActiveOverride && (
-                  <button type="button" className={BUTTON} onClick={() => setAction({ kind: 'clear', month: m })}>
-                    {dd.clear}
-                  </button>
+                  <Button onClick={() => setAction({ kind: 'clear', month: m })}>{dd.clear}</Button>
                 )}
                 {m.hasActiveOverride && forecastNewer && (
-                  <button type="button" className={BUTTON} onClick={() => setAction({ kind: 'forecast', month: m })}>
-                    {dd.useForecast}
-                  </button>
+                  <Button onClick={() => setAction({ kind: 'forecast', month: m })}>{dd.useForecast}</Button>
                 )}
               </div>
             )}
@@ -274,26 +259,26 @@ export function DemandOverrideSection({
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-medium">{dd.history(items.length)}</h3>
         {items.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">{dd.historyEmpty}</p>
+          <p className="text-sm text-fg-muted">{dd.historyEmpty}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-max text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+              <thead className="bg-primary-tint text-primary">
                 <tr>
-                  <th className="px-3 py-2 font-medium">{dd.col.month}</th>
-                  <th className="px-3 py-2 font-medium">{dd.col.from}</th>
-                  <th className="px-3 py-2 text-right font-medium">{dd.col.kg}</th>
-                  <th className="px-3 py-2 font-medium">{dd.col.reason}</th>
-                  <th className="px-3 py-2 font-medium">{dd.col.by}</th>
-                  <th className="px-3 py-2 font-medium">{dd.col.at}</th>
+                  <th className="px-3 py-2 font-semibold">{dd.col.month}</th>
+                  <th className="px-3 py-2 font-semibold">{dd.col.from}</th>
+                  <th className="px-3 py-2 text-right font-semibold">{dd.col.kg}</th>
+                  <th className="px-3 py-2 font-semibold">{dd.col.reason}</th>
+                  <th className="px-3 py-2 font-semibold">{dd.col.by}</th>
+                  <th className="px-3 py-2 font-semibold">{dd.col.at}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((i: DemandOverrideItem) => (
-                  <tr key={i.overrideId} className="border-t border-slate-100 dark:border-slate-800">
+                  <tr key={i.overrideId} className="border-t border-line even:bg-primary-soft">
                     <td className="px-3 py-2">
                       {formatMonth(i.periodMonth)}
-                      {i.isLatestOfMonth && <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800 dark:bg-sky-900/30 dark:text-sky-300">{dd.latest}</span>}
+                      {i.isLatestOfMonth && <span className="ml-2 rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs text-primary">{dd.latest}</span>}
                     </td>
                     <td className="px-3 py-2">{date(i.effectiveDate)}</td>
                     <td className="px-3 py-2 text-right">{i.demandKg === null ? dd.clearedCell : kg(i.demandKg)}</td>
@@ -312,6 +297,6 @@ export function DemandOverrideSection({
       {(action?.kind === 'clear' || action?.kind === 'forecast') && (
         <ClearDemandDialog factoryId={factoryId} materialId={materialId} month={action.month} onClose={() => setAction(null)} onSaved={saved} kind={action.kind} />
       )}
-    </section>
+    </Card>
   );
 }

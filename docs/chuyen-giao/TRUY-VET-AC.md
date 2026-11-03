@@ -239,6 +239,22 @@ Test tĩnh ở `unit/uiComponents.test.ts` (mới: lớp màu thô, Button/Input
 | ALL-06.15 | `unit/uiComponents.test.ts` (`styles.ts`: kiểu nút, vùng chạm, focus, ô nhập, thẻ phẳng; `Button`, `Field`, `Card`, `DataTable`). TVT: 375 và 1280 | Không nút/ô nhập nào dưới 40px cao ở 375px (ngoại trừ chip cờ dữ liệu của Dashboard, tab của Danh mục và liên kết "Về trang chủ" của `RouteGuards`: thuộc trang/khung, để M4); phân trang Tất cả/50/20/10, sắp xếp, tìm kiếm vẫn chạy (đo ở `/position`: 30+18+18+6 dòng khi chọn Tất cả). Ảnh `ui-m3-position-sang-vi-375.jpg`, `ui-m3-delivery-toi-en-1280-factory.jpg` | `ĐÃ CÓ` |
 | ALL-07.14 | `unit/uiComponents.test.ts` (`/home`: `Card`, không `rounded-lg`/`shadow`, không `<h2>` thô) | `/home` có hai thẻ phẳng, đầu thẻ nền xanh nhạt, tiêu đề `SectionTitle` | `ĐÃ CÓ` |
 
+## 3g. M4a nhóm trang vị thế (US-ALL-06, US-ALL-07, nhánh `feat/b27-ui-trang-vi-the`, 04/11/2026; Q-060)
+
+Test tĩnh: `unit/uiComponents.test.ts` (khối "nhóm trang vị thế": 17 file không còn lớp thô, mã màu, bo lớn, bóng; không thẻ `<select>`, `<textarea>`, `<button>` thô; `PageHeader`, `Card` có tiêu đề; biểu tượng mức ở Dashboard; vùng chạm) và `unit/brandTokens.test.ts` (khối miễn trừ bo lớn của M4a xóa, Dashboard 1 → 0), `noHardcodedVietnamese`, `i18nMessages`. TVT = trình duyệt tích hợp, server dev + client dev; tài khoản `admin`, `demo_planner`, `demo_factory`, `demo_viewer`; đo bằng JavaScript trong trang (`getComputedStyle`, canvas để đổi `color-mix` sang RGB, hợp nền theo tổ tiên, `scrollWidth`); ảnh ở `docs/playwright-mcp/ui-m4a-*`.
+
+| Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
+|---|---|---|---|
+| ALL-06.4 | `unit/uiComponents.test.ts`: khối miễn trừ M4a xóa (237 lớp → 0), `blocks` và `transfers` rời khối M4b (51 lớp → 0); còn M4b | 17 file nhóm vị thế về 0 lớp màu thô | `ĐÃ CÓ` (còn M4b) |
+| ALL-06.5 | `unit/brandTokens.test.ts`: khối M4a xóa | `DashboardPage` hết `rounded-lg` | `ĐÃ CÓ` (còn M4b) |
+| ALL-06.14 | `unit/uiComponents.test.ts`: thanh tiêu đề `Dialog` `sticky top-0 z-10`; `LoginPage` có `missingUsername` + `aria-invalid`. TVT: hộp Khóa hàng, Thêm dòng kế hoạch, Sửa nhu cầu tháng (chỉ mở rồi đóng) | `position: sticky` ở thanh tiêu đề, khóa cuộn nền khi mở và gỡ khi đóng, focus vào hộp, Tab xoay vòng, Esc đóng, focus trả về nút đã mở; đăng nhập trống tên: `aria-invalid` ở cả ô tên và ô mật khẩu. Ảnh `ui-m4a-login-loi-sang-vi-1280.jpg` | `ĐÃ CÓ` |
+| ALL-06.16 | `unit/uiComponents.test.ts` (ba ca: không lớp thô/mã màu/bo lớn/bóng; không thẻ thô, nhãn tự viết; `PageHeader` và `Card` có tiêu đề). TVT: ma trận bên dưới | Mọi trang nhóm × Sáng/Tối × VI/EN × 375/768/1280: 0 phần tử chữ dưới 4,5:1 (10 trang × 12 tổ hợp chủ đề, ngôn ngữ, độ rộng, ở các vai ADMIN, PLANNER, FACTORY, VIEWER), không cuộn ngang trang; phân trang Tất cả/50/20/10 (72 → 50 → 20 → 10 dòng ở `/position`), sắp xếp hai chiều, tìm kiếm không kết quả rồi xóa, lọc vẫn chạy; 0 request ngoài `localhost:5173`. Ảnh `ui-m4a-position-toi-en-1280.jpg`, `ui-m4a-chitiet-sang-vi-1280.jpg`, `ui-m4a-kehoach-sang-vi-1280.jpg`, `ui-m4a-duphong-toi-vi-1280.jpg`, `ui-m4a-to-chitiet-sang-en-768.jpg` | `ĐÃ CÓ` |
+| ALL-06.17 | `unit/uiComponents.test.ts` (ba chỗ `LevelIcon` ở Dashboard, `LEVEL_CLASS` = `LEVEL_SURFACE`, năm hình khác nhau, vai màu của năm mức). TVT: Dashboard Sáng/VI và Tối/EN | Ô tổng quan, ô bản đồ nhiệt, chú giải đều có biểu tượng của mức; chữ/nền đạt ≥ 4,5:1. Ảnh `ui-m4a-dashboard-sang-vi-1280.jpg`, `ui-m4a-dashboard-bando-sang-vi-1280.jpg`, `ui-m4a-dashboard-sang-vi-375.jpg` | `ĐÃ CÓ` |
+| ALL-07.15 | `unit/uiComponents.test.ts` (`max-md:min-h-10` ở tab, chip, ô bản đồ nhiệt, hộp chọn dòng, liên kết quay lại; `max-md:min-w-10` ở nút và tiêu đề sắp xếp). TVT: 375×812 | Không phần tử tương tác nào dưới 40px ở 375px (đo cả Sáng/Tối, VI/EN; ngoại trừ liên kết "Về trang chủ" của `RouteGuards` khi không có quyền: thuộc khung, để M4b); bảng cuộn ngang trong khung. Ảnh `ui-m4a-dexuat-toi-en-375.jpg` | `ĐÃ CÓ` |
+| ALL-06.7 | TVT đo `getComputedStyle` (xem ALL-06.16) | 0/ ~370 phần tử chữ dưới 4,5:1 ở Dashboard; 0 ở các trang còn lại | `ĐÃ CÓ` |
+
+`NOT_RUN` (M4a): mở hộp thoại **Mở khóa** (`/blocks`) và **Đổi trạng thái** (Đề nghị mua, Danh sách cần mua) vì dữ liệu dev không có dòng ở trạng thái cho phép thao tác (ACTIVE, SENT, WAITING) cho vai có quyền; ba hộp thoại này chỉ được kiểm bằng `tsc` và test tĩnh. Không gửi biểu mẫu nào lên server (không đổi dữ liệu nghiệp vụ).
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

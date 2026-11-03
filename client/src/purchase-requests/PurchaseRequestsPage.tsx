@@ -6,12 +6,14 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
-import { ALERT_OK, BUTTON } from '../ui/styles';
+import { PageHeader } from '../layout/PageHeader';
+import { ALERT_ERROR, ALERT_OK, FOCUS_RING } from '../ui/styles';
 import { held, heldError, type Held } from './heldMessage';
 import { NeedListTab } from './NeedListTab';
 import { exportRequests, type PurchaseRequest } from './purchaseRequestApi';
 import { RequestListTab } from './RequestListTab';
 import { SuggestionsTab } from './SuggestionsTab';
+import { Button } from '../ui/Button';
 
 const ALL_TABS = ['suggestions', 'list', 'needs'] as const;
 type TabKey = (typeof ALL_TABS)[number];
@@ -52,12 +54,9 @@ export function PurchaseRequestsPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-xl font-semibold">{p.title}</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{p.subtitle}</p>
-      </header>
+      <PageHeader title={p.title} subtitle={p.subtitle} />
 
-      <div role="tablist" aria-label={p.tabList} className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
+      <div role="tablist" aria-label={p.tabList} className="flex flex-wrap gap-1 border-b border-line bg-primary-soft px-1 pt-1">
         {TABS.map((k) => (
           <button
             key={k}
@@ -67,7 +66,7 @@ export function PurchaseRequestsPage() {
             aria-selected={tab === k}
             aria-controls={`panel-${k}`}
             onClick={() => openTab(k)}
-            className={`-mb-px rounded-t px-3 py-2 text-sm ${tab === k ? 'border-b-2 border-sky-600 font-semibold text-sky-700 dark:text-sky-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+            className={`-mb-px inline-flex items-center rounded-t px-4 py-2 text-sm max-md:min-h-10 ${FOCUS_RING} ${tab === k ? 'border-b-2 border-primary bg-surface font-semibold text-primary' : 'text-fg-muted hover:bg-primary-tint hover:text-primary'}`}
           >
             {p.tabs[k]}
           </button>
@@ -83,14 +82,12 @@ export function PurchaseRequestsPage() {
         <div role="status" className={`${ALERT_OK} flex flex-wrap items-center justify-between gap-2`}>
           <span>{p.created(fmt.int(created.length), created.map((r) => r.requestCode).join(', '))}</span>
           {canExport && (
-            <button type="button" className={BUTTON} onClick={exportCreated}>
-              {p.exportCreated}
-            </button>
+            <Button onClick={exportCreated}>{p.exportCreated}</Button>
           )}
         </div>
       )}
       {exportError && (
-        <div role="alert" className="rounded bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-300">
+        <div role="alert" className={ALERT_ERROR}>
           {exportError.msg(t)}
         </div>
       )}

@@ -7,14 +7,17 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Field, Select } from '../ui/Field';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, CARD } from '../ui/styles';
 import { CreateBlockDialog, ReleaseBlockDialog } from './BlockDialogs';
 import { listBlocks, type Block } from './blocksApi';
+import { Button } from '../ui/Button';
 
 const STATUS_CLASS = {
-  ACTIVE: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  RELEASED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+  ACTIVE: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
+  RELEASED: 'border border-success/40 bg-success-soft text-success-soft-fg',
 } as const;
 
 export function BlocksPage() {
@@ -73,7 +76,7 @@ export function BlocksPage() {
     { key: 'materialCode', label: t.blocks.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
     { key: 'materialName', label: t.blocks.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
     { key: 'blockedKg', label: t.blocks.col.blockedKg, sortKey: 'blockedKg', render: (r) => fmt.dec(r.blockedKg, 3), className: 'text-right' },
-    { key: 'reason', label: t.blocks.col.reason, render: (r) => r.reason ?? <span className="text-slate-400">—</span> },
+    { key: 'reason', label: t.blocks.col.reason, render: (r) => r.reason ?? <span className="text-fg-muted">—</span> },
     { key: 'startDate', label: t.blocks.col.startDate, sortKey: 'startDate', render: (r) => date(r.startDate) },
     { key: 'endDate', label: t.blocks.col.endDate, sortKey: 'endDate', render: (r) => date(r.endDate) },
     {
@@ -83,7 +86,7 @@ export function BlocksPage() {
       render: (r) => <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.status]}`}>{t.blocks.status[r.status]}</span>,
     },
     { key: 'createdByName', label: t.blocks.col.createdBy, render: (r) => r.createdByName },
-    { key: 'releasedByName', label: t.blocks.col.releasedBy, render: (r) => r.releasedByName ?? <span className="text-slate-400">—</span> },
+    { key: 'releasedByName', label: t.blocks.col.releasedBy, render: (r) => r.releasedByName ?? <span className="text-fg-muted">—</span> },
     ...(canRelease
       ? [
           {
@@ -91,51 +94,50 @@ export function BlocksPage() {
             label: '',
             render: (r: Block) =>
               r.status === 'ACTIVE' ? (
-                <button type="button" className={BUTTON} onClick={() => setReleasing(r)}>
-                  {t.blocks.releaseAction}
-                </button>
+                <Button onClick={() => setReleasing(r)}>{t.blocks.releaseAction}</Button>
               ) : null,
           } satisfies Column<Block>,
         ]
       : []),
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.blocks.filter.factory}
-        <select
-          className={selectClass}
-          value={factoryId}
-          onChange={(e) => {
-            setFactoryId(e.target.value);
-            setQuery((q) => ({ ...q, page: 1 }));
-          }}
-        >
-          <option value="">{t.blocks.all}</option>
-          {factories.map((f) => (
-            <option key={f.factoryId} value={f.factoryId}>
-              {f.factoryCode}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.blocks.filter.status}
-        <select
-          className={selectClass}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setQuery((q) => ({ ...q, page: 1 }));
-          }}
-        >
-          <option value="">{t.blocks.all}</option>
-          <option value="ACTIVE">{t.blocks.status.ACTIVE}</option>
-          <option value="RELEASED">{t.blocks.status.RELEASED}</option>
-        </select>
-      </label>
+      <Field label={t.blocks.filter.factory}>
+        {(c) => (
+          <Select
+            {...c}
+            value={factoryId}
+            onChange={(e) => {
+              setFactoryId(e.target.value);
+              setQuery((q) => ({ ...q, page: 1 }));
+            }}
+          >
+            <option value="">{t.blocks.all}</option>
+            {factories.map((f) => (
+              <option key={f.factoryId} value={f.factoryId}>
+                {f.factoryCode}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={t.blocks.filter.status}>
+        {(c) => (
+          <Select
+            {...c}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setQuery((q) => ({ ...q, page: 1 }));
+            }}
+          >
+            <option value="">{t.blocks.all}</option>
+            <option value="ACTIVE">{t.blocks.status.ACTIVE}</option>
+            <option value="RELEASED">{t.blocks.status.RELEASED}</option>
+          </Select>
+        )}
+      </Field>
     </>
   );
 
@@ -143,17 +145,17 @@ export function BlocksPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold">{t.blocks.title}</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">{t.blocks.subtitle}</p>
-        </div>
-        {canCreate && (
-          <button type="button" className={BUTTON_PRIMARY} onClick={() => setCreating(true)}>
-            {t.blocks.blockAction}
-          </button>
-        )}
-      </header>
+      <PageHeader
+        title={t.blocks.title}
+        subtitle={t.blocks.subtitle}
+        actions={
+          canCreate && (
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              {t.blocks.blockAction}
+            </Button>
+          )
+        }
+      />
 
       {notice && (
         <div role="status" className={ALERT_OK}>
@@ -168,13 +170,11 @@ export function BlocksPage() {
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(error)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {t.blocks.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{t.blocks.retry}</Button>
         </div>
       )}
 
-      <div className={CARD}>
+      <div className={`${CARD} p-4`}>
         <DataTable
           columns={columns}
           rows={rows}

@@ -43,6 +43,7 @@ export const vi = {
     loadFailed: 'Không tải được chi tiết TO',
     headStatus: 'Trạng thái tổng hợp',
     asOf: 'Tính đến ngày chốt',
+    lines: 'Dòng nguyên liệu',
   },
 };
 
@@ -90,5 +91,6 @@ export const en: typeof vi = {
     loadFailed: 'Could not load the TO details',
     headStatus: 'Overall status',
     asOf: 'As of snapshot date',
+    lines: 'Material lines',
   },
 };

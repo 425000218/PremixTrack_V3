@@ -18,9 +18,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missingUsername, setMissingUsername] = useState(false); // ô tên đăng nhập trống: gắn aria-invalid cho ô đó, thông báo chung vẫn nằm ở ô mật khẩu
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setMissingUsername(!username.trim());
     if (!username.trim() || !password) {
       setError(t.auth.login.required);
       return;
@@ -56,7 +58,20 @@ export function LoginPage() {
             </p>
           )}
           <Field label={t.auth.login.username}>
-            {(c) => <Input {...c} autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} />}
+            {(c) => (
+              <Input
+                {...c}
+                aria-invalid={missingUsername ? true : undefined}
+                autoComplete="username"
+                autoFocus
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setMissingUsername(false);
+                }}
+                maxLength={50}
+              />
+            )}
           </Field>
           <Field label={t.auth.login.password} error={error}>
             {(c) => <Input {...c} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

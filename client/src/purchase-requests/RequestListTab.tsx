@@ -8,16 +8,18 @@ import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest, type RequestStatus } from './purchaseRequestApi';
 import { ChangeStatusDialog } from './RequestDialogs';
+import { Button } from '../ui/Button';
+import { Field, Input, Select } from '../ui/Field';
 
 const STATUS_CLASS: Record<RequestStatus, string> = {
-  SENT: 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
-  MATCHED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-  EXPIRED: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  CANCELLED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+  SENT: 'border border-primary/40 bg-primary-tint text-primary',
+  MATCHED: 'border border-success/40 bg-success-soft text-success-soft-fg',
+  EXPIRED: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
+  CANCELLED: 'border border-line-strong bg-surface-muted text-fg',
 };
 
 export function RequestListTab({
@@ -111,7 +113,9 @@ export function RequestListTab({
             key: 'pick',
             label: pr.choose,
             render: (r: PurchaseRequest) => (
-              <input type="checkbox" aria-label={pr.chooseRow(r.requestCode)} checked={picked.has(r.requestId)} onChange={(e) => toggle(r, e.target.checked)} />
+              <label className="flex size-6 items-center justify-center max-md:-m-2 max-md:size-10">
+                <input type="checkbox" className="size-4 accent-primary" aria-label={pr.chooseRow(r.requestCode)} checked={picked.has(r.requestId)} onChange={(e) => toggle(r, e.target.checked)} />
+              </label>
             ),
           } satisfies Column<PurchaseRequest>,
         ]
@@ -121,7 +125,7 @@ export function RequestListTab({
     { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
     { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
     { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'supplierName', label: pr.col.supplier, sortKey: 'supplierName', render: (r) => r.supplierName ?? <span className="text-slate-400">—</span> },
+    { key: 'supplierName', label: pr.col.supplier, sortKey: 'supplierName', render: (r) => r.supplierName ?? <span className="text-fg-muted">—</span> },
     { key: 'requestedQtyKg', label: pr.list.kg, sortKey: 'requestedQtyKg', render: (r) => fmt.dec(r.requestedQtyKg, 3), className: 'text-right' },
     { key: 'needByDate', label: pr.list.needBy, sortKey: 'needByDate', render: (r) => fmt.date(r.needByDate, timeZone) },
     {
@@ -130,7 +134,7 @@ export function RequestListTab({
       sortKey: 'status',
       render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>,
     },
-    { key: 'matchedPoNumber', label: pr.col.poNumber, render: (r) => r.matchedPoNumber ?? <span className="text-slate-400">—</span> },
+    { key: 'matchedPoNumber', label: pr.col.poNumber, render: (r) => r.matchedPoNumber ?? <span className="text-fg-muted">—</span> },
     { key: 'createdByName', label: pr.col.createdBy, render: (r) => r.createdByName },
     ...(canStatus
       ? [
@@ -139,49 +143,46 @@ export function RequestListTab({
             label: '',
             render: (r: PurchaseRequest) =>
               r.requestStatus === 'SENT' ? (
-                <button type="button" className={BUTTON} onClick={() => setChanging(r)}>
-                  {pr.changeStatus}
-                </button>
+                <Button onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
               ) : null,
           } satisfies Column<PurchaseRequest>,
         ]
       : []),
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const resetPage = () => setQuery((q) => ({ ...q, page: 1 }));
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.status}
-        <select className={selectClass} value={status} onChange={(e) => { setStatus(e.target.value); resetPage(); }}>
+      <Field label={pr.filter.status}>
+        {(c) => (
+          <Select {...c} value={status} onChange={(e) => { setStatus(e.target.value); resetPage(); }}>
           <option value="">{t.common.table.all}</option>
           {REQUEST_STATUSES.map((s) => (
             <option key={s} value={s}>
               {pr.requestStatus[s]}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.factory}
-        <select className={selectClass} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); resetPage(); }}>
+          </Select>
+        )}
+      </Field>
+      <Field label={pr.filter.factory}>
+        {(c) => (
+          <Select {...c} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); resetPage(); }}>
           <option value="">{t.common.table.all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.from}
-        <input className={selectClass} type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); resetPage(); }} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.to}
-        <input className={selectClass} type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); resetPage(); }} />
-      </label>
+          </Select>
+        )}
+      </Field>
+      <Field label={pr.filter.from}>
+        {(c) => <Input {...c} type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); resetPage(); }} />}
+      </Field>
+      <Field label={pr.filter.to}>
+        {(c) => <Input {...c} type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); resetPage(); }} />}
+      </Field>
     </>
   );
 
@@ -190,15 +191,11 @@ export function RequestListTab({
     <div className="flex flex-col gap-3">
       {canExport && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={BUTTON_PRIMARY} disabled={picked.size === 0 || exporting} onClick={doExport}>
+          <Button variant="primary" disabled={picked.size === 0 || exporting} onClick={doExport}>
             {exporting ? pr.list.exporting : pr.list.exportButton(fmt.int(picked.size))}
-          </button>
-          <button type="button" className={BUTTON} disabled={rows.length === 0} onClick={() => setPicked((cur) => new Map([...cur, ...rows.map((r) => [r.requestId, r.requestCode] as const)]))}>
-            {pr.selectPage}
-          </button>
-          <button type="button" className={BUTTON} disabled={picked.size === 0} onClick={() => setPicked(new Map())}>
-            {pr.clearSelection}
-          </button>
+          </Button>
+          <Button disabled={rows.length === 0} onClick={() => setPicked((cur) => new Map([...cur, ...rows.map((r) => [r.requestId, r.requestCode] as const)]))}>{pr.selectPage}</Button>
+          <Button disabled={picked.size === 0} onClick={() => setPicked(new Map())}>{pr.clearSelection}</Button>
         </div>
       )}
       {exportError && (
@@ -209,12 +206,10 @@ export function RequestListTab({
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{error.msg(t)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {pr.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={CARD}>
+      <div className={`${CARD} p-4`}>
         <DataTable
           columns={columns}
           rows={rows}

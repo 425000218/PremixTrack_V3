@@ -10,6 +10,7 @@ export function Card({
   headingAs = 'h2',
   className = '',
   bodyClassName = 'p-5',
+  busy,
   children,
 }: {
   title?: ReactNode;
@@ -19,10 +20,12 @@ export function Card({
   headingAs?: 'h1' | 'h2' | 'h3';
   className?: string;
   bodyClassName?: string;
+  /** Đang tải: gắn aria-busy cho cả thẻ. */
+  busy?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className={`${CARD} ${className}`}>
+    <section className={`${CARD} ${className}`} aria-busy={busy || undefined}>
       {(title || actions) && (
         <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t px-5 py-3 ${band ? 'border-b border-line bg-primary-soft' : 'pb-0'}`}>
           {title ? <SectionTitle as={headingAs}>{title}</SectionTitle> : <span />}

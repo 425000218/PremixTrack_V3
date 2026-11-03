@@ -1,13 +1,15 @@
 // Hộp thoại "Thêm dòng" của lưới kế hoạch giao (F07): chọn nhà máy, nguyên liệu, PO còn lại (FIFO) hoặc không PO, nhà cung cấp, ghi chú.
 // Chọn PO thì nhà cung cấp điền theo PO. Chỉ thêm dòng vào bản nháp trên màn hình; kiểm thật và ghi do server khi bấm Lưu kế hoạch.
 // Chữ qua t, số qua fmt (US-ALL-04); lỗi cất dạng hàm để đổi ngôn ngữ khi hộp thoại đang mở vẫn đúng.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { held, type Held } from '../purchase-requests/heldMessage';
 import { Dialog } from '../ui/Dialog';
-import { BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { ALERT_ERROR } from '../ui/styles';
 import { listPoOptions, type PoOption } from './deliveryPlanApi';
+import { Button } from '../ui/Button';
+import { Field, Input, Select } from '../ui/Field';
 
 export interface NewLine {
   factoryId: number;
@@ -20,15 +22,6 @@ export interface NewLine {
   supplierName: string;
   poNumber: string | null;
   note: string | null;
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-    </label>
-  );
 }
 
 export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFactoryId?: string; onClose(): void; onAdd(line: NewLine): void }) {
@@ -104,7 +97,8 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
     <Dialog title={d.title} onClose={onClose} wide>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label={d.factory}>
-          <select className={INPUT} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
+          {(c) => (
+            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
             <option value="">{d.chooseFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
@@ -112,53 +106,56 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
                 {f.factoryName ? ` · ${f.factoryName}` : ''}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={d.material}>
-          <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
+          {(c) => (
+            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
             <option value="">{factoryId ? d.chooseMaterial : d.chooseFactoryFirst}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
                 {m.materialCode} · {m.materialName}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={d.po}>
-          <select className={INPUT} value={poNumber} onChange={(e) => pickPo(e.target.value)} disabled={!materialId}>
+          {(c) => (
+            <Select {...c} value={poNumber} onChange={(e) => pickPo(e.target.value)} disabled={!materialId}>
             <option value="">{d.noPo}</option>
             {pos.map((p) => (
               <option key={p.poNumber} value={p.poNumber}>
                 {d.poOption(p.poNumber, p.supplierCode, fmt.dec(p.remaining, 3))}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={d.supplier}>
-          <select className={INPUT} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={poLocksSupplier}>
+          {(c) => (
+            <Select {...c} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={poLocksSupplier}>
             <option value="">{d.chooseSupplier}</option>
             {suppliers.map((s) => (
               <option key={s.supplierId} value={s.supplierId}>
                 {s.supplierCode} · {s.supplierName}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={d.note}>
-          <input className={INPUT} value={note} maxLength={250} onChange={(e) => setNote(e.target.value)} />
+          {(c) => <Input {...c} value={note} maxLength={250} onChange={(e) => setNote(e.target.value)} />}
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.common.cancel}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY}>
-            {d.submit}
-          </button>
+          <Button onClick={onClose}>{t.common.cancel}</Button>
+          <Button type="submit" variant="primary">{d.submit}</Button>
         </div>
       </form>
     </Dialog>

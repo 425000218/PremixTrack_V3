@@ -10,12 +10,16 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
-import { ALERT_ERROR, ALERT_OK, ALERT_WARN, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek, type SaveLine } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Field, Input, Select } from '../ui/Field';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -249,95 +253,88 @@ export function DeliveryPlanPage() {
     setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
   }
 
-  const selectClass = `${INPUT} w-auto`;
   const days = week?.days ?? [];
   const empty = !loading && !loadError && draft.length === 0;
 
   return (
     <section className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold">{dp.title}</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">{dp.subtitle}</p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={BUTTON} disabled={!editable || suggesting} onClick={() => void suggest()} title={dp.suggestTitle}>
-              {suggesting ? dp.suggesting : dp.suggest}
-            </button>
-            <button type="button" className={BUTTON} disabled={!editable} onClick={() => setAdding(true)}>
-              {dp.addLine}
-            </button>
-            <button type="button" className={BUTTON_PRIMARY} disabled={!editable || !dirty || saving} onClick={() => void save()}>
-              {saving ? dp.saving : dp.save}
-            </button>
-          </div>
-        )}
-      </header>
+      <PageHeader
+        title={dp.title}
+        subtitle={dp.subtitle}
+        actions={
+          canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={dp.suggestTitle}>
+                {suggesting ? dp.suggesting : dp.suggest}
+              </Button>
+              <Button disabled={!editable} onClick={() => setAdding(true)}>
+                {dp.addLine}
+              </Button>
+              <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
+                {saving ? dp.saving : dp.save}
+              </Button>
+            </div>
+          )
+        }
+      />
 
-      <div className={`${CARD} flex flex-wrap items-end gap-3 p-4`}>
+      <div className={`${CARD} flex flex-wrap items-end gap-3 border-l-4 border-l-primary p-4`}>
         <div className="flex items-end gap-1">
-          <button type="button" className={BUTTON} aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
-            ‹
-          </button>
-          <label className="flex flex-col gap-1 text-sm">
-            {dp.filter.weekStart}
-            <input
-              type="date"
-              className={selectClass}
-              value={weekStart}
-              onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))}
-            />
-          </label>
-          <button type="button" className={BUTTON} aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
-            ›
-          </button>
+          <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>‹</Button>
+          <Field label={dp.filter.weekStart}>
+            {(c) => <Input {...c} type="date" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
+          </Field>
+          <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>›</Button>
         </div>
-        <label className="flex flex-col gap-1 text-sm">
-          {dp.filter.factory}
-          <select className={selectClass} value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
+        <Field label={dp.filter.factory}>
+          {(c) => (
+            <Select {...c} value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
             <option value="">{t.common.table.all}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
                 {f.factoryCode}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {dp.filter.material}
-          <select className={selectClass} value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
+            </Select>
+          )}
+        </Field>
+        <Field label={dp.filter.material}>
+          {(c) => (
+            <Select {...c} value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
             <option value="">{t.common.table.all}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
                 {m.materialCode}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {dp.filter.supplier}
-          <select className={selectClass} value={supplierId} onChange={(e) => guard(() => setSupplierId(e.target.value))}>
+            </Select>
+          )}
+        </Field>
+        <Field label={dp.filter.supplier}>
+          {(c) => (
+            <Select {...c} value={supplierId} onChange={(e) => guard(() => setSupplierId(e.target.value))}>
             <option value="">{t.common.table.all}</option>
             {suppliers.map((s) => (
               <option key={s.supplierId} value={s.supplierId}>
                 {s.supplierCode}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
-          {dp.filter.search}
-          <input
-            className={INPUT}
-            type="search"
-            placeholder={dp.filter.searchPlaceholder}
-            value={searchInput}
-            disabled={dirty}
-            title={dirty ? dp.filter.searchLocked : undefined}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </label>
+            </Select>
+          )}
+        </Field>
+        <Field label={dp.filter.search} className="min-w-40 flex-1">
+          {(c) => (
+            <Input
+              {...c}
+              type="search"
+              placeholder={dp.filter.searchPlaceholder}
+              value={searchInput}
+              disabled={dirty}
+              title={dirty ? dp.filter.searchLocked : undefined}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
 
       {filteredView && canEdit && (
@@ -387,27 +384,23 @@ export function DeliveryPlanPage() {
             ))}
           </ul>
           {conflict && (
-            <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-              {dp.reloadGrid}
-            </button>
+            <Button onClick={() => setReloadKey((k) => k + 1)}>{dp.reloadGrid}</Button>
           )}
         </div>
       )}
       {loadError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{loadError.msg(t)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {dp.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{dp.retry}</Button>
         </div>
       )}
 
-      <div className={`${CARD} overflow-x-auto`} aria-busy={loading}>
+      <Card title={dp.grid.title} band bodyClassName="overflow-x-auto" busy={loading}>
         {loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
         {!loading && empty && <p className="p-4 text-sm text-fg-muted">{filteredView || factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
         {!loading && !loadError && draft.length > 0 && (
           <table className="w-full min-w-[56rem] text-sm">
-            <thead className="bg-slate-50 text-left dark:bg-slate-800/50">
+            <thead className="bg-primary-tint text-left text-primary">
               <tr>
                 <th className="px-3 py-2 font-semibold">{dp.grid.factoryMaterial}</th>
                 <th className="px-3 py-2 font-semibold">{dp.grid.supplierPoNote}</th>
@@ -442,7 +435,7 @@ export function DeliveryPlanPage() {
             </tbody>
           </table>
         )}
-      </div>
+      </Card>
 
       {adding && <AddLineDialog defaultFactoryId={factoryId} onClose={() => setAdding(false)} onAdd={addLine} />}
     </section>
@@ -472,16 +465,16 @@ function PlanRows({
   const g = t.deliveryPlans.grid;
   const tons = (v: number) => fmt.dec(v, 3);
   const muted = 'text-xs text-fg-muted';
-  const draftRow = line.draft ? 'bg-violet-50 dark:bg-violet-950/30' : '';
+  const draftRow = line.draft ? 'bg-highlight/10' : '';
   // Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi.
   const shortVisible = line.short !== null && !dirty;
   return (
     <>
-      <tr className={`border-t border-slate-200 dark:border-slate-800 ${draftRow}`}>
+      <tr className={`border-t border-line ${draftRow}`}>
         <td className="px-3 py-2 align-top">
           <div className="font-semibold">
             {line.factoryCode}
-            {line.draft && <span className="ml-2 rounded bg-violet-600 px-1.5 py-0.5 text-xs font-semibold text-white">{g.draft}</span>}
+            {line.draft && <span className="ml-2 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
           </div>
           <div>{line.materialCode}</div>
           <div className={muted}>{line.materialName}</div>
@@ -496,21 +489,21 @@ function PlanRows({
           const delivery = c !== '' ? line.hints?.[d] : undefined;
           const lines = delivery ? explainLines(t, fmt, delivery) : [];
           return (
-            <td key={d} className={`px-1 py-1 align-top ${delivery ? 'bg-violet-100 dark:bg-violet-900/40' : ''}`}>
+            <td key={d} className={`px-1 py-1 align-top ${delivery ? 'bg-primary-tint' : ''}`}>
               {editable ? (
-                <input
+                <Input
                   inputMode="decimal"
                   aria-label={g.cellAria(line.factoryCode, line.materialCode, t.deliveryPlans.days[d])}
                   aria-invalid={bad}
-                  className={`${INPUT} w-20 px-2 text-right ${bad ? 'border-red-500 ring-2 ring-red-500/30' : ''}`}
+                  className="w-20! px-2 text-right"
                   value={c}
                   onChange={(e) => onCell(line.key, d, e.target.value)}
                 />
               ) : (
-                <div className="px-2 py-2 text-right">{c === '' ? <span className="text-slate-400">—</span> : tons(Number(c))}</div>
+                <div className="px-2 py-2 text-right">{c === '' ? <span className="text-fg-muted">—</span> : tons(Number(c))}</div>
               )}
               {delivery && (
-                <span className="block text-right text-xs text-violet-700 dark:text-violet-300" title={lines.join('\n')} aria-label={g.hintAria(lines.join('; '))}>
+                <span className="block text-right text-xs text-primary" title={lines.join('\n')} aria-label={g.hintAria(lines.join('; '))}>
                   {g.hint}
                 </span>
               )}
@@ -520,9 +513,7 @@ function PlanRows({
         <td className="px-3 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
         {editable && (
           <td className="px-2 py-2 align-top">
-            <button type="button" className={BUTTON} aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={onRemove}>
-              {g.remove}
-            </button>
+            <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={onRemove}>{g.remove}</Button>
           </td>
         )}
       </tr>
@@ -543,7 +534,7 @@ function PlanRows({
           {g.short}
         </td>
         {line.cells.map((_, d) => (
-          <td key={d} className={`px-2 pb-2 text-right ${shortVisible && line.short![d] < 0 ? 'text-amber-700 dark:text-amber-300' : ''}`}>
+          <td key={d} className={`px-2 pb-2 text-right ${shortVisible && line.short![d] < 0 ? 'text-warning' : ''}`}>
             {shortVisible && line.short![d] !== 0 ? tons(line.short![d]) : ''}
           </td>
         ))}
@@ -587,13 +578,13 @@ function ShortagePanel({ suggestion, canAddNeed }: { suggestion: PlanSuggestions
     if (m.state === 'busy') return <span className="text-xs">{sp.busy}</span>;
     if (m.state === 'error') {
       return (
-        <span role="alert" className="text-xs text-red-700 dark:text-red-400">
+        <span role="alert" className="text-xs text-danger">
           {m.held.msg(t)}
         </span>
       );
     }
     return (
-      <span role="status" className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+      <span role="status" className="text-xs font-semibold text-success-soft-fg">
         {m.state === 'added' ? sp.added : sp.updated}
         {sp.markTons(fmt.dec(m.kg / 1000, 3))}
       </span>
@@ -609,15 +600,13 @@ function ShortagePanel({ suggestion, canAddNeed }: { suggestion: PlanSuggestions
             <span>{sp.item(`${p.factoryCode} · ${p.materialCode}`, p.materialName, fmt.date(p.shortage!.fromDate, timeZone), fmt.dec(p.shortage!.tons, 3))}</span>
             <span className="flex flex-wrap items-center gap-2">
               {mark(marks[`${p.factoryId}|${p.materialId}`])}
-              <button
-                type="button"
-                className={BUTTON}
+              <Button
                 disabled={!canAddNeed || marks[`${p.factoryId}|${p.materialId}`]?.state === 'busy'}
                 title={canAddNeed ? sp.putTitle : sp.needPermission}
                 onClick={() => put(p.factoryId, p.materialId)}
               >
                 {sp.put}
-              </button>
+              </Button>
             </span>
           </li>
         ))}
