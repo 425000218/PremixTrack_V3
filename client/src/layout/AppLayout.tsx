@@ -16,6 +16,7 @@ import { DRAWER_ID, NavDrawer, Sidebar } from './Sidebar';
 import { UtilityCluster } from './UtilityCluster';
 import { useMediaQuery } from './useMediaQuery';
 
+const ACCOUNT_MENU_ID = 'account-menu';
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 const ICON_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded border border-line-strong text-fg hover:bg-surface-muted ${FOCUS_RING}`;
 const LOGOUT_BUTTON = `min-h-10 rounded bg-primary px-3 text-sm font-semibold text-primary-fg hover:bg-primary-hover ${FOCUS_RING}`;
@@ -74,7 +75,17 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="h-14 border-b-[3px] border-accent bg-surface text-fg">
+      {/* Thanh tiện ích xanh (chỉ từ 768px): tên người dùng + cụm VI/EN, sáng/tối canh phải. Dưới 768px cụm nằm trong menu tài khoản. */}
+      {isMd && (
+        <div className="flex h-9 items-center justify-end gap-3 bg-utility-bar px-4 text-xs text-utility-bar-fg">
+          <span className="min-w-0 truncate" title={who}>
+            {who}
+          </span>
+          <UtilityCluster onBar />
+        </div>
+      )}
+      {/* Header chính: trắng ở Sáng, tối ở Tối (token surface). Viền dưới mảnh thay vạch accent 3px cũ: thanh xanh đã mang nhận diện nên vạch đỏ là thừa và dễ lẫn mức CRITICAL. */}
+      <header className="h-14 border-b border-line bg-surface text-fg">
         <div className="flex h-full items-center gap-2 px-3 md:px-4">
           {!isMd && (
             <button
@@ -94,12 +105,6 @@ export function AppLayout() {
           {isMd && <span className="min-w-0 truncate text-lg font-bold">{t.common.appName}</span>}
 
           <div className="ml-auto flex items-center gap-2">
-            {isLg && (
-              <span className="min-w-0 max-w-64 truncate text-sm text-fg-muted" title={who}>
-                {who}
-              </span>
-            )}
-            {isMd && <UtilityCluster />}
             {isLg ? (
               <>
                 <button type="button" onClick={() => setDialog(true)} className={`${BUTTON} min-h-10`}>
@@ -115,15 +120,15 @@ export function AppLayout() {
                   type="button"
                   aria-label={t.layout.account}
                   title={who}
-                  aria-haspopup="true"
                   aria-expanded={accountOpen}
+                  aria-controls={ACCOUNT_MENU_ID}
                   onClick={() => setAccountOpen((v) => !v)}
                   className={`${ICON_BUTTON} text-sm font-bold`}
                 >
                   {user.fullName.trim().charAt(0).toUpperCase()}
                 </button>
                 {accountOpen && (
-                  <div className="absolute right-0 top-full z-30 mt-1 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded border border-line-strong bg-surface p-3">
+                  <div id={ACCOUNT_MENU_ID} className="absolute right-0 top-full z-30 mt-1 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded border border-line-strong bg-surface p-3">
                     <span className="break-words text-sm text-fg-muted">{who}</span>
                     {!isMd && <UtilityCluster />}
                     <button type="button" onClick={changePassword} className={`${BUTTON} min-h-10`}>

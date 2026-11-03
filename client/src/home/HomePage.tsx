@@ -7,6 +7,7 @@ import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { HealthCard, Row } from '../health/HealthCard';
 import { useI18n } from '../i18n';
 import { ALERT_ERROR, CARD } from '../ui/styles';
+import { SectionTitle } from '../layout/SectionTitle';
 
 export function HomePage() {
   const { user, refresh } = useAuth();
@@ -30,7 +31,7 @@ export function HomePage() {
         </p>
       )}
       <section className={`${CARD} p-5`}>
-        <h2 className="mb-3 font-semibold">{t.home.account}</h2>
+        <SectionTitle className="mb-3">{t.home.account}</SectionTitle>
         <dl>
           <Row label={t.home.username}>{user.username}</Row>
           <Row label={t.home.email}>{user.email ?? '—'}</Row>

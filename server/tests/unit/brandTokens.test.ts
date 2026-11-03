@@ -419,6 +419,7 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     ['primary', 'page', 4.5, 'liên kết trên nền trang'],
     ['primary', 'surface-raised', 4.5, 'liên kết trên thẻ nổi'],
     ['accent-fg', 'accent', 4.5, 'chữ trên nền nhận diện'],
+    ['utility-bar-fg', 'utility-bar', 4.5, 'chữ trên thanh tiện ích xanh'],
     ['accent', 'surface', 3, 'vạch/viền/chữ lớn nhận diện'],
     ['accent', 'surface-raised', 3, 'vạch nhận diện trên thẻ nổi'],
     ['highlight-fg', 'highlight', 4.5, 'nền nhấn vàng'],

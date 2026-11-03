@@ -42,6 +42,8 @@
   --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
   --line-strong: color-mix(in srgb, var(--ink) 55%, var(--paper));
   --overlay: color-mix(in srgb, var(--paper-dark) 55%, transparent);
+  --utility-bar: var(--primary); /* thanh tiện ích xanh trên cùng (chữ nhỏ, canh phải); chữ trắng 7,80:1 */
+  --utility-bar-fg: var(--primary-fg);
   --logo-bg: var(--paper); /* ô nền của logo: trắng ở CẢ HAI chủ đề (AC-ALL-06.9); logo gốc là ảnh nền trắng, không đặt trực tiếp lên nền tối */
 
   /* Badge mức cảnh báo: chỉ ba màu thương hiệu + xám (plan mục 3, 9.12). `-fg` là chữ/biểu tượng trên nền đó. */
@@ -76,6 +78,8 @@
   --line: color-mix(in srgb, var(--ink-dark) 15%, var(--paper-dark));
   --line-strong: color-mix(in srgb, var(--ink-dark) 55%, var(--paper-dark));
   --overlay: color-mix(in srgb, var(--paper-dark) 70%, transparent);
+  --utility-bar: color-mix(in srgb, var(--brand-blue-dark) 35%, var(--paper-dark)); /* xanh sẫm suy từ primary tối, không phải xanh nhạt */
+  --utility-bar-fg: var(--ink-dark);
 }
 
 /* === NGỮ NGHĨA === */
@@ -141,6 +145,8 @@
   --color-line-strong: var(--line-strong);
   --color-overlay: var(--overlay);
   --color-logo-bg: var(--logo-bg);
+  --color-utility-bar: var(--utility-bar);
+  --color-utility-bar-fg: var(--utility-bar-fg);
   --color-level-critical: var(--level-critical);
   --color-level-critical-fg: var(--level-critical-fg);
   --color-level-warning: var(--level-warning);

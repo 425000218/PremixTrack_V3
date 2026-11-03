@@ -145,4 +145,41 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     expect(app).toContain('aria-expanded={drawerOpen}');
     expect(app).toContain('aria-controls={DRAWER_ID}');
   });
+
+  it('AC-ALL-07.13: thanh tiện ích xanh chỉ từ 768px, nền/chữ qua vai utility-bar (có bản sáng và tối), header chính không còn vạch accent', () => {
+    const app = noComments(sources[0]);
+    expect(app).toMatch(/isMd && \(\s*<div className="[^"]*bg-utility-bar[^"]*text-utility-bar-fg/);
+    expect(app).not.toContain('border-accent');
+    expect(app).toContain('bg-surface'); // header chính theo chủ đề: trắng ở Sáng, tối ở Tối
+    const css = readFileSync(path.resolve(__dirname, '../../../client/src/theme/brand.css'), 'utf8');
+    const light = css.split(':root.dark')[0];
+    expect(light).toMatch(/--utility-bar:\s*var\(--primary\)/);
+    expect(css).toMatch(/:root\.dark \{[\s\S]*--utility-bar:\s*color-mix\(in srgb, var\(--brand-blue-dark\)/);
+    expect(css).toContain('--color-utility-bar: var(--utility-bar)');
+    expect(css).toContain('--color-utility-bar-fg: var(--utility-bar-fg)');
+  });
+
+  it('AC-ALL-07.14: SectionTitle chữ xanh primary, ô vuông đặc primary aria-hidden, không màu thô', () => {
+    const code = noComments(readFileSync(path.join(layoutDir, 'SectionTitle.tsx'), 'utf8'));
+    expect(code).toContain('text-primary');
+    expect(code).toContain('bg-primary');
+    expect(code).toContain('aria-hidden="true"');
+    expect(code).not.toMatch(/slate-|sky-|text-highlight|#[0-9a-fA-F]{3,8}/);
+  });
+
+  it('AC-ALL-07.8: menu tài khoản không khai aria-haspopup (không phải role=menu), dùng aria-expanded + aria-controls', () => {
+    const app = sources[0];
+    expect(app).not.toContain('aria-haspopup');
+    expect(app).toContain('aria-controls={ACCOUNT_MENU_ID}');
+  });
+
+  it('AC-ALL-07.7: vàng ở sidebar chỉ làm nền nhỏ kèm highlight-fg, không làm chữ', () => {
+    const side = noComments(sources[1]);
+    expect(side).toMatch(/bg-highlight text-highlight-fg/);
+    expect(side).not.toMatch(/text-highlight(?!-fg)/);
+  });
 });
+
+function noComments(code: string): string {
+  return code.replace(/\/\/.*$/gm, '');
+}

@@ -38,14 +38,16 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                 // Thu gọn: không còn chữ nên tên truy cập và gợi ý nằm ở aria-label/title (AC-ALL-07.3, .8).
                 aria-label={collapsed ? label : undefined}
                 title={collapsed ? label : undefined}
-                className={`relative flex min-h-10 items-center gap-3 rounded px-3 text-sm text-fg hover:bg-surface-muted ${FOCUS_RING} ${
+                className={`relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
                   active ? 'bg-surface-muted font-semibold' : ''
                 } ${collapsed ? 'justify-center px-0' : ''}`}
               >
                 {/* Dấu nhận diện `accent` cạnh mục đang chọn (AC-ALL-07.7); mục chọn còn khác mục thường ở chữ đậm và nền, không chỉ ở màu. */}
                 {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-1 rounded-sm bg-accent" />}
                 <Icon name={m.icon} />
-                {!collapsed && <span className="min-w-0 truncate">{label}</span>}
+                {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                {/* Điểm nhấn vàng nhỏ (8px) bổ sung cho vạch accent; nền vàng luôn kèm highlight-fg (AC-ALL-06.8), không dùng vàng làm chữ. */}
+                {active && <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-highlight text-highlight-fg" />}
               </NavLink>
             );
           })}
@@ -60,7 +62,7 @@ export function Sidebar({ items, expanded, onToggle }: { items: MenuItem[]; expa
   const { t } = useI18n();
   const toggleLabel = expanded ? t.layout.sidebar.collapse : t.layout.sidebar.expand;
   return (
-    <aside id={SIDEBAR_ID} className={`flex shrink-0 flex-col border-r border-line bg-surface ${expanded ? 'w-60' : 'w-14'}`}>
+    <aside id={SIDEBAR_ID} className={`flex shrink-0 flex-col border-r border-line bg-surface ${expanded ? 'w-60' : 'w-[57px]'}`}>
       {/* Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11); khung dính đỉnh khi cuộn trang. */}
       <div className="sticky top-0 flex max-h-screen flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto">
