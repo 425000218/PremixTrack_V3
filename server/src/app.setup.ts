@@ -39,6 +39,6 @@ export function configureApp(app: INestApplication): INestApplication {
   SwaggerModule.setup(API_DOCS_PATH, app, document, { customSiteTitle: 'PremixTrack API' });
 
   // Giao diện (client/dist) do chính server phục vụ khi có WEB_DIST_DIR (deploy.md, D1 = A); không có thì không đổi gì.
-  serveWebApp(app, config?.webDistDir ?? null);
+  serveWebApp(app, config?.webDistDir ?? null, config?.nodeEnv === 'production');
   return app;
 }

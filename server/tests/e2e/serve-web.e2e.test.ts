@@ -229,3 +229,44 @@ describe('thư mục giao diện nằm dưới thư mục có dấu chấm', () 
     }
   });
 });
+
+describe('NODE_ENV=production và WEB_DIST_DIR', () => {
+  const saved = { NODE_ENV: process.env.NODE_ENV, JWT_SECRET: process.env.JWT_SECRET };
+  const missing = () => path.join(sandbox, 'khong-co');
+
+  beforeAll(() => {
+    process.env.NODE_ENV = 'production';
+    process.env.JWT_SECRET = 'khoa-thu-nghiem-khong-phai-bi-mat-0123456789';
+  });
+  afterAll(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+
+  it('AC-ALL-08.9: production + WEB_DIST_DIR sai → từ chối khởi động, lỗi nêu đường dẫn', async () => {
+    await expect(createApp(missing())).rejects.toThrow(/WEB_DIST_DIR.*khong-co.*Từ chối khởi động/);
+    await expect(createApp(path.join(sandbox, 'dist', 'assets'))).rejects.toThrow(/Từ chối khởi động/);
+  });
+
+  it('AC-ALL-08.9: production + WEB_DIST_DIR đúng → chạy và phục vụ giao diện', async () => {
+    const app = await createApp(distDir);
+    try {
+      const res = await request(app.getHttpServer()).get('/position').expect(200);
+      expect(res.text).toContain('<div id="root"');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('AC-ALL-08.9: production + không đặt WEB_DIST_DIR → không đổi, chạy chỉ-API', async () => {
+    const app = await createApp(undefined);
+    try {
+      await request(app.getHttpServer()).get('/').expect(404);
+      await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    } finally {
+      await app.close();
+    }
+  });
+});

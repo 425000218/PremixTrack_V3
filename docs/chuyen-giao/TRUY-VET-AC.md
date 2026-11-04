@@ -299,7 +299,7 @@ Test tĩnh: `unit/uiComponents.test.ts` (thêm bốn ca AC-ALL-06.22 đến .25;
 `NOT_RUN` (3j): ô ngày (`type=date`) vẫn theo định dạng của trình duyệt (mm/dd/yyyy): thuộc tính `lang` không đổi được định dạng này trong Chrome nên không sửa; Danh mục tab Nguyên liệu (1239px) và Nhà cung cấp vẫn cuộn ngang trong khung ở 1280 (ngoài phạm vi, bảng nhiều cột); không submit hộp thoại, không ghi dữ liệu.
 ## 3k. Server phục vụ giao diện (US-ALL-08, hạ tầng triển khai; nhánh `feat/b23-phuc-vu-giao-dien`, 04/11/2026)
 
-Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test.ts` (13 ca, thư mục dist giả trong thư mục tạm). Chưa tính vào các số ở mục 4 (cộng 8 AC này).
+Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test.ts` (16 ca, thư mục dist giả trong thư mục tạm). Chưa tính vào các số ở mục 4 (cộng 9 AC này).
 
 | Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
 |---|---|---|---|
@@ -311,6 +311,7 @@ Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test
 | ALL-08.6 | cùng file: `/assets/cu-0000.js`, `/favicon.ico` → 404 không HTML | | `ĐÃ CÓ` |
 | ALL-08.7 | cùng file: 7 kiểu `../` và mã hóa, gửi đường dẫn nguyên văn bằng `http`; file ẩn; helmet phủ file tĩnh | | `ĐÃ CÓ` |
 | ALL-08.8 | cùng file: POST, DELETE tới `/position`, `/users` → 404 | | `ĐÃ CÓ` |
+| ALL-08.9 | cùng file: production + sai (thư mục thiếu, thiếu `index.html`) → ném lỗi nêu đường dẫn; production + đúng → chạy; production + không đặt → chỉ-API; dev + sai: ca `AC-ALL-08.5` | chạy thật `node dist/main.js` với `NODE_ENV=production`: sai → thoát khác 0, đúng → lên cổng | `ĐÃ CÓ` |
 
 TVT (trình duyệt tích hợp, `http://localhost`, cổng 3000, `WEB_DIST_DIR=../client/dist`): giao diện nạp đủ (Roboto 400/500/700, logo, `theme-init.js`), 0 yêu cầu ngoài origin, đăng nhập thành công, F5 ở `/position` vẫn đăng nhập (cookie `pt_refresh` hoạt động ở HTTP localhost); ảnh `docs/playwright-mcp/deploy-serve-spa-position.jpg`, `deploy-serve-spa-dang-nhap.jpg`. `NOT_RUN` (3k): chạy thật qua HTTPS/Cloudflare và `TRUST_PROXY` (cần máy chủ thật, mục 6 của deploy.md); Docker (việc 2).
 

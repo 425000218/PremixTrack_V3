@@ -38,13 +38,16 @@ export function cacheControlFor(relativePath: string): string {
  * Bật phục vụ giao diện. Trả true khi đã bật. Gọi trong configureApp, SAU helmet() và log truy cập (security headers phủ cả
  * file tĩnh), TRƯỚC khi Nest đăng ký route (route chỉ đăng ký lúc init) để file thật được trả trước, API vẫn đi qua như cũ.
  */
-export function serveWebApp(app: INestApplication, webDistDir: string | null): boolean {
+export function serveWebApp(app: INestApplication, webDistDir: string | null, isProduction = false): boolean {
   if (!webDistDir) return false;
   const logger = new Logger('ServeWeb');
   const root = path.resolve(webDistDir);
   const indexFile = path.join(root, 'index.html');
   if (!isDirectory(root) || !isFile(indexFile)) {
-    logger.warn('WEB_DIST_DIR không trỏ tới thư mục giao diện đã build (thiếu thư mục hoặc index.html): không phục vụ giao diện.');
+    const problem = `WEB_DIST_DIR không trỏ tới thư mục giao diện đã build (thiếu thư mục hoặc index.html): ${root}`;
+    // Production mà đã khai WEB_DIST_DIR thì thiếu giao diện là lỗi triển khai: dừng hẳn để không có bản deploy "chạy" mà không có giao diện.
+    if (isProduction) throw new Error(`${problem}. Từ chối khởi động khi NODE_ENV=production.`);
+    logger.warn(`${problem}. Không phục vụ giao diện (chế độ chỉ-API).`);
     return false;
   }
 
