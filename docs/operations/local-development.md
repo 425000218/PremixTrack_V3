@@ -116,6 +116,19 @@ Kiểm tra nhanh bằng `http://localhost:3000/api/v1/health` hoặc
 `NOT_RUN`, kiểm tra lại `DB_HOST`, `DB_USER`, `DB_PASSWORD` trong
 `server/.env`.
 
+### Chạy thử "server phục vụ giao diện" (một cổng, như khi deploy)
+
+Dùng để kiểm bản triển khai (US-ALL-08, `docs/operations/deploy.md`) ngay ở máy dev, không cần Vite. Build giao diện, rồi đặt `WEB_DIST_DIR` trỏ tới `client/dist` khi chạy server:
+
+```powershell
+cd client; npm run build; cd ..
+cd server; npm run build
+$env:WEB_DIST_DIR = "../client/dist"   # hoặc ghi vào server/.env; đường dẫn tương đối tính từ thư mục server
+node dist/main.js                       # hoặc: npm start
+```
+
+Mở `http://localhost:3000/` (giao diện) và `http://localhost:3000/position` rồi F5 (không được 404). `http://localhost:3000/api/v1/health` và `/api/docs` vẫn như cũ. Không đặt `WEB_DIST_DIR` (hoặc để trống) thì server chỉ có API, giao diện chạy bằng `npm run dev:client` như trên. Cổng 3000 đang bận thì đặt `PORT` khác. Đăng nhập thử qua cùng origin này là cách kiểm cookie `pt_refresh` (`Path=/api/v1/auth`) hoạt động khi giao diện và API chung một cổng.
+
 Sau khi sửa code, không cần cài lại dependency; chạy lại `npm run build` và
 khởi động lại tiến trình server/client. Khi cần chạy test tích hợp với CSDL:
 

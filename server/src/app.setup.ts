@@ -8,13 +8,15 @@ import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/http/response-envelope.interceptor.js';
 import { APP_CONFIG, type AppConfig } from './config/configuration.js';
 import { createValidationPipe } from './common/http/validation.js';
+import { serveWebApp } from './web/serve-web.js';
 
 export const API_PREFIX = 'api/v1';
 export const API_DOCS_PATH = 'api/docs';
 
 export function configureApp(app: INestApplication): INestApplication {
   // RS-03: sau reverse proxy phải khai số lớp proxy thì req.ip (giới hạn đăng nhập, nhật ký) mới là IP thật; mặc định 0 = tắt.
-  const hops = app.get(ConfigService, { strict: false }).get<AppConfig>(APP_CONFIG)?.trustProxyHops ?? 0;
+  const config = app.get(ConfigService, { strict: false }).get<AppConfig>(APP_CONFIG);
+  const hops = config?.trustProxyHops ?? 0;
   if (hops > 0) app.getHttpAdapter().getInstance().set('trust proxy', hops);
   app.use(helmet()); // security headers (SK §5, GV-11)
   app.use(accessLog); // log truy cập (GV-10)
@@ -35,5 +37,8 @@ export function configureApp(app: INestApplication): INestApplication {
       .build(),
   );
   SwaggerModule.setup(API_DOCS_PATH, app, document, { customSiteTitle: 'PremixTrack API' });
+
+  // Giao diện (client/dist) do chính server phục vụ khi có WEB_DIST_DIR (deploy.md, D1 = A); không có thì không đổi gì.
+  serveWebApp(app, config?.webDistDir ?? null);
   return app;
 }
