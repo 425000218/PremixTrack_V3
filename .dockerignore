@@ -1,0 +1,48 @@
+# Build context của image: chỉ cần server/ và client/ (Dockerfile). Loại mọi thứ khác để image nhỏ và không lọt bí mật/dữ liệu thật.
+
+# Git, công cụ, CI
+.git
+.github
+.claude
+.agent
+.skill
+.playwright-mcp
+.vscode
+.idea
+
+# Bí mật và cấu hình máy (chỉ giữ .env.example)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Phụ thuộc và bản build cục bộ (image tự cài và build lại)
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/*.tsbuildinfo
+
+# Dữ liệu thật, file nguồn ERP/Forecast, bản sao lưu CSDL
+**/storage
+**/data
+**/uploads
+**/INPUT
+**/*.xlsx
+**/*.xls
+**/*.bak
+**/*.bacpac
+**/*.mdf
+**/*.ldf
+
+# Tài liệu, schema/SP (không cần lúc chạy; SP chạy trên SQL Server do chủ dự án cài tay), test, log
+docs
+database
+server/tests
+**/*.log
+**/logs
+*.md
+
+# File triển khai (không cần nằm trong image)
+Dockerfile
+docker-compose.yml
+.dockerignore
