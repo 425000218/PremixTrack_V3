@@ -6,6 +6,7 @@
 // Kiểm bằng trình duyệt thật: Playwright MCP (docs/playwright-mcp). Bỏ chú thích trước khi quét.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
@@ -129,12 +130,14 @@ describe('AC-ALL-05.3, .5: client/public/theme-init.js và client/index.html', (
   const indexHtml = readFileSync(path.join(clientRoot, 'index.html'), 'utf8');
   const themeStorage = code(readFileSync(path.join(clientSrc, 'theme/themeStorage.ts'), 'utf8'));
 
-  it('theme-init.js chỉ đọc đúng một khóa, trùng với THEME_STORAGE_KEY trong theme/themeStorage.ts', () => {
+  it('theme-init.js chỉ đọc đúng hai khóa: THEME_STORAGE_KEY (chủ đề) và LANGUAGE_STORAGE_KEY (tiêu đề tab theo ngôn ngữ, M4b)', () => {
     const keyInSource = keyConstants(themeStorage).find(([name]) => name === 'THEME_STORAGE_KEY')?.[1];
     expect(keyInSource).toBe('premixtrack_theme');
     const calls = storageCallKeys(themeInitCode);
-    expect(calls).toEqual([`'${keyInSource}'`]);
-    expect([...themeInitCode.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual([keyInSource]);
+    const langKey = keyConstants(code(readFileSync(path.join(clientSrc, 'i18n/storage.ts'), 'utf8'))).find(([name]) => name === 'LANGUAGE_STORAGE_KEY')?.[1];
+    expect(langKey).toBe('premixtrack_language');
+    expect(calls).toEqual([`'${keyInSource}'`, `'${langKey}'`]);
+    expect([...themeInitCode.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual([keyInSource, langKey]);
   });
 
   it('đúng hai khóa tổng cộng ở toàn client (src + public + index.html)', () => {
@@ -175,6 +178,28 @@ describe('AC-ALL-05.3, .5: client/public/theme-init.js và client/index.html', (
     for (const bad of ['blue', 'DARK', '', 'null', 'dark ']) expect(run(bad, false), bad).toEqual([false, 'light']); // giá trị lạ → Theo máy (máy sáng)
     expect(run('blue', true)).toEqual([true, 'dark']);
     expect(run('THROW', true)).toEqual([true, 'dark']); // kho ném lỗi → Theo máy
+  });
+
+  it('AC-ALL-04.2: theme-init.js đặt tiêu đề tab tiếng Anh khi ngôn ngữ đã chọn là en (bằng common.pageTitle của từ điển), vi hoặc kho lỗi giữ nguyên', async () => {
+    const dict = await import(pathToFileURL(path.join(clientSrc, 'i18n/messages/common.ts')).href);
+    function title(stored: string | 'THROW' | null): string {
+      const doc = { title: 'GỐC', documentElement: { classList: { add: () => undefined }, style: { colorScheme: '' } } };
+      const window = {
+        localStorage: {
+          getItem: (k: string) => {
+            if (stored === 'THROW') throw new Error('blocked');
+            return k === 'premixtrack_language' ? stored : null;
+          },
+        },
+        matchMedia: () => ({ matches: false }),
+      };
+      vm.runInNewContext(themeInit, { window, document: doc });
+      return doc.title;
+    }
+    expect(title('en')).toBe(dict.en.pageTitle);
+    expect(title('vi')).toBe('GỐC');
+    expect(title(null)).toBe('GỐC');
+    expect(title('THROW')).toBe('GỐC');
   });
 
   it('index.html nạp theme-init.js bằng <script src> đặt trong <head> trước thẻ module, và KHÔNG có script nội tuyến', () => {

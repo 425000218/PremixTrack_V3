@@ -20,3 +20,13 @@
   if (dark) root.classList.add('dark');
   root.style.colorScheme = dark ? 'dark' : 'light';
 })();
+
+// Tiêu đề tab theo ngôn ngữ đã chọn, đặt SỚM để F5 ở tiếng Anh không nháy tiêu đề tiếng Việt của index.html (I18nProvider đặt lại khi React nạp).
+// Chỉ ĐỌC khóa premixtrack_language (khóa của i18n/storage.ts); chuỗi EN phải bằng common.pageTitle của từ điển (test so).
+(function () {
+  try {
+    if (window.localStorage.getItem('premixtrack_language') === 'en') document.title = 'PremixTrack — Premix inventory tracking';
+  } catch (e) {
+    /* kho bị chặn: giữ tiêu đề tiếng Việt mặc định */
+  }
+})();
