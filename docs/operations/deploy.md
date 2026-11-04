@@ -1,6 +1,6 @@
 # Triển khai PremixTrack bản 3 lên Proxmox (LXC 101 + LXC 102)
 
-Trạng thái: **kế hoạch** (02/11/2026), chưa chạy lần nào. Nguồn tham khảo (chỉ đọc): `PremixTrack-FE/.github/workflows/deploy.yml`, `Dockerfile`, `docker-compose.yml`, `DEPLOYMENT.md`, `deploy_lxc101.sh`. Trả lời Q-058 ở mục 3. Không ghi IP nội bộ, tên tài khoản CSDL, mật khẩu, JWT secret vào file này hay vào repo.
+Trạng thái: **kế hoạch** (02/11/2026); workflow `deploy.yml` đã viết (04/11/2026), chưa chạy lần nào. Nguồn tham khảo (chỉ đọc): `PremixTrack-FE/.github/workflows/deploy.yml`, `Dockerfile`, `docker-compose.yml`, `DEPLOYMENT.md`, `deploy_lxc101.sh`. Trả lời Q-058 ở mục 3. Không ghi IP nội bộ, tên tài khoản CSDL, mật khẩu, JWT secret vào file này hay vào repo.
 
 ## 1. FE đang làm thế nào (đáp án để bám theo)
 - GitHub Actions chạy trên **runner tự host** đặt ngay trên LXC 101. Khi push `main`, `dev`, `refactor` (hoặc chạy tay): checkout, `rsync` mã sang `/opt/premixtrack` (giữ `.env` của máy chủ; nếu secret `ENV_FILE` có giá trị thì ghi đè `.env`), `docker compose up -d --build`, rồi kiểm `GET /api/health` và trang chủ có `<div id="root"`.
@@ -74,6 +74,7 @@ FE (cổng 3000, `/opt/premixtrack`, container `premixtrack-app`) vẫn chạy s
 - Các bước, bám FE nhưng sửa chỗ yếu: (1) checkout `persist-credentials: false`; (2) `rsync -a --delete --exclude='.env' --exclude='.git'` sang `/opt/premixtrack_v3` (FE không có `--delete`, nên file đã xóa trong repo vẫn nằm lại); (3) chỉ ghi `.env` từ secret `ENV_FILE_V3` khi secret có giá trị, quyền `600`, **không** `chmod 777` thư mục, không `666` cho `.env` (FE làm vậy cho trình sửa file web, bản 3 không cần); (4) `docker compose -p premixtrack-v3 up -d --build`; (5) chờ rồi `curl -f http://localhost:3003/api/v1/health` (JSON có `database.status = UP` và `compatibilityOk`), `curl` trang chủ có `<div id="root"`; (6) in `docker logs --tail 30` nhưng không in giá trị biến; (7) khi lỗi, in 100 dòng log cuối rồi thoát mã khác 0.
 - Không dùng `docker compose down` cho cả máy; không đụng container `premixtrack-app` của FE (kiểm bằng tên project).
 - Quay lui: chạy lại workflow ở commit trước (chọn `ref` khi chạy tay); ảnh image cũ `premixtrack-v3-app:prev` được gắn thẻ trước khi build để quay lui nhanh bằng `docker compose` mà không cần build lại.
+- **File thật (viết 04/11/2026):** `.github/workflows/deploy.yml`, tên hiển thị "PremixTrack V3 Deploy". Chỉ `workflow_dispatch`, input `ref` (mặc định `dev`), `permissions: contents: read`, `concurrency` một nhóm (`premixtrack-v3-deploy`, không hủy giữa chừng), `runs-on: [self-hosted, premixtrack-v3]`. Khác kế hoạch ở các điểm: `.env` mặc định dùng file đã có trong `/opt/premixtrack_v3` (secret `ENV_FILE_V3` chỉ ghi đè khi có giá trị); trước khi build, kiểm `JWT_SECRET`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `NODE_ENV` và chỉ in `present`/`missing`; chờ tối đa khoảng 90 giây (18 lần × 5 giây) cho `/api/v1/health`, in nguyên phản hồi health (để thấy `database.status`; nếu không phải `UP` thì in cảnh báo và 100 dòng log nhưng **không** làm đỏ job, vì container vẫn chạy và chủ dự án cần đọc nguyên nhân); cuối job luôn in `docker image ls` và `docker stats --no-stream` để đo RAM. `docker-build-check.yml` vẫn là job kiểm riêng trên GitHub, không liên quan deploy.
 
 ## 6. Chú ý riêng của bản 3
 - **Cookie `Secure` và `TRUST_PROXY`:** trình duyệt nói chuyện HTTPS với Cloudflare, còn cloudflared nói HTTP với LXC 101. Cookie `Secure` vẫn đặt được vì trình duyệt thấy HTTPS. Số lớp proxy phía trước Node là **1** (cloudflared) nếu Cloudflare truyền IP thật trong `X-Forwarded-For`; **phải kiểm thật** bằng cách đăng nhập sai 6 lần từ hai máy khác nhau rồi xem nhật ký (`auth.login` có `Ip` đúng máy) và thấy máy kia chưa bị 429. Không đoán số này.
@@ -98,6 +99,28 @@ FE (cổng 3000, `/opt/premixtrack`, container `premixtrack-app`) vẫn chạy s
 5. **Cloudflare (LXC 100):** thêm ingress `premix-v3.<miền>` → `http://<IP LXC 101>:3003`, rồi `sudo systemctl restart cloudflared`. Kiểm tên miền có bản ghi DNS trỏ tunnel.
 6. **Dọn Build Cache rồi chạy workflow** lần đầu (lệnh ghi, chủ dự án duyệt: `docker builder prune -f --filter until=168h` trước build V3 đầu tiên, mục 6a). Chạy workflow (Actions → PremixTrack V3 Deploy → Run workflow, nhánh `dev`).
 7. **Tạo ADMIN thật:** `docker exec -it premixtrack-v3-app node dist/cli/create-admin.js` (hỏi mật khẩu không hiện chữ), rồi khóa hoặc đổi mật khẩu các tài khoản demo.
+
+### 7.1 Thư mục và quyền thật (đã dựng 04/11/2026)
+- Runner chạy bằng user **`runnerv3` (uid 1300, nhóm `docker`)**, thư mục runner `/opt/actions-runner-v3`, tên `lxc101-v3`, nhãn `premixtrack-v3`. Runner của FE chạy bằng root nên V3 dùng user riêng; uid 1300 cố định để không trùng 1001 (uid của user trong container).
+- `/opt/premixtrack_v3`: thư mục chạy, chủ `runnerv3`, 755. `/opt/premixtrack_v3/.env`: chủ `runnerv3`, quyền 600. `rsync --delete` của workflow giữ `.env` nhưng xóa mọi file lạ khác trong thư mục, nên không để file riêng ở đó (bản sao lưu `.env` giữ ngoài thư mục này).
+- `/opt/DataImport_premixtrack_v3`: chủ **`1001:1001`**, 750 (container ghi file nạp bằng uid 1001). `/opt/DataExport_premixtrack_v3` có tạo nhưng bản 3 không dùng.
+- Hostname: `premixv3.dangbacnam.site` trỏ `http://<IP LXC 101>:3003` ở Cloudflare Tunnel (LXC 100). Trong thời gian nghiệm thu nên bật **Cloudflare Access** (đăng nhập bằng email) cho hostname này, vì dữ liệu demo còn tài khoản yếu (mục 6).
+
+### 7.2 Chạy deploy tay trên GitHub
+1. Vào repo `425000218/PremixTrack_V3` → **Actions** → **PremixTrack V3 Deploy** → **Run workflow**.
+2. Chọn `ref` (mặc định `dev`; có thể là nhánh, tag hoặc mã commit) → **Run workflow**. Chỉ nên deploy commit mà CI đã xanh.
+3. Đọc log bước "Chờ và kiểm health, giao diện": phản hồi health in nguyên văn; `database.status` phải là `UP` (không phải `UP` thì job in cảnh báo kèm 100 dòng log cuối). Bước cuối in `docker image ls` và `docker stats --no-stream` (RAM thật của container).
+4. Chưa có secret `ENV_FILE_V3` thì workflow dùng `.env` đã có trên máy chủ (cách đang dùng).
+
+### 7.3 Quay lui (rollback)
+- **Cách 1 (nên dùng):** chạy lại workflow với `ref` là mã commit của lần deploy tốt trước đó; build lại từ mã cũ.
+- **Cách 2 (nhanh, không build), thao tác tay trên LXC 101:** workflow gắn `premixtrack-v3-app:prev` cho image của lần deploy trước mỗi khi build. Chỉ giữ **một** bản `:prev` (lần deploy kế tiếp ghi đè). Chạy bằng user `runnerv3` hoặc người có quyền `docker`:
+  ```bash
+  docker tag premixtrack-v3-app:prev premixtrack-v3-app:latest
+  cd /opt/premixtrack_v3 && docker compose -p premixtrack-v3 up -d --no-build
+  ```
+  Lưu ý: nếu schema CSDL đã thay đổi theo bản mới, quay lui image không quay lui DB; khôi phục DB từ bản sao lưu ở `/var/opt/mssql/backups/` (lệnh ghi, chủ dự án duyệt).
+- Không dùng `docker compose down` không kèm `-p`; FE (`premixtrack-app`) chạy cùng máy.
 
 ## 8. Kiểm sau deploy (nghiệm thu)
 Ghi PASS/FAIL/NOT_RUN từng mục vào `docs/tien-do.md`:
