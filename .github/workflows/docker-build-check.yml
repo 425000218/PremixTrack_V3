@@ -56,8 +56,10 @@ jobs:
             echo "DB_PASSWORD=ci"
             echo "DB_NAME=PremixTrack_V3"
           } > "$RUNNER_TEMP/fake.env"
-          # Biến thiếu JWT_SECRET, để thử tính "thiếu biến bắt buộc thì dừng".
-          grep -v '^JWT_SECRET=' "$RUNNER_TEMP/fake.env" > "$RUNNER_TEMP/missing.env"
+          # Compose bắt buộc DB_HOST không rỗng (container thử ở trên thì để trống); .invalid không bao giờ phân giải được.
+          sed 's/^DB_HOST=$/DB_HOST=db.invalid/' "$RUNNER_TEMP/fake.env" > "$RUNNER_TEMP/compose.env"
+          # Thiếu JWT_SECRET, để thử tính "thiếu biến bắt buộc thì dừng".
+          grep -v '^JWT_SECRET=' "$RUNNER_TEMP/compose.env" > "$RUNNER_TEMP/missing.env"
           # docker-compose.yml có env_file: .env nên file phải tồn tại (rỗng đủ cho lệnh config).
           : > .env
 
@@ -108,7 +110,7 @@ jobs:
       - name: docker compose config (cổng, biến bắt buộc)
         run: |
           set -euo pipefail
-          cfg=$(docker compose --env-file "$RUNNER_TEMP/fake.env" -f docker-compose.yml config)
+          cfg=$(docker compose --env-file "$RUNNER_TEMP/compose.env" -f docker-compose.yml config)
           echo "$cfg" | grep -q 'published: "3003"' && echo "$cfg" | grep -q 'target: 3000' || { echo "compose không map 3003:3000"; exit 1; }
           echo "compose config hợp lệ, cổng 3003:3000"
           echo "$cfg" | grep -E '^(name|    container_name|    image|    mem_limit):' || true
