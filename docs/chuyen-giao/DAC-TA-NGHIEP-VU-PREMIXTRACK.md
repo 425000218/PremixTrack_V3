@@ -780,7 +780,7 @@ Quy ước:
   - **Tương phản (WCAG):** chữ thường ≥ 4,5:1, chữ lớn và thành phần giao diện ≥ 3:1, ở cả hai chủ đề. Đã đo: đỏ/trắng 8,81; xanh/trắng 7,80; vàng/trắng 1,98 (cấm làm chữ); `#1E2A3F`/vàng 7,26; tối: đỏ nhạt 6,08, vàng 8,96, xanh nhạt 7,97; chữ trắng trên `#8FAEEA` chỉ 2,23 nên chữ trên nền xanh nhạt dùng `#101826`.
   - **Font Roboto** (Apache-2.0, hỗ trợ tiếng Việt), **tự lưu** ở `client/public/fonts/` (woff2), không gọi Google, không thêm thư viện npm.
   - **Phẳng:** bo góc 4px, không bo lớn hay viên thuốc (trừ ngoại lệ có lý do, ví dụ chấm tròn trạng thái), không bóng nặng, không gradient.
-  - **Logo LHU** ở header trên nền trắng (chế độ tối đặt trong ô nền trắng), `alt` theo ngôn ngữ; ảnh ở `client/public/brand/` (M2); quyền dùng logo trường rà trước khi public.
+  - **Logo LHU** ở header, PNG nền trong suốt đặt thẳng lên nền (không ô đỡ): bản màu ở Sáng, bản trắng ở Tối; `alt` theo ngôn ngữ; ảnh ở `client/public/brand/` (M2); quyền dùng logo trường rà trước khi public.
   - **Khung điều hướng sidebar** (như bản FE, chỉ lấy ý tưởng): header trắng có logo; sidebar trái theo quyền, thu gọn được (đầy đủ ≥ 1024px, chỉ biểu tượng 768–1023px); dưới 768px sidebar thành ngăn kéo mở bằng nút menu; Header đúng 1 hàng ở 375px.
   - **Giữ nguyên:** sáng/tối của `US-ALL-05` (lớp `dark`, `theme-init.js`, đúng hai khóa `localStorage`), song ngữ của `US-ALL-04`, hành vi và dữ liệu mọi màn hình; không mã quyền mới, không SP, schema, API. Không dùng Ant Design hay thư viện UI khác.
 - Bảng vị thế: cột đầu gộp Mức · NM · Mã và tên NL, cố định khi cuộn ngang; mẫu cột **Gọn** / **Đầy đủ**, bật tắt theo nhóm; xếp theo NM hoặc theo NL.

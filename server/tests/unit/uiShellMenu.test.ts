@@ -1,7 +1,7 @@
 // Menu điều hướng của khung giao diện (US-ALL-07; AC-ALL-07.1, .9). client/src/layout/menu.ts là hàm thuần nên nạp lúc chạy như themeStorage.test.ts.
 // Đáp án số mục mỗi vai trò lấy từ ma trận quyền docs/domain/roles-permissions.md (mã `*.view`) và khớp số QA T4 đo trên tài khoản thật: 12/9/7/7.
 // Kiểm bằng trình duyệt thật (đăng nhập bốn vai trò, mở thẳng /users bằng VIEWER → "không có quyền", F5, drawer): ảnh ở docs/playwright-mcp/ui-m2-*.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -127,16 +127,20 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     for (const code of sources) expect(code.replace(/\/\/.*$/gm, '')).not.toMatch(/localStorage|sessionStorage/); // bỏ chú thích dòng
   });
 
-  it('AC-ALL-06.9: logo dùng hai file webp có thật, alt lấy từ từ điển (không viết cứng)', () => {
+  it('AC-ALL-06.9: logo dùng bốn file PNG có thật (màu cho Sáng, trắng cho Tối), alt từ từ điển, không ô nền đỡ', () => {
     const logo = sources[2];
-    expect(logo).toContain('/brand/logo-lhu-ngang.webp');
-    expect(logo).toContain('/brand/logo-lhu-doc.webp');
+    const files = ['logo-lhu-ngang.png', 'logo-lhu-ngang-trang.png', 'logo-lhu-doc.png', 'logo-lhu-doc-trang.png'];
+    for (const f of files) expect(logo).toContain('/brand/' + f);
     expect(logo).toContain('t.layout.logoAlt');
-    for (const f of ['logo-lhu-ngang.webp', 'logo-lhu-doc.webp']) {
-      const bytes = readFileSync(path.resolve(__dirname, '../../../client/public/brand', f));
-      expect(bytes.subarray(0, 4).toString('ascii'), f).toBe('RIFF');
-      expect(bytes.subarray(8, 12).toString('ascii'), f).toBe('WEBP');
+    expect(logo).toContain('useTheme'); // chọn đúng một ảnh theo chủ đề, không tải cả hai
+    expect(logo).not.toMatch(/logo-bg|bg-paper|bg-surface|bg-white/); // bỏ ô trắng đỡ logo
+    const brandDir = path.resolve(__dirname, '../../../client/public/brand');
+    for (const f of files) {
+      const bytes = readFileSync(path.join(brandDir, f));
+      expect(bytes.subarray(1, 4).toString('ascii'), f).toBe('PNG');
+      expect(bytes.readUInt8(25), f + ' phải có kênh alpha (color type 6)').toBe(6); // IHDR: byte 25 = color type; 6 = RGBA
     }
+    for (const f of ['logo-lhu-ngang.webp', 'logo-lhu-doc.webp']) expect(existsSync(path.join(brandDir, f)), f + ' đã bị thay bằng PNG').toBe(false);
   });
 
   it('AC-ALL-07.8: biểu tượng luôn aria-hidden; nút menu có aria-expanded và aria-controls', () => {
