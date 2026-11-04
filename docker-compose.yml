@@ -1,0 +1,37 @@
+# PremixTrack bản 3 trên LXC 101 (docs/operations/deploy.md mục 5.1).
+# Chạy: docker compose -p premixtrack-v3 up -d --build   (từ /opt/premixtrack_v3, nơi có .env)
+# KHÔNG dùng `docker compose down` không kèm -p: bản FE (container premixtrack-app, cổng 3000, /opt/premixtrack) chạy cùng máy.
+name: premixtrack-v3
+
+services:
+  premixtrack-v3-app:
+    container_name: premixtrack-v3-app
+    image: premixtrack-v3-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Cổng host 3003 (chủ dự án chốt 04/11/2026; 3000 là của FE). Trong container server nghe cổng 3000.
+    ports:
+      - "3003:3000"
+    # .env nằm cạnh file này, KHÔNG nằm trong repo/image. Tên biến theo server/.env.example.
+    # Mật khẩu có ký tự $ phải bọc nháy đơn trong .env ('...') kẻo Compose coi là biến.
+    env_file:
+      - .env
+    # Các biến bắt buộc: thiếu hoặc rỗng thì `docker compose up` dừng ngay với thông báo (không chạy nửa vời).
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Thiếu JWT_SECRET trong .env (chuỗi ngẫu nhiên >= 32 ký tự)}
+      DB_HOST: ${DB_HOST:?Thiếu DB_HOST trong .env (địa chỉ SQL Server)}
+      DB_USER: ${DB_USER:?Thiếu DB_USER trong .env (SQL login của ứng dụng)}
+      DB_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env}
+      DB_NAME: ${DB_NAME:?Thiếu DB_NAME trong .env (PremixTrack_V3)}
+    volumes:
+      # Thư mục file nạp trên máy chủ, chown 1001:1001 (uid của user trong container). IMPORT_RAW_DIR=/app/storage_data/imports.
+      - /opt/DataImport_premixtrack_v3:/app/storage_data
+    restart: unless-stopped
+    # LXC 101 chỉ 2 GB và FE đang chạy: 1024M là mức tạm, ĐO LẠI bằng `docker stats` khi chạy thật rồi mới chốt.
+    mem_limit: 1024m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

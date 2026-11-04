@@ -129,6 +129,20 @@ node dist/main.js                       # hoặc: npm start
 
 Mở `http://localhost:3000/` (giao diện) và `http://localhost:3000/position` rồi F5 (không được 404). `http://localhost:3000/api/v1/health` và `/api/docs` vẫn như cũ. Không đặt `WEB_DIST_DIR` (hoặc để trống) thì server chỉ có API, giao diện chạy bằng `npm run dev:client` như trên. Cổng 3000 đang bận thì đặt `PORT` khác. Đăng nhập thử qua cùng origin này là cách kiểm cookie `pt_refresh` (`Path=/api/v1/auth`) hoạt động khi giao diện và API chung một cổng.
 
+### Build và chạy thử bằng Docker (tùy chọn, cần cài Docker)
+
+Triển khai thật dùng `Dockerfile` và `docker-compose.yml` ở gốc repo (kế hoạch, cổng host 3003, thư mục trên LXC 101: `docs/operations/deploy.md`). Ở máy dev có Docker thì thử trước khi đẩy lên máy chủ, **chỉ với `.env` giả** (không dùng DB thật, không dán bí mật vào lệnh hay chat):
+
+```powershell
+docker build -t premixtrack-v3-app:test .
+# .env giả tạm, ngoài repo: JWT_SECRET ngẫu nhiên >= 32 ký tự; để trống DB_HOST thì health báo database NOT_RUN
+docker run -d --name pt3-thu --env-file <đường dẫn .env giả> -p 3103:3000 premixtrack-v3-app:test
+curl http://localhost:3103/api/v1/health
+docker rm -f pt3-thu; docker rmi premixtrack-v3-app:test
+```
+
+Dùng cổng khác 3003 và 3000 để khỏi đụng cổng đang chạy. Dọn đúng thứ vừa tạo (không `docker system prune`).
+
 Sau khi sửa code, không cần cài lại dependency; chạy lại `npm run build` và
 khởi động lại tiến trình server/client. Khi cần chạy test tích hợp với CSDL:
 
