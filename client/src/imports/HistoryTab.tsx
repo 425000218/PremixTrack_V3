@@ -5,7 +5,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
+import { Button } from '../ui/Button';
+import { Field, Input, Select } from '../ui/Field';
+import { SectionTitle } from '../layout/SectionTitle';
+import { Card } from '../ui/Card';
+import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
 import { RULE_CODES, useImportFormat } from './importUi';
 import { BATCH_TYPES, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
 
@@ -84,8 +88,8 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
     <section className={`${CARD} flex flex-col gap-3 p-4`} aria-label={h.issuesAria}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold">{h.issuesTitle(String(batch.batchId), batchType(batch.batchType), date(shown.snapshotDate))}</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <SectionTitle>{h.issuesTitle(String(batch.batchId), batchType(batch.batchType), date(shown.snapshotDate))}</SectionTitle>
+          <p className="text-sm text-fg-muted">
             {h.issuesSummary(
               shown.fileName,
               num(shown.totalRows),
@@ -98,16 +102,16 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
             {shown.notes ? ` · ${shown.notes}` : ''}
           </p>
         </div>
-        <button type="button" className={BUTTON} onClick={onClose}>
+        <Button onClick={onClose}>
           {t.imports.common.close}
-        </button>
+        </Button>
       </div>
       {error && (
         <div className={ALERT_ERROR} role="alert">
           {localizeApiMessage(error)}
-          <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
+          <Button className="ml-2" onClick={reload}>
             {t.imports.common.retry}
-          </button>
+          </Button>
         </div>
       )}
       <DataTable
@@ -121,24 +125,26 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
         searchPlaceholder={h.issuesSearch}
         emptyText={error ? h.loadFailed : h.issuesEmpty}
         filters={
-          <label className="flex flex-col gap-1 text-sm">
-            {h.rule}
-            <select
-              className={`${INPUT} w-auto`}
-              value={ruleCode}
-              onChange={(e) => {
-                setRuleCode(e.target.value);
-                setQuery((q) => ({ ...q, page: 1 }));
-              }}
-            >
-              <option value="">{t.imports.common.all}</option>
-              {RULE_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {rule(code)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Field label={h.rule}>
+            {(c) => (
+              <Select
+                {...c}
+                className="w-auto"
+                value={ruleCode}
+                onChange={(e) => {
+                  setRuleCode(e.target.value);
+                  setQuery((q) => ({ ...q, page: 1 }));
+                }}
+              >
+                <option value="">{t.imports.common.all}</option>
+                {RULE_CODES.map((code) => (
+                  <option key={code} value={code}>
+                    {rule(code)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         }
       />
     </section>
@@ -177,7 +183,7 @@ export function HistoryTab() {
       className: 'text-right',
       render: (r) =>
         r.issueCount > 0 ? (
-          <button type="button" className="font-medium text-sky-700 hover:underline dark:text-sky-400" onClick={() => setSelected(r)}>
+          <button type="button" className={`inline-flex items-center rounded font-medium text-primary underline max-md:min-h-10 max-md:min-w-10 ${FOCUS_RING}`} onClick={() => setSelected(r)}>
             {num(r.issueCount)}
           </button>
         ) : (
@@ -191,22 +197,22 @@ export function HistoryTab() {
       key: 'detail',
       label: '',
       render: (r) => (
-        <button type="button" className={BUTTON} onClick={() => setSelected(r)}>
+        <Button size="sm" onClick={() => setSelected(r)}>
           {h.detail}
-        </button>
+        </Button>
       ),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      <section className={`${CARD} flex flex-col gap-3 p-4`}>
+      <Card title={t.imports.tab.history} band bodyClassName="flex flex-col gap-3 p-4">
         {error && (
           <div className={ALERT_ERROR} role="alert">
             {localizeApiMessage(error)}
-            <button type="button" className={`${BUTTON} ml-2`} onClick={reload}>
+            <Button className="ml-2" onClick={reload}>
               {t.imports.common.retry}
-            </button>
+            </Button>
           </div>
         )}
         <DataTable
@@ -221,38 +227,41 @@ export function HistoryTab() {
           emptyText={error ? h.loadFailed : h.empty}
           filters={
             <>
-              <label className="flex flex-col gap-1 text-sm">
-                {h.filter.type}
-                <select className={`${INPUT} w-auto`} value={filters.batchType} onChange={(e) => setFilter('batchType', e.target.value)}>
-                  <option value="">{t.imports.common.all}</option>
-                  {BATCH_TYPES.map((bt: BatchType) => (
-                    <option key={bt} value={bt}>
-                      {batchType(bt)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {h.filter.from}
-                <input className={`${INPUT} w-auto`} type="date" value={filters.snapshotFrom} onChange={(e) => setFilter('snapshotFrom', e.target.value)} />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {h.filter.to}
-                <input className={`${INPUT} w-auto`} type="date" value={filters.snapshotTo} onChange={(e) => setFilter('snapshotTo', e.target.value)} />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {h.filter.importedBy}
-                <input
-                  className={`${INPUT} w-44`}
-                  value={userInput}
-                  onChange={(e) => setUserInput(e.target.value)}
-                  onBlur={() => userInput.trim() !== filters.importedBy && setFilter('importedBy', userInput.trim())}
-                  onKeyDown={(e) => e.key === 'Enter' && setFilter('importedBy', userInput.trim())}
-                />
-              </label>
-              <button
-                type="button"
-                className={BUTTON}
+              <Field label={h.filter.type}>
+                {(c) => (
+                  <Select {...c} className="w-auto" value={filters.batchType} onChange={(e) => setFilter('batchType', e.target.value)}>
+                      <option value="">{t.imports.common.all}</option>
+                      {BATCH_TYPES.map((bt: BatchType) => (
+                        <option key={bt} value={bt}>
+                          {batchType(bt)}
+                        </option>
+                      ))}
+                    </Select>
+                )}
+              </Field>
+              <Field label={h.filter.from}>
+                {(c) => (
+                  <Input {...c} className="w-auto" type="date" value={filters.snapshotFrom} onChange={(e) => setFilter('snapshotFrom', e.target.value)} />
+                )}
+              </Field>
+              <Field label={h.filter.to}>
+                {(c) => (
+                  <Input {...c} className="w-auto" type="date" value={filters.snapshotTo} onChange={(e) => setFilter('snapshotTo', e.target.value)} />
+                )}
+              </Field>
+              <Field label={h.filter.importedBy}>
+                {(c) => (
+                  <Input
+                    {...c}
+                    className="w-44"
+                    value={userInput}
+                    onChange={(e) => setUserInput(e.target.value)}
+                    onBlur={() => userInput.trim() !== filters.importedBy && setFilter('importedBy', userInput.trim())}
+                    onKeyDown={(e) => e.key === 'Enter' && setFilter('importedBy', userInput.trim())}
+                  />
+                )}
+              </Field>
+              <Button
                 onClick={() => {
                   setFilters(NO_FILTERS);
                   setUserInput('');
@@ -260,11 +269,11 @@ export function HistoryTab() {
                 }}
               >
                 {h.filter.clear}
-              </button>
+              </Button>
             </>
           }
         />
-      </section>
+      </Card>
       {selected && <IssuesPanel key={selected.batchId} batch={selected} onClose={() => setSelected(null)} />}
     </div>
   );

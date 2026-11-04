@@ -39,35 +39,10 @@ describe('lớp màu thô (AC-ALL-06.4)', () => {
     expect(rawCount('// bg-slate-100 trong chú thích\nconst a = "text-fg"; /* text-white */')).toBe(0);
   });
 
-  // Danh sách miễn trừ: số lớp màu thô ĐO sau M3 (04/11/2026); M4a (nhóm vị thế, kèm blocks và transfers) đã về 0 và bị xóa khỏi danh sách, còn khối M4b.
-  // Test đòi khớp ĐÚNG số hiện có: dọn trang xong phải giảm danh sách (chỉ giảm, về 0 ở cuối M4, rồi xóa khối).
+  // Danh sách miễn trừ: RỖNG từ M4b (05/11/2026). M4a (nhóm vị thế) và M4b (nhóm quản trị, App, RouteGuards) đã về 0 và bị xóa khỏi danh sách (AC-ALL-06.21).
+  // Muốn miễn trừ mới phải thêm khối có lý do; test đòi khớp ĐÚNG số hiện có.
   type Exempt = Record<string, number>;
-  const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
-    {
-      block: 'M4b trang nhóm quản trị và phần còn lại (catalog, imports, users, roles, audit, App, RouteGuards)',
-      reason: 'Trang dọn ở M4b (feat/b28-ui-trang-quan-tri); M4b cũng xóa ghi đè thang sky/slate ở brand.css; 321 lớp đo sau M3, còn 270 sau khi M4a chuyển blocks và transfers',
-      files: {
-        'src/App.tsx': 2,
-        'src/audit/AuditDetail.tsx': 21,
-        'src/audit/AuditPage.tsx': 15,
-        'src/catalog/CatalogDialogs.tsx': 18,
-        'src/catalog/CatalogPage.tsx': 23,
-        'src/catalog/ConfigTab.tsx': 7,
-        'src/catalog/ThresholdsTab.tsx': 5,
-        'src/imports/DailySetTab.tsx': 34,
-        'src/imports/ForecastTab.tsx': 24,
-        'src/imports/HistoryTab.tsx': 4,
-        'src/imports/ImportPage.tsx': 11,
-        'src/imports/importUi.tsx': 5,
-        'src/imports/MasterDataTab.tsx': 26,
-        'src/layout/RouteGuards.tsx': 4,
-        'src/roles/RoleDialogs.tsx': 12,
-        'src/roles/RolesPage.tsx': 32,
-        'src/users/UserDialogs.tsx': 13,
-        'src/users/UsersPage.tsx': 16,
-      },
-    },
-  ];
+  const EXEMPT: { block: string; reason: string; files: Exempt }[] = [];
 
   it('AC-ALL-06.4: số lớp màu thô ở từng file khớp danh sách miễn trừ (chỉ được giảm, về 0 ở cuối M4)', () => {
     const allowed: Exempt = {};
@@ -383,7 +358,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   });
 
   it('AC-ALL-07.15: tab, chip, ô bản đồ nhiệt, hộp chọn dòng đạt vùng chạm ≥ 40px ở màn dưới 768px; bảng cuộn ngang trong khung', () => {
-    expect(read('purchase-requests/PurchaseRequestsPage.tsx')).toMatch(/role="tab"[\s\S]*max-md:min-h-10/);
+    expect(read('ui/Tabs.tsx')).toMatch(/role="tab"[^]*max-md:min-h-10/); // tab của Đề nghị mua dùng ui/Tabs từ M4b
     const dash = read('dashboard/DashboardPage.tsx');
     expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + ô bản đồ nhiệt').toBe(2);
     for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
@@ -403,5 +378,144 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(login).toMatch(/<Field label=\{t\.auth\.login\.password\} error=\{error\} noteId=\{LOGIN_ERROR_ID\}>/);
     expect(read('ui/Field.tsx')).toContain('fixedNoteId ?? `${id}-note`');
     expect(login).toMatch(/aria-invalid=\{missingUsername \? true : undefined\}/);
+  });
+});
+
+// Nhóm trang quản trị (M4b, feat/b28-ui-trang-quan-tri): Tài khoản, Phân quyền, Nhật ký, Danh mục, Nạp dữ liệu, Tài khoản của tôi, 403/404.
+describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC-ALL-06.21, AC-ALL-07.16)', () => {
+  const M4B = [
+    'users/UsersPage.tsx',
+    'users/UserDialogs.tsx',
+    'roles/RolesPage.tsx',
+    'roles/RoleDialogs.tsx',
+    'audit/AuditPage.tsx',
+    'audit/AuditDetail.tsx',
+    'catalog/CatalogPage.tsx',
+    'catalog/CatalogDialogs.tsx',
+    'catalog/ConfigTab.tsx',
+    'catalog/ThresholdsTab.tsx',
+    'imports/ImportPage.tsx',
+    'imports/DailySetTab.tsx',
+    'imports/ForecastTab.tsx',
+    'imports/MasterDataTab.tsx',
+    'imports/HistoryTab.tsx',
+    'imports/IssueTable.tsx',
+    'imports/importUi.tsx',
+    'home/HomePage.tsx',
+    'layout/RouteGuards.tsx',
+    'App.tsx',
+  ];
+  const source = (f: string) => strip(read(f));
+
+  it('AC-ALL-06.18: không file nào của nhóm còn lớp màu thô, mã màu, bo góc lớn, bóng hay gradient', () => {
+    for (const f of M4B) {
+      const text = source(f);
+      expect(rawCount(text), `${f}: lớp màu thô`).toBe(0);
+      expect(text, `${f}: dark: ghép tay`).not.toMatch(/\bdark:/);
+      expect(text, `${f}: mã màu`).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
+      expect(text, `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
+    }
+  });
+
+  it('AC-ALL-06.18: bộ lọc và hộp thoại dùng Field, nút dùng Button (không thẻ thô, không nhãn tự viết); ngoại lệ ghi rõ lý do', () => {
+    // Ngoại lệ <button> thô: nút chữ "chọn/bỏ cả nhóm" trong legend của bộ chọn quyền (RoleDialogs) và liên kết số lỗi trong ô bảng (HistoryTab); cả hai có vùng chạm 40px riêng.
+    const RAW_BUTTON_OK: Record<string, number> = { 'roles/RoleDialogs.tsx': 1, 'imports/HistoryTab.tsx': 1 };
+    for (const f of M4B) {
+      const text = source(f);
+      expect(text, `${f}: <select> thô`).not.toMatch(/<select\b/);
+      expect(text, `${f}: <textarea> thô`).not.toMatch(/<textarea\b/);
+      expect(text.match(/<button\b/g)?.length ?? 0, `${f}: <button> thô`).toBe(RAW_BUTTON_OK[f] ?? 0);
+      expect(text, `${f}: nhãn tự viết`).not.toMatch(/<label className="flex flex-col gap-1/);
+      for (const m of text.matchAll(/<input\b[^>]*>/g)) expect(m[0], `${f}: <input> thô`).toMatch(/type="(?:checkbox|radio|file)"|\{\.\.\.c\}/);
+    }
+  });
+
+  it('AC-ALL-06.18: đầu trang dùng PageHeader, mỗi khối chính dùng Card có SectionTitle (band xanh nhạt)', () => {
+    for (const f of ['users/UsersPage.tsx', 'roles/RolesPage.tsx', 'audit/AuditPage.tsx', 'catalog/CatalogPage.tsx', 'imports/ImportPage.tsx', 'home/HomePage.tsx', 'layout/RouteGuards.tsx']) {
+      expect(read(f), f).toContain('<PageHeader');
+    }
+    expect(read('users/UsersPage.tsx')).toMatch(/<Card title=\{t\.users\.section\} band/);
+    expect(read('audit/AuditPage.tsx')).toMatch(/<Card title=\{t\.audit\.section\} band/);
+    expect(read('roles/RolesPage.tsx')).toMatch(/<Card title=\{tab === 'roles'/);
+    expect(read('catalog/CatalogPage.tsx')).toMatch(/<Card title=\{t\.catalog\.page\.tab\[tab\]\} band/);
+    expect(read('home/HomePage.tsx')).toMatch(/<Card title=\{t\.home\.details\} band/);
+    for (const f of ['imports/DailySetTab.tsx', 'imports/ForecastTab.tsx', 'imports/MasterDataTab.tsx']) expect(read(f), f).toMatch(/<Card title=/);
+    for (const f of M4B) expect(source(f), `${f}: <h2 thô`).not.toMatch(/<h2\b/);
+  });
+
+  it('AC-ALL-06.19: Danh mục, Nạp dữ liệu, Đề nghị mua, Phân quyền cùng dùng ui/Tabs (một kiểu tab); không còn tablist viết tay', () => {
+    for (const f of ['catalog/CatalogPage.tsx', 'imports/ImportPage.tsx', 'purchase-requests/PurchaseRequestsPage.tsx', 'roles/RolesPage.tsx']) {
+      const text = source(f);
+      expect(text, f).toMatch(/<Tabs\b/);
+      expect(text, `${f}: tablist viết tay`).not.toMatch(/role="tablist"/);
+      expect(text, f).toContain('<TabPanel');
+    }
+  });
+
+  it('AC-ALL-06.19: Tabs có role tablist/tab/tabpanel, roving tabindex, mũi tên/Home/End, vùng chạm 40px; nextTabIndex đúng đáp án tính tay', async () => {
+    const tabs = read('ui/Tabs.tsx');
+    expect(tabs).toContain('role="tablist"');
+    expect(tabs).toContain('role="tab"');
+    expect(tabs).toContain('role="tabpanel"');
+    expect(tabs).toMatch(/tabIndex=\{selected \? 0 : -1\}/);
+    expect(tabs).toContain('aria-selected={selected}');
+    expect(tabs).toContain('aria-controls=');
+    expect(tabs).toContain('max-md:min-h-10');
+    const { nextTabIndex } = await load<{ nextTabIndex(key: string, current: number, count: number): number | null }>('ui/tabKeys.ts');
+    {
+      // 4 tab, đang ở tab 0: → sang 1; ← quay vòng về 3; End = 3; Home = 0; phím khác = null
+      expect(nextTabIndex('ArrowRight', 0, 4)).toBe(1);
+      expect(nextTabIndex('ArrowLeft', 0, 4)).toBe(3);
+      expect(nextTabIndex('ArrowRight', 3, 4)).toBe(0);
+      expect(nextTabIndex('End', 1, 4)).toBe(3);
+      expect(nextTabIndex('Home', 2, 4)).toBe(0);
+      expect(nextTabIndex('a', 2, 4)).toBeNull();
+      expect(nextTabIndex('ArrowRight', 0, 0)).toBeNull();
+    }
+  });
+
+  it('AC-ALL-06.19: StatusChip mỗi tông một biểu tượng riêng và luôn có nhãn chữ; màu chỉ qua vai ngữ nghĩa hoặc trung tính', async () => {
+    const chip = read('ui/StatusChip.tsx');
+    expect(chip).toContain('aria-hidden="true"');
+    expect(rawCount(strip(chip))).toBe(0);
+    for (const tone of ['success', 'danger', 'warning', 'info']) expect(chip).toContain(`border-${tone} bg-${tone}-soft text-${tone}-soft-fg`);
+    expect(chip).toContain('border-line-strong bg-surface-muted text-fg');
+    // Hình biểu tượng khác nhau từng tông (không phân biệt chỉ bằng màu)
+    const icons = Array.from(chip.matchAll(/^  (success|danger|warning|info|neutral): \[(.+)\],$/gm)).map((m) => m[2]);
+    expect(icons.length).toBe(5);
+    expect(new Set(icons).size).toBe(5);
+    // Mapping đã dùng ở các trang
+    expect(source('users/UsersPage.tsx')).toMatch(/tone=\{u\.isActive \? 'success' : 'neutral'\}/);
+    expect(source('users/UsersPage.tsx')).toMatch(/<StatusChip tone="warning">\{t\.users\.unassigned\}/);
+    expect(source('audit/AuditPage.tsx')).toMatch(/tone=\{e\.result === 'SUCCESS' \? 'success' : 'danger'\}/);
+    expect(source('catalog/CatalogPage.tsx')).toMatch(/tone=\{on \? 'success' : 'neutral'\}/);
+    expect(source('roles/RolesPage.tsx')).toMatch(/<StatusChip tone="info"/);
+  });
+
+  it('AC-ALL-06.20: ma trận quyền: ô tick có biểu tượng (✓ / gạch ngang) cộng nhãn chữ sr-only, cuộn ngang trong khung có nhãn và focus được', () => {
+    const text = source('roles/RolesPage.tsx');
+    expect(text).toContain('sr-only');
+    expect(text).toContain('t.roles.matrix.granted');
+    expect(text).toContain('t.roles.matrix.notGranted');
+    expect(text).toMatch(/M5 12\.5l4\.5 4\.5L19 7\.5/); // dấu tích
+    expect(text).toMatch(/overflow-x-auto[^"]*"[^>]*tabIndex=\{0\}[^>]*role="region"/);
+    expect(text).toContain('text-success-soft-fg');
+  });
+
+  it('AC-ALL-06.21: toàn client/src không còn lớp màu thô, hex ngoài brand.css, bo lớn hay bóng; lớp slate/sky không còn tồn tại', () => {
+    for (const file of listFiles(clientSrc)) {
+      const text = strip(readFileSync(file, 'utf8'));
+      expect(rawCount(text), `${rel(file)}: lớp màu thô`).toBe(0);
+      expect(text, `${rel(file)}: slate/sky`).not.toMatch(/\b(?:slate|sky)-\d/);
+      expect(text, `${rel(file)}: bo lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow/);
+    }
+  });
+
+  it('AC-ALL-07.16: nhóm quản trị ở 375px: nút hàng bảng dùng Button (min 40px), liên kết trong ô bảng, hộp chọn quyền và nhãn tick có vùng chạm 40px', () => {
+    expect(read('ui/styles.ts')).toContain('max-md:min-h-10 max-md:min-w-10');
+    expect(source('imports/HistoryTab.tsx')).toMatch(/max-md:min-h-10 max-md:min-w-10/);
+    expect(source('roles/RoleDialogs.tsx')).toMatch(/max-md:min-h-10/);
+    expect(source('users/UserDialogs.tsx')).toMatch(/max-md:min-h-10/);
+    expect(source('layout/RouteGuards.tsx')).toMatch(/max-md:min-h-10/);
   });
 });

@@ -1,10 +1,12 @@
 // Hộp thoại của màn hình Phân quyền (F01c): tạo / sửa / xem vai trò kèm ma trận quyền theo nhóm, xóa vai trò.
 // Kiểm ở giao diện chỉ để báo sớm (bắt buộc, mẫu mã A2); server kiểm lại mọi quy tắc (A1 → A4).
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_WARN, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { FieldBox as Field, Input, Select } from '../ui/Field';
+import { Button } from '../ui/Button';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import * as api from './rolesApi';
 import type { PermissionCatalog, RoleView } from './rolesApi';
 
@@ -20,34 +22,24 @@ export function errorText(err: unknown, fallback: string): string | null {
   return fallback;
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-      {hint && <span className="text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
-    </label>
-  );
-}
-
 /** Ma trận quyền của MỘT vai trò: nhóm → các mã, tick để cấp. `readOnly` cho vai trò ADMIN (bộ cố định, A4). */
 function PermissionPicker(props: { catalog: PermissionCatalog; selected: string[]; readOnly: boolean; onChange(codes: string[]): void }) {
   const { catalog, selected, readOnly } = props;
   const { t } = useI18n();
   const toggle = (code: string, on: boolean) => props.onChange(on ? [...selected, code] : selected.filter((c) => c !== code));
   return (
-    <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded border border-slate-200 p-3 dark:border-slate-800">
+    <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded border border-line bg-surface p-3">
       {catalog.groups.map((g) => {
         const items = catalog.permissions.filter((p) => p.group === g.group);
         const allOn = items.every((p) => selected.includes(p.code));
         return (
           <fieldset key={g.group} className="flex flex-col gap-1">
-            <legend className="flex w-full items-center justify-between gap-2 text-sm font-semibold">
+            <legend className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-primary">
               {g.label}
               {!readOnly && (
                 <button
                   type="button"
-                  className="text-xs font-normal text-sky-700 hover:underline dark:text-sky-400"
+                  className="inline-flex items-center rounded px-1 text-xs font-normal text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10"
                   onClick={() => props.onChange(allOn ? selected.filter((c) => !items.some((p) => p.code === c)) : [...new Set([...selected, ...items.map((p) => p.code)])])}
                 >
                   {allOn ? t.roles.form.clearGroup : t.roles.form.selectGroup}
@@ -55,10 +47,10 @@ function PermissionPicker(props: { catalog: PermissionCatalog; selected: string[
               )}
             </legend>
             {items.map((p) => (
-              <label key={p.code} className="flex items-start gap-2 text-sm">
+              <label key={p.code} className="flex items-start gap-2 text-sm max-md:min-h-10 max-md:items-center">
                 <input type="checkbox" className="mt-1" disabled={readOnly} checked={selected.includes(p.code)} onChange={(e) => toggle(p.code, e.target.checked)} />
                 <span>
-                  {p.label} <code className="text-xs text-slate-500 dark:text-slate-400">{p.code}</code>
+                  {p.label} <code className="text-xs text-fg-muted">{p.code}</code>
                 </span>
               </label>
             ))}
@@ -122,38 +114,38 @@ export function RoleFormDialog(props: {
         {locked && <p className={ALERT_WARN}>{t.roles.form.adminLocked}</p>}
         {creating && (
           <Field label={t.roles.form.code} hint={t.roles.form.codeHint}>
-            <input className={INPUT} autoFocus autoComplete="off" value={roleCode} onChange={(e) => setRoleCode(e.target.value.toUpperCase())} />
+            <Input autoFocus autoComplete="off" value={roleCode} onChange={(e) => setRoleCode(e.target.value.toUpperCase())} />
           </Field>
         )}
         <Field label={t.roles.form.name}>
-          <input className={INPUT} autoFocus={!creating} disabled={readOnly} maxLength={100} value={roleName} onChange={(e) => setRoleName(e.target.value)} />
+          <Input autoFocus={!creating} disabled={readOnly} maxLength={100} value={roleName} onChange={(e) => setRoleName(e.target.value)} />
         </Field>
         <Field label={t.roles.form.description}>
-          <input className={INPUT} disabled={readOnly} maxLength={250} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Input disabled={readOnly} maxLength={250} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <Field label={t.roles.form.factoryScope} hint={scope === 'ASSIGNED' ? t.roles.form.assignedHint : undefined}>
-          <select className={INPUT} disabled={readOnly} value={scope} onChange={(e) => setScope(e.target.value as 'ALL' | 'ASSIGNED')}>
+          <Select disabled={readOnly} value={scope} onChange={(e) => setScope(e.target.value as 'ALL' | 'ASSIGNED')}>
             <option value="ALL">{t.roles.scope.ALL}</option>
             <option value="ASSIGNED">{t.roles.scope.ASSIGNED}</option>
-          </select>
+          </Select>
         </Field>
         <div className="flex flex-col gap-1 text-sm">
           <span>{t.roles.form.permissions(fmt.int(permissions.length), fmt.int(catalog.permissions.length))}</span>
           <PermissionPicker catalog={catalog} selected={permissions} readOnly={readOnly} onChange={setPermissions} />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={props.onClose} className={BUTTON}>
+          <Button onClick={props.onClose}>
             {readOnly ? t.roles.form.close : t.roles.form.cancel}
-          </button>
+          </Button>
           {!readOnly && (
-            <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+            <Button variant="primary" type="submit" disabled={busy}>
               {busy ? t.roles.form.saving : t.roles.form.save}
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -188,17 +180,17 @@ export function DeleteRoleDialog(props: { role: RoleView; onClose(): void; onDel
           {t.roles.deleteDialog.questionBefore} <strong>{props.role.roleName}</strong> {t.roles.deleteDialog.questionAfter}
         </p>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={props.onClose} className={BUTTON}>
+          <Button onClick={props.onClose}>
             {t.roles.deleteDialog.cancel}
-          </button>
-          <button type="submit" disabled={busy} className={BUTTON_DANGER}>
+          </Button>
+          <Button variant="danger" type="submit" disabled={busy}>
             {busy ? t.roles.deleteDialog.deleting : t.roles.deleteDialog.submit}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

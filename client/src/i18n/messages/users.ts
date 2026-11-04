@@ -1,6 +1,8 @@
 // Chữ của màn Tài khoản và các hộp thoại của nó (client/src/users/). Tên vai trò, tên nhà máy, thông báo lỗi 400/403/409 và danh sách dữ liệu đang dùng do server trả: giữ nguyên (AC-ALL-04.4).
 export const vi = {
   title: 'Tài khoản',
+  subtitle: 'Tạo, sửa, khóa tài khoản; gán vai trò và nhà máy; đặt lại mật khẩu.',
+  section: 'Danh sách tài khoản',
   createAction: 'Tạo tài khoản',
   searchPlaceholder: 'Tên đăng nhập, họ tên, email',
   empty: 'Không có tài khoản nào khớp bộ lọc',
@@ -98,6 +100,8 @@ export const vi = {
 
 export const en: typeof vi = {
   title: 'Accounts',
+  subtitle: 'Create, edit and lock accounts; assign roles and factories; reset passwords.',
+  section: 'Account list',
   createAction: 'Create account',
   searchPlaceholder: 'Username, full name, email',
   empty: 'No accounts match the filters',

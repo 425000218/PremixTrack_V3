@@ -1,6 +1,8 @@
 // Chữ của màn Nhật ký thao tác (client/src/audit/). Nội dung Detail, tên tài khoản, mã hành động, đối tượng do server ghi: giữ nguyên (AC-ALL-04.4).
 export const vi = {
   title: 'Nhật ký thao tác',
+  subtitle: 'Chỉ xem: ai đã làm gì, lúc nào, kết quả ra sao. Không sửa hay xóa được nhật ký.',
+  section: 'Các thao tác đã ghi',
   loadFailed: 'Không tải được nhật ký',
   retry: 'Thử lại',
   invalidRange: 'Đến ngày không được trước từ ngày',
@@ -50,6 +52,8 @@ export const vi = {
 
 export const en: typeof vi = {
   title: 'Audit log',
+  subtitle: 'Read-only: who did what, when, and the result. Entries cannot be edited or deleted.',
+  section: 'Recorded actions',
   loadFailed: 'Could not load the audit log',
   retry: 'Retry',
   invalidRange: 'The end date cannot be before the start date',

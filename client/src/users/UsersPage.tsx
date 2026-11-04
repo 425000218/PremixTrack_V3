@@ -6,8 +6,13 @@ import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { Field, Select } from '../ui/Field';
+import { StatusChip } from '../ui/StatusChip';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { DeleteUserDialog, FactoriesDialog, ResetPasswordDialog, UserFormDialog } from './UserDialogs';
 import * as api from './usersApi';
 import type { FactoryOption, RoleOption, UserAccount } from './usersApi';
@@ -111,7 +116,7 @@ export function UsersPage() {
       render: (u) => (
         <div>
           {u.fullName}
-          {u.email && <div className="text-xs text-slate-500 dark:text-slate-400">{u.email}</div>}
+          {u.email && <div className="text-xs text-fg-muted">{u.email}</div>}
         </div>
       ),
     },
@@ -121,9 +126,9 @@ export function UsersPage() {
       label: t.users.col.factories,
       render: (u) =>
         u.factoryScope === 'ALL' ? (
-          <span className="text-slate-500 dark:text-slate-400">{t.users.allFactories}</span>
+          <span className="text-fg-muted">{t.users.allFactories}</span>
         ) : u.factoryIds.length === 0 ? (
-          <span className="text-amber-700 dark:text-amber-400">{t.users.unassigned}</span>
+          <StatusChip tone="warning">{t.users.unassigned}</StatusChip>
         ) : (
           u.factoryIds.map((id) => factoryLabel.get(id) ?? `#${id}`).join(', ')
         ),
@@ -132,15 +137,7 @@ export function UsersPage() {
       key: 'isActive',
       label: t.users.col.status,
       sortKey: 'isActive',
-      render: (u) => (
-        <span
-          className={`rounded px-2 py-0.5 text-xs ${
-            u.isActive ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-          }`}
-        >
-          {u.isActive ? t.users.active : t.users.locked}
-        </span>
-      ),
+      render: (u) => <StatusChip tone={u.isActive ? 'success' : 'neutral'}>{u.isActive ? t.users.active : t.users.locked}</StatusChip>,
     },
     {
       key: 'actions',
@@ -149,23 +146,23 @@ export function UsersPage() {
         <div className="flex flex-wrap gap-1">
           {can(me, 'user.update') && canTouch(u) && (
             <>
-              <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'edit', user: u })}>
+              <Button size="sm" onClick={() => setDialog({ kind: 'edit', user: u })}>
                 {t.users.action.edit}
-              </button>
-              <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'factories', user: u })}>
+              </Button>
+              <Button size="sm" onClick={() => setDialog({ kind: 'factories', user: u })}>
                 {t.users.action.assignFactories}
-              </button>
+              </Button>
               {!isSelf(u) && (
-                <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'password', user: u })}>
+                <Button size="sm" onClick={() => setDialog({ kind: 'password', user: u })}>
                   {t.users.action.resetPassword}
-                </button>
+                </Button>
               )}
             </>
           )}
           {can(me, 'user.delete') && canTouch(u) && !isSelf(u) && (
-            <button type="button" className={`${BUTTON} text-red-700 dark:text-red-400`} onClick={() => setDialog({ kind: 'delete', user: u })}>
+            <Button size="sm" variant="danger" onClick={() => setDialog({ kind: 'delete', user: u })}>
               {t.users.action.delete}
-            </button>
+            </Button>
           )}
         </div>
       ),
@@ -173,36 +170,35 @@ export function UsersPage() {
   ];
 
   const filterSelect = (label: string, value: string, onChange: (v: string) => void, options: [string, string][]) => (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      <select
-        className={`${INPUT} w-auto`}
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setQuery((q) => ({ ...q, page: 1 }));
-        }}
-      >
-        <option value="">{t.users.all}</option>
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Field label={label}>
+      {(c) => (
+        <Select
+          {...c}
+          className="w-auto"
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setQuery((q) => ({ ...q, page: 1 }));
+          }}
+        >
+          <option value="">{t.users.all}</option>
+          {options.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
   );
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.users.title}</h1>
-        {can(me, 'user.create') && (
-          <button type="button" className={BUTTON_PRIMARY} onClick={() => setDialog({ kind: 'create' })}>
-            {t.users.createAction}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title={t.users.title}
+        subtitle={t.users.subtitle}
+        actions={can(me, 'user.create') ? <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>{t.users.createAction}</Button> : undefined}
+      />
 
       {message && (
         <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'ok' ? ALERT_OK : ALERT_ERROR}>
@@ -210,7 +206,7 @@ export function UsersPage() {
         </p>
       )}
 
-      <div className={`${CARD} p-4`}>
+      <Card title={t.users.section} band bodyClassName="p-4">
         <DataTable
           columns={columns}
           rows={rows}
@@ -232,7 +228,7 @@ export function UsersPage() {
             </>
           }
         />
-      </div>
+      </Card>
 
       {dialog?.kind === 'create' && (
         <UserFormDialog user={null} roles={roles} factories={factories} actorIsAdmin={actorIsAdmin} onClose={() => setDialog(null)} onSaved={(_u, text) => done(text)} />

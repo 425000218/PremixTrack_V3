@@ -256,6 +256,22 @@ Test tĩnh: `unit/uiComponents.test.ts` (khối "nhóm trang vị thế": 17 fil
 
 `NOT_RUN` (M4a): mở hộp thoại **Mở khóa** (`/blocks`) và **Đổi trạng thái** (Đề nghị mua, Danh sách cần mua) vì dữ liệu dev không có dòng ở trạng thái cho phép thao tác (ACTIVE, SENT, WAITING) cho vai có quyền; ba hộp thoại này chỉ được kiểm bằng `tsc` và test tĩnh. Không gửi biểu mẫu nào lên server (không đổi dữ liệu nghiệp vụ).
 
+## 3h. M4b nhóm trang quản trị (US-ALL-06, US-ALL-07, nhánh `feat/b28-ui-trang-quan-tri`, 04/11/2026; Q-060)
+
+Test tĩnh: `unit/uiComponents.test.ts` (khối "nhóm trang quản trị": 20 file không còn lớp thô, `dark:`, mã màu, bo lớn, bóng; không `<select>`, `<textarea>`, `<button>` thô trừ 2 ngoại lệ có lý do; `PageHeader`, `Card` có tiêu đề; `Tabs`, `StatusChip`, ma trận quyền; quét cả `client/src`) và `unit/brandTokens.test.ts` (khối miễn trừ bo lớn/bóng rỗng; không còn ghi đè slate/sky).
+
+| Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
+|---|---|---|---|
+| ALL-06.4, ALL-06.5 | `unit/uiComponents.test.ts`, `unit/brandTokens.test.ts`: khối miễn trừ M4b xóa (còn 0 lớp, 0 khối) | Toàn `client/src` 0 lớp màu thô, 0 `rounded-lg` | `ĐÃ CÓ` |
+| ALL-06.7 | `unit/brandTokens.test.ts`: bỏ 3 ca thang slate/sky (thang đã xóa); TVT đo `getComputedStyle` | ADMIN: Tài khoản, Phân quyền (2 tab), Nhật ký, Danh mục (6 tab), Lịch sử nạp, Tài khoản của tôi, 404 × Sáng/Tối × VI/EN × 1280/768/375: 0 phần tử chữ dưới 4,5:1; PLANNER: thêm 3 tab nạp, 403, hộp Thêm ghi đè: 0 | `ĐÃ CÓ` |
+| ALL-06.18 | `unit/uiComponents.test.ts` (ba ca: không lớp thô/mã màu/bo lớn/bóng/`dark:`; không thẻ thô, nhãn tự viết; `PageHeader` và `Card`). TVT: hộp Tạo tài khoản (nhãn `for`, `aria-invalid`, `aria-describedby`, Esc trả focus), Xem vai trò, Sửa nguyên liệu, Chi tiết nhật ký; phân trang, sắp xếp, tìm | Ảnh `docs/playwright-mcp/ui-m4b-*.jpg` | `ĐÃ CÓ` |
+| ALL-06.19 | `unit/uiComponents.test.ts` (`Tabs`: role, roving tabindex, `nextTabIndex` theo đáp án tính tay; `StatusChip`: năm biểu tượng khác nhau, vai ngữ nghĩa; mapping ở Tài khoản, Nhật ký, Danh mục, Phân quyền). TVT: phím → trên tab Danh mục chuyển sang tab kế, URL đổi | Một kiểu tab ở 4 trang | `ĐÃ CÓ` |
+| ALL-06.20 | `unit/uiComponents.test.ts` (tích SVG, `sr-only`, `region` focus được). TVT 375px: khung cuộn ngang (474/293), trang 360 ≤ 375 | `ui-m4b-matran-toi-vi-375.jpg` | `ĐÃ CÓ` |
+| ALL-06.21 | `unit/uiComponents.test.ts` (quét toàn `client/src`), `unit/brandTokens.test.ts` (brand.css, index.css) | 0 lớp thô; build, tsc xanh | `ĐÃ CÓ` |
+| ALL-07.16 | `unit/uiComponents.test.ts`. TVT 375px: 0 mục tương tác dưới 40px ở mọi trang nhóm (QA đo ô chọn file 34px → 42px; `sr-only` trong ma trận làm trang cuộn ngang 110px → thêm `relative` ở khung) | Đã sửa trong PR | `ĐÃ CÓ` |
+
+`NOT_RUN` (M4b): không submit hộp thoại nào, không nạp file thật, không đổi mật khẩu (tránh ghi DB); chưa đo trang Nạp dữ liệu sau khi có kết quả xem trước (cần file ERP thật); chưa đo vai VIEWER, FACTORY riêng cho từng trang (ADMIN và PLANNER đã phủ mọi trang và mọi tab).
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

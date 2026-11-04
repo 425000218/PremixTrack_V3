@@ -32,4 +32,6 @@ export const ALERT_ERROR = 'rounded border-l-4 border-danger bg-danger-soft px-3
 
 export const ALERT_WARN = 'rounded border-l-4 border-warning bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg';
 
+export const ALERT_INFO = 'rounded border-l-4 border-info bg-info-soft px-3 py-2 text-sm text-info-soft-fg';
+
 export const ALERT_OK = 'rounded border-l-4 border-success bg-success-soft px-3 py-2 text-sm text-success-soft-fg';

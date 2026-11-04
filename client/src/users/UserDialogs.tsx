@@ -1,10 +1,12 @@
 // Hộp thoại của màn hình Tài khoản (F01b): tạo / sửa, gán nhà máy, đặt lại mật khẩu, xóa.
 // Kiểm ở giao diện chỉ để báo sớm (bắt buộc, ≥ 8 ký tự, nhập lại khớp — AC-T40.07); server kiểm lại mọi quy tắc.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
+import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { Field, Input, Select } from '../ui/Field';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import * as api from './usersApi';
 import type { FactoryOption, RoleOption, UserAccount } from './usersApi';
 
@@ -20,18 +22,13 @@ function errorText(err: unknown, fallback: string): string | null {
   return fallback;
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-    </label>
-  );
-}
+/** Lỗi kiểm ở giao diện: có field thì hiện ngay dưới ô đó (aria-describedby + aria-invalid), không thì là lỗi chung của form. */
+type FormError = { field?: string; text: string } | null;
+const fieldErr = (error: FormError, name: string) => (error?.field === name ? localizeApiMessage(error.text) : null);
 
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p role="alert" className={ALERT_ERROR}>
       {localizeApiMessage(text)}
     </p>
   ) : null;
@@ -41,23 +38,21 @@ function Actions({ onClose, busy, submitLabel, danger = false }: { onClose(): vo
   const { t } = useI18n();
   return (
     <div className="flex justify-end gap-2">
-      <button type="button" onClick={onClose} className={BUTTON}>
-        {t.users.dialog.cancel}
-      </button>
-      <button type="submit" disabled={busy} className={danger ? BUTTON_DANGER : BUTTON_PRIMARY}>
+      <Button onClick={onClose}>{t.users.dialog.cancel}</Button>
+      <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy}>
         {busy ? t.users.dialog.saving : submitLabel}
-      </button>
+      </Button>
     </div>
   );
 }
 
 function FactoryChecklist({ factories, selected, onChange }: { factories: FactoryOption[]; selected: number[]; onChange(ids: number[]): void }) {
   const { t } = useI18n();
-  if (factories.length === 0) return <p className="text-sm text-slate-500 dark:text-slate-400">{t.users.dialog.noFactories}</p>;
+  if (factories.length === 0) return <p className="text-sm text-fg-muted">{t.users.dialog.noFactories}</p>;
   return (
-    <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded border border-slate-200 p-2 sm:grid-cols-2 dark:border-slate-800">
+    <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded border border-line p-2 sm:grid-cols-2">
       {factories.map((f) => (
-        <label key={f.factoryId} className="flex items-center gap-2 text-sm">
+        <label key={f.factoryId} className="flex items-center gap-2 text-sm max-md:min-h-10">
           <input
             type="checkbox"
             checked={selected.includes(f.factoryId)}
@@ -65,7 +60,7 @@ function FactoryChecklist({ factories, selected, onChange }: { factories: Factor
           />
           {f.factoryCode}
           {f.factoryName ? ` · ${f.factoryName}` : ''}
-          {!f.isActive && <span className="text-xs text-slate-500">{t.users.dialog.inactiveFactory}</span>}
+          {!f.isActive && <span className="text-xs text-fg-muted">{t.users.dialog.inactiveFactory}</span>}
         </label>
       ))}
     </div>
@@ -92,7 +87,7 @@ export function UserFormDialog(props: {
   const [factoryIds, setFactoryIds] = useState<number[]>([]);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormError>(null);
   const [busy, setBusy] = useState(false);
 
   const selectedRole = roles.find((r) => r.roleCode === role);
@@ -101,12 +96,12 @@ export function UserFormDialog(props: {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (creating && !username.trim()) return setError(t.users.form.needUsername);
-    if (!fullName.trim()) return setError(t.users.form.needFullName);
-    if (!role) return setError(t.users.form.needRole);
-    if (needsFactories && factoryIds.length === 0) return setError(t.users.form.needFactories);
-    if (creating && password.length < MIN_PASSWORD_LENGTH) return setError(t.users.dialog.passwordTooShortTemp(MIN_PASSWORD_LENGTH));
-    if (creating && password !== confirm) return setError(t.users.dialog.passwordMismatch);
+    if (creating && !username.trim()) return setError({ field: 'username', text: t.users.form.needUsername });
+    if (!fullName.trim()) return setError({ field: 'fullName', text: t.users.form.needFullName });
+    if (!role) return setError({ field: 'role', text: t.users.form.needRole });
+    if (needsFactories && factoryIds.length === 0) return setError({ text: t.users.form.needFactories });
+    if (creating && password.length < MIN_PASSWORD_LENGTH) return setError({ field: 'password', text: t.users.dialog.passwordTooShortTemp(MIN_PASSWORD_LENGTH) });
+    if (creating && password !== confirm) return setError({ field: 'confirm', text: t.users.dialog.passwordMismatch });
     setBusy(true);
     setError(null);
     try {
@@ -117,7 +112,7 @@ export function UserFormDialog(props: {
       props.onSaved(saved, creating ? t.users.form.created(saved.username) : t.users.form.saved(saved.username));
     } catch (err) {
       const text = errorText(err, t.users.form.failed);
-      if (text) setError(text);
+      if (text) setError({ text });
     } finally {
       setBusy(false);
     }
@@ -127,25 +122,25 @@ export function UserFormDialog(props: {
     <Dialog title={creating ? t.users.form.createTitle : t.users.form.editTitle(user.username)} onClose={props.onClose} wide>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         {creating && (
-          <Field label={t.users.form.username}>
-            <input className={INPUT} autoFocus autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+          <Field label={t.users.form.username} error={fieldErr(error, 'username')}>
+            {(c) => <Input {...c} autoFocus autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />}
           </Field>
         )}
-        <Field label={t.users.form.fullName}>
-          <input className={INPUT} autoFocus={!creating} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <Field label={t.users.form.fullName} error={fieldErr(error, 'fullName')}>
+          {(c) => <Input {...c} autoFocus={!creating} value={fullName} onChange={(e) => setFullName(e.target.value)} />}
         </Field>
-        <Field label={t.users.form.email}>
-          <input className={INPUT} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-        <Field label={t.users.form.role}>
-          <select className={INPUT} value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">{t.users.form.pickRole}</option>
-            {roleChoices.map((r) => (
-              <option key={r.roleCode} value={r.roleCode}>
-                {t.users.form.roleOption(r.roleName, r.roleCode, r.factoryScope === 'ALL' ? t.users.form.scopeAll : t.users.form.scopeAssigned)}
-              </option>
-            ))}
-          </select>
+        <Field label={t.users.form.email}>{(c) => <Input {...c} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+        <Field label={t.users.form.role} error={fieldErr(error, 'role')}>
+          {(c) => (
+            <Select {...c} value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="">{t.users.form.pickRole}</option>
+              {roleChoices.map((r) => (
+                <option key={r.roleCode} value={r.roleCode}>
+                  {t.users.form.roleOption(r.roleName, r.roleCode, r.factoryScope === 'ALL' ? t.users.form.scopeAll : t.users.form.scopeAssigned)}
+                </option>
+              ))}
+            </Select>
+          )}
         </Field>
         {needsFactories && (
           <div className="flex flex-col gap-1 text-sm">
@@ -154,25 +149,25 @@ export function UserFormDialog(props: {
           </div>
         )}
         {!creating && selectedRole?.factoryScope === 'ASSIGNED' && user.factoryIds.length === 0 && (
-          <p className="text-sm text-amber-700 dark:text-amber-400">{t.users.form.noFactoriesYet}</p>
+          <p className={ALERT_WARN}>{t.users.form.noFactoriesYet}</p>
         )}
         {!creating && (
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-sm max-md:min-h-10">
             <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
             {t.users.form.isActive}
           </label>
         )}
         {creating && (
           <>
-            <Field label={t.users.form.tempPassword(MIN_PASSWORD_LENGTH)}>
-              <input className={INPUT} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Field label={t.users.form.tempPassword(MIN_PASSWORD_LENGTH)} error={fieldErr(error, 'password')}>
+              {(c) => <Input {...c} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
             </Field>
-            <Field label={t.users.form.confirmTempPassword}>
-              <input className={INPUT} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Field label={t.users.form.confirmTempPassword} error={fieldErr(error, 'confirm')}>
+              {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
             </Field>
           </>
         )}
-        <ErrorLine text={error} />
+        <ErrorLine text={error && !error.field ? error.text : null} />
         <Actions onClose={props.onClose} busy={busy} submitLabel={creating ? t.users.form.createTitle : t.users.dialog.save} />
       </form>
     </Dialog>
@@ -182,13 +177,13 @@ export function UserFormDialog(props: {
 export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOption[]; onClose(): void; onSaved(user: UserAccount, message: string): void }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<number[]>(props.user.factoryIds);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormError>(null);
   const [busy, setBusy] = useState(false);
   const assigned = props.user.factoryScope === 'ASSIGNED';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (assigned && selected.length === 0) return setError(t.users.factoriesDialog.needOne);
+    if (assigned && selected.length === 0) return setError({ text: t.users.factoriesDialog.needOne });
     setBusy(true);
     setError(null);
     try {
@@ -196,7 +191,7 @@ export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOp
       props.onSaved(saved, t.users.factoriesDialog.done(saved.username));
     } catch (err) {
       const text = errorText(err, t.users.factoriesDialog.failed);
-      if (text) setError(text);
+      if (text) setError({ text });
     } finally {
       setBusy(false);
     }
@@ -205,9 +200,9 @@ export function FactoriesDialog(props: { user: UserAccount; factories: FactoryOp
   return (
     <Dialog title={t.users.factoriesDialog.title(props.user.username)} onClose={props.onClose} wide>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        {!assigned && <p className="text-sm text-slate-500 dark:text-slate-400">{t.users.factoriesDialog.allScopeNote}</p>}
+        {!assigned && <p className="text-sm text-fg-muted">{t.users.factoriesDialog.allScopeNote}</p>}
         <FactoryChecklist factories={props.factories} selected={selected} onChange={setSelected} />
-        <ErrorLine text={error} />
+        <ErrorLine text={error?.text ?? null} />
         <Actions onClose={props.onClose} busy={busy} submitLabel={t.users.dialog.save} />
       </form>
     </Dialog>
@@ -218,14 +213,14 @@ export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void;
   const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FormError>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     // AC-T40.07: sai ở đây thì không gọi API.
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(t.users.dialog.passwordTooShortNew(MIN_PASSWORD_LENGTH));
-    if (password !== confirm) return setError(t.users.dialog.passwordMismatch);
+    if (password.length < MIN_PASSWORD_LENGTH) return setError({ field: 'password', text: t.users.dialog.passwordTooShortNew(MIN_PASSWORD_LENGTH) });
+    if (password !== confirm) return setError({ field: 'confirm', text: t.users.dialog.passwordMismatch });
     setBusy(true);
     setError(null);
     try {
@@ -233,7 +228,7 @@ export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void;
       props.onDone(t.users.resetDialog.done(props.user.username));
     } catch (err) {
       const text = errorText(err, t.users.resetDialog.failed);
-      if (text) setError(text);
+      if (text) setError({ text });
     } finally {
       setBusy(false);
     }
@@ -242,13 +237,13 @@ export function ResetPasswordDialog(props: { user: UserAccount; onClose(): void;
   return (
     <Dialog title={t.users.resetDialog.title(props.user.username)} onClose={props.onClose}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <Field label={t.users.resetDialog.newPassword(MIN_PASSWORD_LENGTH)}>
-          <input className={INPUT} type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field label={t.users.resetDialog.newPassword(MIN_PASSWORD_LENGTH)} error={fieldErr(error, 'password')}>
+          {(c) => <Input {...c} type="password" autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
-        <Field label={t.users.resetDialog.confirm}>
-          <input className={INPUT} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <Field label={t.users.resetDialog.confirm} error={fieldErr(error, 'confirm')}>
+          {(c) => <Input {...c} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
         </Field>
-        <ErrorLine text={error} />
+        <ErrorLine text={error && !error.field ? error.text : null} />
         <Actions onClose={props.onClose} busy={busy} submitLabel={t.users.resetDialog.submit} />
       </form>
     </Dialog>
@@ -295,7 +290,7 @@ export function DeleteUserDialog(props: {
           <p className="text-sm">{t.users.deleteDialog.warning}</p>
         ) : (
           <div className="flex flex-col gap-2 text-sm">
-            <p role="alert" className="text-red-700 dark:text-red-400">
+            <p role="alert" className={ALERT_ERROR}>
               {localizeApiMessage(error)}
             </p>
             <ul className="list-disc pl-5">
@@ -307,19 +302,17 @@ export function DeleteUserDialog(props: {
         )}
         {usage === null && <ErrorLine text={error} />}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={props.onClose} className={BUTTON}>
-            {t.users.dialog.close}
-          </button>
+          <Button onClick={props.onClose}>{t.users.dialog.close}</Button>
           {usage !== null ? (
             props.canLock && props.user.isActive && (
-              <button type="button" onClick={props.onLock} className={BUTTON_PRIMARY}>
+              <Button variant="primary" onClick={props.onLock}>
                 {t.users.deleteDialog.lock}
-              </button>
+              </Button>
             )
           ) : (
-            <button type="submit" disabled={busy} className={BUTTON_DANGER}>
+            <Button type="submit" variant="danger" loading={busy}>
               {busy ? t.users.deleteDialog.deleting : t.users.deleteDialog.submit}
-            </button>
+            </Button>
           )}
         </div>
       </form>

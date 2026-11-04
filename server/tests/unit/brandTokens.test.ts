@@ -317,20 +317,10 @@ describe('phẳng (AC-ALL-06.5)', () => {
   });
 
   // Danh sách miễn trừ: số lần dùng lớp bo lớn / bóng nặng ĐO 03/11/2026 (đầu M1), chia khối theo mốc để các PR sau không sửa chung hàng.
-  // Mỗi PR chỉ được GIẢM khối của mình (test đòi khớp đúng số hiện có, nên sửa mã xong phải giảm danh sách); M4a đã về 0 và bị xóa khỏi danh sách; M4b đưa khối cuối về 0.
+  // M4a và M4b đã đưa mọi khối về 0: danh sách rỗng, mọi file client không còn lớp bo lớn hay bóng nặng (AC-ALL-06.21). Muốn miễn trừ mới phải thêm khối có lý do.
   // `rounded-lg` đã là 4px nhờ --radius-lg trong brand.css nhưng AC-ALL-06.5 vẫn liệt kê nên đếm cùng.
   type Exempt = Record<string, Record<string, number>>;
-  const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
-    {
-      block: 'M4b trang nhóm quản trị (còn lại)',
-      reason: 'Trang dọn ở M4b',
-      files: {
-        'src/imports/DailySetTab.tsx': { 'rounded-lg': 2 },
-        'src/imports/MasterDataTab.tsx': { 'rounded-lg': 1 },
-        'src/roles/RolesPage.tsx': { 'rounded-lg': 1 },
-      },
-    },
-  ];
+  const EXEMPT: { block: string; reason: string; files: Exempt }[] = [];
   const HEAVY = /(?<![\w-])(?:[\w-]+:)*(shadow-(?:md|lg|xl|2xl)|drop-shadow(?:-[\w/[\]]+)?|rounded-(?:xl|2xl|3xl|full|lg))(?![\w-])/g;
 
   function counts(text: string): Record<string, number> {
@@ -368,7 +358,6 @@ describe('phẳng (AC-ALL-06.5)', () => {
 
 describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
   const themes = themeMaps();
-  const scales = scaleVars();
 
   it('AC-ALL-06.7: đáp án tính tay của M13 (đỏ/trắng 8,81; xanh/trắng 7,80; vàng/trắng 1,98; ink/vàng 7,26; tối 6,08, 8,96, 7,97; trắng/xanh nhạt 2,23)', () => {
     const c = (a: string, b: string) => Number(contrast(hexRgb(a), hexRgb(b)).toFixed(2));
@@ -460,29 +449,10 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     for (const [k, v] of level) expect(v, k).toMatch(/^var\(--(accent|accent-fg|highlight|highlight-fg|primary|primary-fg|surface|surface-muted|fg-muted)\)$/);
   });
 
-  // Thang slate/sky ghi đè Tailwind (chuyển tiếp M1 → M4): cặp chữ/nền kiểu cũ vẫn đạt ngưỡng ở cả hai chủ đề.
-  const sc = (n: string) => resolveColor(`--color-${n}`, new Map([...scales, ...themes.light]));
-  it('AC-ALL-06.7: thang slate, chủ đề sáng: slate-500…900 trên trắng, slate-50 đạt 4,5; slate-500 trên slate-100 đạt 4,5', () => {
-    const white = hexRgb('#FFFFFF');
-    for (const step of [500, 600, 700, 800, 900]) {
-      expect(contrast(sc(`slate-${step}`), white), `slate-${step}/trắng`).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(sc(`slate-${step}`), sc('slate-50')), `slate-${step}/slate-50`).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(contrast(sc('slate-500'), sc('slate-100'))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('AC-ALL-06.7: thang slate, chủ đề tối: slate-100…400 trên slate-900 và slate-950 đạt 4,5; sky-400 trên hai nền đó đạt 4,5', () => {
-    for (const bg of ['slate-900', 'slate-950'])
-      for (const fg of ['slate-100', 'slate-200', 'slate-300', 'slate-400', 'sky-400'])
-        expect(contrast(sc(fg), sc(bg)), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('AC-ALL-06.7: thang sky: nút sky-600 chữ trắng và sky-700 khi rê chuột đạt 4,5; sky-700 trên sky-50 đạt 4,5', () => {
-    const white = hexRgb('#FFFFFF');
-    expect(contrast(white, sc('sky-600'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(white, sc('sky-700'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(sc('sky-700'), sc('sky-50'))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(sc('sky-500'), white), 'vòng focus sky-500/trắng').toBeGreaterThanOrEqual(3);
+  it('AC-ALL-06.21: brand.css không còn ghi đè thang slate/sky của Tailwind (M4b đã bỏ lớp cũ), index.css không còn mẹo text-slate-400', () => {
+    const css = stripComments(brandRaw);
+    expect(css).not.toMatch(/--color-(?:slate|sky)-\d/);
+    expect(stripComments(readFileSync(path.join(clientSrc, 'index.css'), 'utf8'))).not.toMatch(/slate|sky/);
   });
 
   it('AC-ALL-06.7: tự kiểm hàm tương phản (trắng/đen = 21, cặp bằng nhau = 1)', () => {

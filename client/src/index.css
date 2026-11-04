@@ -19,9 +19,3 @@
     @apply min-h-screen bg-page text-fg antialiased;
   }
 }
-
-/* Dấu "—" / "·" báo ô trống dùng text-slate-400: ở nền sáng chỉ đạt tỉ lệ tương phản khoảng 2,6:1 (đo ở T4), nên nâng một bậc ở chế độ sáng.
-   Viết NGOÀI @layer để thắng lớp utilities của Tailwind. Chế độ tối giữ nguyên slate-400 (đủ đọc trên nền slate-900). */
-:root:not(.dark) .text-slate-400 {
-  color: var(--color-slate-500);
-}

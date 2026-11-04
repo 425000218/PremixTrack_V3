@@ -7,12 +7,14 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { Button } from '../ui/Button';
+import { Field, Select } from '../ui/Field';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { listFactoryOptions, type Factory } from './catalogApi';
 import { ThresholdDialog, type PairRef } from './CatalogDialogs';
 import { listThresholds, type SystemConfig, type Threshold } from './catalogWriteApi';
 
-const dash = <span className="text-slate-400">—</span>;
+const dash = <span className="text-fg-muted">—</span>;
 
 export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
   const { user } = useAuth();
@@ -72,7 +74,7 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
       render: (r) => (
         <div>
           <span className="font-medium">{r.factoryCode}</span>
-          {r.factoryName && <div className="text-xs text-slate-500 dark:text-slate-400">{r.factoryName}</div>}
+          {r.factoryName && <div className="text-xs text-fg-muted">{r.factoryName}</div>}
         </div>
       ),
     },
@@ -91,9 +93,9 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
             key: 'actions',
             label: t.catalog.common.actions,
             render: (r: Threshold) => (
-              <button type="button" className={BUTTON} onClick={() => setDialog({ target: toRef(r) })}>
+              <Button size="sm" onClick={() => setDialog({ target: toRef(r) })}>
                 {h.edit}
-              </button>
+              </Button>
             ),
           } satisfies Column<Threshold>,
         ]
@@ -102,7 +104,7 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{h.intro}</p>
+      <p className="text-sm text-fg-muted">{h.intro}</p>
       {notice && (
         <p role="status" className={ALERT_OK}>
           {notice}
@@ -111,16 +113,16 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(error)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>
             {t.catalog.common.retry}
-          </button>
+          </Button>
         </div>
       )}
       {canEdit && (
         <div>
-          <button type="button" className={BUTTON_PRIMARY} onClick={() => setDialog({ target: null })}>
+          <Button variant="primary" onClick={() => setDialog({ target: null })}>
             {h.add}
-          </button>
+          </Button>
         </div>
       )}
       <DataTable
@@ -134,24 +136,26 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
         searchPlaceholder={h.search}
         emptyText={error ? t.catalog.common.emptyLoadFailed : query.search || factoryId ? t.catalog.common.emptyFiltered : h.emptyNone}
         filters={
-          <label className="flex flex-col gap-1 text-sm">
-            {h.factory}
-            <select
-              className={`${INPUT} w-auto`}
-              value={factoryId}
-              onChange={(e) => {
-                setFactoryId(e.target.value);
-                setQuery((q) => ({ ...q, page: 1 }));
-              }}
-            >
-              <option value="">{t.catalog.common.all}</option>
-              {factories.map((f) => (
-                <option key={f.factoryId} value={f.factoryId}>
-                  {f.factoryCode}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Field label={h.factory}>
+            {(c) => (
+              <Select
+                {...c}
+                className="w-auto"
+                value={factoryId}
+                onChange={(e) => {
+                  setFactoryId(e.target.value);
+                  setQuery((q) => ({ ...q, page: 1 }));
+                }}
+              >
+                <option value="">{t.catalog.common.all}</option>
+                {factories.map((f) => (
+                  <option key={f.factoryId} value={f.factoryId}>
+                    {f.factoryCode}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         }
       />
       {dialog && (

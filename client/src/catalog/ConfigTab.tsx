@@ -6,8 +6,9 @@ import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
-import { Field } from './CatalogDialogs';
+import { Button } from '../ui/Button';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
+import { FieldBox as Field, Input, Select } from '../ui/Field';
 import { getSystemConfig, saveSystemConfig, type SystemConfig, type SystemConfigInput } from './catalogWriteApi';
 
 type Key = keyof SystemConfigInput;
@@ -100,18 +101,18 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
     return (
       <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
         <span>{localizeApiMessage(loadError)}</span>
-        <button type="button" className={BUTTON} onClick={load}>
+        <Button onClick={load}>
           {t.catalog.common.retry}
-        </button>
+        </Button>
       </div>
     );
   }
-  if (!config || !form) return <p className="text-sm text-slate-500">{t.catalog.common.loading}</p>;
+  if (!config || !form) return <p className="text-sm text-fg-muted">{t.catalog.common.loading}</p>;
 
   const conflict = error?.details.length ? error : null;
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+      <p className="text-sm text-fg-muted">
         {canEdit ? c.editHint : c.readOnlyHint} {c.lastEdit(config.updatedByName ?? '—', fmt.dateTime(config.updatedAt, user?.timeZone ?? ''))}
       </p>
       {notice && (
@@ -136,23 +137,22 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
         </div>
       )}
       {GROUPS.map((g) => (
-        <fieldset key={g.id} className="flex flex-col gap-2 rounded border border-slate-200 p-3 dark:border-slate-800">
-          <legend className="px-1 text-sm font-semibold">{c.group[g.id].title}</legend>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{c.group[g.id].note}</p>
+        <fieldset key={g.id} className="flex flex-col gap-2 rounded border border-line p-3">
+          <legend className="px-1 text-sm font-semibold text-primary">{c.group[g.id].title}</legend>
+          <p className="text-xs text-fg-muted">{c.group[g.id].note}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.fields.map((key) => (
               <Field key={key} label={labelOf(key)} hint={HINT_KEYS.includes(key) ? c.hint[key as keyof typeof c.hint] : undefined}>
                 {key === 'poAgeReference' ? (
-                  <select className={INPUT} value={form[key]} disabled={!canEdit} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
+                  <Select value={form[key]} disabled={!canEdit} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
                     {PO_AGE_OPTIONS.map((v) => (
                       <option key={v} value={v}>
                         {c.poAge[v]}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
-                  <input
-                    className={INPUT}
+                  <Input
                     inputMode="decimal"
                     value={form[key]}
                     disabled={!canEdit}
@@ -167,12 +167,12 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       ))}
       {canEdit && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => { setForm(toForm(config)); setError(null); setNotice(null); }}>
+          <Button disabled={busy} onClick={() => { setForm(toForm(config)); setError(null); setNotice(null); }}>
             {c.revert}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? t.catalog.common.saving : c.submit}
-          </button>
+          </Button>
         </div>
       )}
     </form>

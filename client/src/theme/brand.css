@@ -181,35 +181,6 @@
   --color-info-soft-fg: var(--info-soft-fg);
 }
 
-/* Giai đoạn chuyển tiếp M1 → M4: ghi đè thang `slate` và `sky` của Tailwind để các lớp cũ (slate-*, sky-*) tự mang màu mới.
-   Hai thang KHÔNG đổi theo chủ đề (giống thang gốc của Tailwind: nơi dùng tự ghép `dark:`). Slate pha từ ink/paper; sky pha từ xanh thương hiệu.
-   M4b xóa hai khối này khi không còn lớp cũ (kế hoạch mục 4). */
-@theme {
-  --color-slate-50: color-mix(in srgb, var(--ink) 4%, var(--paper));
-  --color-slate-100: color-mix(in srgb, var(--ink) 8%, var(--paper));
-  --color-slate-200: color-mix(in srgb, var(--ink) 16%, var(--paper));
-  --color-slate-300: color-mix(in srgb, var(--ink) 30%, var(--paper));
-  --color-slate-400: color-mix(in srgb, var(--ink) 45%, var(--paper));
-  --color-slate-500: color-mix(in srgb, var(--ink) 70%, var(--paper));
-  --color-slate-600: color-mix(in srgb, var(--ink) 78%, var(--paper));
-  --color-slate-700: color-mix(in srgb, var(--ink) 87%, var(--paper));
-  --color-slate-800: color-mix(in srgb, var(--ink) 94%, var(--paper));
-  --color-slate-900: var(--ink);
-  --color-slate-950: var(--paper-dark);
-
-  --color-sky-50: color-mix(in srgb, var(--brand-blue) 6%, var(--paper));
-  --color-sky-100: color-mix(in srgb, var(--brand-blue) 12%, var(--paper));
-  --color-sky-200: color-mix(in srgb, var(--brand-blue-dark) 30%, var(--paper));
-  --color-sky-300: color-mix(in srgb, var(--brand-blue-dark) 60%, var(--paper));
-  --color-sky-400: var(--brand-blue-dark);
-  --color-sky-500: color-mix(in srgb, var(--brand-blue) 70%, var(--brand-blue-dark));
-  --color-sky-600: var(--brand-blue);
-  --color-sky-700: color-mix(in srgb, var(--brand-blue) 85%, var(--ink));
-  --color-sky-800: color-mix(in srgb, var(--brand-blue) 60%, var(--ink));
-  --color-sky-900: color-mix(in srgb, var(--brand-blue) 35%, var(--ink));
-  --color-sky-950: color-mix(in srgb, var(--brand-blue) 20%, var(--paper-dark));
-}
-
 /* Phẳng, bo 4px, không bóng (Q-060): thang bo góc lớn thu về 4px; `rounded-full` là giá trị cố định của Tailwind nên do test chặn.
    Bóng của Tailwind tắt hết; phần tử nổi dùng viền `line-strong` (kế hoạch mục 9.8). */
 @theme {

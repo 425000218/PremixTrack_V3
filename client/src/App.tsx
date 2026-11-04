@@ -35,7 +35,7 @@ function Shell() {
   // Đang khôi phục phiên: chưa biết có đăng nhập hay chưa, nên không nháy trang đăng nhập.
   if (loading) {
     return (
-      <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center text-sm text-slate-600 dark:text-slate-300">
+      <div role="status" aria-live="polite" className="flex min-h-screen items-center justify-center text-sm text-fg-muted">
         {t.auth.sessionChecking}
       </div>
     );
