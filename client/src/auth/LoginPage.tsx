@@ -11,6 +11,9 @@ import { Field, Input } from '../ui/Field';
 import { ALERT_WARN } from '../ui/styles';
 import { useAuth } from './AuthProvider';
 
+/** id dòng lỗi chung: ô mật khẩu và ô tên đăng nhập (khi trống) cùng trỏ aria-describedby tới đây. */
+const LOGIN_ERROR_ID = 'login-error';
+
 export function LoginPage() {
   const { login, notice } = useAuth();
   const { t } = useI18n();
@@ -62,6 +65,7 @@ export function LoginPage() {
               <Input
                 {...c}
                 aria-invalid={missingUsername ? true : undefined}
+                aria-describedby={missingUsername ? LOGIN_ERROR_ID : undefined}
                 autoComplete="username"
                 autoFocus
                 value={username}
@@ -73,7 +77,7 @@ export function LoginPage() {
               />
             )}
           </Field>
-          <Field label={t.auth.login.password} error={error}>
+          <Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>
             {(c) => <Input {...c} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
           <Button type="submit" variant="primary" loading={busy} className="py-2">

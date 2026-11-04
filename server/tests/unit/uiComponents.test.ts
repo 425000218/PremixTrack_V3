@@ -217,7 +217,7 @@ describe('Dialog (AC-ALL-06.14)', () => {
     const login = read('auth/LoginPage.tsx');
     expect(rawCount(login)).toBe(0);
     for (const c of ['<Card', '<Field', '<Input', '<Button']) expect(login).toContain(c);
-    expect(login).toContain('<Field label={t.auth.login.password} error={error}>');
+    expect(login).toContain('<Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>');
     expect(login).not.toMatch(/shadow|bg-white|text-white/);
   });
 
@@ -391,12 +391,17 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(read('ui/DataTable.tsx')).toContain('overflow-x-auto');
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('overflow-x-auto');
     for (const f of ['position/PositionDetailPage.tsx', 'transfers/TransferDetailPage.tsx']) expect(read(f), f).toMatch(/max-md:min-h-10/);
+    // liên kết trong ô bảng: vùng chạm 40px bằng min-h-10 + lề âm để hàng bảng vẫn gọn
+    for (const f of ['position/PositionPage.tsx', 'transfers/TransferListPage.tsx', 'position/PositionDetailPage.tsx']) expect(read(f), f).toContain('max-md:-my-2.5 max-md:min-h-10');
   });
 
   it('AC-ALL-06.14: thanh tiêu đề của Dialog dính ở mép trên (sticky) để nút × luôn thấy; LoginPage gắn aria-invalid cho ô tên đăng nhập khi trống', () => {
     expect(read('ui/Dialog.tsx')).toMatch(/sticky top-0 z-10[^"]*bg-primary-soft/);
     const login = read('auth/LoginPage.tsx');
     expect(login).toContain('missingUsername');
+    expect(login).toMatch(/aria-describedby=\{missingUsername \? LOGIN_ERROR_ID : undefined\}/);
+    expect(login).toMatch(/<Field label=\{t\.auth\.login\.password\} error=\{error\} noteId=\{LOGIN_ERROR_ID\}>/);
+    expect(read('ui/Field.tsx')).toContain('fixedNoteId ?? `${id}-note`');
     expect(login).toMatch(/aria-invalid=\{missingUsername \? true : undefined\}/);
   });
 });

@@ -9,7 +9,7 @@ import type { Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, CARD } from '../ui/styles';
+import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
 import { listTransfers, type LineDisplayStatus, type TransferLine } from './transferApi';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -113,7 +113,7 @@ export function TransferListPage() {
       label: t.transfers.col.transferNumber,
       sortKey: 'transferNumber',
       render: (r) => (
-        <Link className="font-medium text-primary hover:underline" to={`/transfers/${encodeURIComponent(r.transferNumber)}`}>
+        <Link className={`inline-flex items-center rounded font-medium text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(r.transferNumber)}`}>
           {r.transferNumber}
         </Link>
       ),

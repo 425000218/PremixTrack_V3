@@ -130,7 +130,7 @@ export function PositionPage() {
       label: p.col.materialCode,
       sortKey: 'materialCode',
       render: (r) => (
-        <Link className={`rounded font-medium text-primary underline-offset-2 hover:underline ${FOCUS_RING}`} to={detailLink(r)}>
+        <Link className={`inline-flex items-center rounded font-medium text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
           {r.materialCode}
         </Link>
       ),

@@ -9,9 +9,9 @@ export interface FieldControlProps {
   'aria-invalid'?: true;
 }
 
-export function Field({ label, error, hint, className = '', children }: { label: string; error?: string | null; hint?: string; className?: string; children(control: FieldControlProps): ReactNode }) {
+export function Field({ label, error, hint, className = '', noteId: fixedNoteId, children }: { label: string; error?: string | null; hint?: string; className?: string; /** id cố định của dòng lỗi/gợi ý, để ô khác (vd. tên đăng nhập) cũng trỏ aria-describedby tới. */ noteId?: string; children(control: FieldControlProps): ReactNode }) {
   const id = useId();
-  const noteId = `${id}-note`;
+  const noteId = fixedNoteId ?? `${id}-note`;
   const note = error || hint;
   return (
     <div className={`flex flex-col gap-1 text-sm ${className}`}>

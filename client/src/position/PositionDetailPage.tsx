@@ -213,7 +213,7 @@ export function PositionDetailPage() {
                     {detail.lines.inTransit.map((tr) => (
                       <tr key={tr.transferNumber} className={ROW}>
                         <td className={TD}>
-                          <Link className="text-primary hover:underline" to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
+                          <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
                             {tr.transferNumber}
                           </Link>
                         </td>
