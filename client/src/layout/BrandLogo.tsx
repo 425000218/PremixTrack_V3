@@ -1,21 +1,37 @@
-// Logo Trường ĐH Lạc Hồng (AC-ALL-06.9). Ảnh gốc nền trắng, có lề trắng rộng, nên: (1) luôn đặt trong ô nền `logo-bg` (trắng ở cả hai chủ đề, không chìm ở chế độ Tối);
-// (2) cắt lề bằng object-fit: cover trong ô có tỉ lệ cố định để chữ đủ lớn. Chỉ có bản raster (webp) nên không phóng to quá cỡ ô dưới đây; cần bản SVG để sắc nét hơn.
+// Logo Trường ĐH Lạc Hồng (AC-ALL-06.9). Ảnh PNG nền trong suốt, cắt sát, nên đặt thẳng lên nền Header/trang, không cần ô đỡ.
+// Chế độ Sáng dùng bản màu, chế độ Tối dùng bản trắng đơn sắc (chữ xanh/đỏ của bản màu không đủ tương phản trên nền tối).
+// Chọn theo chủ đề hiệu lực (useTheme) nên mỗi lần chỉ tải một ảnh; width/height đúng tỉ lệ ảnh gốc để không nhảy bố cục.
 import { useI18n } from '../i18n';
+import { useTheme } from '../theme';
 
 type Variant = 'horizontal' | 'vertical';
 
-// width/height khai báo theo cỡ hiển thị mặc định (không nhảy bố cục); lớp Tailwind đặt đúng cỡ đó.
-const VARIANTS: Record<Variant, { src: string; width: number; height: number; box: string }> = {
-  horizontal: { src: '/brand/logo-lhu-ngang.webp', width: 192, height: 48, box: 'h-12 w-48' },
-  vertical: { src: '/brand/logo-lhu-doc.webp', width: 224, height: 140, box: 'h-[140px] w-56' },
+// Cỡ hiển thị theo từng ảnh (tỉ lệ khác nhau nên width/height khai báo riêng, đổi chủ đề không nhảy bố cục):
+// ngang cao 40px (1522×360 → 169×40, cả hai bản); dọc rộng 180px (bản màu 1020×826 → 180×146; bản trắng 978×624 → 180×115). `h-auto max-w-full` giữ tỉ lệ khi màn hẹp.
+interface Art { src: string; width: number; height: number }
+const VARIANTS: Record<Variant, { light: Art; dark: Art }> = {
+  horizontal: {
+    light: { src: '/brand/logo-lhu-ngang.png', width: 169, height: 40 },
+    dark: { src: '/brand/logo-lhu-ngang-trang.png', width: 169, height: 40 },
+  },
+  vertical: {
+    light: { src: '/brand/logo-lhu-doc.png', width: 180, height: 146 },
+    dark: { src: '/brand/logo-lhu-doc-trang.png', width: 180, height: 115 },
+  },
 };
 
 export function BrandLogo({ variant = 'horizontal' }: { variant?: Variant }) {
   const { t } = useI18n();
-  const v = VARIANTS[variant];
+  const { effective } = useTheme();
+  const art = VARIANTS[variant][effective === 'dark' ? 'dark' : 'light'];
   return (
-    <span className={`inline-flex shrink-0 overflow-hidden rounded border border-line bg-logo-bg ${v.box}`}>
-      <img src={v.src} width={v.width} height={v.height} alt={t.layout.logoAlt} decoding="async" className="size-full object-cover" />
-    </span>
+    <img
+      src={art.src}
+      width={art.width}
+      height={art.height}
+      alt={t.layout.logoAlt}
+      decoding="async"
+      className="h-auto max-w-full shrink-0"
+    />
   );
 }
