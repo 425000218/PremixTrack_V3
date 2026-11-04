@@ -270,6 +270,8 @@ Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
 - **AC-SUP-06.1 (Happy):** Given phạm vi `ALL`; When mở lưới tuần của nhà máy Bình Dương và lưu; Then ghi thành công, đường dự phóng cập nhật.
 - **AC-SUP-06.2 (Audit):** Given kế hoạch của nhà máy Bình Dương do PLANNER lưu; When xem nhật ký; Then thấy tài khoản PLANNER và thời điểm (người tạo dòng ở `CreatedBy`; người sửa cuối ghi ở nhật ký, không thêm cột).
 - **AC-SUP-06.3 (Error):** Given lỗi ở một dòng của lưới; When lưu; Then không dòng nào được ghi (cả lưới một transaction).
+- **AC-SUP-06.4 (Happy, Q-062):** Given lưới tuần có nhiều dòng NCC/PO của một nguyên liệu; When lọc theo NCC hoặc gõ ô Tìm rồi sửa ô và Lưu; Then lưới vẫn sửa được, dòng bị ẩn không bị xóa (Lưu gửi đủ dòng của phạm vi Tuần + Nhà máy + Nguyên liệu), chặn xung đột 409 và cảnh báo của server giữ nguyên.
+- **AC-SUP-06.5 (UX, Q-062):** Given đang lọc NCC hoặc có từ khóa; When xem lưới; Then thấy dải "Đang hiển thị X/Y dòng (Z dòng ẩn do bộ lọc). Lưu sẽ lưu cả dòng ẩn" kèm nút "Bỏ lọc" (bỏ lọc trả lại đủ dòng); nút "Đề xuất" ghi rõ tác động cả nháp, không chỉ phần đang hiện.
 Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 
 #### US-SUP-07: Đề nghị mua (F08) · `ĐÃ CÓ` (bước 11, 26/10/2026)
