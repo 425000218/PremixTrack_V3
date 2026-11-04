@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { HealthCard, Row } from '../health/HealthCard';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
 import { ALERT_ERROR } from '../ui/styles';
 
@@ -23,14 +24,15 @@ export function HomePage() {
 
   if (!user) return null;
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex max-w-xl flex-col gap-4">
+      <PageHeader title={t.home.account} subtitle={t.home.subtitle} />
       <StaleDataBanner />
       {error && (
         <p role="alert" className={ALERT_ERROR}>
           {error}
         </p>
       )}
-      <Card title={t.home.account} band bodyClassName="px-5 py-2">
+      <Card title={t.home.details} band bodyClassName="px-5 py-2">
         <dl>
           <Row label={t.home.username}>{user.username}</Row>
           <Row label={t.home.email}>{user.email ?? '—'}</Row>

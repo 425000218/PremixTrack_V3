@@ -1,11 +1,13 @@
 // Hộp thoại sửa của màn hình Danh mục (F02b): thuộc tính NL, lead time NCC, xác nhận hai bước khi tắt theo dõi (BR-52), ghi đè
 // ngưỡng theo cặp (BR-12a, cảnh báo mềm BR-12c), xóa ghi đè. Kiểm nhẹ ở giao diện cho tiện; luật thật do server kiểm và lỗi
 // 400 / 403 / 404 / 409 của server hiện nguyên văn.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_WARN, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { FieldBox as Field, Input, Select, Textarea } from '../ui/Field';
+import { Button } from '../ui/Button';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Material, type Supplier } from './catalogApi';
 import {
   deleteThreshold,
@@ -29,19 +31,9 @@ export function errorText(err: unknown, fallback: string): string | null {
   return fallback;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-      {hint && <span className="text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
-    </label>
-  );
-}
-
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p role="alert" className={ALERT_ERROR}>
       {localizeApiMessage(text)}
     </p>
   ) : null;
@@ -51,12 +43,12 @@ function Buttons({ onClose, busy, submit }: { onClose(): void; busy: boolean; su
   const { t } = useI18n();
   return (
     <div className="flex justify-end gap-2">
-      <button type="button" className={BUTTON} onClick={onClose}>
+      <Button onClick={onClose}>
         {t.catalog.common.cancel}
-      </button>
-      <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
+      </Button>
+      <Button variant="primary" type="submit" disabled={busy}>
         {busy ? t.catalog.common.saving : submit}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -98,12 +90,12 @@ export function EditMaterialDialog({ material, onClose, onSaved }: { material: M
   return (
     <Dialog title={t.catalog.editMaterial.title(material.materialCode)} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.editMaterial.intro(material.materialName)}</p>
+        <p className="text-sm text-fg-muted">{t.catalog.editMaterial.intro(material.materialName)}</p>
         <Field label={t.catalog.editMaterial.pic}>
-          <input className={INPUT} value={pic} maxLength={100} onChange={(e) => setPic(e.target.value)} />
+          <Input value={pic} maxLength={100} onChange={(e) => setPic(e.target.value)} />
         </Field>
         <Field label={t.catalog.editMaterial.decimals}>
-          <input className={INPUT} type="number" min={0} max={3} step={1} inputMode="numeric" value={decimals} onChange={(e) => setDecimals(e.target.value)} required />
+          <Input type="number" min={0} max={3} step={1} inputMode="numeric" value={decimals} onChange={(e) => setDecimals(e.target.value)} required />
         </Field>
         <ErrorLine text={error} />
         <Buttons onClose={onClose} busy={busy} submit={t.catalog.common.save} />
@@ -137,9 +129,9 @@ export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: S
   return (
     <Dialog title={t.catalog.editLeadTime.title(supplier.supplierCode)} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.editLeadTime.intro(supplier.supplierName)}</p>
+        <p className="text-sm text-fg-muted">{t.catalog.editLeadTime.intro(supplier.supplierName)}</p>
         <Field label={t.catalog.editLeadTime.label}>
-          <input className={INPUT} type="number" min={0} max={365} step={1} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+          <Input type="number" min={0} max={365} step={1} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
         <ErrorLine text={error} />
         <Buttons onClose={onClose} busy={busy} submit={t.catalog.common.save} />
@@ -172,15 +164,15 @@ export function ConfirmDeactivateDialog(props: {
         <p className="text-sm">
           {t.catalog.confirmDeactivate.pair} <b>{props.pair.factoryCode}</b> / <b>{props.pair.materialCode}</b>. {props.serverMessage.split(';')[0]}.
         </p>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t.catalog.confirmDeactivate.effect}</p>
+        <p className="text-sm text-fg-muted">{t.catalog.confirmDeactivate.effect}</p>
         <ErrorLine text={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={props.onClose}>
+          <Button onClick={props.onClose}>
             {t.catalog.confirmDeactivate.keep}
-          </button>
-          <button type="button" className={BUTTON_DANGER} disabled={busy} onClick={confirm}>
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={confirm}>
             {busy ? t.catalog.confirmDeactivate.busy : t.catalog.confirmDeactivate.confirm}
-          </button>
+          </Button>
         </div>
       </div>
     </Dialog>
@@ -335,9 +327,9 @@ export function ThresholdDialog(props: {
             </p>
           ))}
           <div className="flex justify-end">
-            <button type="button" className={BUTTON_PRIMARY} onClick={props.onClose}>
+            <Button variant="primary" onClick={props.onClose}>
               {t.catalog.thresholdDialog.understood}
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>
@@ -354,12 +346,12 @@ export function ThresholdDialog(props: {
           </p>
           <ErrorLine text={error} />
           <div className="flex justify-end gap-2">
-            <button type="button" className={BUTTON} onClick={() => setAskDelete(false)}>
+            <Button onClick={() => setAskDelete(false)}>
               {t.catalog.common.cancel}
-            </button>
-            <button type="button" className={BUTTON_DANGER} disabled={busy} onClick={remove}>
+            </Button>
+            <Button variant="danger" disabled={busy} onClick={remove}>
               {busy ? t.catalog.thresholdDialog.deleting : t.catalog.thresholdDialog.deleteOverride}
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>
@@ -370,71 +362,71 @@ export function ThresholdDialog(props: {
     <Dialog title={target ? t.catalog.thresholdDialog.titleFor(target.factoryCode, target.materialCode) : t.catalog.thresholdDialog.titleAdd} onClose={props.onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         {props.target ? (
-          <p className="text-sm text-slate-600 dark:text-slate-400">{props.target.materialName}</p>
+          <p className="text-sm text-fg-muted">{props.target.materialName}</p>
         ) : (
           <>
             <Field label={t.catalog.thresholdDialog.factory}>
-              <select className={INPUT} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); setMaterialId(''); setExisting(null); }} required>
+              <Select value={factoryId} onChange={(e) => { setFactoryId(e.target.value); setMaterialId(''); setExisting(null); }} required>
                 <option value="">{t.catalog.thresholdDialog.pickFactory}</option>
                 {factories.map((f) => (
                   <option key={f.factoryId} value={f.factoryId}>
                     {f.factoryCode}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label={t.catalog.thresholdDialog.material}>
-              <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
+              <Select value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
                 <option value="">{t.catalog.thresholdDialog.pickMaterial}</option>
                 {pairs.map((p) => (
                   <option key={p.materialId} value={p.materialId}>
                     {p.materialCode} — {p.materialName}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </>
         )}
-        {existing && <p className="text-xs text-slate-500 dark:text-slate-400">{t.catalog.thresholdDialog.editingExisting(existing.updatedByName ?? '—')}</p>}
-        <p className="text-xs text-slate-600 dark:text-slate-400">
+        {existing && <p className="text-xs text-fg-muted">{t.catalog.thresholdDialog.editingExisting(existing.updatedByName ?? '—')}</p>}
+        <p className="text-xs text-fg-muted">
           {t.catalog.thresholdDialog.emptyMeansDefault} {defaults}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t.catalog.thresholdDialog.warning} hint={t.catalog.thresholdDialog.warningHint}>
-            <input className={INPUT} inputMode="decimal" value={values.warningDays} onChange={set('warningDays')} />
+            <Input inputMode="decimal" value={values.warningDays} onChange={set('warningDays')} />
           </Field>
           <Field label={t.catalog.thresholdDialog.overstock} hint={t.catalog.thresholdDialog.overstockHint}>
-            <input className={INPUT} inputMode="decimal" value={values.overstockDays} onChange={set('overstockDays')} />
+            <Input inputMode="decimal" value={values.overstockDays} onChange={set('overstockDays')} />
           </Field>
           <Field label={t.catalog.thresholdDialog.safety} hint={t.catalog.thresholdDialog.safetyHint}>
-            <input className={INPUT} inputMode="decimal" value={values.safetyDays} onChange={set('safetyDays')} />
+            <Input inputMode="decimal" value={values.safetyDays} onChange={set('safetyDays')} />
           </Field>
           <Field label={t.catalog.thresholdDialog.ownN} hint={t.catalog.thresholdDialog.ownNHint}>
-            <input className={INPUT} inputMode="decimal" value={values.deliveryDays} onChange={set('deliveryDays')} />
+            <Input inputMode="decimal" value={values.deliveryDays} onChange={set('deliveryDays')} />
           </Field>
           <Field label={t.catalog.thresholdDialog.quota} hint={t.catalog.thresholdDialog.quotaHint}>
-            <input className={INPUT} inputMode="numeric" value={values.deliveryQtyKg} onChange={set('deliveryQtyKg')} />
+            <Input inputMode="numeric" value={values.deliveryQtyKg} onChange={set('deliveryQtyKg')} />
           </Field>
         </div>
         <Field label={t.catalog.thresholdDialog.note}>
-          <textarea className={INPUT} rows={2} maxLength={250} value={values.note} onChange={set('note')} />
+          <Textarea rows={2} maxLength={250} value={values.note} onChange={set('note')} />
         </Field>
         <ErrorLine text={error} />
         <div className="flex flex-wrap justify-between gap-2">
           <div>
             {existing && props.canDelete && (
-              <button type="button" className={`${BUTTON} text-red-700 dark:text-red-400`} onClick={() => setAskDelete(true)}>
+              <Button variant="danger" onClick={() => setAskDelete(true)}>
                 {t.catalog.thresholdDialog.deleteOverride}
-              </button>
+              </Button>
             )}
           </div>
           <div className="flex gap-2">
-            <button type="button" className={BUTTON} onClick={props.onClose}>
+            <Button onClick={props.onClose}>
               {t.catalog.common.cancel}
-            </button>
-            <button type="submit" className={BUTTON_PRIMARY} disabled={busy || !target}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy || !target}>
               {busy ? t.catalog.common.saving : t.catalog.thresholdDialog.saveOverride}
-            </button>
+            </Button>
           </div>
         </div>
       </form>

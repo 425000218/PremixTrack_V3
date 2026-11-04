@@ -8,8 +8,14 @@ import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n, type Messages } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, BUTTON, CARD, INPUT } from '../ui/styles';
+import { Field, Select } from '../ui/Field';
+import { StatusChip } from '../ui/StatusChip';
+import { TabPanel, Tabs } from '../ui/Tabs';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import * as api from './catalogApi';
 import type { CatalogLists, Factory, FactoryMaterial, Material, Supplier } from './catalogApi';
 import { ConfirmDeactivateDialog, EditLeadTimeDialog, EditMaterialDialog, errorText, ThresholdDialog } from './CatalogDialogs';
@@ -82,33 +88,26 @@ function emptyText(query: TableQuery, filters: Filters, t: Messages): string {
 function FilterSelect(props: { label: string; value: string; onChange(v: string): void; options: [string, string][] }) {
   const { t } = useI18n();
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      {props.label}
-      <select className={`${INPUT} w-auto`} value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">{t.catalog.common.all}</option>
-        {props.options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Field label={props.label}>
+      {(c) => (
+        <Select {...c} className="w-auto" value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+          <option value="">{t.catalog.common.all}</option>
+          {props.options.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
   );
 }
 
 function StatusBadge({ on, onText, offText }: { on: boolean; onText: string; offText: string }) {
-  return (
-    <span
-      className={`rounded px-2 py-0.5 text-xs ${
-        on ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-      }`}
-    >
-      {on ? onText : offText}
-    </span>
-  );
+  return <StatusChip tone={on ? 'success' : 'neutral'}>{on ? onText : offText}</StatusChip>;
 }
 
-const dash = <span className="text-slate-400">—</span>;
+const dash = <span className="text-fg-muted">—</span>;
 const activeOptions = (t: Messages): [string, string][] => [
   ['true', t.catalog.common.active],
   ['false', t.catalog.common.inactive],
@@ -145,9 +144,9 @@ function CatalogTable<T>(props: {
       {list.error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(list.error)}</span>
-          <button type="button" className={BUTTON} onClick={list.retry}>
+          <Button onClick={list.retry}>
             {t.catalog.common.retry}
-          </button>
+          </Button>
         </div>
       )}
       <DataTable
@@ -244,9 +243,9 @@ function MaterialsTab() {
             key: 'actions',
             label: t.catalog.common.actions,
             render: (m: Material) => (
-              <button type="button" className={BUTTON} onClick={() => setEditing(m)}>
+              <Button size="sm" onClick={() => setEditing(m)}>
                 {t.catalog.materials.edit}
-              </button>
+              </Button>
             ),
           } satisfies Column<Material>,
         ]
@@ -307,7 +306,7 @@ function SuppliersTab() {
       label: t.catalog.suppliers.leadTime,
       sortKey: 'leadTimeDays',
       className: 'text-right',
-      render: (s) => (s.leadTimeDays === null ? <span className="text-slate-400">{t.catalog.common.none}</span> : s.leadTimeDays),
+      render: (s) => (s.leadTimeDays === null ? <span className="text-fg-muted">{t.catalog.common.none}</span> : s.leadTimeDays),
     },
     activeColumn<Supplier>(t, true),
     ...(canEdit
@@ -316,9 +315,9 @@ function SuppliersTab() {
             key: 'actions',
             label: t.catalog.common.actions,
             render: (s: Supplier) => (
-              <button type="button" className={BUTTON} onClick={() => setEditing(s)}>
+              <Button size="sm" onClick={() => setEditing(s)}>
                 {t.catalog.suppliers.edit}
-              </button>
+              </Button>
             ),
           } satisfies Column<Supplier>,
         ]
@@ -423,7 +422,7 @@ function PairsTab({ config }: { config: SystemConfig | null }) {
       render: (p) => (
         <div>
           <span className="font-medium">{p.factoryCode}</span>
-          {p.factoryName && <div className="text-xs text-slate-500 dark:text-slate-400">{p.factoryName}</div>}
+          {p.factoryName && <div className="text-xs text-fg-muted">{p.factoryName}</div>}
         </div>
       ),
     },
@@ -446,14 +445,14 @@ function PairsTab({ config }: { config: SystemConfig | null }) {
             render: (p: FactoryMaterial) => (
               <div className="flex flex-wrap gap-1">
                 {canTrack && (
-                  <button type="button" className={BUTTON} disabled={busyKey === `${p.factoryId}-${p.materialId}`} onClick={() => toggle(p)}>
+                  <Button size="sm" disabled={busyKey === `${p.factoryId}-${p.materialId}`} onClick={() => toggle(p)}>
                     {p.isTracked ? t.catalog.pairs.trackOff : t.catalog.pairs.trackOn}
-                  </button>
+                  </Button>
                 )}
                 {canThreshold && (
-                  <button type="button" className={BUTTON} onClick={() => setThresholdPair(p)}>
+                  <Button size="sm" onClick={() => setThresholdPair(p)}>
                     {t.catalog.pairs.threshold}
-                  </button>
+                  </Button>
                 )}
               </div>
             ),
@@ -549,33 +548,14 @@ export function CatalogPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-bold">{t.catalog.page.title}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t.catalog.page.subtitle}</p>
-      </div>
-      <div role="tablist" aria-label={t.catalog.page.title} className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800">
-        {TAB_KEYS.map((key) => {
-          const active = key === tab;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-                active ? 'border-sky-600 font-semibold text-sky-700 dark:text-sky-400' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-              onClick={() => setParams({ tab: key })}
-            >
-              {t.catalog.page.tab[key]}
-            </button>
-          );
-        })}
-      </div>
-      <div role="tabpanel" className={`${CARD} p-4`}>
-        {/* key: đổi tab thì bảng, bộ lọc của tab mới bắt đầu lại từ đầu. */}
-        <div key={tab}>{content[tab]}</div>
-      </div>
+      <PageHeader title={t.catalog.page.title} subtitle={t.catalog.page.subtitle} />
+      <Tabs label={t.catalog.page.title} idPrefix="catalog" active={tab} onChange={(key) => setParams({ tab: key })} tabs={TAB_KEYS.map((key) => ({ id: key, label: t.catalog.page.tab[key] }))} />
+      <TabPanel idPrefix="catalog" id={tab}>
+        <Card title={t.catalog.page.tab[tab]} band bodyClassName="p-4">
+          {/* key: đổi tab thì bảng, bộ lọc của tab mới bắt đầu lại từ đầu. */}
+          <div key={tab}>{content[tab]}</div>
+        </Card>
+      </TabPanel>
     </section>
   );
 }

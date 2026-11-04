@@ -4,9 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiGet, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
+import { Field, Input, Select } from '../ui/Field';
+import { StatusChip } from '../ui/StatusChip';
+import { ALERT_ERROR } from '../ui/styles';
 import { AuditDetail } from './AuditDetail';
 import * as api from './auditApi';
 import type { AuditLogEntry } from './auditApi';
@@ -100,7 +105,7 @@ export function AuditPage() {
 
   const columns: Column<AuditLogEntry>[] = [
     { key: 'occurredAt', label: t.audit.col.occurredAt, sortKey: 'occurredAt', render: (e) => <span className="whitespace-nowrap">{formatTime(e.occurredAt)}</span> },
-    { key: 'username', label: t.audit.col.username, sortKey: 'username', render: (e) => e.username ?? <span className="text-slate-500 dark:text-slate-400">{t.audit.unknownUser}</span> },
+    { key: 'username', label: t.audit.col.username, sortKey: 'username', render: (e) => e.username ?? <span className="text-fg-muted">{t.audit.unknownUser}</span> },
     { key: 'ipAddress', label: t.audit.col.ip, render: (e) => e.ipAddress ?? '—' },
     { key: 'action', label: t.audit.col.action, sortKey: 'action', render: (e) => <code className="text-xs">{e.action}</code> },
     {
@@ -111,7 +116,7 @@ export function AuditPage() {
         e.entityType ? (
           <div>
             {e.entityType}
-            {e.entityKey && <div className="max-w-48 truncate text-xs text-slate-500 dark:text-slate-400" title={e.entityKey}>{e.entityKey}</div>}
+            {e.entityKey && <div className="max-w-48 truncate text-xs text-fg-muted" title={e.entityKey}>{e.entityKey}</div>}
           </div>
         ) : (
           '—'
@@ -121,56 +126,34 @@ export function AuditPage() {
       key: 'result',
       label: t.audit.col.result,
       sortKey: 'result',
-      render: (e) => (
-        <span
-          className={`rounded px-2 py-0.5 text-xs ${
-            e.result === 'SUCCESS' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-          }`}
-        >
-          {e.result === 'SUCCESS' ? t.audit.success : t.audit.failure}
-        </span>
-      ),
+      render: (e) => <StatusChip tone={e.result === 'SUCCESS' ? 'success' : 'danger'}>{e.result === 'SUCCESS' ? t.audit.success : t.audit.failure}</StatusChip>,
     },
     {
       key: 'detail',
       label: t.audit.col.detail,
       render: (e) =>
         e.detail ? (
-          <button type="button" className={BUTTON} onClick={() => setSelected(e)}>
+          <Button size="sm" onClick={() => setSelected(e)}>
             {t.audit.view}
-          </button>
+          </Button>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-fg-muted">—</span>
         ),
     },
   ];
 
-  const field = (label: string, input: React.ReactNode) => (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {input}
-    </label>
-  );
-
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">{t.audit.title}</h1>
+      <PageHeader title={t.audit.title} subtitle={t.audit.subtitle} />
 
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(error)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {t.audit.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{t.audit.retry}</Button>
         </div>
       )}
-      {invalidRange && (
-        <p role="alert" className={ALERT_ERROR}>
-          {t.audit.invalidRange}
-        </p>
-      )}
 
-      <div className={`${CARD} p-4`}>
+      <Card title={t.audit.section} band bodyClassName="p-4">
         <DataTable
           columns={columns}
           rows={rows}
@@ -183,44 +166,52 @@ export function AuditPage() {
           emptyText={error ? t.audit.loadFailed : t.audit.empty}
           filters={
             <>
-              {field(
-                t.audit.filter.user,
-                <select className={`${INPUT} w-auto`} value={userId} onChange={(e) => back(setUserId)(e.target.value)}>
-                  <option value="">{t.audit.filter.all}</option>
-                  {users.map((u) => (
-                    <option key={u.userId} value={u.userId}>
-                      {u.username}
-                    </option>
-                  ))}
-                </select>,
-              )}
-              {field(t.audit.filter.action, <input className={`${INPUT} w-36`} value={action} placeholder={t.audit.filter.actionPlaceholder} onChange={(e) => back(setAction)(e.target.value)} />)}
-              {field(t.audit.filter.entityType, <input className={`${INPUT} w-36`} value={entityType} placeholder={t.audit.filter.entityPlaceholder} onChange={(e) => back(setEntityType)(e.target.value)} />)}
-              {field(
-                t.audit.filter.result,
-                <select className={`${INPUT} w-auto`} value={result} onChange={(e) => back(setResult)(e.target.value)}>
-                  <option value="">{t.audit.filter.all}</option>
-                  <option value="SUCCESS">{t.audit.success}</option>
-                  <option value="FAILURE">{t.audit.failure}</option>
-                </select>,
-              )}
-              {field(t.audit.filter.from, <input className={`${INPUT} w-auto`} type="date" value={fromDate} onChange={(e) => back(setFromDate)(e.target.value)} />)}
-              {field(t.audit.filter.to, <input className={`${INPUT} w-auto`} type="date" value={toDate} onChange={(e) => back(setToDate)(e.target.value)} />)}
+              <Field label={t.audit.filter.user}>
+                {(c) => (
+                  <Select {...c} className="w-auto" value={userId} onChange={(e) => back(setUserId)(e.target.value)}>
+                    <option value="">{t.audit.filter.all}</option>
+                    {users.map((u) => (
+                      <option key={u.userId} value={u.userId}>
+                        {u.username}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field label={t.audit.filter.action}>
+                {(c) => <Input {...c} className="w-36" value={action} placeholder={t.audit.filter.actionPlaceholder} onChange={(e) => back(setAction)(e.target.value)} />}
+              </Field>
+              <Field label={t.audit.filter.entityType}>
+                {(c) => <Input {...c} className="w-36" value={entityType} placeholder={t.audit.filter.entityPlaceholder} onChange={(e) => back(setEntityType)(e.target.value)} />}
+              </Field>
+              <Field label={t.audit.filter.result}>
+                {(c) => (
+                  <Select {...c} className="w-auto" value={result} onChange={(e) => back(setResult)(e.target.value)}>
+                    <option value="">{t.audit.filter.all}</option>
+                    <option value="SUCCESS">{t.audit.success}</option>
+                    <option value="FAILURE">{t.audit.failure}</option>
+                  </Select>
+                )}
+              </Field>
+              <Field label={t.audit.filter.from} error={invalidRange ? t.audit.invalidRange : null}>
+                {(c) => <Input {...c} className="w-auto" type="date" value={fromDate} onChange={(e) => back(setFromDate)(e.target.value)} />}
+              </Field>
+              <Field label={t.audit.filter.to}>
+                {(c) => <Input {...c} className="w-auto" type="date" value={toDate} aria-invalid={invalidRange || undefined} onChange={(e) => back(setToDate)(e.target.value)} />}
+              </Field>
             </>
           }
         />
-      </div>
+      </Card>
 
       {selected && (
         <Dialog title={t.audit.dialogTitle(selected.action)} onClose={() => setSelected(null)} wide>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-fg-muted">
             {formatTime(selected.occurredAt)} · {selected.username ?? t.audit.unknownUser} · {selected.entityType ?? '—'} {selected.entityKey ?? ''}
           </p>
           <AuditDetail detail={selected.detail} />
           <div className="flex justify-end">
-            <button type="button" className={BUTTON} onClick={() => setSelected(null)}>
-              {t.audit.close}
-            </button>
+            <Button onClick={() => setSelected(null)}>{t.audit.close}</Button>
           </div>
         </Dialog>
       )}

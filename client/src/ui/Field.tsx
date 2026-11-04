@@ -1,6 +1,6 @@
 // Ô nhập, ô chọn, vùng văn bản có nhãn + gợi ý + thông báo lỗi liên kết bằng aria (US-ALL-06, M3).
 // `Field` cấp id cho nhãn (htmlFor), `aria-describedby` trỏ tới lỗi/gợi ý, `aria-invalid` khi có lỗi; ô nhập chỉ nhận các thuộc tính đó.
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { cloneElement, useId, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { INPUT } from './styles';
 
 export interface FieldControlProps {
@@ -38,4 +38,16 @@ export function Select({ className = '', ...rest }: SelectHTMLAttributes<HTMLSel
 
 export function Textarea({ className = '', rows = 3, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea rows={rows} className={`${INPUT} ${className}`} {...rest} />;
+}
+
+/**
+ * Bọc MỘT ô nhập đã dựng sẵn bằng Field: nhãn htmlFor, gợi ý/lỗi liên kết aria-describedby, aria-invalid.
+ * Dùng khi form có nhiều ô viết sẵn `<input className={INPUT} …/>`; ô mới nên dùng Field + Input/Select/Textarea ở trên.
+ */
+export function FieldBox({ label, hint, error, className, children }: { label: string; hint?: string; error?: string | null; className?: string; children: ReactElement<Partial<FieldControlProps>> }) {
+  return (
+    <Field label={label} hint={hint} error={error} className={className}>
+      {(control) => cloneElement(children, { ...control, 'aria-invalid': control['aria-invalid'] ?? children.props['aria-invalid'] })}
+    </Field>
+  );
 }

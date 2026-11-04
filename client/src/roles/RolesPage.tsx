@@ -6,8 +6,14 @@ import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { Field, Select } from '../ui/Field';
+import { StatusChip } from '../ui/StatusChip';
+import { TabPanel, Tabs } from '../ui/Tabs';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { DeleteRoleDialog, RoleFormDialog } from './RoleDialogs';
 import * as api from './rolesApi';
 import type { PermissionCatalog, RoleView } from './rolesApi';
@@ -19,15 +25,15 @@ type Tab = 'roles' | 'matrix';
 function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: RoleView[] }) {
   const { t } = useI18n();
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+    <div className="relative overflow-x-auto rounded border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
       <table className="w-full min-w-max text-left text-sm">
-        <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+        <thead className="bg-primary-tint text-primary">
           <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
+            <th scope="col" className="sticky left-0 z-10 bg-primary-tint px-3 py-2 font-semibold">
               {t.roles.matrix.permission}
             </th>
             {roles.map((r) => (
-              <th key={r.roleCode} scope="col" className="px-3 py-2 text-center font-medium" title={r.roleName}>
+              <th key={r.roleCode} scope="col" className="px-3 py-2 text-center font-semibold" title={r.roleName}>
                 {r.roleCode}
               </th>
             ))}
@@ -47,22 +53,25 @@ function MatrixGroup(props: { label: string; permissions: PermissionCatalog['per
   const { t } = useI18n();
   return (
     <>
-      <tr className="bg-slate-50/70 dark:bg-slate-800/30">
-        <th scope="rowgroup" colSpan={props.roles.length + 1} className="px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <tr className="border-t border-line bg-primary-soft">
+        <th scope="rowgroup" colSpan={props.roles.length + 1} className="px-3 py-1.5 text-left text-xs font-bold uppercase tracking-wide text-primary">
           {props.label}
         </th>
       </tr>
       {props.permissions.map((p) => (
-        <tr key={p.code} className="border-t border-slate-100 dark:border-slate-800">
-          <th scope="row" className="px-3 py-1.5 text-left font-normal">
-            {p.label} <code className="text-xs text-slate-500 dark:text-slate-400">{p.code}</code>
+        <tr key={p.code} className="border-t border-line">
+          <th scope="row" className="sticky left-0 z-10 w-56 min-w-40 max-w-56 whitespace-normal border-r border-line bg-surface px-3 py-1.5 text-left font-normal max-md:w-40">
+            {p.label} <code className="block break-all text-xs text-fg-muted">{p.code}</code>
           </th>
           {props.roles.map((r) => {
             const on = r.permissions.includes(p.code);
             return (
               <td key={r.roleCode} className="px-3 py-1.5 text-center">
-                <span className={on ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'} aria-label={on ? t.roles.matrix.granted : t.roles.matrix.notGranted}>
-                  {on ? '✓' : '–'}
+                <span className={`inline-flex items-center justify-center ${on ? 'text-success-soft-fg' : 'text-fg-muted'}`}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M7 12h10'} />
+                  </svg>
+                  <span className="sr-only">{on ? t.roles.matrix.granted : t.roles.matrix.notGranted}</span>
                 </span>
               </td>
             );
@@ -156,8 +165,8 @@ export function RolesPage() {
       render: (r) => (
         <div>
           {r.roleName}
-          {r.isSystem && <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs dark:bg-slate-700">{t.roles.system}</span>}
-          {r.description && <div className="text-xs text-slate-500 dark:text-slate-400">{r.description}</div>}
+          {r.isSystem && <StatusChip tone="info" className="ml-2">{t.roles.system}</StatusChip>}
+          {r.description && <div className="text-xs text-fg-muted">{r.description}</div>}
         </div>
       ),
     },
@@ -169,41 +178,32 @@ export function RolesPage() {
       label: t.roles.col.actions,
       render: (r) => (
         <div className="flex flex-wrap gap-1">
-          <button type="button" className={BUTTON} onClick={() => setDialog({ kind: 'open', role: r })}>
+          <Button size="sm" onClick={() => setDialog({ kind: 'open', role: r })}>
             {canManage && !r.isSystem ? t.roles.edit : t.roles.view}
-          </button>
+          </Button>
           {canManage && !r.isSystem && (
-            <button type="button" className={`${BUTTON} text-red-700 dark:text-red-400`} onClick={() => setDialog({ kind: 'delete', role: r })}>
+            <Button size="sm" variant="danger" onClick={() => setDialog({ kind: 'delete', role: r })}>
               {t.roles.delete}
-            </button>
+            </Button>
           )}
         </div>
       ),
     },
   ];
 
-  const tabButton = (value: Tab, label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === value}
-      onClick={() => setTab(value)}
-      className={`rounded px-3 py-1.5 text-sm ${tab === value ? 'bg-sky-100 font-semibold text-sky-900 dark:bg-sky-900/40 dark:text-sky-100' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.roles.title}</h1>
-        {canManage && catalog && (
-          <button type="button" className={BUTTON_PRIMARY} onClick={() => setDialog({ kind: 'create' })}>
-            {t.roles.createAction}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title={t.roles.title}
+        subtitle={t.roles.subtitle}
+        actions={
+          canManage && catalog ? (
+            <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>
+              {t.roles.createAction}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {message && (
         <p role="status" className={ALERT_OK}>
@@ -213,18 +213,25 @@ export function RolesPage() {
       {loadError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(loadError)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>
             {t.roles.retry}
-          </button>
+          </Button>
         </div>
       )}
 
-      <div role="tablist" aria-label={t.roles.tab.group} className="flex gap-1">
-        {tabButton('roles', t.roles.tab.roles)}
-        {tabButton('matrix', t.roles.tab.matrix)}
-      </div>
+      <Tabs<Tab>
+        label={t.roles.tab.group}
+        idPrefix="roles"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'roles', label: t.roles.tab.roles },
+          { id: 'matrix', label: t.roles.tab.matrix },
+        ]}
+      />
 
-      <div className={`${CARD} p-4`}>
+      <TabPanel idPrefix="roles" id={tab}>
+        <Card title={tab === 'roles' ? t.roles.tab.roles : t.roles.tab.matrix} band bodyClassName="p-4">
         {tab === 'roles' ? (
           <DataTable
             columns={columns}
@@ -237,29 +244,32 @@ export function RolesPage() {
             searchPlaceholder={t.roles.searchPlaceholder}
             emptyText={loadError ? t.roles.error.roles : t.roles.empty}
             filters={
-              <label className="flex flex-col gap-1 text-sm">
-                {t.roles.scopeFilter}
-                <select
-                  className={`${INPUT} w-auto`}
-                  value={scopeFilter}
-                  onChange={(e) => {
-                    setScopeFilter(e.target.value);
-                    setQuery((q) => ({ ...q, page: 1 }));
-                  }}
-                >
-                  <option value="">{t.roles.all}</option>
-                  <option value="ALL">{t.roles.scope.ALL}</option>
-                  <option value="ASSIGNED">{t.roles.scope.ASSIGNED}</option>
-                </select>
-              </label>
+              <Field label={t.roles.scopeFilter}>
+                {(c) => (
+                  <Select
+                    {...c}
+                    className="w-auto"
+                    value={scopeFilter}
+                    onChange={(e) => {
+                      setScopeFilter(e.target.value);
+                      setQuery((q) => ({ ...q, page: 1 }));
+                    }}
+                  >
+                    <option value="">{t.roles.all}</option>
+                    <option value="ALL">{t.roles.scope.ALL}</option>
+                    <option value="ASSIGNED">{t.roles.scope.ASSIGNED}</option>
+                  </Select>
+                )}
+              </Field>
             }
           />
         ) : catalog ? (
           <MatrixTab catalog={catalog} roles={allRoles} />
         ) : (
-          <p className="text-sm text-slate-500 dark:text-slate-400">{loadError ? t.roles.noCatalog : t.common.loading}</p>
+          <p className="text-sm text-fg-muted">{loadError ? t.roles.noCatalog : t.common.loading}</p>
         )}
-      </div>
+        </Card>
+      </TabPanel>
 
       {dialog?.kind === 'create' && catalog && <RoleFormDialog role={null} catalog={catalog} canEdit={canManage} onClose={() => setDialog(null)} onSaved={done} />}
       {dialog?.kind === 'open' && catalog && (

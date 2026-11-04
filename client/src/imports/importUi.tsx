@@ -2,7 +2,8 @@
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { currentMessages, useI18n } from '../i18n';
-import { ALERT_ERROR, BUTTON } from '../ui/styles';
+import { Button } from '../ui/Button';
+import { ALERT_ERROR } from '../ui/styles';
 import type { BatchType } from './importsApi';
 
 /** Mã quy tắc kiểm chéo, theo thứ tự hiện trong ô lọc (khớp khóa `imports.rule` ở từ điển). */
@@ -58,13 +59,13 @@ export function ErrorAlert({ error, onRetry, disabled }: { error: ErrorView; onR
         </ul>
       )}
       {onRetry && (
-        <button type="button" className={`${BUTTON} mt-2`} disabled={disabled} onClick={onRetry}>
+        <Button className="mt-2" disabled={disabled} onClick={onRetry}>
           {t.imports.common.retry}
-        </button>
+        </Button>
       )}
     </div>
   );
 }
 
 export const FILE_INPUT_CLASS =
-  'max-w-full text-sm file:mr-3 file:rounded file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-100';
+  'max-w-full text-sm file:mr-3 file:rounded file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 max-md:file:py-2.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary-tint';

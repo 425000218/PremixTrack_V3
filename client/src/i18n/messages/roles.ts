@@ -1,6 +1,7 @@
 // Chữ của màn Phân quyền và các hộp thoại của nó (client/src/roles/). Tên và mô tả vai trò, nhãn nhóm quyền và nhãn mã quyền, lỗi 400/403/409 do server trả: giữ nguyên (AC-ALL-04.4).
 export const vi = {
   title: 'Phân quyền',
+  subtitle: 'Vai trò và quyền của từng vai trò; đổi quyền có hiệu lực ở lần gọi tiếp theo.',
   createAction: 'Tạo vai trò',
   retry: 'Thử lại',
   scope: {
@@ -35,6 +36,7 @@ export const vi = {
   view: 'Xem',
   delete: 'Xóa',
   matrix: {
+    regionLabel: 'Ma trận quyền theo vai trò, cuộn ngang để xem hết',
     permission: 'Quyền',
     granted: 'Có quyền',
     notGranted: 'Không có quyền',
@@ -77,6 +79,7 @@ export const vi = {
 
 export const en: typeof vi = {
   title: 'Permissions',
+  subtitle: 'Roles and what each role may do; permission changes apply on the next request.',
   createAction: 'Create role',
   retry: 'Retry',
   scope: {
@@ -111,6 +114,7 @@ export const en: typeof vi = {
   view: 'View',
   delete: 'Delete',
   matrix: {
+    regionLabel: 'Permission matrix by role, scroll sideways to see all',
     permission: 'Permission',
     granted: 'Granted',
     notGranted: 'Not granted',

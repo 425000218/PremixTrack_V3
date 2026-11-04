@@ -7,7 +7,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
-import { ALERT_ERROR, ALERT_OK, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
+import { TabPanel, Tabs } from '../ui/Tabs';
 import { held, heldError, type Held } from './heldMessage';
 import { NeedListTab } from './NeedListTab';
 import { exportRequests, type PurchaseRequest } from './purchaseRequestApi';
@@ -56,22 +57,7 @@ export function PurchaseRequestsPage() {
     <section className="flex flex-col gap-4">
       <PageHeader title={p.title} subtitle={p.subtitle} />
 
-      <div role="tablist" aria-label={p.tabList} className="flex flex-wrap gap-1 border-b border-line bg-primary-soft px-1 pt-1">
-        {TABS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            id={`tab-${k}`}
-            aria-selected={tab === k}
-            aria-controls={`panel-${k}`}
-            onClick={() => openTab(k)}
-            className={`-mb-px inline-flex items-center rounded-t px-4 py-2 text-sm max-md:min-h-10 ${FOCUS_RING} ${tab === k ? 'border-b-2 border-primary bg-surface font-semibold text-primary' : 'text-fg-muted hover:bg-primary-tint hover:text-primary'}`}
-          >
-            {p.tabs[k]}
-          </button>
-        ))}
-      </div>
+      <Tabs label={p.tabList} idPrefix="pr" active={tab} onChange={openTab} tabs={TABS.map((k) => ({ id: k, label: p.tabs[k] }))} />
 
       {notice && (
         <div role="status" className={ALERT_OK}>
@@ -93,7 +79,7 @@ export function PurchaseRequestsPage() {
       )}
 
       {tab === 'suggestions' ? (
-        <div role="tabpanel" id="panel-suggestions" aria-labelledby="tab-suggestions">
+        <TabPanel idPrefix="pr" id="suggestions">
           <SuggestionsTab
             canCreate={canCreate}
             onCreated={(list) => {
@@ -102,13 +88,13 @@ export function PurchaseRequestsPage() {
               setReloadToken((k) => k + 1);
             }}
           />
-        </div>
+        </TabPanel>
       ) : tab === 'needs' ? (
-        <div role="tabpanel" id="panel-needs" aria-labelledby="tab-needs">
+        <TabPanel idPrefix="pr" id="needs">
           <NeedListTab canEdit={canNeedEdit} reloadToken={reloadToken} onNotice={setNotice} />
-        </div>
+        </TabPanel>
       ) : (
-        <div role="tabpanel" id="panel-list" aria-labelledby="tab-list">
+        <TabPanel idPrefix="pr" id="list">
           <RequestListTab
             canStatus={canStatus}
             canExport={canExport}
@@ -118,7 +104,7 @@ export function PurchaseRequestsPage() {
               setNotice(m);
             }}
           />
-        </div>
+        </TabPanel>
       )}
     </section>
   );

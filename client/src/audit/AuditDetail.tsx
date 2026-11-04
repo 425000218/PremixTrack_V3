@@ -17,8 +17,8 @@ const show = (v: unknown): string => (v === null || v === undefined ? '—' : ty
 
 function Chips({ items, tone }: { items: unknown[]; tone: 'add' | 'remove' }) {
   const { t } = useI18n();
-  if (items.length === 0) return <span className="text-slate-500 dark:text-slate-400">{t.audit.detail.empty}</span>;
-  const cls = tone === 'add' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300';
+  if (items.length === 0) return <span className="text-fg-muted">{t.audit.detail.empty}</span>;
+  const cls = tone === 'add' ? 'bg-success-soft text-success-soft-fg' : 'bg-danger-soft text-danger-soft-fg';
   return (
     <span className="flex flex-wrap gap-1">
       {items.map((x) => (
@@ -32,8 +32,8 @@ function Chips({ items, tone }: { items: unknown[]; tone: 'add' | 'remove' }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-2 border-t border-slate-100 py-1.5 text-sm first:border-0 dark:border-slate-800">
-      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+    <div className="grid grid-cols-[9rem_1fr] gap-2 border-t border-line py-1.5 text-sm first:border-0">
+      <dt className="text-fg-muted">{label}</dt>
       <dd className="break-words">{children}</dd>
     </div>
   );
@@ -48,7 +48,7 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
   const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])];
   return (
     <table className="w-full text-left text-sm">
-      <thead className="text-slate-500 dark:text-slate-400">
+      <thead className="text-fg-muted">
         <tr>
           <th className="py-1 font-medium">{t.audit.detail.field}</th>
           <th className="py-1 font-medium">{t.audit.detail.old}</th>
@@ -59,11 +59,11 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
         {keys.map((k) => {
           const changed = show(o[k]) !== show(n[k]);
           return (
-            <tr key={k} className="border-t border-slate-100 dark:border-slate-800">
+            <tr key={k} className="border-t border-line">
               <td className="py-1 pr-2">
                 <code className="text-xs">{k}</code>
               </td>
-              <td className="py-1 pr-2">{oldValue === null ? <span className="text-slate-400">{t.audit.detail.notYet}</span> : show(o[k])}</td>
+              <td className="py-1 pr-2">{oldValue === null ? <span className="text-fg-muted">{t.audit.detail.notYet}</span> : show(o[k])}</td>
               <td className={`py-1 ${changed ? 'font-semibold' : ''}`}>{show(n[k])}</td>
             </tr>
           );
@@ -75,7 +75,7 @@ function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }
 
 export function AuditDetail({ detail }: { detail: string | null }) {
   const { t, fmt } = useI18n();
-  if (!detail) return <p className="text-sm text-slate-500 dark:text-slate-400">{t.audit.detail.none}</p>;
+  if (!detail) return <p className="text-sm text-fg-muted">{t.audit.detail.none}</p>;
   const fieldLabel: Record<string, string> = {
     added: t.audit.detail.added,
     removed: t.audit.detail.removed,

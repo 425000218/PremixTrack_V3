@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, type Column, type TableQuery } from '../ui/DataTable';
-import { INPUT } from '../ui/styles';
+import { Field, Select } from '../ui/Field';
+
 import type { RowIssue } from './importsApi';
 
 type IssueRow = RowIssue & { key: number };
@@ -63,24 +64,26 @@ export function IssueTable({ issues }: { issues: RowIssue[] }) {
       searchPlaceholder={t.imports.issues.searchPlaceholder}
       emptyText={t.imports.issues.empty}
       filters={
-        <label className="flex flex-col gap-1 text-sm">
-          {t.imports.issues.sheet}
-          <select
-            className={`${INPUT} w-auto`}
-            value={sheet}
-            onChange={(e) => {
-              setSheet(e.target.value);
-              setQuery((q) => ({ ...q, page: 1 }));
-            }}
-          >
-            <option value="">{t.imports.common.all}</option>
-            {sheets.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Field label={t.imports.issues.sheet}>
+          {(c) => (
+            <Select
+              {...c}
+              className="w-auto"
+              value={sheet}
+              onChange={(e) => {
+                setSheet(e.target.value);
+                setQuery((q) => ({ ...q, page: 1 }));
+              }}
+            >
+              <option value="">{t.imports.common.all}</option>
+              {sheets.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       }
     />
   );

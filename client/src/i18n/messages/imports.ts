@@ -2,6 +2,8 @@
 // Tên file ERP (On Hand, Inventory Movement, PO Pending, PO receipt, Forecast, Master Data) là tên riêng của file nguồn nên giống nhau ở hai ngôn ngữ.
 export const vi = {
   title: 'Nạp dữ liệu',
+  subtitle: 'Nạp file ERP, Forecast, Master Data và xem lịch sử nạp.',
+  tabList: 'Nạp dữ liệu',
   viewOnly: 'Tài khoản của bạn chỉ có quyền xem lịch sử nạp.',
   tab: {
     daily: 'Bộ ngày chốt',
@@ -27,6 +29,8 @@ export const vi = {
     PAIR_NOT_IN_MASTER: 'Cặp ngoài Plant Items',
   },
   common: {
+    pickTitle: 'Chọn file',
+    resultTitle: 'Kết quả nạp',
     preview: 'Xem trước',
     previewing: 'Đang kiểm…',
     write: 'Ghi',
@@ -199,6 +203,8 @@ export const vi = {
 
 export const en: typeof vi = {
   title: 'Data import',
+  subtitle: 'Load ERP files, Forecast and Master Data, and review the load history.',
+  tabList: 'Data import',
   viewOnly: 'Your account can only view the import history.',
   tab: {
     daily: 'Snapshot set',
@@ -224,6 +230,8 @@ export const en: typeof vi = {
     PAIR_NOT_IN_MASTER: 'Pair not in Plant Items',
   },
   common: {
+    pickTitle: 'Choose files',
+    resultTitle: 'Load result',
     preview: 'Preview',
     previewing: 'Checking…',
     write: 'Write',
