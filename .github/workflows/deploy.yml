@@ -1,0 +1,131 @@
+# Deploy PremixTrack bản 3 lên LXC 101 (chạy TAY, runner tự host nhãn premixtrack-v3, user runnerv3).
+# Kế hoạch và cách dùng: docs/operations/deploy.md. KHÔNG sửa ci.yml; CI (build, test, quét bí mật) chạy riêng trên PR.
+# Quy tắc: không set -x, không in giá trị biến, không docker compose down, không đụng container/thư mục của FE
+# (premixtrack-app, /opt/premixtrack). Mọi lệnh docker compose đều kèm -p premixtrack-v3.
+name: PremixTrack V3 Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Nhánh, tag hoặc commit cần deploy (chọn commit cũ để quay lui)
+        required: false
+        default: dev
+        type: string
+
+permissions:
+  contents: read
+
+# Một nhóm deploy duy nhất; deploy sau xếp hàng chờ, không hủy deploy đang chạy giữa chừng.
+concurrency:
+  group: premixtrack-v3-deploy
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /opt/premixtrack_v3
+  PROJECT: premixtrack-v3
+  CONTAINER: premixtrack-v3-app
+  IMAGE: premixtrack-v3-app
+  PORT_HOST: "3003"
+
+jobs:
+  deploy:
+    name: deploy lên LXC 101
+    runs-on: [self-hosted, premixtrack-v3]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Đồng bộ mã vào thư mục chạy (giữ .env)
+        run: |
+          set -euo pipefail
+          test -d "$APP_DIR" || { echo "Thiếu thư mục $APP_DIR (tạo ở bước thiết lập, deploy.md mục 7)"; exit 1; }
+          # --delete: file đã xóa trong repo cũng biến mất ở máy chủ. .env và .git được loại để không bị xóa.
+          rsync -a --delete --exclude='.env' --exclude='.git' ./ "$APP_DIR"/
+          echo "Đã đồng bộ commit $(git rev-parse --short HEAD) vào $APP_DIR"
+
+      - name: Chuẩn bị .env và kiểm biến bắt buộc (chỉ in có/thiếu)
+        env:
+          ENV_FILE_V3: ${{ secrets.ENV_FILE_V3 }}
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR"
+          if [ -n "${ENV_FILE_V3:-}" ]; then
+            # Secret có giá trị thì ghi đè .env (quyền 600 trước khi ghi nội dung); không in nội dung.
+            umask 077
+            printf '%s\n' "$ENV_FILE_V3" > .env
+            chmod 600 .env
+            echo ".env: ghi từ secret ENV_FILE_V3"
+          else
+            echo ".env: dùng file đã có trong $APP_DIR"
+          fi
+          test -f .env || { echo "Thiếu $APP_DIR/.env"; exit 1; }
+          missing=0
+          for v in JWT_SECRET DB_HOST DB_USER DB_PASSWORD DB_NAME NODE_ENV; do
+            # Chỉ kiểm dòng có dạng TÊN=giá trị không rỗng; không đọc giá trị ra màn hình.
+            if grep -Eq "^[[:space:]]*${v}=[^[:space:]]" .env; then
+              echo "$v: present"
+            else
+              echo "$v: missing"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || { echo "Thiếu biến bắt buộc trong .env, dừng deploy."; exit 1; }
+
+      - name: Gắn tag image cũ thành :prev (để quay lui)
+        run: |
+          set -euo pipefail
+          if docker image inspect "$IMAGE:latest" > /dev/null 2>&1; then
+            docker tag "$IMAGE:latest" "$IMAGE:prev"
+            echo "Đã gắn $IMAGE:prev"
+          else
+            echo "Chưa có $IMAGE:latest (lần deploy đầu), bỏ qua."
+          fi
+
+      - name: Build và chạy container
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR"
+          docker compose -p "$PROJECT" up -d --build
+
+      - name: Chờ và kiểm health, giao diện
+        run: |
+          set -uo pipefail
+          base="http://localhost:$PORT_HOST"
+          ok=0
+          for i in $(seq 1 18); do
+            if curl -fsS "$base/api/v1/health" -o "$RUNNER_TEMP/pt3-health.json" 2>/dev/null; then ok=1; break; fi
+            sleep 5
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "Health không lên sau khoảng 90 giây."
+            docker logs --tail 100 "$CONTAINER" || true
+            exit 1
+          fi
+          # In nguyên phản hồi health để thấy rõ tình trạng database (UP/DOWN); không nuốt lỗi.
+          echo "health:"; cat "$RUNNER_TEMP/pt3-health.json"; echo
+          if curl -fsS "$base/" | grep -q '<div id="root"'; then
+            echo "/: có giao diện (<div id=\"root\")"
+          else
+            echo "/ thiếu <div id=\"root\""
+            docker logs --tail 100 "$CONTAINER" || true
+            exit 1
+          fi
+          if ! grep -q '"database":{"status":"UP"' "$RUNNER_TEMP/pt3-health.json"; then
+            echo "CẢNH BÁO: health không báo database UP (xem nội dung phản hồi ở trên và log container)."
+            docker logs --tail 100 "$CONTAINER" || true
+          fi
+          rm -f "$RUNNER_TEMP/pt3-health.json"
+
+      - name: Log container khi lỗi
+        if: failure()
+        run: docker logs --tail 100 "$CONTAINER" || true
+
+      - name: Image và bộ nhớ (đo RAM)
+        if: always()
+        run: |
+          docker image ls "$IMAGE" || true
+          docker stats --no-stream "$CONTAINER" || true

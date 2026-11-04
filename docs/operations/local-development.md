@@ -131,7 +131,7 @@ Mở `http://localhost:3000/` (giao diện) và `http://localhost:3000/position`
 
 ### Build và chạy thử bằng Docker (tùy chọn, cần cài Docker)
 
-Triển khai thật dùng `Dockerfile` và `docker-compose.yml` ở gốc repo (kế hoạch, cổng host 3003, thư mục trên LXC 101: `docs/operations/deploy.md`). Ở máy dev có Docker thì thử trước khi đẩy lên máy chủ, **chỉ với `.env` giả** (không dùng DB thật, không dán bí mật vào lệnh hay chat):
+Triển khai thật dùng `Dockerfile` và `docker-compose.yml` ở gốc repo (cổng host 3003, thư mục trên LXC 101; deploy chạy tay bằng workflow `deploy.yml` trên GitHub, không chạy từ máy dev: `docs/operations/deploy.md` mục 7.2, quay lui mục 7.3). Ở máy dev có Docker thì thử trước khi đẩy lên máy chủ, **chỉ với `.env` giả** (không dùng DB thật, không dán bí mật vào lệnh hay chat):
 
 ```powershell
 docker build -t premixtrack-v3-app:test .

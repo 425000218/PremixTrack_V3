@@ -752,11 +752,20 @@ Lịch: M0 03/11; M1 03–04/11; M2 04–05/11; M3 05–06/11; M4 06–08/11; đ
 
 Cần chủ dự án cung cấp: file logo gốc (SVG hoặc PNG nền trong suốt) nếu có; hiện chỉ có hai ảnh webp (bản ngang, bản dọc) gửi trong chat. Khi chuyển repo sang public (sau khi nộp), rà quyền dùng logo trường (mục 3, "Khi chuyển public").
 
+## 3z6. Triển khai LXC 101: tiến độ (04/11/2026)
+
+Chi tiết từng bước, lý do, lỗi gặp: `docs/operations/nhat-ky-trien-khai-lxc101.md` (nguồn cho báo cáo); kế hoạch: `docs/operations/deploy.md`.
+
+- **Đã merge:** Deploy 1 (server phục vụ giao diện qua `WEB_DIST_DIR`, PR #65, `cbe4b1f`); Deploy 2 (Dockerfile, `docker-compose.yml`, `.dockerignore`, `.gitattributes`, workflow `docker-build-check.yml` chạy trên GitHub, PR #66, `308c3f8`). Deploy 3+4 (workflow `deploy.yml` chạy tay + tài liệu): PR của task này.
+- **Quyết định chủ dự án (04/11):** cổng host 3003:3000; thư mục chạy `/opt/premixtrack_v3`; thư mục import `/opt/DataImport_premixtrack_v3` gắn vào `/app/storage_data` (`IMPORT_RAW_DIR=/app/storage_data/imports`); không cần thư mục export (file Excel đề nghị mua tạo trong bộ nhớ; thư mục `/opt/DataExport_premixtrack_v3` đã tạo nhưng không dùng); hostname `premixv3.dangbacnam.site`; kiểm Docker bằng job GitHub vì máy dev không có Docker/WSL; SQL login ứng dụng `premixtrack_v3_app`.
+- **Đã làm trên LXC 101 (chủ dự án chạy, điều phối chỉ soạn lệnh):** dọn Docker Build Cache (lấy lại khoảng 7,5 GB); tạo ba thư mục V3; tạo user `runnerv3` (uid 1300, nhóm `docker`; runner FE chạy bằng root nên V3 dùng user riêng, uid cố định để không trùng 1001); cài và đăng ký runner `lxc101-v3`, nhãn `premixtrack-v3`, dịch vụ chạy, GitHub báo online; tạo `/opt/premixtrack_v3/.env` (quyền 600, chủ `runnerv3`, đủ 13 biến, không có `DB_TEST_*`, `DB_READONLY_*`).
+- **Còn lại (chủ dự án):** chạy `deploy.yml` lần đầu và đọc `/api/v1/health`; kiểm `PremixTrack_V3` trên LXC 102 (schema, SP, migration; sao lưu vào `/var/opt/mssql/backups/` trước khi ghi); tạo ADMIN thật (`docker exec -it premixtrack-v3-app node dist/cli/create-admin.js`); khóa hoặc đổi mật khẩu tài khoản demo; thêm hostname `premixv3` vào Cloudflare Tunnel trỏ `http://<IP LXC 101>:3003` (cân nhắc Cloudflare Access trong thời gian nghiệm thu); đo thật `TRUST_PROXY` và RAM container (`docker stats`); dọn dữ liệu thử trước khi mở công khai; thu hồi các token GitHub từng lộ trong ghi chú Proxmox. Ngoài phạm vi V3: nhiều dịch vụ quản trị đang công khai qua tunnel, nên bật Cloudflare Access.
+
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 04/11/2026: M4b, logo và QA tổng cuối đã ghi vào mục 3z5 (patch của điều phối, đi cùng PR `chore/ui-sau-qa`); xóa dòng này khi PR đó merge. Dữ liệu thử `zz_rt_27379`, `zz_i18n_qa1`, `PR261102-001` GIỮ cho các lần test sau (chủ dự án chốt 04/11), dọn trước khi mở công khai.
+- 04/11/2026: dữ liệu thử `zz_rt_27379`, `zz_i18n_qa1`, `PR261102-001` GIỮ cho các lần test sau (chủ dự án chốt 04/11), dọn trước khi mở công khai. (Mục 3z5 đã nằm trong `dev` từ PR #64; dòng ghi M4b/logo/QA đã xong, xóa.)
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
@@ -779,5 +788,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).
 19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
 20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
-21. Triển khai LXC 101/102 ([PR #56](https://github.com/425000218/PremixTrack_V3/pull/56), `docs/operations/deploy.md`, prompt `docs/plans/PROMPT-ANTIGRAVITY-DEPLOY.md`; D1 = server phục vụ giao diện, D2 = dùng `PremixTrack_V3` hiện có, D3 = deploy chạy tay, chốt 02/11/2026). Chờ: giao Antigravity làm bốn việc (phục vụ giao diện `WEB_DIST_DIR`, Dockerfile + compose, workflow deploy, tài liệu; mỗi việc một PR); xác nhận tên thư mục thật ở LXC 101 (đề xuất `premixtrack_v3`); đăng ký runner tự host cho repo bản 3 trên LXC 101; tạo `.env`/secret `ENV_FILE_V3`; Cloudflare Tunnel ở LXC 100; kiểm `TRUST_PROXY` thật; sao lưu rồi chạy lệnh SQL (duyệt từng lệnh); tạo ADMIN thật và đổi hoặc khóa tài khoản demo. Hạn deploy song song 19–21/11 (Q-019).
+21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Chờ: chạy `deploy.yml` lần đầu; kiểm và sao lưu DB trên LXC 102 (duyệt từng lệnh); tạo ADMIN thật, khóa tài khoản demo; Cloudflare Tunnel `premixv3.dangbacnam.site`; đo `TRUST_PROXY` và RAM; thu hồi token GitHub lộ trong ghi chú Proxmox. Hạn deploy song song 19–21/11 (Q-019).
 22. Giao diện thương hiệu LHU (mục 3z5): duyệt từng mốc M0 → M4; cung cấp file logo gốc nếu có; push nhánh của từng mốc (phiên con bị chặn push); quyết định merge sau QA. Tài khoản thử còn trong DB cần dọn hoặc khóa trước khi mở ra ngoài: `zz_rt_27379`, `zz_i18n_qa1`; đề nghị mua thử `PR261102-001` (CANCELLED).
