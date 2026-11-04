@@ -7,14 +7,17 @@ import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions } from '../catalog/catalogApi';
 import type { Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
 import { listTransfers, type LineDisplayStatus, type TransferLine } from './transferApi';
+import { Button } from '../ui/Button';
+import { Field, Input, Select } from '../ui/Field';
 
 const STATUS_CLASS: Record<LineDisplayStatus, string> = {
-  NOT_SHIPPED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-  IN_TRANSIT: 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
-  RECEIVED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+  NOT_SHIPPED: 'border border-line-strong bg-surface-muted text-fg',
+  IN_TRANSIT: 'border border-primary/40 bg-primary-tint text-primary',
+  RECEIVED: 'border border-success/40 bg-success-soft text-success-soft-fg',
 };
 const ORIGINAL_STATUSES = ['Created', 'Shipped', 'Received'];
 
@@ -30,7 +33,7 @@ function StatusBadge({ status }: { status: LineDisplayStatus }) {
   return <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
 }
 
-const dash = <span className="text-slate-400">—</span>;
+const dash = <span className="text-fg-muted">—</span>;
 
 interface Filters {
   status: string;
@@ -110,7 +113,7 @@ export function TransferListPage() {
       label: t.transfers.col.transferNumber,
       sortKey: 'transferNumber',
       render: (r) => (
-        <Link className="font-medium text-sky-700 hover:underline dark:text-sky-400" to={`/transfers/${encodeURIComponent(r.transferNumber)}`}>
+        <Link className={`inline-flex items-center rounded font-medium text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(r.transferNumber)}`}>
           {r.transferNumber}
         </Link>
       ),
@@ -125,7 +128,7 @@ export function TransferListPage() {
       render: (r) => (
         <span className="flex flex-wrap items-center gap-1">
           <StatusBadge status={r.displayStatus} />
-          {r.longTransit && <span className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{t.transfers.longTransit}</span>}
+          {r.longTransit && <span className="rounded border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
         </span>
       ),
     },
@@ -141,52 +144,52 @@ export function TransferListPage() {
     { key: 'receivedQtyKg', label: t.transfers.col.receivedKg, sortKey: 'receivedQtyKg', render: (r) => fmt.dec(r.receivedQtyKg, 3), className: 'text-right' },
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.transfers.list.originalStatus}
-        <select className={selectClass} value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
+      <Field label={t.transfers.list.originalStatus}>
+        {(c) => (
+          <Select {...c} value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
           {ORIGINAL_STATUSES.map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.transfers.col.fromFactory}
-        <select className={selectClass} value={filters.fromFactoryId} onChange={(e) => setFilter('fromFactoryId', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={t.transfers.col.fromFactory}>
+        {(c) => (
+          <Select {...c} value={filters.fromFactoryId} onChange={(e) => setFilter('fromFactoryId', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.transfers.col.toFactory}
-        <select className={selectClass} value={filters.toFactoryId} onChange={(e) => setFilter('toFactoryId', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={t.transfers.col.toFactory}>
+        {(c) => (
+          <Select {...c} value={filters.toFactoryId} onChange={(e) => setFilter('toFactoryId', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.transfers.list.shippedFrom}
-        <input type="date" className={selectClass} value={filters.shippedFrom} onChange={(e) => setFilter('shippedFrom', e.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {t.transfers.list.shippedTo}
-        <input type="date" className={selectClass} value={filters.shippedTo} onChange={(e) => setFilter('shippedTo', e.target.value)} />
-      </label>
-      <label className="flex items-center gap-2 self-end pb-2 text-sm">
-        <input type="checkbox" checked={filters.inTransitOnly} onChange={(e) => setFilter('inTransitOnly', e.target.checked)} />
+          </Select>
+        )}
+      </Field>
+      <Field label={t.transfers.list.shippedFrom}>
+        {(c) => <Input {...c} type="date" value={filters.shippedFrom} onChange={(e) => setFilter('shippedFrom', e.target.value)} />}
+      </Field>
+      <Field label={t.transfers.list.shippedTo}>
+        {(c) => <Input {...c} type="date" value={filters.shippedTo} onChange={(e) => setFilter('shippedTo', e.target.value)} />}
+      </Field>
+      <label className="flex items-center gap-2 self-end pb-2 text-sm max-md:min-h-10">
+        <input type="checkbox" className="size-4 accent-primary" checked={filters.inTransitOnly} onChange={(e) => setFilter('inTransitOnly', e.target.checked)} />
         {t.transfers.list.inTransitOnly}
       </label>
     </>
@@ -201,21 +204,16 @@ export function TransferListPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-xl font-semibold">{t.transfers.list.title}</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{t.transfers.list.subtitle}</p>
-      </header>
+      <PageHeader title={t.transfers.list.title} subtitle={t.transfers.list.subtitle} />
 
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(error)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {t.transfers.list.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{t.transfers.list.retry}</Button>
         </div>
       )}
 
-      <div className={CARD}>
+      <div className={`${CARD} p-4`}>
         <DataTable
           columns={columns}
           rows={rows}

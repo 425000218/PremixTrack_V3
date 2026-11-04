@@ -11,7 +11,11 @@ import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, CARD, INPUT } from '../ui/styles';
+import { Button } from '../ui/Button';
+import { PageHeader } from '../layout/PageHeader';
+import { Card } from '../ui/Card';
+import { Field, Select } from '../ui/Field';
+import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
 import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_GROUPS, useDisplay } from './positionUi';
 
@@ -126,7 +130,7 @@ export function PositionPage() {
       label: p.col.materialCode,
       sortKey: 'materialCode',
       render: (r) => (
-        <Link className="font-medium text-sky-700 hover:underline dark:text-sky-400" to={detailLink(r)}>
+        <Link className={`inline-flex items-center rounded font-medium text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
           {r.materialCode}
         </Link>
       ),
@@ -144,76 +148,81 @@ export function PositionPage() {
     { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} /> },
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const all = t.common.table.all;
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.snapshotDate}
-        <select className={selectClass} value={filters.snapshotDate} onChange={(e) => setFilter('snapshotDate', e.target.value)}>
+      <Field label={p.filter.snapshotDate}>
+        {(c) => (
+          <Select {...c} value={filters.snapshotDate} onChange={(e) => setFilter('snapshotDate', e.target.value)}>
           <option value="">{p.filter.latest(dates?.[0] ? date(dates[0]) : null)}</option>
           {(dates ?? []).map((d) => (
             <option key={d} value={d}>
               {date(d)}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.factory}
-        <select className={selectClass} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.factory}>
+        {(c) => (
+          <Select {...c} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
           <option value="">{all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.category}
-        <select className={selectClass} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.category}>
+        {(c) => (
+          <Select {...c} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
           <option value="">{all}</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.group}
-        <select className={selectClass} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.group}>
+        {(c) => (
+          <Select {...c} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
           <option value="">{all}</option>
           {MATERIAL_GROUPS.map((g) => (
             <option key={g} value={g}>
               {g}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.level}
-        <select className={selectClass} value={filters.level} onChange={(e) => setFilter('level', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.level}>
+        {(c) => (
+          <Select {...c} value={filters.level} onChange={(e) => setFilter('level', e.target.value)}>
           <option value="">{all}</option>
           {LEVELS.map((l) => (
             <option key={l} value={l}>
               {levelLabel(t, l)}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {p.filter.flag}
-        <select className={selectClass} value={filters.flag} onChange={(e) => setFilter('flag', e.target.value)}>
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.flag}>
+        {(c) => (
+          <Select {...c} value={filters.flag} onChange={(e) => setFilter('flag', e.target.value)}>
           <option value="">{all}</option>
           {FLAG_OPTIONS.map((f) => (
             <option key={f} value={f}>
               {flagLabel(t, f)}
             </option>
           ))}
-        </select>
-      </label>
+          </Select>
+        )}
+      </Field>
     </>
   );
 
@@ -222,10 +231,7 @@ export function PositionPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-xl font-semibold">{p.title}</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{p.subtitle}</p>
-      </header>
+      <PageHeader title={p.title} subtitle={p.subtitle} />
 
       <StaleDataBanner />
 
@@ -237,21 +243,19 @@ export function PositionPage() {
       {datesError && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{datesError.server !== null ? localizeApiMessage(datesError.server) : p.datesError}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {t.position.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{t.position.retry}</Button>
         </div>
       )}
 
       {dates !== null && dates.length === 0 && (
-        <div className={`${CARD} p-5 text-sm`} data-testid="position-empty">
-          <p className="font-semibold">{p.noSnapshotTitle}</p>
-          <p className="mt-1 text-slate-600 dark:text-slate-400">
+        <div data-testid="position-empty">
+          <Card title={p.noSnapshotTitle} band bodyClassName="p-5 text-sm">
+          <p className="text-fg-muted">
             {p.noSnapshotNeed}{' '}
             {can(user, 'import.run') ? (
               <>
                 {p.importBefore}
-                <Link className="text-sky-700 hover:underline dark:text-sky-400" to="/imports">
+                <Link className="font-medium text-primary underline" to="/imports">
                   {p.importLink}
                 </Link>
                 {p.importAfter}
@@ -260,6 +264,7 @@ export function PositionPage() {
               p.askPlanner
             )}
           </p>
+          </Card>
         </div>
       )}
 
@@ -268,12 +273,10 @@ export function PositionPage() {
           {error && (
             <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
               <span>{error.server !== null ? localizeApiMessage(error.server) : p.loadError}</span>
-              <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-                {t.position.retry}
-              </button>
+              <Button onClick={() => setReloadKey((k) => k + 1)}>{t.position.retry}</Button>
             </div>
           )}
-          <div className={CARD}>
+          <div className={`${CARD} p-4`}>
             <DataTable
               columns={columns}
               rows={rows}

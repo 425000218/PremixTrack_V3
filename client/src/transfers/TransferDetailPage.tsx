@@ -6,7 +6,9 @@ import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import type { Messages } from '../i18n';
-import { ALERT_ERROR, CARD } from '../ui/styles';
+import { PageHeader } from '../layout/PageHeader';
+import { Card } from '../ui/Card';
+import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { getTransfer, type TransferDetail } from './transferApi';
 
 function errorText(err: unknown, t: Messages): string {
@@ -47,7 +49,7 @@ export function TransferDetailPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/transfers" className="text-sm text-sky-700 hover:underline dark:text-sky-400">
+      <Link to="/transfers" className={`inline-flex items-center self-start rounded text-sm font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
         {t.transfers.detail.back}
       </Link>
 
@@ -61,8 +63,8 @@ export function TransferDetailPage() {
 
       {detail && (
         <>
-          <header className={`${CARD} flex flex-col gap-2 p-4`}>
-            <h1 className="text-xl font-semibold">{t.transfers.detail.title(detail.transferNumber)}</h1>
+          <PageHeader title={t.transfers.detail.title(detail.transferNumber)} />
+          <div className="rounded border border-line bg-primary-soft p-4">
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
                 <dt className="text-fg-muted">{t.transfers.col.fromFactory}</dt>
@@ -81,30 +83,30 @@ export function TransferDetailPage() {
                 <dd className="font-medium">{date(detail.snapshotDate)}</dd>
               </div>
             </dl>
-          </header>
+          </div>
 
-          <div className={`${CARD} overflow-x-auto`}>
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left dark:bg-slate-800">
+          <Card title={t.transfers.detail.lines} band bodyClassName="overflow-x-auto p-4">
+            <table className="w-full min-w-max text-left text-sm">
+              <thead className="bg-primary-tint text-primary">
                 <tr>
-                  <th className="px-3 py-2">{t.transfers.col.materialCode}</th>
-                  <th className="px-3 py-2">{t.transfers.col.materialName}</th>
-                  <th className="px-3 py-2">{t.transfers.col.status}</th>
-                  <th className="px-3 py-2">{t.transfers.col.shippedDate}</th>
-                  <th className="px-3 py-2">{t.transfers.col.receivedDate}</th>
-                  <th className="px-3 py-2 text-right">{t.transfers.col.transitDays}</th>
-                  <th className="px-3 py-2 text-right">{t.transfers.col.shippedKg}</th>
-                  <th className="px-3 py-2 text-right">{t.transfers.col.receivedKg}</th>
+                  <th className="px-3 py-2 font-semibold">{t.transfers.col.materialCode}</th>
+                  <th className="px-3 py-2 font-semibold">{t.transfers.col.materialName}</th>
+                  <th className="px-3 py-2 font-semibold">{t.transfers.col.status}</th>
+                  <th className="px-3 py-2 font-semibold">{t.transfers.col.shippedDate}</th>
+                  <th className="px-3 py-2 font-semibold">{t.transfers.col.receivedDate}</th>
+                  <th className="px-3 py-2 text-right font-semibold">{t.transfers.col.transitDays}</th>
+                  <th className="px-3 py-2 text-right font-semibold">{t.transfers.col.shippedKg}</th>
+                  <th className="px-3 py-2 text-right font-semibold">{t.transfers.col.receivedKg}</th>
                 </tr>
               </thead>
               <tbody>
                 {detail.lines.map((l) => (
-                  <tr key={l.transferId} className="border-t border-slate-200 dark:border-slate-800">
+                  <tr key={l.transferId} className="border-t border-line even:bg-primary-soft">
                     <td className="px-3 py-2">{l.materialCode}</td>
                     <td className="px-3 py-2">{l.materialName}</td>
                     <td className="px-3 py-2">
                       {t.transfers.status[l.displayStatus]}
-                      {l.longTransit && <span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{t.transfers.longTransit}</span>}
+                      {l.longTransit && <span className="ml-2 rounded border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
                     </td>
                     <td className="px-3 py-2">{date(l.shippedDate)}</td>
                     <td className="px-3 py-2">{date(l.receivedDate)}</td>
@@ -115,7 +117,7 @@ export function TransferDetailPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Card>
         </>
       )}
     </section>

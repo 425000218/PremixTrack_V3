@@ -4,9 +4,11 @@
 import { useState, type FormEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
-import { BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { held, heldError, type Held } from './heldMessage';
 import { changeRequestStatus, type PurchaseRequest, type TargetStatus } from './purchaseRequestApi';
+import { Button } from '../ui/Button';
+import { Field, Input } from '../ui/Field';
 
 const ACTIONS: TargetStatus[] = ['MATCHED', 'EXPIRED', 'CANCELLED'];
 
@@ -43,36 +45,33 @@ export function ChangeStatusDialog({ request, onClose, onSaved }: { request: Pur
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend className="mb-1">{t.purchaseRequests.moveTo}</legend>
           {ACTIONS.map((a) => (
-            <label key={a} className="flex items-center gap-2">
-              <input type="radio" name="status" value={a} checked={status === a} onChange={() => setStatus(a)} />
+            <label key={a} className="flex items-center gap-2 max-md:min-h-10">
+              <input type="radio" className="accent-primary" name="status" value={a} checked={status === a} onChange={() => setStatus(a)} />
               {label[a]}
             </label>
           ))}
         </fieldset>
         {status === 'MATCHED' && (
-          <label className="flex flex-col gap-1 text-sm">
-            {d.poLabel}
-            <input className={INPUT} value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} autoFocus />
-          </label>
+          <Field label={d.poLabel}>
+            {(c) => <Input {...c} value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} autoFocus />}
+          </Field>
         )}
         {cancelling && (
-          <p role="alert" className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
+          <p role="alert" className={ALERT_WARN}>
             {d.cancelWarning(request.requestCode)}
           </p>
         )}
-        <p className="text-xs text-slate-600 dark:text-slate-400">{d.finalNote}</p>
+        <p className="text-xs text-fg-muted">{d.finalNote}</p>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.purchaseRequests.close}
-          </button>
-          <button type="submit" className={cancelling ? BUTTON_DANGER : BUTTON_PRIMARY} disabled={busy}>
+          <Button onClick={onClose}>{t.purchaseRequests.close}</Button>
+          <Button type="submit" variant={cancelling ? 'danger' : 'primary'} loading={busy}>
             {busy ? t.purchaseRequests.saving : cancelling ? d.confirmCancel : t.purchaseRequests.save}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

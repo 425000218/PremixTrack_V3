@@ -5,8 +5,8 @@
 /** Vòng focus bàn phím: viền 2px màu `primary`, chỉ hiện khi dùng bàn phím (:focus-visible). */
 export const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
-// max-md:min-h-10 = vùng chạm ≥ 40px ở màn hẹp (AC-ALL-07.6); từ 768px giữ gọn như trước để bảng không đổi bố cục.
-const BUTTON_BASE = `inline-flex items-center justify-center gap-2 rounded border px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-10 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+// max-md:min-h-10 max-md:min-w-10 = vùng chạm ≥ 40px ở màn hẹp, cả nút chỉ có biểu tượng (AC-ALL-07.6, AC-ALL-07.15); từ 768px giữ gọn như trước để bảng không đổi bố cục.
+const BUTTON_BASE = `inline-flex items-center justify-center gap-2 rounded border px-3 py-1.5 text-sm font-medium transition-colors max-md:min-h-10 max-md:min-w-10 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
 
 /** Nút phụ: viền xanh, nền thường. */
 export const BUTTON = `${BUTTON_BASE} border-primary bg-surface text-primary hover:bg-primary-tint`;

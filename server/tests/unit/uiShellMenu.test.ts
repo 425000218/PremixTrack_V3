@@ -49,16 +49,16 @@ const ROLES: Record<string, string[]> = {
 const menuFor = (role: string) => visibleMenu(MENU, (p) => ROLES[role].includes(p)).map((m) => m.label);
 
 describe('menu điều hướng (AC-ALL-07.1)', () => {
-  it('AC-ALL-07.1: MENU giữ đúng 12 mục và thứ tự cũ (không thêm, bớt, đổi chỗ)', () => {
+  it('AC-ALL-07.1: MENU giữ đúng 12 mục; thứ tự cũ, chỉ "Điều chuyển" nằm liền sau "Đề nghị mua" (nhóm Kế hoạch)', () => {
     expect(MENU.map((m) => m.label)).toEqual([
       'dashboard',
       'position',
       'blocks',
       'deliveryPlans',
       'purchaseRequests',
+      'transfers',
       'catalog',
       'imports',
-      'transfers',
       'users',
       'roles',
       'audit',
@@ -70,9 +70,9 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       '/blocks',
       '/delivery-plans',
       '/purchase-requests',
+      '/transfers',
       '/catalog',
       '/imports',
-      '/transfers',
       '/users',
       '/roles',
       '/audit',
@@ -88,8 +88,8 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
   });
 
   it('AC-ALL-07.1: vai trò hạn chế không thấy mục quản trị, vẫn thấy "Tài khoản của tôi" ở cuối, thứ tự giữ nguyên', () => {
-    expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'catalog', 'transfers', 'home']);
-    expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'catalog', 'imports', 'transfers', 'home']);
+    expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'transfers', 'catalog', 'home']);
+    expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'transfers', 'catalog', 'imports', 'home']);
     for (const role of ['PLANNER', 'FACTORY', 'VIEWER']) {
       for (const hidden of ['users', 'roles', 'audit']) expect(menuFor(role), `${role} không được thấy ${hidden}`).not.toContain(hidden);
     }

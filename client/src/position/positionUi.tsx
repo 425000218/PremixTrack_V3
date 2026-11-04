@@ -41,7 +41,7 @@ export function useDisplay() {
   );
 }
 
-export const levelLabel =(t: Messages, level: AlertLevel): string => t.position.level[level];
+export const levelLabel = (t: Messages, level: AlertLevel): string => t.position.level[level];
 export const flagLabel = (t: Messages, flag: PositionFlag): string => t.position.flag[flag];
 
 export function formatAge(t: Messages, age: PoAge | null): string {
@@ -63,6 +63,10 @@ export function flagText(
   return label;
 }
 
+/** Chip cờ: cờ chỉ để biết = vai info, cờ vấn đề dữ liệu = vai warning (màu ngữ nghĩa, không phải màu thương hiệu). Viền cùng vai để thấy ranh giới. */
+export const flagChipClass = (flag: PositionFlag): string =>
+  INFO_FLAGS.includes(flag) ? 'border border-info/40 bg-info-soft text-info-soft-fg' : 'border border-warning/40 bg-warning-soft text-warning-soft-fg';
+
 export function FlagChips({
   flags,
   poLateAge,
@@ -73,13 +77,13 @@ export function FlagChips({
   usageDeviation?: UsageDeviation | null;
 }) {
   const { t, fmt } = useI18n();
-  if (flags.length === 0) return <span className="text-slate-400">—</span>;
+  if (flags.length === 0) return <span className="text-fg-muted">—</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {flags.map((f) => (
         <span
           key={f}
-          className={`rounded px-1.5 py-0.5 text-xs ${INFO_FLAGS.includes(f) ? 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300' : 'bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200'}`}
+          className={`rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}
         >
           {flagText(t, fmt, f, { poLateAge, usageDeviation })}
         </span>

@@ -1,14 +1,16 @@
 // Hộp thoại Khóa hàng và Mở khóa (F06). Kiểm nhẹ ở giao diện cho tiện; luật thật (BR-28, BR-28a) do server kiểm và lỗi 400 / 403 / 409
 // của server hiện nguyên văn (kể cả số kg tối đa còn khóa được).
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { listSnapshotDates } from '../position/positionApi';
 import { Dialog } from '../ui/Dialog';
-import { BUTTON, BUTTON_PRIMARY, INPUT } from '../ui/styles';
+import { ALERT_ERROR } from '../ui/styles';
 import { createBlock, releaseBlock, type Block } from './blocksApi';
+import { Button } from '../ui/Button';
+import { Field, Input, Select, Textarea } from '../ui/Field';
 
 function errorText(err: unknown, fallback: string): string | null {
   if (err instanceof ApiError) {
@@ -17,15 +19,6 @@ function errorText(err: unknown, fallback: string): string | null {
     return details.length > 0 ? `${err.message}: ${details.join('; ')}` : err.message;
   }
   return fallback;
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      {label}
-      {children}
-    </label>
-  );
 }
 
 export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSaved(block: Block): void }) {
@@ -78,47 +71,47 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
     <Dialog title={t.blocks.create.title} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <Field label={t.blocks.create.factory}>
-          <select className={INPUT} value={factoryId} onChange={(e) => setFactoryId(e.target.value)} required>
+          {(c) => (
+            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)} required>
             <option value="">{t.blocks.create.pickFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
                 {f.factoryCode}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={t.blocks.create.material}>
-          <select className={INPUT} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
+          {(c) => (
+            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
             <option value="">{t.blocks.create.pickMaterial}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
                 {m.materialCode} — {m.materialName}
               </option>
             ))}
-          </select>
+            </Select>
+          )}
         </Field>
         <Field label={t.blocks.create.kg}>
-          <input className={INPUT} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />
+          {(c) => <Input {...c} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />}
         </Field>
         <Field label={t.blocks.create.reason}>
-          <textarea className={INPUT} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} />
+          {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <Field label={t.blocks.create.startDate}>
-          <input className={INPUT} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+          {(c) => <Input {...c} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />}
         </Field>
-        <p className="text-xs text-slate-600 dark:text-slate-400">{t.blocks.create.hint}</p>
+        <p className="text-xs text-fg-muted">{t.blocks.create.hint}</p>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.blocks.create.cancel}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-            {busy ? t.blocks.create.busy : t.blocks.create.submit}
-          </button>
+          <Button onClick={onClose}>{t.blocks.create.cancel}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{busy ? t.blocks.create.busy : t.blocks.create.submit}</Button>
         </div>
       </form>
     </Dialog>
@@ -162,23 +155,19 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
           {t.blocks.release.summary(block.factoryCode, block.materialCode, block.materialName, fmt.dec(block.blockedKg, 3), fmt.date(block.startDate, user?.timeZone ?? ''))}
         </p>
         <Field label={t.blocks.release.endDate}>
-          <input className={INPUT} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+          {(c) => <Input {...c} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} required />}
         </Field>
         <Field label={t.blocks.release.note}>
-          <textarea className={INPUT} rows={2} maxLength={250} value={note} onChange={(e) => setNote(e.target.value)} />
+          {(c) => <Textarea {...c} rows={2} maxLength={250} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {localizeApiMessage(error)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {t.blocks.release.cancel}
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY} disabled={busy}>
-            {busy ? t.blocks.release.busy : t.blocks.release.submit}
-          </button>
+          <Button onClick={onClose}>{t.blocks.release.cancel}</Button>
+          <Button type="submit" variant="primary" loading={busy}>{busy ? t.blocks.release.busy : t.blocks.release.submit}</Button>
         </div>
       </form>
     </Dialog>

@@ -93,7 +93,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (
-                      <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10" onClick={() => toggleSort(c.sortKey!)}>
+                      <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-10" onClick={() => toggleSort(c.sortKey!)}>
                         {c.label}
                         <span aria-hidden="true" className="text-xs">
                           {active ? (query.order === 'asc' ? '▲' : '▼') : '↕'}

@@ -39,38 +39,17 @@ describe('lớp màu thô (AC-ALL-06.4)', () => {
     expect(rawCount('// bg-slate-100 trong chú thích\nconst a = "text-fg"; /* text-white */')).toBe(0);
   });
 
-  // Danh sách miễn trừ: số lớp màu thô ĐO sau M3 (04/11/2026), chia khối theo mốc để hai PR M4 không sửa chung hàng.
+  // Danh sách miễn trừ: số lớp màu thô ĐO sau M3 (04/11/2026); M4a (nhóm vị thế, kèm blocks và transfers) đã về 0 và bị xóa khỏi danh sách, còn khối M4b.
   // Test đòi khớp ĐÚNG số hiện có: dọn trang xong phải giảm danh sách (chỉ giảm, về 0 ở cuối M4, rồi xóa khối).
   type Exempt = Record<string, number>;
   const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
     {
-      block: 'M4a trang nhóm vị thế (dashboard, position, delivery-plans, purchase-requests)',
-      reason: 'Trang dọn ở M4a (feat/b27-ui-trang-vi-the): đổi sang tên vai trò, bỏ lớp thô; 237 lớp đo sau M3',
-      files: {
-        'src/dashboard/DashboardPage.tsx': 31,
-        'src/delivery-plans/AddLineDialog.tsx': 2,
-        'src/delivery-plans/DeliveryPlanPage.tsx': 23,
-        'src/position/DemandOverrideSection.tsx': 28,
-        'src/position/PositionDetailPage.tsx': 31,
-        'src/position/PositionPage.tsx': 8,
-        'src/position/positionUi.tsx': 9,
-        'src/position/ProjectionSection.tsx': 38,
-        'src/purchase-requests/NeedListTab.tsx': 22,
-        'src/purchase-requests/PurchaseRequestsPage.tsx': 15,
-        'src/purchase-requests/RequestDialogs.tsx': 8,
-        'src/purchase-requests/RequestListTab.tsx': 18,
-        'src/purchase-requests/SuggestionsTab.tsx': 4,
-      },
-    },
-    {
-      block: 'M4b trang nhóm quản trị và phần còn lại (catalog, imports, blocks, transfers, users, roles, audit, App, RouteGuards)',
-      reason: 'Trang dọn ở M4b (feat/b28-ui-trang-quan-tri); M4b cũng xóa ghi đè thang sky/slate ở brand.css; 321 lớp đo sau M3',
+      block: 'M4b trang nhóm quản trị và phần còn lại (catalog, imports, users, roles, audit, App, RouteGuards)',
+      reason: 'Trang dọn ở M4b (feat/b28-ui-trang-quan-tri); M4b cũng xóa ghi đè thang sky/slate ở brand.css; 321 lớp đo sau M3, còn 270 sau khi M4a chuyển blocks và transfers',
       files: {
         'src/App.tsx': 2,
         'src/audit/AuditDetail.tsx': 21,
         'src/audit/AuditPage.tsx': 15,
-        'src/blocks/BlockDialogs.tsx': 6,
-        'src/blocks/BlocksPage.tsx': 12,
         'src/catalog/CatalogDialogs.tsx': 18,
         'src/catalog/CatalogPage.tsx': 23,
         'src/catalog/ConfigTab.tsx': 7,
@@ -84,8 +63,6 @@ describe('lớp màu thô (AC-ALL-06.4)', () => {
         'src/layout/RouteGuards.tsx': 4,
         'src/roles/RoleDialogs.tsx': 12,
         'src/roles/RolesPage.tsx': 32,
-        'src/transfers/TransferDetailPage.tsx': 10,
-        'src/transfers/TransferListPage.tsx': 21,
         'src/users/UserDialogs.tsx': 13,
         'src/users/UsersPage.tsx': 16,
       },
@@ -240,7 +217,7 @@ describe('Dialog (AC-ALL-06.14)', () => {
     const login = read('auth/LoginPage.tsx');
     expect(rawCount(login)).toBe(0);
     for (const c of ['<Card', '<Field', '<Input', '<Button']) expect(login).toContain(c);
-    expect(login).toContain('<Field label={t.auth.login.password} error={error}>');
+    expect(login).toContain('<Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>');
     expect(login).not.toMatch(/shadow|bg-white|text-white/);
   });
 
@@ -318,5 +295,113 @@ describe('cụm tiện ích và trang /home (AC-ALL-06.4, AC-ALL-07.14)', () => 
       expect(src, f).not.toMatch(/shadow|rounded-lg/);
       expect(src, f).not.toMatch(/<h2/);
     }
+  });
+});
+
+// Nhóm trang vị thế (M4a, feat/b27-ui-trang-vi-the): chuyển sang token và component dùng chung của M1-M3 (AC-ALL-06.16, .17, AC-ALL-07.15).
+describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', () => {
+  const M4A = [
+    'dashboard/DashboardPage.tsx',
+    'position/PositionPage.tsx',
+    'position/PositionDetailPage.tsx',
+    'position/DemandOverrideSection.tsx',
+    'position/ProjectionSection.tsx',
+    'position/positionUi.tsx',
+    'blocks/BlocksPage.tsx',
+    'blocks/BlockDialogs.tsx',
+    'delivery-plans/DeliveryPlanPage.tsx',
+    'delivery-plans/AddLineDialog.tsx',
+    'purchase-requests/PurchaseRequestsPage.tsx',
+    'purchase-requests/SuggestionsTab.tsx',
+    'purchase-requests/RequestListTab.tsx',
+    'purchase-requests/NeedListTab.tsx',
+    'purchase-requests/RequestDialogs.tsx',
+    'transfers/TransferListPage.tsx',
+    'transfers/TransferDetailPage.tsx',
+  ];
+  const source = (f: string) => strip(read(f));
+
+  it('AC-ALL-06.16: không file nào của nhóm còn lớp màu thô, mã màu, bo góc lớn, bóng hay gradient', () => {
+    for (const f of M4A) {
+      const text = source(f);
+      expect(rawCount(text), `${f}: lớp màu thô`).toBe(0);
+      expect(text, `${f}: mã màu`).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
+      expect(text, `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
+    }
+  });
+
+  it('AC-ALL-06.16: bộ lọc và hộp thoại dùng Field/Input/Select/Textarea, nút dùng Button (không thẻ thô, không lớp tự viết)', () => {
+    for (const f of M4A) {
+      const text = source(f);
+      expect(text, `${f}: <select> thô`).not.toMatch(/<select\b/);
+      expect(text, `${f}: <textarea> thô`).not.toMatch(/<textarea\b/);
+      expect(text, `${f}: <button> thô`).not.toMatch(/<button\b(?![\s\S]{0,160}role="tab")/); // chỉ tab (role="tab") được dùng thẻ thô
+      expect(text, `${f}: nhãn tự viết`).not.toMatch(/<label className="flex flex-col gap-1/);
+      for (const m of text.matchAll(/<input\b[^>]*>/g)) expect(m[0], `${f}: <input> thô`).toMatch(/type="(?:checkbox|radio)"/);
+    }
+  });
+
+  it('AC-ALL-06.16: đầu trang dùng PageHeader (vạch xanh bên trái), mỗi thẻ chính dùng Card có SectionTitle', () => {
+    const header = read('layout/PageHeader.tsx');
+    expect(header).toContain('border-l-4 border-primary');
+    expect(header).toContain('<h1');
+    for (const f of ['dashboard/DashboardPage.tsx', 'position/PositionPage.tsx', 'blocks/BlocksPage.tsx', 'delivery-plans/DeliveryPlanPage.tsx', 'purchase-requests/PurchaseRequestsPage.tsx', 'transfers/TransferListPage.tsx', 'transfers/TransferDetailPage.tsx']) {
+      expect(read(f), f).toContain('<PageHeader');
+    }
+    expect(read('dashboard/DashboardPage.tsx')).toMatch(/<Card title=\{d\.matrix\.title\} band/);
+    expect(read('position/PositionDetailPage.tsx')).toMatch(/<Card title=\{title\} band/);
+    expect(read('position/ProjectionSection.tsx')).toMatch(/<Card title=\{title\} band/);
+    expect(read('position/DemandOverrideSection.tsx')).toMatch(/<Card title=\{dd\.title\} band/);
+    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toMatch(/<Card title=\{dp\.grid\.title\} band/);
+    expect(read('transfers/TransferDetailPage.tsx')).toMatch(/<Card title=\{t\.transfers\.detail\.lines\} band/);
+  });
+
+  it('AC-ALL-06.17: ô tổng quan, ô bản đồ nhiệt và chú giải của Dashboard có biểu tượng riêng của mức (cùng bộ với LevelBadge), nối với màu bảng mapping đã duyệt', async () => {
+    const dash = read('dashboard/DashboardPage.tsx');
+    expect(dash).toContain("import { LevelIcon } from '../ui/LevelBadge'");
+    expect(dash.match(/<LevelIcon level=\{/g)?.length, 'ô tổng quan, ô bản đồ nhiệt, chú giải').toBe(3);
+    expect(dash).toContain('LEVEL_CLASS[level]'); // ô tổng quan
+    expect(dash).toContain('LEVEL_CLASS[c.level]'); // ô bản đồ nhiệt
+    expect(dash).toContain('LEVEL_CLASS[l]'); // chú giải
+    expect(dash).not.toMatch(/opacity-80/);
+    expect(read('position/positionUi.tsx')).toContain('export const LEVEL_CLASS: Record<AlertLevel, string> = LEVEL_SURFACE;');
+    const { LEVELS, LEVEL_ICON, LEVEL_SURFACE } = await load<{ LEVELS: readonly string[]; LEVEL_ICON: Record<string, readonly string[]>; LEVEL_SURFACE: Record<string, string> }>('ui/levelStyle.ts');
+    expect(LEVELS).toEqual(['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND']);
+    expect(new Set(LEVELS.map((l) => LEVEL_ICON[l].join('|'))).size, 'năm hình khác nhau').toBe(5);
+    expect(LEVEL_SURFACE.CRITICAL).toContain('bg-level-critical'); // đỏ thương hiệu đặc
+    expect(LEVEL_SURFACE.WARNING).toContain('text-level-warning-fg'); // vàng, chữ #1E2A3F
+    expect(LEVEL_SURFACE.BALANCED).toContain('bg-level-balanced'); // xanh đặc
+    expect(LEVEL_SURFACE.OVERSTOCK).toContain('border-level-overstock-border'); // viền xanh
+    expect(LEVEL_SURFACE.NO_DEMAND).toContain('bg-level-none'); // xám
+  });
+
+  it('AC-ALL-06.17: chip cờ vấn đề dùng vai warning, cờ chỉ để biết dùng vai info; chip "nháp" của lưới kế hoạch dùng vai nhấn highlight kèm highlight-fg', () => {
+    const ui = read('position/positionUi.tsx');
+    expect(ui).toContain("'border border-info/40 bg-info-soft text-info-soft-fg'");
+    expect(ui).toContain("'border border-warning/40 bg-warning-soft text-warning-soft-fg'");
+    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toMatch(/bg-highlight px-1\.5 py-0\.5 text-xs font-semibold text-highlight-fg/);
+  });
+
+  it('AC-ALL-07.15: tab, chip, ô bản đồ nhiệt, hộp chọn dòng đạt vùng chạm ≥ 40px ở màn dưới 768px; bảng cuộn ngang trong khung', () => {
+    expect(read('purchase-requests/PurchaseRequestsPage.tsx')).toMatch(/role="tab"[\s\S]*max-md:min-h-10/);
+    const dash = read('dashboard/DashboardPage.tsx');
+    expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + ô bản đồ nhiệt').toBe(2);
+    for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
+    expect(read('transfers/TransferListPage.tsx')).toContain('max-md:min-h-10');
+    expect(read('ui/DataTable.tsx')).toContain('overflow-x-auto');
+    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('overflow-x-auto');
+    for (const f of ['position/PositionDetailPage.tsx', 'transfers/TransferDetailPage.tsx']) expect(read(f), f).toMatch(/max-md:min-h-10/);
+    // liên kết trong ô bảng: vùng chạm 40px bằng min-h-10 + lề âm để hàng bảng vẫn gọn
+    for (const f of ['position/PositionPage.tsx', 'transfers/TransferListPage.tsx', 'position/PositionDetailPage.tsx']) expect(read(f), f).toContain('max-md:-my-2.5 max-md:min-h-10');
+  });
+
+  it('AC-ALL-06.14: thanh tiêu đề của Dialog dính ở mép trên (sticky) để nút × luôn thấy; LoginPage gắn aria-invalid cho ô tên đăng nhập khi trống', () => {
+    expect(read('ui/Dialog.tsx')).toMatch(/sticky top-0 z-10[^"]*bg-primary-soft/);
+    const login = read('auth/LoginPage.tsx');
+    expect(login).toContain('missingUsername');
+    expect(login).toMatch(/aria-describedby=\{missingUsername \? LOGIN_ERROR_ID : undefined\}/);
+    expect(login).toMatch(/<Field label=\{t\.auth\.login\.password\} error=\{error\} noteId=\{LOGIN_ERROR_ID\}>/);
+    expect(read('ui/Field.tsx')).toContain('fixedNoteId ?? `${id}-note`');
+    expect(login).toMatch(/aria-invalid=\{missingUsername \? true : undefined\}/);
   });
 });

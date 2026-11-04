@@ -8,9 +8,11 @@ import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '..
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
 import { levelLabel, LevelBadge, useDisplay } from '../position/positionUi';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, BUTTON, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
+import { Button } from '../ui/Button';
+import { Field, Input, Select } from '../ui/Field';
 
 /** Dòng đang chọn: giá trị người dùng sửa (chuỗi, để gõ dở được). Khóa = nhà máy | nguyên liệu. */
 interface Draft {
@@ -153,7 +155,11 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           {
             key: 'pick',
             label: pr.choose,
-            render: (r: Suggestion) => <input type="checkbox" aria-label={pr.chooseRow(whereOf(r))} checked={selected.has(keyOf(r))} onChange={(e) => toggle(r, e.target.checked)} />,
+            render: (r: Suggestion) => (
+              <label className="flex size-6 items-center justify-center max-md:-m-2 max-md:size-10">
+                <input type="checkbox" className="size-4 accent-primary" aria-label={pr.chooseRow(whereOf(r))} checked={selected.has(keyOf(r))} onChange={(e) => toggle(r, e.target.checked)} />
+              </label>
+            ),
           } satisfies Column<Suggestion>,
         ]
       : []),
@@ -175,8 +181,8 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
               return (
-                <input
-                  className={`${INPUT} w-28 text-right`}
+                <Input
+                  className="w-28! text-right"
                   type="number"
                   min={1}
                   step={1}
@@ -195,16 +201,16 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
-              if (!d) return r.supplierName ?? <span className="text-slate-400">—</span>;
+              if (!d) return r.supplierName ?? <span className="text-fg-muted">—</span>;
               return (
-                <select className={`${INPUT} w-44`} aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
+                <Select className="w-44!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
                   <option value="">{sg.notChosen}</option>
                   {supplierOptions(r).map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
                       {s.supplierName}
                     </option>
                   ))}
-                </select>
+                </Select>
               );
             },
           } satisfies Column<Suggestion>,
@@ -215,94 +221,90 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
               if (!d) return date(r.needByDate);
-              return <input className={`${INPUT} w-36`} type="date" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(e) => patch(r, { needBy: e.target.value })} />;
+              return <Input className="w-36!" type="date" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(e) => patch(r, { needBy: e.target.value })} />;
             },
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => r.supplierName ?? <span className="text-slate-400">—</span> },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => r.supplierName ?? <span className="text-fg-muted">—</span> },
           { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate) },
         ]),
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.snapshotDate}
-        <select
-          className={selectClass}
-          value={snapshotDate}
-          onChange={(e) => {
-            setSnapshotDate(e.target.value);
-            setQuery((q) => ({ ...q, page: 1 }));
-          }}
-        >
-          <option value="">{pr.filter.latest}</option>
-          {dates.map((d) => (
-            <option key={d} value={d}>
-              {date(d)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.factory}
-        <select
-          className={selectClass}
-          value={factoryId}
-          onChange={(e) => {
-            setFactoryId(e.target.value);
-            setQuery((q) => ({ ...q, page: 1 }));
-          }}
-        >
-          <option value="">{t.common.table.all}</option>
-          {factories.map((f) => (
-            <option key={f.factoryId} value={f.factoryId}>
-              {f.factoryCode}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.level}
-        <select
-          className={selectClass}
-          value={level}
-          onChange={(e) => {
-            setLevel(e.target.value);
-            setQuery((q) => ({ ...q, page: 1 }));
-          }}
-        >
-          <option value="">{t.common.table.all}</option>
-          {LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {levelLabel(t, l)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={pr.filter.snapshotDate}>
+        {(c) => (
+          <Select
+            {...c}
+            value={snapshotDate}
+            onChange={(e) => {
+              setSnapshotDate(e.target.value);
+              setQuery((q) => ({ ...q, page: 1 }));
+            }}
+          >
+            <option value="">{pr.filter.latest}</option>
+            {dates.map((d) => (
+              <option key={d} value={d}>
+                {date(d)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={pr.filter.factory}>
+        {(c) => (
+          <Select
+            {...c}
+            value={factoryId}
+            onChange={(e) => {
+              setFactoryId(e.target.value);
+              setQuery((q) => ({ ...q, page: 1 }));
+            }}
+          >
+            <option value="">{t.common.table.all}</option>
+            {factories.map((f) => (
+              <option key={f.factoryId} value={f.factoryId}>
+                {f.factoryCode}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={pr.filter.level}>
+        {(c) => (
+          <Select
+            {...c}
+            value={level}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              setQuery((q) => ({ ...q, page: 1 }));
+            }}
+          >
+            <option value="">{t.common.table.all}</option>
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {levelLabel(t, l)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
     </>
   );
 
   const filtered = query.search.trim() !== '' || factoryId !== '' || level !== '';
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
+      <p className="text-sm text-fg-muted">
         {sg.help}
         {meta && rows[0] ? sg.snapshotNote(date(rows[0].snapshotDate)) : ''}
       </p>
       {canCreate && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={BUTTON_PRIMARY} disabled={selected.size === 0 || busy} onClick={create}>
-            {busy ? sg.creating : sg.create(fmt.int(selected.size))}
-          </button>
-          <button type="button" className={BUTTON} disabled={rows.length === 0} onClick={selectPage}>
-            {pr.selectPage}
-          </button>
-          <button type="button" className={BUTTON} disabled={selected.size === 0} onClick={() => setSelected(new Map())}>
-            {pr.clearSelection}
-          </button>
+          <Button variant="primary" disabled={selected.size === 0 || busy} onClick={create}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
+          <Button disabled={rows.length === 0} onClick={selectPage}>{pr.selectPage}</Button>
+          <Button disabled={selected.size === 0} onClick={() => setSelected(new Map())}>{pr.clearSelection}</Button>
         </div>
       )}
       {createError && (
@@ -313,12 +315,10 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{error.msg(t)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {pr.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={CARD}>
+      <div className={`${CARD} p-4`}>
         <DataTable
           columns={columns}
           rows={rows}

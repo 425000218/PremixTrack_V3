@@ -11,6 +11,9 @@ import { Field, Input } from '../ui/Field';
 import { ALERT_WARN } from '../ui/styles';
 import { useAuth } from './AuthProvider';
 
+/** id dòng lỗi chung: ô mật khẩu và ô tên đăng nhập (khi trống) cùng trỏ aria-describedby tới đây. */
+const LOGIN_ERROR_ID = 'login-error';
+
 export function LoginPage() {
   const { login, notice } = useAuth();
   const { t } = useI18n();
@@ -18,9 +21,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missingUsername, setMissingUsername] = useState(false); // ô tên đăng nhập trống: gắn aria-invalid cho ô đó, thông báo chung vẫn nằm ở ô mật khẩu
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setMissingUsername(!username.trim());
     if (!username.trim() || !password) {
       setError(t.auth.login.required);
       return;
@@ -56,9 +61,23 @@ export function LoginPage() {
             </p>
           )}
           <Field label={t.auth.login.username}>
-            {(c) => <Input {...c} autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} maxLength={50} />}
+            {(c) => (
+              <Input
+                {...c}
+                aria-invalid={missingUsername ? true : undefined}
+                aria-describedby={missingUsername ? LOGIN_ERROR_ID : undefined}
+                autoComplete="username"
+                autoFocus
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setMissingUsername(false);
+                }}
+                maxLength={50}
+              />
+            )}
           </Field>
-          <Field label={t.auth.login.password} error={error}>
+          <Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>
             {(c) => <Input {...c} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
           </Field>
           <Button type="submit" variant="primary" loading={busy} className="py-2">

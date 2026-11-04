@@ -9,14 +9,16 @@ import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_ERROR, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, CARD, INPUT } from '../ui/styles';
+import { ALERT_ERROR, ALERT_WARN, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
+import { Button } from '../ui/Button';
+import { Field, Select } from '../ui/Field';
 
 const STATUS_CLASS: Record<NeedStatus, string> = {
-  WAITING: 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  CONVERTED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-  DROPPED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+  WAITING: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
+  CONVERTED: 'border border-success/40 bg-success-soft text-success-soft-fg',
+  DROPPED: 'border border-line-strong bg-surface-muted text-fg',
 };
 
 export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boolean; reloadToken: number; onNotice(message: Held): void }) {
@@ -84,57 +86,54 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
             label: '',
             render: (r: PurchaseNeed) =>
               r.needStatus === 'WAITING' ? (
-                <button type="button" className={BUTTON} onClick={() => setChanging(r)}>
-                  {pr.changeStatus}
-                </button>
+                <Button onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
               ) : null,
           } satisfies Column<PurchaseNeed>,
         ]
       : []),
   ];
 
-  const selectClass = `${INPUT} w-auto`;
   const resetPage = () => setQuery((q) => ({ ...q, page: 1 }));
   const filterControls = (
     <>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.status}
-        <select className={selectClass} value={status} onChange={(e) => { setStatus(e.target.value); resetPage(); }}>
+      <Field label={pr.filter.status}>
+        {(c) => (
+          <Select {...c} value={status} onChange={(e) => { setStatus(e.target.value); resetPage(); }}>
           <option value="">{t.common.table.all}</option>
           {NEED_STATUSES.map((s) => (
             <option key={s} value={s}>
               {pr.needStatus[s]}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        {pr.filter.factory}
-        <select className={selectClass} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); resetPage(); }}>
+          </Select>
+        )}
+      </Field>
+      <Field label={pr.filter.factory}>
+        {(c) => (
+          <Select {...c} value={factoryId} onChange={(e) => { setFactoryId(e.target.value); resetPage(); }}>
           <option value="">{t.common.table.all}</option>
           {factories.map((f) => (
             <option key={f.factoryId} value={f.factoryId}>
               {f.factoryCode}
             </option>
           ))}
-        </select>
-      </label>
+          </Select>
+        )}
+      </Field>
     </>
   );
 
   const filtered = query.search.trim() !== '' || status !== '' || factoryId !== '';
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-600 dark:text-slate-400">{pr.needs.help}</p>
+      <p className="text-sm text-fg-muted">{pr.needs.help}</p>
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{error.msg(t)}</span>
-          <button type="button" className={BUTTON} onClick={() => setReloadKey((k) => k + 1)}>
-            {pr.retry}
-          </button>
+          <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={CARD}>
+      <div className={`${CARD} p-4`}>
         <DataTable
           columns={columns}
           rows={rows}
@@ -194,33 +193,31 @@ function ChangeNeedDialog({ need, onClose, onSaved }: { need: PurchaseNeed; onCl
         </p>
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend className="mb-1">{pr.moveTo}</legend>
-          <label className="flex items-center gap-2">
-            <input type="radio" name="need-status" value="CONVERTED" checked={status === 'CONVERTED'} onChange={() => setStatus('CONVERTED')} />
+          <label className="flex items-center gap-2 max-md:min-h-10">
+            <input type="radio" className="accent-primary" name="need-status" value="CONVERTED" checked={status === 'CONVERTED'} onChange={() => setStatus('CONVERTED')} />
             {pr.needs.converted}
           </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" name="need-status" value="DROPPED" checked={status === 'DROPPED'} onChange={() => setStatus('DROPPED')} />
+          <label className="flex items-center gap-2 max-md:min-h-10">
+            <input type="radio" className="accent-primary" name="need-status" value="DROPPED" checked={status === 'DROPPED'} onChange={() => setStatus('DROPPED')} />
             {pr.needs.dropped}
           </label>
         </fieldset>
         {dropping && (
-          <p role="alert" className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
+          <p role="alert" className={ALERT_WARN}>
             {pr.needs.dropWarning}
           </p>
         )}
-        <p className="text-xs text-slate-600 dark:text-slate-400">{pr.needs.finalNote}</p>
+        <p className="text-xs text-fg-muted">{pr.needs.finalNote}</p>
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={ALERT_ERROR}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>
-            {pr.close}
-          </button>
-          <button type="submit" className={dropping ? BUTTON_DANGER : BUTTON_PRIMARY} disabled={busy}>
+          <Button onClick={onClose}>{pr.close}</Button>
+          <Button type="submit" variant={dropping ? 'danger' : 'primary'} loading={busy}>
             {busy ? pr.saving : dropping ? pr.needs.confirmDrop : pr.save}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

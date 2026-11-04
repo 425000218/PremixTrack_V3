@@ -317,17 +317,10 @@ describe('phẳng (AC-ALL-06.5)', () => {
   });
 
   // Danh sách miễn trừ: số lần dùng lớp bo lớn / bóng nặng ĐO 03/11/2026 (đầu M1), chia khối theo mốc để các PR sau không sửa chung hàng.
-  // Mỗi PR chỉ được GIẢM khối của mình (test đòi khớp đúng số hiện có, nên sửa mã xong phải giảm danh sách); M4 đưa hai khối cuối về 0.
+  // Mỗi PR chỉ được GIẢM khối của mình (test đòi khớp đúng số hiện có, nên sửa mã xong phải giảm danh sách); M4a đã về 0 và bị xóa khỏi danh sách; M4b đưa khối cuối về 0.
   // `rounded-lg` đã là 4px nhờ --radius-lg trong brand.css nhưng AC-ALL-06.5 vẫn liệt kê nên đếm cùng.
   type Exempt = Record<string, Record<string, number>>;
   const EXEMPT: { block: string; reason: string; files: Exempt }[] = [
-    {
-      block: 'M4a trang nhóm vị thế (dashboard, position, delivery-plans, purchase-requests)',
-      reason: 'Trang dọn ở M4a',
-      files: {
-        'src/dashboard/DashboardPage.tsx': { 'rounded-lg': 1 },
-      },
-    },
     {
       block: 'M4b trang nhóm quản trị (còn lại)',
       reason: 'Trang dọn ở M4b',

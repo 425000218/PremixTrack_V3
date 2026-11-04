@@ -1,6 +1,6 @@
 // Menu điều hướng và hàm lọc theo quyền (US-ALL-07; AC-ALL-07.1, .9). File THUẦN: không import React, không đọc thời gian hay window,
 // để test (server/tests/unit/uiShellMenu.test.ts) nạp thẳng. Mục ẩn chỉ để tiện: quyền thật kiểm ở server và RouteGuards (đặc tả 3.4).
-// Thứ tự MENU là thứ tự cũ của AppLayout (không thêm, bớt, đổi chỗ); nhóm chỉ là tiêu đề đặt trên các mục LIỀN NHAU.
+// Thứ tự MENU là thứ tự cũ của AppLayout (không thêm, bớt), trừ "Điều chuyển" chuyển sang nhóm Kế hoạch, liền sau "Đề nghị mua" (chủ dự án duyệt 04/11/2026); nhóm chỉ là tiêu đề đặt trên các mục LIỀN NHAU.
 import type { Messages } from '../i18n';
 
 export type NavIconName =
@@ -36,9 +36,9 @@ export const MENU: MenuItem[] = [
   { to: '/blocks', label: 'blocks', permission: 'block.view', group: 'monitor', icon: 'blocks' },
   { to: '/delivery-plans', label: 'deliveryPlans', permission: 'delivery-plan.view', group: 'planning', icon: 'deliveryPlans' },
   { to: '/purchase-requests', label: 'purchaseRequests', permission: 'purchase-request.view', group: 'planning', icon: 'purchaseRequests' },
+  { to: '/transfers', label: 'transfers', permission: 'transfer.view', group: 'planning', icon: 'transfers' },
   { to: '/catalog', label: 'catalog', permission: 'catalog.view', group: 'data', icon: 'catalog' },
   { to: '/imports', label: 'imports', permission: 'import.view', group: 'data', icon: 'imports' },
-  { to: '/transfers', label: 'transfers', permission: 'transfer.view', group: 'data', icon: 'transfers' },
   { to: '/users', label: 'users', permission: 'user.view', group: 'admin', icon: 'users' },
   { to: '/roles', label: 'roles', permission: 'role.view', group: 'admin', icon: 'roles' },
   { to: '/audit', label: 'audit', permission: 'audit.view', group: 'admin', icon: 'audit' },
