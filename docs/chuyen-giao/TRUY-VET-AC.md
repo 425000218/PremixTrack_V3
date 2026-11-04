@@ -283,6 +283,20 @@ Test tĩnh: `unit/uiComponents.test.ts` (khối "nhóm trang quản trị": 20 f
 
 `NOT_RUN` (M4b): không submit hộp thoại nào, không nạp file thật, không đổi mật khẩu (tránh ghi DB); chưa đo trang Nạp dữ liệu sau khi có kết quả xem trước (cần file ERP thật); chưa đo vai VIEWER, FACTORY riêng cho từng trang (ADMIN và PLANNER đã phủ mọi trang và mọi tab).
 
+
+## 3j. Sửa nhỏ sau QA tổng cuối (US-ALL-06, US-ALL-07; nhánh `chore/ui-sau-qa`, 04/11/2026; Q-060)
+
+Test tĩnh: `unit/uiComponents.test.ts` (thêm bốn ca AC-ALL-06.22 đến .25; ca AC-ALL-06.14 siết: nút × `size-10`, không còn `size-8`; ca thanh tiêu đề dính đổi sang `-top-5`).
+
+| Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
+|---|---|---|---|
+| ALL-06.22 | `unit/uiComponents.test.ts` (khung cao theo bản logo cao hơn). TVT đo: vị trí form đăng nhập Sáng = Tối (448,99 ở 1280; 560,99 ở 768; 451,39 ở 375) × VI/EN | `ui-sau-qa-dangnhap-*.jpg` | `ĐÃ CÓ` |
+| ALL-06.23 | `unit/uiComponents.test.ts`. TVT `/users` 1280: scrollWidth = clientWidth = 958 (trước 1126/1118) ở VI/EN × Sáng/Tối; 768 và 375 cuộn trong khung, trang không cuộn ngang | `ui-sau-qa-taikhoan-sang-vi-1280.jpg` | `ĐÃ CÓ` |
+| ALL-06.24 | `unit/uiComponents.test.ts`; `i18nMessages`, `noHardcodedVietnamese` xanh. TVT: nhãn Category ở bộ lọc, cột (VI/EN) | quét `client/src`: hết nhãn Anh cứng (còn tên riêng ở DailySetTab) | `ĐÃ CÓ` (tên tiếng Việt: chờ chủ dự án) |
+| ALL-06.25, ALL-06.14 | `unit/uiComponents.test.ts`. TVT hộp Tạo tài khoản × 3 độ rộng × VI/EN × Sáng/Tối: nút × 40×40, ô đầu cách thanh 16px (trước: thanh bị đẩy xuống 20px, đè 4px lên ô đầu), đóng bằng Esc | `ui-sau-qa-hop-tao-toi-vi-375.jpg` | `ĐÃ CÓ` |
+| ALL-06.7, ALL-07.16 | TVT cùng ma trận: 0 phần tử chữ dưới 4,5:1, trang không cuộn ngang, 0 yêu cầu ngoài origin | đo 24 trạng thái | `ĐÃ CÓ` |
+
+`NOT_RUN` (3j): ô ngày (`type=date`) vẫn theo định dạng của trình duyệt (mm/dd/yyyy): thuộc tính `lang` không đổi được định dạng này trong Chrome nên không sửa; Danh mục tab Nguyên liệu (1239px) và Nhà cung cấp vẫn cuộn ngang trong khung ở 1280 (ngoài phạm vi, bảng nhiều cột); không submit hộp thoại, không ghi dữ liệu.
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

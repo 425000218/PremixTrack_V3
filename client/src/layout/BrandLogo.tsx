@@ -23,15 +23,13 @@ const VARIANTS: Record<Variant, { light: Art; dark: Art }> = {
 export function BrandLogo({ variant = 'horizontal' }: { variant?: Variant }) {
   const { t } = useI18n();
   const { effective } = useTheme();
-  const art = VARIANTS[variant][effective === 'dark' ? 'dark' : 'light'];
+  const set = VARIANTS[variant];
+  const art = set[effective === 'dark' ? 'dark' : 'light'];
+  // Khung cao cố định bằng bản cao hơn (AC-ALL-06.22): bản Sáng 146px, bản Tối 115px; đổi chủ đề không làm phần bên dưới (form đăng nhập) dịch.
+  const frameHeight = Math.max(set.light.height, set.dark.height);
   return (
-    <img
-      src={art.src}
-      width={art.width}
-      height={art.height}
-      alt={t.layout.logoAlt}
-      decoding="async"
-      className="h-auto max-w-full shrink-0"
-    />
+    <span className="flex max-w-full shrink-0 items-center justify-center" style={{ height: frameHeight }}>
+      <img src={art.src} width={art.width} height={art.height} alt={t.layout.logoAlt} decoding="async" className="h-auto max-h-full max-w-full object-contain" />
+    </span>
   );
 }

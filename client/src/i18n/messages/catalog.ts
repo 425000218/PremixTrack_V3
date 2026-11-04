@@ -34,6 +34,7 @@ export const vi = {
     inactive: 'Ngưng dùng',
     status: 'Trạng thái',
     actions: 'Thao tác',
+    category: 'Category',
     group: 'Nhóm',
     none: 'Chưa có',
     cancel: 'Hủy',
@@ -69,6 +70,7 @@ export const vi = {
     leadTime: 'Lead time (ngày)',
     edit: 'Sửa lead time',
     search: 'Mã, tên, Vendor Group, quốc gia',
+    vendorGroup: 'Vendor Group',
   },
   pairs: {
     factory: 'Nhà máy',
@@ -248,6 +250,7 @@ export const en: typeof vi = {
     inactive: 'Inactive',
     status: 'Status',
     actions: 'Actions',
+    category: 'Category',
     group: 'Group',
     none: 'None yet',
     cancel: 'Cancel',
@@ -283,6 +286,7 @@ export const en: typeof vi = {
     leadTime: 'Lead time (days)',
     edit: 'Edit lead time',
     search: 'Code, name, Vendor Group, country',
+    vendorGroup: 'Vendor Group',
   },
   pairs: {
     factory: 'Factory',

@@ -177,10 +177,11 @@ describe('Dialog (AC-ALL-06.14)', () => {
     expect(st.remove(b)).toBe('unlock');
   });
 
-  it('AC-ALL-06.14: Dialog có nút đóng × (aria-label t.common.close, ≥ 40px dưới 768px), khóa cuộn có gỡ trong cleanup, KHÔNG đóng khi bấm lớp phủ', () => {
+  it('AC-ALL-06.14: Dialog có nút đóng × (aria-label t.common.close, 40×40 ở mọi độ rộng), khóa cuộn có gỡ trong cleanup, KHÔNG đóng khi bấm lớp phủ', () => {
     const dialog = read('ui/Dialog.tsx');
     expect(dialog).toContain('aria-label={t.common.close}');
-    expect(dialog).toContain('max-md:size-10');
+    expect(dialog).toContain('flex size-10 shrink-0');
+    expect(dialog).not.toContain('size-8');
     expect(dialog).toContain("document.body.style.overflow = 'hidden'");
     expect(dialog).toContain("stack.remove(self) === 'unlock'");
     expect(dialog).toContain('stack.isTop(self)');
@@ -371,7 +372,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   });
 
   it('AC-ALL-06.14: thanh tiêu đề của Dialog dính ở mép trên (sticky) để nút × luôn thấy; LoginPage gắn aria-invalid cho ô tên đăng nhập khi trống', () => {
-    expect(read('ui/Dialog.tsx')).toMatch(/sticky top-0 z-10[^"]*bg-primary-soft/);
+    expect(read('ui/Dialog.tsx')).toMatch(/sticky -top-5 z-10[^"]*bg-primary-soft/);
     const login = read('auth/LoginPage.tsx');
     expect(login).toContain('missingUsername');
     expect(login).toMatch(/aria-describedby=\{missingUsername \? LOGIN_ERROR_ID : undefined\}/);
@@ -517,5 +518,30 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(source('roles/RoleDialogs.tsx')).toMatch(/max-md:min-h-10/);
     expect(source('users/UserDialogs.tsx')).toMatch(/max-md:min-h-10/);
     expect(source('layout/RouteGuards.tsx')).toMatch(/max-md:min-h-10/);
+  });
+
+  it('AC-ALL-06.22: BrandLogo đặt khung cao cố định bằng bản logo cao hơn, ảnh căn giữa object-contain; không còn h-auto trực tiếp trên khung', () => {
+    const logo = read('layout/BrandLogo.tsx');
+    expect(logo).toContain('Math.max(set.light.height, set.dark.height)');
+    expect(logo).toContain('style={{ height: frameHeight }}');
+    expect(logo).toContain('object-contain');
+  });
+
+  it('AC-ALL-06.23: bảng Tài khoản bó nhóm nút Thao tác trong bề rộng tối đa để vừa 1280px không cuộn ngang (nút vẫn bọc dòng)', () => {
+    expect(read('users/UsersPage.tsx')).toMatch(/flex max-w-48 flex-wrap gap-1/);
+    expect(read('users/UsersPage.tsx')).toContain('block max-w-40');
+  });
+
+  it('AC-ALL-06.24: nhãn cột/bộ lọc Category và Vendor Group của Danh mục đi qua i18n, không viết cứng trong CatalogPage', () => {
+    const page = read('catalog/CatalogPage.tsx');
+    expect(page).not.toMatch(/label[:=] ?['"{]+(Category|Vendor Group)/);
+    expect(page).toContain('t.catalog.common.category');
+    expect(page).toContain('t.catalog.suppliers.vendorGroup');
+  });
+
+  it('AC-ALL-06.25: thanh tiêu đề dính của Dialog dùng -top-5 (bù đệm p-5; sticky tính theo vùng nội dung) nên không đẩy xuống đè 4px lên ô đầu của form', () => {
+    const dialog = read('ui/Dialog.tsx');
+    expect(dialog).toMatch(/sticky -top-5 z-10 -mx-5 -mt-5/);
+    expect(dialog).not.toContain('sticky top-0');
   });
 });

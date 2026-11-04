@@ -120,7 +120,7 @@ export function UsersPage() {
         </div>
       ),
     },
-    { key: 'role', label: t.users.col.role, sortKey: 'role', render: (u) => `${u.roleName} (${u.role})` },
+    { key: 'role', label: t.users.col.role, sortKey: 'role', render: (u) => <span className="block max-w-40">{`${u.roleName} (${u.role})`}</span> },
     {
       key: 'factories',
       label: t.users.col.factories,
@@ -143,7 +143,7 @@ export function UsersPage() {
       key: 'actions',
       label: t.users.col.actions,
       render: (u) => (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex max-w-48 flex-wrap gap-1">
           {can(me, 'user.update') && canTouch(u) && (
             <>
               <Button size="sm" onClick={() => setDialog({ kind: 'edit', user: u })}>

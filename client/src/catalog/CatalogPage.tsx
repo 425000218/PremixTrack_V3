@@ -229,7 +229,7 @@ function MaterialsTab() {
   const columns: Column<Material>[] = [
     { key: 'materialCode', label: t.catalog.materials.code, sortKey: 'materialCode', render: (m) => <span className="font-medium">{m.materialCode}</span> },
     { key: 'materialName', label: t.catalog.materials.name, sortKey: 'materialName', render: (m) => m.materialName },
-    { key: 'category', label: 'Category', sortKey: 'category', render: (m) => m.category },
+    { key: 'category', label: t.catalog.common.category, sortKey: 'category', render: (m) => m.category },
     { key: 'materialGroup', label: t.catalog.common.group, sortKey: 'materialGroup', render: (m) => m.materialGroup },
     { key: 'packingSpec', label: t.catalog.materials.packing, render: (m) => m.packingSpec ?? dash },
     { key: 'bagKg', label: t.catalog.materials.bag, className: 'text-right', render: (m) => (m.bagKg === null ? t.catalog.materials.bulk : fmt.dec(m.bagKg, 3)) },
@@ -264,7 +264,7 @@ function MaterialsTab() {
         notice={notice}
         filterControls={
           <>
-            <FilterSelect label="Category" value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
+            <FilterSelect label={t.catalog.common.category} value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
             <FilterSelect label={t.catalog.common.group} value={filters.materialGroup} onChange={set('materialGroup')} options={MATERIAL_GROUPS.map((g) => [g, g])} />
             <FilterSelect label={t.catalog.common.status} value={filters.isActive} onChange={set('isActive')} options={activeOptions(t)} />
           </>
@@ -298,7 +298,7 @@ function SuppliersTab() {
   const columns: Column<Supplier>[] = [
     { key: 'supplierCode', label: t.catalog.suppliers.code, sortKey: 'supplierCode', render: (s) => <span className="font-medium">{s.supplierCode}</span> },
     { key: 'supplierName', label: t.catalog.suppliers.name, sortKey: 'supplierName', render: (s) => s.supplierName },
-    { key: 'vendorGroup', label: 'Vendor Group', render: (s) => s.vendorGroup ?? dash },
+    { key: 'vendorGroup', label: t.catalog.suppliers.vendorGroup, render: (s) => s.vendorGroup ?? dash },
     { key: 'country', label: t.catalog.suppliers.country, render: (s) => s.country ?? dash },
     { key: 'supplierType', label: t.catalog.suppliers.type, sortKey: 'supplierType', render: (s) => supplierTypeLabel[s.supplierType] ?? s.supplierType },
     {
@@ -428,7 +428,7 @@ function PairsTab({ config }: { config: SystemConfig | null }) {
     },
     { key: 'materialCode', label: t.catalog.materials.code, sortKey: 'materialCode', render: (p) => p.materialCode },
     { key: 'materialName', label: t.catalog.materials.name, sortKey: 'materialName', render: (p) => p.materialName },
-    { key: 'category', label: 'Category', sortKey: 'category', render: (p) => p.category },
+    { key: 'category', label: t.catalog.common.category, sortKey: 'category', render: (p) => p.category },
     { key: 'materialGroup', label: t.catalog.common.group, render: (p) => p.materialGroup },
     {
       key: 'isTracked',
@@ -506,7 +506,7 @@ function PairsTab({ config }: { config: SystemConfig | null }) {
       filterControls={
         <>
           <FilterSelect label={t.catalog.pairs.factory} value={filters.factoryId} onChange={set('factoryId')} options={factories.map((f) => [String(f.factoryId), f.factoryCode])} />
-          <FilterSelect label="Category" value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
+          <FilterSelect label={t.catalog.common.category} value={filters.category} onChange={set('category')} options={categories.map((c) => [c, c])} />
           <FilterSelect label={t.catalog.common.group} value={filters.materialGroup} onChange={set('materialGroup')} options={MATERIAL_GROUPS.map((g) => [g, g])} />
           <FilterSelect
             label={t.catalog.pairs.tracked}
