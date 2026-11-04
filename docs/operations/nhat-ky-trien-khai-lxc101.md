@@ -48,11 +48,46 @@ Người ghi: phiên điều phối. Cập nhật dần; mục có dấu `[CHỜ
     - Vì sao: bản 3 chưa có đường deploy lặp lại được; chạy tay (quyết định D3) để sau đóng băng code không deploy ngoài ý muốn. Dùng `.env` đã có trên máy chủ thay vì secret để không đưa chuỗi kết nối lên GitHub.
     - Kết quả: workflow chưa chạy thật (`NOT_RUN`, cần runner); chủ dự án chạy sau khi PR được merge.
 
+12. **Cài `rsync` trên LXC 101 (04/11/2026, sau khi merge PR #67).** `deploy.yml` đồng bộ mã bằng `rsync`, nhưng Debian 13 bản tối giản của LXC 101 chưa có (`which rsync` không in gì). Phát hiện bằng cách kiểm trước khi chạy deploy lần đầu, nên không gây lượt chạy đỏ. Cài bằng `apt-get update && apt-get install -y rsync` (rsync 3.5.0, gói 502 kB, thêm khoảng 1 MB đĩa; không đụng dịch vụ đang chạy). Bài học: workflow phụ thuộc công cụ trên máy chủ thì nên liệt kê công cụ đó ở phần chuẩn bị của `deploy.md`.
+
+13. **Chạy `deploy.yml` lần đầu (04/11/2026, 20:25 giờ VN, lượt chạy GitHub 41837915008, `ref` = `dev`, commit `3373791`).**
+    - Kết quả: thành công, 4 phút 3 giây, mọi bước xanh. Bước `:prev` bỏ qua vì chưa có image cũ (đúng với lần đầu).
+    - Health: `status: UP`; database `UP`, tên `PremixTrack_V3`, `compatibilityLevel` 150, `responseTimeMs` 68; múi giờ `Asia/Ho_Chi_Minh`. Trang chủ có `<div id="root"`.
+    - Đo thật: RAM container 145,4 MiB trên giới hạn 1 GiB (14%) lúc nhàn rỗi; image `premixtrack-v3-app:latest` 513 MB trên đĩa (nội dung nén 95,1 MB). Số RAM chưa chịu tải; đo lại sau khi dùng vài phút rồi mới chốt `mem_limit`.
+    - Ý nghĩa: `.env` đúng (login `premixtrack_v3_app` vào được `PremixTrack_V3`); SP health có trong DB. Chưa chứng minh các SP nghiệp vụ khác đủ.
+    - Ghi chú: cảnh báo Node 20 của `actions/checkout@v4` do GitHub, không ảnh hưởng.
+
+14. **Mở thử bằng IP nội bộ: trang trắng (04/11/2026).** Truy cập `http://<IP LXC 101>:3003` chỉ thấy tiêu đề tab, trang trắng. Kiểm bằng `curl` (chỉ đọc): server trả 200 và HTML đúng, tên file asset đúng; header `Content-Security-Policy` có `upgrade-insecure-requests`. Nguyên nhân: qua HTTP, trình duyệt đổi các tài nguyên con (`/assets/*.js`, `*.css`, `/theme-init.js`) sang `https://...` mà cổng 3003 không nói HTTPS nên tải thất bại. Không phải lỗi deploy; đúng thiết kế bảo mật (helmet). Cách kiểm giao diện đúng: qua HTTPS của Cloudflare Tunnel hoặc `localhost`.
+    - So sánh với bản FE cũ: FE mở được bằng HTTP vì không gửi header CSP nào (web tĩnh, không có lớp bảo mật ở server); V3 có CSP đầy đủ (`script-src 'self'`, `frame-ancestors`, `object-src 'none'`, `upgrade-insecure-requests`) theo yêu cầu bảo mật của khung giảng viên. Cách mở V3 không cần HTTPS: chuyển tiếp cổng SSH rồi vào `http://localhost:3003` (localhost là bối cảnh an toàn); hoặc, nếu cần cho nhiều người trong LAN, thêm cờ cấu hình tắt riêng directive này (chưa làm, cần duyệt).
+    - Kiểm giao diện bằng chuyển tiếp cổng SSH (04/11/2026, 20:50): `ssh -L 3003:localhost:3003` tới LXC 101 rồi mở `http://localhost:3003`. Kết quả: giao diện hiển thị đầy đủ (logo LHU, thanh tiện ích xanh, sidebar có nhóm Theo dõi, Kế hoạch, Dữ liệu, Cá nhân), đăng nhập được bằng tài khoản demo, trang Điều chuyển đọc dữ liệu từ DB `PremixTrack_V3` qua container. Ghi chú: user `runnerv3` không có mật khẩu và không được đặt mật khẩu (thuộc nhóm `docker`), nên dùng tài khoản quản trị sẵn có để chuyển tiếp.
+    - Muốn bỏ `localhost` thì cần HTTPS: ngoài CSP còn có cookie refresh `Secure` (`COOKIE_SECURE=true`) bị trình duyệt từ chối qua HTTP với IP thường, làm mất phiên sau 15 phút. Chọn Cloudflare Tunnel (HTTPS); không làm cờ tắt CSP và cookie Secure cho LAN vì làm yếu bảo mật.
+16. **Gán Cloudflare Tunnel và Access cho V3 (04/11/2026).** Chủ dự án thêm hostname `premixv3.dangbacnam.site` vào tunnel (HTTP tới cổng 3003 của LXC 101) và gắn Cloudflare Access (Zero Trust). Kiểm từ ngoài bằng `curl` không đăng nhập: `/`, `/api/v1/health`, `/api/docs` đều trả `302` về trang đăng nhập Access của Cloudflare, nghĩa là không đường nào lọt tới container khi chưa qua Access. `[CHỜ]` chủ dự án kiểm trên trình duyệt (qua Access rồi đăng nhập V3, HTTPS hiển thị đầy đủ, làm mới phiên sau 15 phút) và đo `TRUST_PROXY` thật (đăng nhập sai vài lần, xem IP trong nhật ký truy cập phải là IP máy khách).
+15. **Cảnh báo Node.js 20 của GitHub Actions.** `actions/checkout@v4` target Node 20, GitHub ép chạy Node 24; job vẫn xanh. Không cần sửa ngay; nâng phiên bản action khi dọn workflow (áp cho `ci.yml`, `docker-build-check.yml`, `deploy.yml`).
+
+17. **Kiểm `PremixTrack_V3` trên LXC 102, chỉ đọc (04/11/2026, khoảng 21:10).**
+    - Cách làm: login chỉ đọc `claude_user_V3`; ghi truy vấn vào file `.sql` ngoài repo rồi chạy `sqlcmd -i` từ máy dev. Lý do: dán nhiều dòng vào dấu nhắc `sqlcmd` tương tác (cả console Proxmox lẫn SSH) làm rơi ký tự; mật khẩu nhập bằng `Read-Host -AsSecureString` gán vào biến môi trường tạm rồi xóa, không vào lịch sử hay chat. Lần chạy đầu `Login failed` vì `sqlcmd` không hỏi mật khẩu khi dùng `-i` (gửi mật khẩu rỗng).
+    - Kết quả: DB `PremixTrack_V3`, compat **150**; **74 SP** `usp_*` (khớp tên từng cái với 74 file ở `database/procedures/`; con số 75 trong brief là số cũ); **17** kiểu bảng TVP; 26 bảng.
+    - Quyền `premixtrack_v3_app`: chỉ `CONNECT` (DATABASE) và `EXECUTE` (SCHEMA `dbo`); không thuộc role DB nào (không `db_owner`, không `db_datareader`). Đúng nguyên tắc least privilege và "mọi thao tác dữ liệu qua SP".
+    - Vai trò có ADMIN, FACTORY, PLANNER, VIEWER. Tài khoản: `admin` (ID 85, tạo 17/10 ở máy dev, cùng DB này), `demo_planner`, `demo_factory`, `demo_viewer` (hoạt động), `zz_rt_27379`, `zz_i18n_qa1` (đã khóa từ trước).
+    - Phát hiện: `create-admin` (`usp_Auth_CreateInitialAdmin`) **từ chối** khi đã có ADMIN hoạt động (`THROW 50409`), nên không dùng cho DB này; xử lý tài khoản đi qua màn Tài khoản của ứng dụng (qua `usp_User_*`, có nhật ký), không cần lệnh ghi SQL thô, không cần sao lưu thêm.
+18. **Đổi mật khẩu `admin`, khóa tài khoản, kiểm giao diện và đo `TRUST_PROXY` (04/11/2026, 21:32 → 21:36).**
+    - Chủ dự án làm trên giao diện: đổi mật khẩu `admin` (nhật ký `auth.change-password` 21:33), khóa `demo_planner`, `demo_factory`, `demo_viewer`. Kiểm lại trên Chrome của chủ dự án (qua Cloudflare Access): `/users` và `/audit` hiển thị đầy đủ; `admin` hoạt động, 5 tài khoản còn lại **Đã khóa**; nhật ký 438 dòng.
+    - Hành vi đúng thiết kế ghi nhận: `user.lock` trên chính `admin` **thất bại** (không tự khóa mình); `user.delete` trên `zz_i18n_qa1` **thất bại** (tài khoản đã có lịch sử, không xóa cứng; giữ trạng thái khóa).
+    - **Đo `TRUST_PROXY`: giữ `1`.** Cột IP trong nhật ký, kể từ 21:00 qua Cloudflare, là IPv6 dân dụng của máy khách (`2402:800:...`), không phải IP cloudflared hay Cloudflare; cả lần `auth.login` thất bại 21:32 cũng mang IP thật, nên giới hạn đăng nhập theo IP tính đúng người. Qua SSH tunnel (20:45) IP là `::ffff:172.23.0.1` (cổng mạng Docker), đúng dự kiến vì đường đó không qua proxy. Phương pháp: đọc `IpAddress` đã ghi sẵn trong nhật ký thao tác, không đăng nhập sai vào production.
+    - Dữ liệu thử còn lại: tên `zz_rt_27379` bị mất dấu tiếng Việt ngay trong dữ liệu (`Th? refresh 27379 (kh?a)`), tài khoản đã khóa, dọn khi mở công khai.
+
+19. **Đo RAM container sau khi dùng thật (04/11/2026, khoảng 21:50).** `docker stats --no-stream`: 139,9 MiB trên giới hạn 1 GiB (13,66%), CPU 4,71%, 11 tiến trình (PIDS). So với lúc nhàn rỗi (145,4 MiB, mục 13) thì không tăng. Kết luận: **giữ `mem_limit` 1024m** cho tới đợt nghiệm thu. Lý do: giới hạn chỉ là trần, không giữ chỗ RAM (container chỉ chiếm phần đang dùng, khoảng 140 MiB, nên không ảnh hưởng các dịch vụ khác trên LXC 101); mẫu đo mới là thao tác nhẹ, chưa có lượt nạp 5 file Excel (đoạn tốn RAM nhất). Sau khi nghiệm thu đo thêm đỉnh RAM lúc nạp rồi cân nhắc hạ xuống 512m.
+
+20. **Nạp thử 2 ngày chốt bằng mock data qua giao diện production (04/11/2026, khoảng 22:00).**
+    - Cách làm: `demo_planner` (phiên đã đăng nhập sẵn của chủ dự án, không gõ mật khẩu), màn Nạp dữ liệu, tab Bộ ngày chốt; mỗi bộ 5 file lấy từ `docs/MOCK_DT/Mock_Export_Data/` (đã gitignore, không vào repo); luôn Xem trước rồi mới Ghi.
+    - Thư mục `271026` → ngày chốt **26/10/2026** (cut-off D = 27/10, ngày chốt = D−1): Xem trước 71 + 72 + 42 + 5 + 57 dòng hợp lệ, 0 lỗi, 0 cảnh báo; ghi thành công, lần nạp #5510–#5514, "dòng cũ bị thay" bằng 0 (chưa có dữ liệu trước).
+    - Thư mục `281026` → ngày chốt **27/10/2026**: On Hand đọc 74, hợp lệ 71, **bỏ qua 3 dòng TRANSIT** (đúng thiết kế); Movement 72, PO Pending 34, PO receipt 10, TO 58; ghi thành công, lần nạp #5515–#5519; TO ghi 1 dòng mới và cập nhật 57 dòng cũ (khóa theo số TO); kiểm chéo 0 cảnh báo.
+    - Kiểm lại màn Vị thế: ô Ngày chốt có "Mới nhất (27/10/2026)" và banner "Dữ liệu cũ… cách hôm nay 8 ngày (ngưỡng 2 ngày)" hiện đúng (BR-48). Hai lượt nạp chạy trên container production trong vài giây, không lỗi.
+    - RAM sau nạp: console Proxmox LXC 101 (chủ dự án mở sẵn `docker stats`, chỉ đọc) báo **136,4 MiB / 1 GiB (13,32%)**, CPU 0,02%, 11 tiến trình, ngay sau hai lượt nạp. Số này là điểm đo sau khi nạp xong, **không phải đỉnh trong lúc nạp** (lượt nạp chỉ vài giây, `docker stats` cập nhật mỗi 1–2 giây nên chưa chắc bắt được). Kết luận tạm: mức dùng ổn định quanh 140 MiB, chưa thấy dấu hiệu rò bộ nhớ; chưa đủ cơ sở hạ `mem_limit`.
+
 ## 3. Việc còn lại `[CHỜ]`
 
-- Kiểm `PremixTrack_V3` trên LXC 102 (schema, stored procedure, migration); sao lưu vào `/var/opt/mssql/backups/` trước khi ghi.
-- Viết `deploy.yml` chạy tay và tài liệu (task deploy 3+4); chạy deploy lần đầu.
-- Tạo tài khoản ADMIN thật, khóa hoặc đổi các tài khoản demo.
-- Cấu hình Cloudflare Tunnel `premixv3.dangbacnam.site` trỏ về cổng 3003.
-- Đo thật: số lớp proxy (`TRUST_PROXY`), RAM của container.
-- Dọn dữ liệu thử trước khi mở công khai; thu hồi các token GitHub từng lộ trong ghi chú Proxmox.
+- Đo đỉnh RAM container lúc nạp 5 file Excel và dự phóng khi nghiệm thu (10–18/11), rồi cân nhắc hạ `mem_limit` từ 1024m xuống 512m (đo lúc dùng nhẹ: 139,9 MiB, mục 19).
+- Dọn dữ liệu thử trước khi mở cho người ngoài: tài khoản `zz_rt_27379`, `zz_i18n_qa1` (đã khóa, không xóa cứng được), đề nghị mua thử `PR261102-001` (CANCELLED); thu hồi các token GitHub từng lộ trong ghi chú Proxmox (chủ dự án tự làm).
+- Quyết định giữ khóa hay mở lại `demo_*` trong đợt nghiệm thu 10–18/11 (hiện cả ba đang khóa).
+- Đã xong, bỏ khỏi danh sách: kiểm DB và quyền (mục 17), Cloudflare Tunnel và Access (mục 16), đổi mật khẩu `admin`, khóa demo, đo `TRUST_PROXY` (mục 18).
