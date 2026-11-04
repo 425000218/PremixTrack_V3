@@ -297,6 +297,24 @@ Test tĩnh: `unit/uiComponents.test.ts` (thêm bốn ca AC-ALL-06.22 đến .25;
 | ALL-06.7, ALL-07.16 | TVT cùng ma trận: 0 phần tử chữ dưới 4,5:1, trang không cuộn ngang, 0 yêu cầu ngoài origin | đo 24 trạng thái | `ĐÃ CÓ` |
 
 `NOT_RUN` (3j): ô ngày (`type=date`) vẫn theo định dạng của trình duyệt (mm/dd/yyyy): thuộc tính `lang` không đổi được định dạng này trong Chrome nên không sửa; Danh mục tab Nguyên liệu (1239px) và Nhà cung cấp vẫn cuộn ngang trong khung ở 1280 (ngoài phạm vi, bảng nhiều cột); không submit hộp thoại, không ghi dữ liệu.
+## 3k. Server phục vụ giao diện (US-ALL-08, hạ tầng triển khai; nhánh `feat/b23-phuc-vu-giao-dien`, 04/11/2026)
+
+Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test.ts` (16 ca, thư mục dist giả trong thư mục tạm). Chưa tính vào các số ở mục 4 (cộng 9 AC này).
+
+| Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
+|---|---|---|---|
+| ALL-08.1 | `e2e/serve-web.e2e.test.ts`: `/` trả HTML có `<div id="root"`, `no-cache` | 13/13 ca PASS | `ĐÃ CÓ` |
+| ALL-08.2 | cùng file: `/position`, `/users`, `/position/12/34`, HEAD; thêm ca thư mục build nằm dưới thư mục có dấu chấm (lỗi thật bắt được khi chạy thử trong worktree `.claude`) | TVT: F5 ở `/position` không 404 | `ĐÃ CÓ` |
+| ALL-08.3 | cùng file: `/api/v1/health` JSON, `/api/docs` 200, `/api/v1/khong-co` 404 JSON, `/api` không trả HTML | TVT: đăng nhập, refresh, các lệnh `/api/v1/*` qua cùng origin | `ĐÃ CÓ` |
+| ALL-08.4 | cùng file: Content-Type woff2, png, js; `Cache-Control` từng nhóm file; hàm `cacheControlFor` | TVT: Roboto, logo, `theme-init.js` nạp đủ | `ĐÃ CÓ` |
+| ALL-08.5 | cùng file: không đặt biến, thư mục không có, thiếu `index.html` → 404, server vẫn chạy | `npm test` 102 file / 2754 ca xanh (dev, test không đổi) | `ĐÃ CÓ` |
+| ALL-08.6 | cùng file: `/assets/cu-0000.js`, `/favicon.ico` → 404 không HTML | | `ĐÃ CÓ` |
+| ALL-08.7 | cùng file: 7 kiểu `../` và mã hóa, gửi đường dẫn nguyên văn bằng `http`; file ẩn; helmet phủ file tĩnh | | `ĐÃ CÓ` |
+| ALL-08.8 | cùng file: POST, DELETE tới `/position`, `/users` → 404 | | `ĐÃ CÓ` |
+| ALL-08.9 | cùng file: production + sai (thư mục thiếu, thiếu `index.html`) → ném lỗi nêu đường dẫn; production + đúng → chạy; production + không đặt → chỉ-API; dev + sai: ca `AC-ALL-08.5` | chạy thật `node dist/main.js` với `NODE_ENV=production`: sai → thoát khác 0, đúng → lên cổng | `ĐÃ CÓ` |
+
+TVT (trình duyệt tích hợp, `http://localhost`, cổng 3000, `WEB_DIST_DIR=../client/dist`): giao diện nạp đủ (Roboto 400/500/700, logo, `theme-init.js`), 0 yêu cầu ngoài origin, đăng nhập thành công, F5 ở `/position` vẫn đăng nhập (cookie `pt_refresh` hoạt động ở HTTP localhost); ảnh `docs/playwright-mcp/deploy-serve-spa-position.jpg`, `deploy-serve-spa-dang-nhap.jpg`. `NOT_RUN` (3k): chạy thật qua HTTPS/Cloudflare và `TRUST_PROXY` (cần máy chủ thật, mục 6 của deploy.md); Docker (việc 2).
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

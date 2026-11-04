@@ -38,6 +38,8 @@ export interface AppConfig {
   auth: AuthConfig;
   /** IMPORT_RAW_DIR: thư mục lưu file gốc của lần nạp (F03, plan TASK-B04 F9); tương đối thì tính từ thư mục chạy server. */
   importRawDir: string;
+  /** WEB_DIST_DIR: thư mục giao diện đã build (client/dist) để chính server phục vụ; null = không phục vụ (dev, test). Tương đối thì tính từ thư mục chạy server. */
+  webDistDir: string | null;
 }
 
 export const DEFAULT_IMPORT_RAW_DIR = 'storage/imports';
@@ -114,6 +116,7 @@ export function loadConfig(env: Env): AppConfig {
     timeZone,
     auth: authOf(env, nodeEnv),
     importRawDir: env.IMPORT_RAW_DIR?.trim() || DEFAULT_IMPORT_RAW_DIR,
+    webDistDir: env.WEB_DIST_DIR?.trim() || null,
     database: {
       configured: host !== '' && user !== '' && password !== '',
       host,
