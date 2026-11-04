@@ -1,0 +1,239 @@
+// Lưới Kế hoạch giao: lọc NCC và ô Tìm chỉ ẨN dòng, Lưu vẫn gửi đủ dòng (Q-062, chủ dự án chốt 04/11/2026; AC-SUP-06.4, AC-SUP-06.5).
+// client/src/delivery-plans/planView.ts là hàm thuần nên chạy được ở đây (client chưa có bộ chạy test riêng). Đáp án tính tay ghi cạnh từng ca.
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+interface DraftLine {
+  key: string;
+  factoryId: number;
+  factoryCode: string;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  supplierId: number;
+  supplierCode: string;
+  supplierName: string;
+  poNumber: string | null;
+  note: string | null;
+  cells: string[];
+  received: number[];
+  short: number[] | null;
+}
+interface ViewFilter {
+  supplierId: string;
+  search: string;
+}
+interface PlanViewModule {
+  visibleLines(draft: DraftLine[], f: ViewFilter): { rows: DraftLine[]; summary: { shown: number; total: number; hidden: number } };
+  isFiltering(f: ViewFilter): boolean;
+  buildSaveLines(draft: DraftLine[]): { sent: { draft: DraftLine; line: { supplierId: number; poNumber: string | null; planned: (number | null)[] } }[]; invalidCells: Set<string> };
+  toBaseline(lines: DraftLine[]): Record<string, string[]>;
+  countChangedCells(draft: DraftLine[], baseline: Record<string, string[]>): number;
+  cellChanged(baseline: Record<string, string[]>, key: string, day: number, value: string): boolean;
+  dayTotals(rows: DraftLine[]): { planned: number[]; received: number[] };
+  todayIn(timeZone: string, now?: Date): string;
+}
+const clientDir = path.resolve(__dirname, '../../../client/src/delivery-plans');
+const view = (await import(/* @vite-ignore */ pathToFileURL(path.join(clientDir, 'planView.ts')).href)) as PlanViewModule;
+
+const NONE: ViewFilter = { supplierId: '', search: '' };
+const cells = (...v: string[]) => [...v, ...Array(7 - v.length).fill('')];
+
+function line(key: string, o: Partial<DraftLine> = {}): DraftLine {
+  return {
+    key,
+    factoryId: 1,
+    factoryCode: 'HG',
+    materialId: 10,
+    materialCode: 'NL-A',
+    materialName: 'Bột cá',
+    supplierId: 100,
+    supplierCode: 'NCC1',
+    supplierName: 'Công ty Đại Phát',
+    poNumber: 'PO-1',
+    note: null,
+    cells: cells('1', '2'),
+    received: Array(7).fill(0),
+    short: Array(7).fill(0),
+    ...o,
+  };
+}
+
+// Một nguyên liệu NL-A có 3 dòng NCC/PO khác nhau (đúng nhu cầu của Q-062) + 1 dòng của NL-B.
+const draft = (): DraftLine[] => [
+  line('s0', { supplierId: 100, supplierCode: 'NCC1', poNumber: 'PO-1', cells: cells('1', '2') }),
+  line('s1', { supplierId: 200, supplierCode: 'NCC2', supplierName: 'Hải Sản Việt', poNumber: 'PO-2', note: 'giao buổi sáng', cells: cells('', '3', '4') }),
+  line('s2', { supplierId: 200, supplierCode: 'NCC2', supplierName: 'Hải Sản Việt', poNumber: 'PO-3', cells: cells('5') }),
+  line('s3', { materialId: 11, materialCode: 'NL-B', materialName: 'Khô dầu', supplierId: 300, supplierCode: 'NCC3', supplierName: 'Thành Công', poNumber: null, cells: cells('', '', '7') }),
+];
+
+describe('AC-SUP-06.4: lọc NCC / ô Tìm chỉ ẩn dòng, nháp giữ đủ dòng', () => {
+  it('không lọc → hiện đủ 4 dòng, 0 ẩn', () => {
+    const r = view.visibleLines(draft(), NONE);
+    expect(r.rows.map((l) => l.key)).toEqual(['s0', 's1', 's2', 's3']);
+    expect(r.summary).toEqual({ shown: 4, total: 4, hidden: 0 });
+    expect(view.isFiltering(NONE)).toBe(false);
+  });
+
+  it('lọc NCC2 → hiện 2/4 (s1, s2), ẩn 2; mảng nháp gốc không bị đụng', () => {
+    const d = draft();
+    const r = view.visibleLines(d, { supplierId: '200', search: '' });
+    expect(r.rows.map((l) => l.key)).toEqual(['s1', 's2']);
+    expect(r.summary).toEqual({ shown: 2, total: 4, hidden: 2 });
+    expect(d).toHaveLength(4);
+  });
+
+  it('tìm không phân biệt hoa thường và dấu: "hai san" khớp NCC "Hải Sản Việt"; "ĐAI PHAT" khớp "Đại Phát"', () => {
+    expect(view.visibleLines(draft(), { supplierId: '', search: 'hai san' }).rows.map((l) => l.key)).toEqual(['s1', 's2']);
+    expect(view.visibleLines(draft(), { supplierId: '', search: 'ĐAI PHAT' }).rows.map((l) => l.key)).toEqual(['s0']);
+  });
+
+  it('tìm khớp số PO và ghi chú: "po-3" → s2; "buổi sáng" → s1', () => {
+    expect(view.visibleLines(draft(), { supplierId: '', search: 'po-3' }).rows.map((l) => l.key)).toEqual(['s2']);
+    expect(view.visibleLines(draft(), { supplierId: '', search: 'buổi sáng' }).rows.map((l) => l.key)).toEqual(['s1']);
+  });
+
+  it('lọc NCC + tìm là phép VÀ: NCC2 và "PO-2" → chỉ s1', () => {
+    expect(view.visibleLines(draft(), { supplierId: '200', search: 'PO-2' }).rows.map((l) => l.key)).toEqual(['s1']);
+  });
+
+  it('dòng mới chưa lưu (short = null) luôn hiện dù không khớp bộ lọc', () => {
+    const d = [...draft(), line('n1', { supplierId: 999, supplierCode: 'NCC9', short: null, cells: cells('1') })];
+    const r = view.visibleLines(d, { supplierId: '200', search: '' });
+    expect(r.rows.map((l) => l.key)).toEqual(['s1', 's2', 'n1']);
+    expect(r.summary.hidden).toBe(2);
+  });
+
+  it('khi lọc, Lưu vẫn gửi ĐỦ dòng của nháp, kể cả dòng đang ẩn (không bị server xóa nhầm)', () => {
+    const d = draft();
+    const hidden = view.visibleLines(d, { supplierId: '200', search: '' });
+    expect(hidden.rows).toHaveLength(2); // màn hình chỉ có 2 dòng…
+    const { sent, invalidCells } = view.buildSaveLines(d); // …nhưng Lưu dựng từ cả 4
+    expect(invalidCells.size).toBe(0);
+    expect(sent.map((s) => s.draft.key)).toEqual(['s0', 's1', 's2', 's3']);
+    expect(sent[0].line.supplierId).toBe(100); // dòng NCC1 đang ẩn vẫn có trong body
+    expect(sent[0].line.planned).toEqual([1, 2, null, null, null, null, null]);
+    expect(sent[3].line.planned).toEqual([null, null, 7, null, null, null, null]);
+  });
+
+  it('sửa một ô của dòng đang hiện: dòng ẩn giữ nguyên số liệu trong body', () => {
+    const d = draft().map((l) => (l.key === 's1' ? { ...l, cells: cells('', '3,5', '4') } : l)); // dấu phẩy thập phân → 3.5
+    const { sent } = view.buildSaveLines(d);
+    expect(sent.find((s) => s.draft.key === 's1')!.line.planned).toEqual([null, 3.5, 4, null, null, null, null]);
+    expect(sent.find((s) => s.draft.key === 's0')!.line.planned).toEqual([1, 2, null, null, null, null, null]);
+  });
+
+  it('dòng người dùng xóa hết số (mọi ô trống) không gửi; ô không phải số bị chặn trước khi gửi', () => {
+    const d = draft().map((l) => (l.key === 's2' ? { ...l, cells: cells() } : l.key === 's0' ? { ...l, cells: cells('abc') } : l));
+    const { sent, invalidCells } = view.buildSaveLines(d);
+    expect(sent.map((s) => s.draft.key)).toEqual(['s0', 's1', 's3']);
+    expect([...invalidCells]).toEqual(['s0:0']);
+  });
+});
+
+describe('AC-SUP-06.5: dải thông tin, bỏ lọc trả lại đủ dòng, số ô đã đổi', () => {
+  it('dải chỉ cần hiện khi isFiltering: NCC khác rỗng hoặc từ khóa khác rỗng (khoảng trắng không tính)', () => {
+    expect(view.isFiltering({ supplierId: '200', search: '' })).toBe(true);
+    expect(view.isFiltering({ supplierId: '', search: 'po' })).toBe(true);
+    expect(view.isFiltering({ supplierId: '', search: '   ' })).toBe(false);
+  });
+
+  it('số trong dải: X/Y và Z ẩn khớp (lọc NCC3 → 1/4, ẩn 3)', () => {
+    const r = view.visibleLines(draft(), { supplierId: '300', search: '' });
+    expect(r.summary).toEqual({ shown: 1, total: 4, hidden: 3 });
+  });
+
+  it('bỏ lọc (đặt lại NCC và từ khóa rỗng) → hiện lại đủ 4 dòng, đúng thứ tự, 0 ẩn', () => {
+    const d = draft();
+    const filtered = view.visibleLines(d, { supplierId: '200', search: 'po-2' });
+    expect(filtered.summary.hidden).toBe(3);
+    const cleared = view.visibleLines(d, NONE);
+    expect(cleared.rows.map((l) => l.key)).toEqual(['s0', 's1', 's2', 's3']);
+    expect(cleared.summary.hidden).toBe(0);
+  });
+
+  it('lọc không khớp dòng nào → 0/4 hiện, 4 ẩn (màn hình báo không có dòng khớp, nháp vẫn đủ)', () => {
+    const r = view.visibleLines(draft(), { supplierId: '', search: 'không-có-gì' });
+    expect(r.summary).toEqual({ shown: 0, total: 4, hidden: 4 });
+  });
+
+  it('đếm ô đã đổi cho nút Lưu: sửa 2 ô, xóa 1 ô, dòng ẩn cũng tính; chưa sửa = 0', () => {
+    const d = draft();
+    const base = view.toBaseline(d);
+    expect(view.countChangedCells(d, base)).toBe(0);
+    const edited = d.map((l) => (l.key === 's0' ? { ...l, cells: cells('1', '9') } : l.key === 's1' ? { ...l, cells: cells('', '3', '') } : l.key === 's2' ? { ...l, cells: cells('5.000', '6') } : l));
+    // s0 ngày 2: 2→9 (1 ô); s1 ngày 3: 4→trống (1 ô); s2 ngày 1 '5'→'5.000' cùng số (0 ô), ngày 2 ''→6 (1 ô) = 3
+    expect(view.countChangedCells(edited, base)).toBe(3);
+  });
+
+  it('đếm ô đã đổi: dòng bị xóa tính các ô có số của nó; dòng thêm mới tính ô có số', () => {
+    const d = draft();
+    const base = view.toBaseline(d);
+    const removed = d.filter((l) => l.key !== 's1'); // s1 có 2 ô có số (3 và 4)
+    expect(view.countChangedCells(removed, base)).toBe(2);
+    const added = [...d, line('n1', { short: null, cells: cells('1', '', '2') })]; // 2 ô có số
+    expect(view.countChangedCells(added, base)).toBe(2);
+  });
+
+  it('tô ô đã sửa dở: cellChanged so với lúc tải, bỏ qua khác biệt định dạng số', () => {
+    const base = view.toBaseline(draft());
+    expect(view.cellChanged(base, 's0', 0, '1')).toBe(false);
+    expect(view.cellChanged(base, 's0', 0, '1.0')).toBe(false);
+    expect(view.cellChanged(base, 's0', 0, '1,5')).toBe(true);
+    expect(view.cellChanged(base, 's0', 5, '')).toBe(false);
+    expect(view.cellChanged(base, 's0', 5, 'x')).toBe(true);
+  });
+
+  it('tổng theo ngày chỉ cộng các dòng đang hiện: lọc NCC2 → T3 = 3, T4 = 4 + 5 ... (T2 = 5, T3 = 3, T4 = 4)', () => {
+    const rows = view.visibleLines(draft(), { supplierId: '200', search: '' }).rows;
+    // s1: ['', 3, 4]; s2: [5] → T2 = 5, T3 = 3, T4 = 4
+    expect(view.dayTotals(rows).planned).toEqual([5, 3, 4, 0, 0, 0, 0]);
+    // Không lọc: T2 = 1 + 5 = 6, T3 = 2 + 3 = 5, T4 = 4 + 7 = 11
+    expect(view.dayTotals(draft()).planned).toEqual([6, 5, 11, 0, 0, 0, 0]);
+  });
+
+  it('hôm nay theo múi giờ truyền vào: 2026-11-03T20:00Z là 04/11 ở Asia/Ho_Chi_Minh, vẫn 03/11 ở UTC', () => {
+    const now = new Date('2026-11-03T20:00:00Z');
+    expect(view.todayIn('Asia/Ho_Chi_Minh', now)).toBe('2026-11-04');
+    expect(view.todayIn('UTC', now)).toBe('2026-11-03');
+  });
+});
+
+describe('AC-SUP-06.4: trang không còn chế độ chỉ xem do lọc và không gửi lọc NCC/tìm lên server', () => {
+  const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
+  const messages = fs.readFileSync(path.resolve(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
+
+  it('getWeek chỉ nhận phạm vi lưu (tuần, nhà máy, nguyên liệu): nếu gửi supplierId/search, nháp sẽ thiếu dòng và Lưu xóa nhầm', () => {
+    const call = /getWeek\(\{([^}]*)\}/.exec(page);
+    expect(call).not.toBeNull();
+    expect(call![1]).toContain('weekStart');
+    expect(call![1]).toContain('factoryId');
+    expect(call![1]).toContain('materialId');
+    expect(call![1]).not.toContain('supplierId');
+    expect(call![1]).not.toContain('search');
+  });
+
+  it('không còn khóa chỉ xem do lọc (filteredView, viewOnly); editable không phụ thuộc bộ lọc', () => {
+    expect(page).not.toContain('filteredView');
+    expect(page).not.toContain('viewOnly');
+    expect(messages).not.toContain('viewOnly');
+    expect(/const editable = ([^;]*);/.exec(page)![1]).not.toMatch(/filter/i);
+  });
+
+  it('Lưu dựng từ cả nháp (buildSaveLines(draft)), không từ danh sách đang hiện', () => {
+    expect(page).toContain('buildSaveLines(draft)');
+    expect(page).not.toMatch(/buildSaveLines\(view\./);
+  });
+
+  it('còn đủ chặn xung đột 409 (lastUpdatedAt gửi lại) và dải thông tin kèm nút Bỏ lọc, cả VI lẫn EN', () => {
+    expect(page).toContain('lastUpdatedAt: week.lastUpdatedAt');
+    expect(page).toContain('dp.hiddenBanner(');
+    expect(page).toContain('dp.filter.clear');
+    expect(messages).toContain('Lưu sẽ lưu cả dòng ẩn');
+    expect(messages).toContain('Save will also save the hidden rows');
+    expect(messages).toContain('Nút "Đề xuất" tác động cả nháp');
+    expect(messages).toContain('acts on the whole draft');
+  });
+});

@@ -1,10 +1,11 @@
 // Màn hình "Kế hoạch giao" (F07, US-SUP-06, US-LOC-01, US-VIE-03; UF-03): lưới tuần Thứ 2 → CN theo từng dòng (NM, NL, NCC, PO, ghi chú),
 // nhập TẤN (tối đa 3 số lẻ), kèm đã nhận theo ngày nhận thực tế và còn thiếu (BR-26b). Xem: delivery-plan.view; sửa, thêm dòng, Lưu: delivery-plan.edit.
-// Lưới KHÔNG phân trang (Q-023, chủ dự án chốt 27/10/2026): nút Lưu gửi CẢ lưới của phạm vi lưu trong một transaction. Lọc NCC và tìm chỉ để xem
-// (lưới lọc không đủ dòng của phạm vi lưu) nên khi đang lọc hai ô này lưới ở chế độ chỉ xem. Mọi luật (BR-26, BR-26a, BR-26c, BR-26d, 409) do server kiểm.
+// Lưới KHÔNG phân trang (Q-023, chủ dự án chốt 27/10/2026): nút Lưu gửi CẢ lưới của phạm vi lưu (Tuần + Nhà máy + Nguyên liệu) trong một transaction.
+// Q-062 (04/11/2026): nháp luôn giữ đủ dòng của phạm vi; lọc NCC và ô Tìm chỉ ẨN bớt dòng khi vẽ (planView.ts), Lưu vẫn gửi đủ dòng nên dòng ẩn không
+// bị xóa nhầm. Chỉ Tuần, Nhà máy, Nguyên liệu mới tải lại từ server (đổi phạm vi). Mọi luật (BR-26, BR-26a, BR-26c, BR-26d, 409) do server kiểm.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04). Thông báo, lỗi do client sinh cất dạng hàm `(t) => chữ` (heldMessage.ts) và dịch lúc vẽ; lời giải thích
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -13,10 +14,11 @@ import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
-import { ALERT_ERROR, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
+import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
-import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek, type SaveLine } from './deliveryPlanApi';
+import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
+import { buildSaveLines, cellChanged, countChangedCells, dayTotals, isFiltering, toBaseline, todayIn, visibleLines, type Baseline } from './planView';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Input, Select } from '../ui/Field';
@@ -52,13 +54,9 @@ function fromServer(line: PlanLine, i: number): DraftLine {
   };
 }
 
-const snapshot = (lines: DraftLine[]) => JSON.stringify(lines.map((l) => [l.key, l.cells]));
-
-/** Số tấn người dùng gõ: '' → null (ô trống); dấu phẩy thập phân chấp nhận; không phải số → NaN (chặn trước khi gửi). */
-function parseCell(text: string): number | null {
-  const s = text.trim().replace(',', '.');
-  return s === '' ? null : Number(s);
-}
+// Cột trái dính khi cuộn ngang: nhà máy/NL (luôn dính), NCC/PO/ghi chú (chỉ từ 768px để màn hẹp còn chỗ cho ô ngày).
+const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-52 md:min-w-52 md:max-w-52 bg-surface-raised';
+const COL2 = 'md:sticky md:left-52 md:z-[1] md:w-44 md:min-w-44 md:max-w-44 bg-surface-raised';
 
 export function DeliveryPlanPage() {
   const { user } = useAuth();
@@ -71,15 +69,15 @@ export function DeliveryPlanPage() {
   const [weekRequest, setWeekRequest] = useState('');
   const [factoryId, setFactoryId] = useState('');
   const [materialId, setMaterialId] = useState('');
+  // Lọc NCC và tìm chỉ ẩn dòng khi vẽ (Q-062): không đi vào truy vấn tải lưới.
   const [supplierId, setSupplierId] = useState('');
-  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [week, setWeek] = useState<PlanWeek | null>(null);
   const [draft, setDraft] = useState<DraftLine[]>([]);
-  const [baseline, setBaseline] = useState('[]');
+  const [baseline, setBaseline] = useState<Baseline>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<Held | null>(null);
@@ -94,6 +92,7 @@ export function DeliveryPlanPage() {
   /** Kết quả "Đề xuất" lần bấm gần nhất (khung thiếu nguồn, thông báo); bỏ khi đổi tuần, bộ lọc, tải lại. */
   const [suggestion, setSuggestion] = useState<PlanSuggestions | null>(null);
   const [suggestNotes, setSuggestNotes] = useState<Held[]>([]);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -102,20 +101,16 @@ export function DeliveryPlanPage() {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setLoadError(null);
-    getWeek({ weekStart: weekRequest || undefined, factoryId, materialId, supplierId, search }, controller.signal)
+    // Chỉ phạm vi lưu (Tuần + Nhà máy + Nguyên liệu): nháp luôn đủ dòng để Lưu không xóa nhầm dòng đang ẩn (Q-062).
+    getWeek({ weekStart: weekRequest || undefined, factoryId, materialId }, controller.signal)
       .then((data) => {
         const lines = data.lines.map(fromServer);
         setWeek(data);
         setDraft(lines);
-        setBaseline(snapshot(lines));
+        setBaseline(toBaseline(lines));
         setSaveErrors([]);
         setCellErrors(new Set());
         setConflict(false);
@@ -131,14 +126,19 @@ export function DeliveryPlanPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [weekRequest, factoryId, materialId, supplierId, search, reloadKey]);
+  }, [weekRequest, factoryId, materialId, reloadKey]);
 
-  const dirty = useMemo(() => snapshot(draft) !== baseline, [draft, baseline]);
-  const filteredView = supplierId !== '' || search !== '';
-  const editable = canEdit && !filteredView && !loadError && week !== null;
+  const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
+  const dirty = changed > 0;
+  const filter = useMemo(() => ({ supplierId, search }), [supplierId, search]);
+  const filtering = isFiltering(filter);
+  const view = useMemo(() => visibleLines(draft, filter), [draft, filter]);
+  const totals = useMemo(() => dayTotals(view.rows), [view.rows]);
+  const editable = canEdit && !loadError && week !== null;
   const weekStart = week?.weekStart ?? weekRequest;
+  const today = todayIn(timeZone);
 
-  /** Đổi tuần hoặc bộ lọc khi còn thay đổi chưa lưu: hỏi trước (mất bản nháp). */
+  /** Đổi tuần hoặc phạm vi (nhà máy, nguyên liệu) khi còn thay đổi chưa lưu: hỏi trước (mất bản nháp). Lọc NCC và tìm không tải lại nên không cần hỏi. */
   function guard(change: () => void) {
     if (dirty && !window.confirm(dp.unsavedConfirm)) return;
     change();
@@ -147,6 +147,7 @@ export function DeliveryPlanPage() {
   function setCell(key: string, day: number, value: string) {
     setDraft((rows) => rows.map((r) => (r.key === key ? { ...r, cells: r.cells.map((c, d) => (d === day ? value : c)) } : r)));
     setCellErrors((s) => {
+      if (!s.has(`${key}:${day}`)) return s;
       const next = new Set(s);
       next.delete(`${key}:${day}`);
       return next;
@@ -159,19 +160,10 @@ export function DeliveryPlanPage() {
     setWarnings([]);
     setSaveErrors([]);
     setConflict(false);
-    const local = new Set<string>();
-    const sent: { draft: DraftLine; line: SaveLine }[] = [];
-    for (const d of draft) {
-      const planned = d.cells.map(parseCell);
-      planned.forEach((v, i) => {
-        if (v !== null && Number.isNaN(v)) local.add(`${d.key}:${i}`);
-      });
-      // Dòng không còn ô nào có lượng = người dùng đã xóa hết; không gửi (server xóa dòng cũ không còn trong lưới).
-      if (planned.every((v) => v === null)) continue;
-      sent.push({ draft: d, line: { factoryId: d.factoryId, materialId: d.materialId, supplierId: d.supplierId, poNumber: d.poNumber, note: d.note, planned } });
-    }
-    if (local.size > 0) {
-      setCellErrors(local);
+    // Gửi TOÀN BỘ nháp, kể cả dòng đang bị lọc ẩn (Q-062).
+    const { sent, invalidCells } = buildSaveLines(draft);
+    if (invalidCells.size > 0) {
+      setCellErrors(invalidCells);
       setSaveErrors([held((m) => m.deliveryPlans.cellInvalid)]);
       return;
     }
@@ -184,8 +176,8 @@ export function DeliveryPlanPage() {
         lines: sent.map((s) => s.line),
         lastUpdatedAt: week.lastUpdatedAt,
       });
-      const changed = result.changedCells;
-      setNotice(changed > 0 ? held((m) => m.deliveryPlans.saved(fmt.int(changed))) : held((m) => m.deliveryPlans.nothingToSave));
+      const n = result.changedCells;
+      setNotice(n > 0 ? held((m) => m.deliveryPlans.saved(fmt.int(n))) : held((m) => m.deliveryPlans.nothingToSave));
       setWarnings(result.warnings);
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -210,7 +202,7 @@ export function DeliveryPlanPage() {
     }
   }
 
-  /** Nút "Đề xuất" (BR-36b): chỉ chạy khi bấm, tại tuần và bộ lọc nhà máy, nguyên liệu đang xem; chỉ điền nháp, chưa ghi CSDL. */
+  /** Nút "Đề xuất" (BR-36b): chỉ chạy khi bấm, tại tuần và bộ lọc nhà máy, nguyên liệu đang xem; chỉ điền nháp, chưa ghi CSDL. Tác động cả nháp (không chỉ dòng đang hiện). */
   async function suggest() {
     if (!week) return;
     setSuggesting(true);
@@ -253,94 +245,108 @@ export function DeliveryPlanPage() {
     setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
   }
 
+  function clearFilter() {
+    setSupplierId('');
+    setSearch('');
+  }
+
+  /** Enter / ↓ xuống ô cùng ngày của dòng kế, Shift+Enter / ↑ lên dòng trước (Tab đi sang ô kế theo thứ tự DOM: hết ngày thì xuống dòng sau). */
+  const onCellKey = useMemo(
+    () => (e: KeyboardEvent<HTMLInputElement>) => {
+      const step = e.key === 'Enter' ? (e.shiftKey ? -1 : 1) : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (step === 0) return;
+      const [r, d] = (e.currentTarget.dataset.cell ?? '').split(':').map(Number);
+      const next = gridRef.current?.querySelector<HTMLInputElement>(`[data-cell="${r + step}:${d}"]`);
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+      next.select();
+    },
+    [],
+  );
+
   const days = week?.days ?? [];
   const empty = !loading && !loadError && draft.length === 0;
+  const allHidden = !loading && !loadError && draft.length > 0 && view.rows.length === 0;
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader
-        title={dp.title}
-        subtitle={dp.subtitle}
-        actions={
-          canEdit && (
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={dp.suggestTitle}>
-                {suggesting ? dp.suggesting : dp.suggest}
-              </Button>
-              <Button disabled={!editable} onClick={() => setAdding(true)}>
-                {dp.addLine}
-              </Button>
-              <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
-                {saving ? dp.saving : dp.save}
-              </Button>
-            </div>
-          )
-        }
-      />
+      <PageHeader title={dp.title} subtitle={dp.subtitle} />
 
-      <div className={`${CARD} flex flex-wrap items-end gap-3 border-l-4 border-l-primary p-4`}>
+      <div role="group" aria-label={dp.filter.bar} className={`${CARD} z-30 flex flex-wrap items-end gap-x-3 gap-y-2 border-l-4 border-l-primary px-3 py-2 md:sticky md:top-0`}>
         <div className="flex items-end gap-1">
-          <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>‹</Button>
+          <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
+            ‹
+          </Button>
           <Field label={dp.filter.weekStart}>
-            {(c) => <Input {...c} type="date" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
+            {(c) => <Input {...c} type="date" className="w-40" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
           </Field>
-          <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>›</Button>
+          <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
+            ›
+          </Button>
         </div>
         <Field label={dp.filter.factory}>
           {(c) => (
-            <Select {...c} value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
-            <option value="">{t.common.table.all}</option>
-            {factories.map((f) => (
-              <option key={f.factoryId} value={f.factoryId}>
-                {f.factoryCode}
-              </option>
-            ))}
+            <Select {...c} className="w-32" value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
+              <option value="">{t.common.table.all}</option>
+              {factories.map((f) => (
+                <option key={f.factoryId} value={f.factoryId}>
+                  {f.factoryCode}
+                </option>
+              ))}
             </Select>
           )}
         </Field>
         <Field label={dp.filter.material}>
           {(c) => (
-            <Select {...c} value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
-            <option value="">{t.common.table.all}</option>
-            {materials.map((m) => (
-              <option key={m.materialId} value={m.materialId}>
-                {m.materialCode}
-              </option>
-            ))}
+            <Select {...c} className="w-36" value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
+              <option value="">{t.common.table.all}</option>
+              {materials.map((m) => (
+                <option key={m.materialId} value={m.materialId}>
+                  {m.materialCode}
+                </option>
+              ))}
             </Select>
           )}
         </Field>
         <Field label={dp.filter.supplier}>
           {(c) => (
-            <Select {...c} value={supplierId} onChange={(e) => guard(() => setSupplierId(e.target.value))}>
-            <option value="">{t.common.table.all}</option>
-            {suppliers.map((s) => (
-              <option key={s.supplierId} value={s.supplierId}>
-                {s.supplierCode}
-              </option>
-            ))}
+            <Select {...c} className="w-36" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+              <option value="">{t.common.table.all}</option>
+              {suppliers.map((s) => (
+                <option key={s.supplierId} value={s.supplierId}>
+                  {s.supplierCode}
+                </option>
+              ))}
             </Select>
           )}
         </Field>
         <Field label={dp.filter.search} className="min-w-40 flex-1">
-          {(c) => (
-            <Input
-              {...c}
-              type="search"
-              placeholder={dp.filter.searchPlaceholder}
-              value={searchInput}
-              disabled={dirty}
-              title={dirty ? dp.filter.searchLocked : undefined}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-          )}
+          {(c) => <Input {...c} type="search" placeholder={dp.filter.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />}
         </Field>
+        {canEdit && (
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
+              {suggesting ? dp.suggesting : dp.suggest}
+            </Button>
+            <Button disabled={!editable} onClick={() => setAdding(true)}>
+              {dp.addLine}
+            </Button>
+            <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
+              {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
+            </Button>
+          </div>
+        )}
       </div>
 
-      {filteredView && canEdit && (
-        <p role="status" className={ALERT_WARN}>
-          {dp.viewOnly}
-        </p>
+      {filtering && !loadError && week !== null && (
+        <div role="status" className={`${ALERT_INFO} flex flex-wrap items-center justify-between gap-2`}>
+          <div>
+            <p>{dp.hiddenBanner(fmt.int(view.summary.shown), fmt.int(view.summary.total), fmt.int(view.summary.hidden))}</p>
+            {canEdit && <p className="text-xs">{dp.suggestScope}</p>}
+          </div>
+          <Button onClick={clearFilter}>{dp.filter.clear}</Button>
+        </div>
       )}
       {notice && (
         <div role="status" className={ALERT_OK}>
@@ -383,9 +389,7 @@ export function DeliveryPlanPage() {
               <li key={i}>{m.msg(t)}</li>
             ))}
           </ul>
-          {conflict && (
-            <Button onClick={() => setReloadKey((k) => k + 1)}>{dp.reloadGrid}</Button>
-          )}
+          {conflict && <Button onClick={() => setReloadKey((k) => k + 1)}>{dp.reloadGrid}</Button>}
         </div>
       )}
       {loadError && (
@@ -395,45 +399,73 @@ export function DeliveryPlanPage() {
         </div>
       )}
 
-      <Card title={dp.grid.title} band bodyClassName="overflow-x-auto" busy={loading}>
+      <Card title={dp.grid.title} band bodyClassName="p-0" busy={loading}>
         {loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
-        {!loading && empty && <p className="p-4 text-sm text-fg-muted">{filteredView || factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
-        {!loading && !loadError && draft.length > 0 && (
-          <table className="w-full min-w-[56rem] text-sm">
-            <thead className="bg-primary-tint text-left text-primary">
-              <tr>
-                <th className="px-3 py-2 font-semibold">{dp.grid.factoryMaterial}</th>
-                <th className="px-3 py-2 font-semibold">{dp.grid.supplierPoNote}</th>
-                {days.map((d, i) => (
-                  <th key={d} className="px-2 py-2 text-right font-semibold">
-                    {dp.days[i]}
-                    <span className="block text-xs font-normal text-fg-muted">{fmt.date(d, timeZone).slice(0, 5)}</span>
-                  </th>
-                ))}
-                <th className="px-3 py-2 text-right font-semibold">{dp.grid.total}</th>
-                {editable && <th className="px-2 py-2" />}
-              </tr>
-            </thead>
-            <tbody>
-              {draft.map((l) => {
-                const plannedTotal = l.cells.reduce((s, c) => s + (Number(c.trim().replace(',', '.')) || 0), 0);
-                const receivedTotal = l.received.reduce((s, v) => s + v, 0);
-                return (
+        {!loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
+        {allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
+        {!loading && !loadError && view.rows.length > 0 && (
+          // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
+          <div ref={gridRef} role="region" aria-label={dp.grid.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
+            <table className="w-full min-w-[60rem] border-separate border-spacing-0 text-sm">
+              <thead className="text-left text-primary">
+                <tr>
+                  <th className={`${COL1} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.factoryMaterial}</th>
+                  <th className={`${COL2} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.supplierPoNote}</th>
+                  {days.map((d, i) => (
+                    <th
+                      key={d}
+                      aria-current={d === today ? 'date' : undefined}
+                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold ${d === today ? 'border-b-2 border-b-primary' : ''}`}
+                    >
+                      {dp.days[i]}
+                      <span className="block text-xs font-normal text-fg-muted">
+                        {fmt.date(d, timeZone).slice(0, 5)}
+                        {d === today && <span className="sr-only"> ({dp.grid.todayAria})</span>}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-3 py-2 text-right font-semibold">{dp.grid.total}</th>
+                  {editable && <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2" />}
+                </tr>
+              </thead>
+              <tbody>
+                {view.rows.map((l, r) => (
                   <PlanRows
                     key={l.key}
                     line={l}
+                    row={r}
                     editable={editable}
-                    dirty={dirty}
+                    shortVisible={!dirty}
                     cellErrors={cellErrors}
-                    plannedTotal={plannedTotal}
-                    receivedTotal={receivedTotal}
+                    baseline={baseline}
+                    todayIndex={days.indexOf(today)}
                     onCell={setCell}
-                    onRemove={() => setDraft((rows) => rows.filter((r) => r.key !== l.key))}
+                    onKey={onCellKey}
+                    onRemove={setDraft}
                   />
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="font-semibold">
+                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-96 md:min-w-96 md:max-w-96`}>
+                    {dp.grid.dayTotal}
+                    {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
+                  </th>
+                  {totals.planned.map((v, d) => (
+                    <td key={d} className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
+                      {tons(v)}
+                      <span className="block text-xs font-normal text-fg-muted">{totals.received[d] === 0 ? '' : tons(totals.received[d])}</span>
+                    </td>
+                  ))}
+                  <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-right">
+                    {tons(totals.planned.reduce((s, v) => s + v, 0))}
+                    <span className="block text-xs font-normal text-fg-muted">{tons(totals.received.reduce((s, v) => s + v, 0))}</span>
+                  </td>
+                  {editable && <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint" />}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         )}
       </Card>
 
@@ -444,63 +476,83 @@ export function DeliveryPlanPage() {
 
 function PlanRows({
   line,
+  row,
   editable,
-  dirty,
+  shortVisible,
   cellErrors,
-  plannedTotal,
-  receivedTotal,
+  baseline,
+  todayIndex,
   onCell,
+  onKey,
   onRemove,
 }: {
   line: DraftLine;
+  /** Chỉ số dòng trong danh sách ĐANG HIỆN: dùng cho phím Enter/mũi tên giữa các ô. */
+  row: number;
   editable: boolean;
-  dirty: boolean;
+  /** Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi nào. */
+  shortVisible: boolean;
   cellErrors: Set<string>;
-  plannedTotal: number;
-  receivedTotal: number;
+  baseline: Baseline;
+  todayIndex: number;
   onCell(key: string, day: number, value: string): void;
-  onRemove(): void;
+  onKey(e: KeyboardEvent<HTMLInputElement>): void;
+  onRemove(update: (rows: DraftLine[]) => DraftLine[]): void;
 }) {
   const { t, fmt } = useI18n();
   const g = t.deliveryPlans.grid;
   const tons = (v: number) => fmt.dec(v, 3);
   const muted = 'text-xs text-fg-muted';
-  const draftRow = line.draft ? 'bg-highlight/10' : '';
-  // Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi.
-  const shortVisible = line.short !== null && !dirty;
+  const plannedTotal = line.cells.reduce((s, c) => s + (Number(c.trim().replace(',', '.')) || 0), 0);
+  const receivedTotal = line.received.reduce((s, v) => s + v, 0);
+  const shortOk = line.short !== null && shortVisible;
+  // Dòng nháp "Đề xuất": vạch vàng bên trái (nền ô dính phải đặc nên không tô cả hàng).
+  const draftEdge = line.draft ? 'border-l-4 border-l-highlight' : 'border-l-4 border-l-transparent';
+  const todayCol = (d: number) => (d === todayIndex ? 'bg-primary-tint' : '');
   return (
     <>
-      <tr className={`border-t border-line ${draftRow}`}>
-        <td className="px-3 py-2 align-top">
-          <div className="font-semibold">
-            {line.factoryCode}
-            {line.draft && <span className="ml-2 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
+      <tr className="group">
+        <td className={`${COL1} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
+          <div className="flex items-center gap-2 font-semibold">
+            <span className="truncate">{line.materialCode}</span>
+            {line.draft && <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
           </div>
-          <div>{line.materialCode}</div>
-          <div className={muted}>{line.materialName}</div>
+          <div className={`${muted} truncate`} title={line.materialName}>
+            {line.materialName}
+          </div>
+          <div className={muted}>{line.factoryCode}</div>
         </td>
-        <td className="px-3 py-2 align-top">
-          <div>{line.supplierCode}</div>
+        <td className={`${COL2} border-t border-line px-3 py-2 align-top`}>
+          <div className="truncate" title={line.supplierName}>
+            {line.supplierCode}
+          </div>
           <div className={muted}>{line.poNumber ? g.po(line.poNumber) : g.noPo}</div>
-          {line.note && <div className={muted}>{line.note}</div>}
+          {line.note && (
+            <div className={`${muted} truncate`} title={line.note}>
+              {line.note}
+            </div>
+          )}
         </td>
         {line.cells.map((c, d) => {
           const bad = cellErrors.has(`${line.key}:${d}`);
+          const edited = cellChanged(baseline, line.key, d, c);
           const delivery = c !== '' ? line.hints?.[d] : undefined;
           const lines = delivery ? explainLines(t, fmt, delivery) : [];
           return (
-            <td key={d} className={`px-1 py-1 align-top ${delivery ? 'bg-primary-tint' : ''}`}>
+            <td key={d} className={`border-t border-line px-1 py-1 align-top ${todayCol(d)}`}>
               {editable ? (
                 <Input
                   inputMode="decimal"
+                  data-cell={`${row}:${d}`}
                   aria-label={g.cellAria(line.factoryCode, line.materialCode, t.deliveryPlans.days[d])}
                   aria-invalid={bad}
-                  className="w-20! px-2 text-right"
+                  className={`h-10 min-w-20 px-2 text-right ${edited ? 'bg-highlight/25! border-highlight!' : ''}`}
                   value={c}
                   onChange={(e) => onCell(line.key, d, e.target.value)}
+                  onKeyDown={onKey}
                 />
               ) : (
-                <div className="px-2 py-2 text-right">{c === '' ? <span className="text-fg-muted">—</span> : tons(Number(c))}</div>
+                <div className={`px-2 py-2 text-right ${edited ? 'bg-highlight/25' : ''}`}>{c === '' ? <span className="text-fg-muted">—</span> : tons(Number(c))}</div>
               )}
               {delivery && (
                 <span className="block text-right text-xs text-primary" title={lines.join('\n')} aria-label={g.hintAria(lines.join('; '))}>
@@ -510,19 +562,21 @@ function PlanRows({
             </td>
           );
         })}
-        <td className="px-3 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
+        <td className="border-t border-line px-3 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
         {editable && (
-          <td className="px-2 py-2 align-top">
-            <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={onRemove}>{g.remove}</Button>
+          <td className="border-t border-line px-2 py-2 align-top">
+            <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={() => onRemove((rows) => rows.filter((r) => r.key !== line.key))}>
+              {g.remove}
+            </Button>
           </td>
         )}
       </tr>
       <tr className={muted}>
-        <td className="px-3 pb-1" colSpan={2}>
+        <td className={`${COL1} ${draftEdge} px-3 pb-1`} colSpan={2}>
           {g.received}
         </td>
         {line.received.map((v, d) => (
-          <td key={d} className="px-2 pb-1 text-right">
+          <td key={d} className={`px-2 pb-1 text-right ${todayCol(d)}`}>
             {v === 0 ? '' : tons(v)}
           </td>
         ))}
@@ -530,15 +584,15 @@ function PlanRows({
         {editable && <td />}
       </tr>
       <tr className={muted}>
-        <td className="px-3 pb-2" colSpan={2}>
+        <td className={`${COL1} ${draftEdge} px-3 pb-2`} colSpan={2}>
           {g.short}
         </td>
         {line.cells.map((_, d) => (
-          <td key={d} className={`px-2 pb-2 text-right ${shortVisible && line.short![d] < 0 ? 'text-warning' : ''}`}>
-            {shortVisible && line.short![d] !== 0 ? tons(line.short![d]) : ''}
+          <td key={d} className={`px-2 pb-2 text-right ${todayCol(d)} ${shortOk && line.short![d] < 0 ? 'text-warning' : ''}`}>
+            {shortOk && line.short![d] !== 0 ? tons(line.short![d]) : ''}
           </td>
         ))}
-        <td className="px-3 pb-2 text-right">{shortVisible ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
+        <td className="px-3 pb-2 text-right">{shortOk ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
         {editable && <td />}
       </tr>
     </>
