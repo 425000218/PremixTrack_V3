@@ -272,6 +272,8 @@ Nguồn: đặc tả 5.7, 5.9; BR-36, BR-36a, BR-36b, BR-36c; AC-T36.xx.
 - **AC-SUP-06.3 (Error):** Given lỗi ở một dòng của lưới; When lưu; Then không dòng nào được ghi (cả lưới một transaction).
 - **AC-SUP-06.4 (Happy, Q-062):** Given lưới tuần có nhiều dòng NCC/PO của một nguyên liệu; When lọc theo NCC hoặc gõ ô Tìm rồi sửa ô và Lưu; Then lưới vẫn sửa được, dòng bị ẩn không bị xóa (Lưu gửi đủ dòng của phạm vi Tuần + Nhà máy + Nguyên liệu), chặn xung đột 409 và cảnh báo của server giữ nguyên.
 - **AC-SUP-06.5 (UX, Q-062):** Given đang lọc NCC hoặc có từ khóa; When xem lưới; Then thấy dải "Đang hiển thị X/Y dòng (Z dòng ẩn do bộ lọc). Lưu sẽ lưu cả dòng ẩn" kèm nút "Bỏ lọc" (bỏ lọc trả lại đủ dòng); nút "Đề xuất" ghi rõ tác động cả nháp, không chỉ phần đang hiện.
+- **AC-SUP-06.6 (UX):** Given vừa Lưu và server trả cảnh báo "vượt PO còn lại" của cả tuần (có thể hàng chục dòng); When xem banner; Then banner mặc định thu gọn thành tiêu đề kèm số lượng và nút mở/đóng, danh sách mở ra nằm trong khung cuộn có chiều cao giới hạn, cảnh báo thuộc dòng vừa sửa xếp trước kèm nhãn "Vừa sửa", thanh lọc dính không che banner.
+- **AC-SUP-06.7 (UX):** Given lưới tuần ở màn 1280px hoặc 1536px; When xem và sửa; Then bảng vừa khung (không cuộn ngang), nút "Xóa" ở cột cuối thấy đủ và bấm được; ở màn hẹp (375px) cho phép cuộn ngang nhưng cột Nhà máy · Nguyên liệu và cột hành động vẫn dính hai mép.
 Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 
 #### US-SUP-07: Đề nghị mua (F08) · `ĐÃ CÓ` (bước 11, 26/10/2026)

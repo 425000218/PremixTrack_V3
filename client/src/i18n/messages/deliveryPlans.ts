@@ -39,6 +39,11 @@ export const vi = {
   emptyWeek: (canAdd: boolean) => `Tuần này chưa có kế hoạch giao${canAdd ? '. Bấm "Thêm dòng" để lập kế hoạch.' : '.'}`,
   overPo: {
     title: 'Vượt PO còn lại (đã lưu, chỉ cảnh báo):',
+    summary: (n: string) => `${n} cảnh báo vượt PO còn lại (đã lưu, chỉ cảnh báo)`,
+    editedNote: (n: string) => `${n} thuộc dòng vừa sửa, xếp lên đầu`,
+    show: 'Xem danh sách',
+    hide: 'Thu gọn',
+    edited: 'Vừa sửa',
     item: (p: { factory: string; material: string; po: string; date: string; planned: string; remaining: string }) =>
       `${p.factory} · ${p.material} · PO ${p.po}: kế hoạch sau ngày chốt ${p.date} là ${p.planned} tấn, PO còn lại ${p.remaining} tấn`,
   },
@@ -155,6 +160,11 @@ export const en: typeof vi = {
   emptyWeek: (canAdd: boolean) => `No delivery plan for this week yet${canAdd ? '. Click "Add row" to make a plan.' : '.'}`,
   overPo: {
     title: 'Exceeds the remaining PO (saved, warning only):',
+    summary: (n: string) => `${n} ${n === '1' ? 'warning' : 'warnings'}: exceeds the remaining PO (saved, warning only)`,
+    editedNote: (n: string) => `${n} from the rows you just edited, listed first`,
+    show: 'Show list',
+    hide: 'Collapse',
+    edited: 'Just edited',
     item: (p: { factory: string; material: string; po: string; date: string; planned: string; remaining: string }) =>
       `${p.factory} · ${p.material} · PO ${p.po}: the plan after snapshot date ${p.date} is ${p.planned} tons, the remaining PO is ${p.remaining} tons`,
   },
