@@ -34,6 +34,16 @@ interface PlanViewModule {
   cellChanged(baseline: Record<string, string[]>, key: string, day: number, value: string): boolean;
   dayTotals(rows: DraftLine[]): { planned: number[]; received: number[] };
   todayIn(timeZone: string, now?: Date): string;
+  editedWarningKeys(draft: DraftLine[], baseline: Record<string, string[]>): Set<string>;
+  orderWarnings(w: Warning[], edited: Set<string>): { items: { warning: Warning; edited: boolean }[]; editedCount: number };
+}
+interface Warning {
+  factoryCode: string;
+  materialCode: string;
+  poNumber: string;
+  plannedAfter: number;
+  remaining: number;
+  snapshotDate: string;
 }
 const clientDir = path.resolve(__dirname, '../../../client/src/delivery-plans');
 const view = (await import(/* @vite-ignore */ pathToFileURL(path.join(clientDir, 'planView.ts')).href)) as PlanViewModule;
@@ -235,5 +245,70 @@ describe('AC-SUP-06.4: trang không còn chế độ chỉ xem do lọc và khô
     expect(messages).toContain('Save will also save the hidden rows');
     expect(messages).toContain('Nút "Đề xuất" tác động cả nháp');
     expect(messages).toContain('acts on the whole draft');
+  });
+});
+
+describe('AC-SUP-06.6: banner "Vượt PO còn lại" gọn, ưu tiên cảnh báo của dòng vừa sửa', () => {
+  const w = (factoryCode: string, materialCode: string, poNumber: string): Warning => ({ factoryCode, materialCode, poNumber, plannedAfter: 5, remaining: 3, snapshotDate: '2026-11-01' });
+  // Server trả cảnh báo của CẢ tuần (đã thấy 19 dòng) dù chỉ sửa 1 ô.
+  const all = [w('HG', 'NL-A', 'PO-1'), w('HG', 'NL-A', 'PO-2'), w('BD', 'NL-B', 'PO-9'), w('HG', 'NL-C', 'PO-5')];
+
+  it('chỉ dòng có ô đổi so với lúc tải mới vào danh sách "vừa sửa"; dòng không đổi thì không', () => {
+    const d = draft();
+    const base = view.toBaseline(d);
+    d[1] = { ...d[1], cells: cells('', '3', '9') }; // s1 (NL-A, PO-2) đổi ô T4: 4 → 9
+    expect([...view.editedWarningKeys(d, base)]).toEqual(['HG|NL-A|PO-2']);
+    expect(view.editedWarningKeys(draft(), view.toBaseline(draft())).size).toBe(0);
+  });
+
+  it('đưa cảnh báo của dòng vừa sửa lên đầu, giữ thứ tự server trong mỗi nhóm, đếm đúng; tổng số không đổi (4)', () => {
+    const r = view.orderWarnings(all, new Set(['HG|NL-A|PO-2', 'BD|NL-B|PO-9']));
+    expect(r.items.map((i) => i.warning.poNumber)).toEqual(['PO-2', 'PO-9', 'PO-1', 'PO-5']);
+    expect(r.items.map((i) => i.edited)).toEqual([true, true, false, false]);
+    expect(r.editedCount).toBe(2);
+    expect(r.items).toHaveLength(4);
+  });
+
+  it('không sửa dòng nào có cảnh báo: giữ nguyên thứ tự, editedCount = 0', () => {
+    const r = view.orderWarnings(all, new Set());
+    expect(r.items.map((i) => i.warning.poNumber)).toEqual(['PO-1', 'PO-2', 'PO-9', 'PO-5']);
+    expect(r.editedCount).toBe(0);
+  });
+
+  it('banner thu gọn mặc định, có nút mở/đóng, danh sách cuộn trong khung giới hạn; trang không còn liệt kê cảnh báo trực tiếp (VI + EN)', () => {
+    const banner = fs.readFileSync(path.join(clientDir, 'OverPoBanner.tsx'), 'utf8');
+    const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
+    const messages = fs.readFileSync(path.resolve(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
+    expect(banner).toContain('useState(false)');
+    expect(banner).toContain('aria-expanded');
+    expect(banner).toMatch(/max-h-[0-9]+ [^"]*overflow-y-auto/);
+    expect(banner).toContain('scroll-mt-');
+    expect(page).toContain('<OverPoBanner');
+    expect(page).not.toContain('dp.overPo.item');
+    expect(page).toContain('editedWarningKeys(draft, baseline)');
+    expect(messages).toContain('cảnh báo vượt PO còn lại');
+    expect(messages).toContain('exceeds the remaining PO');
+  });
+});
+
+describe('AC-SUP-06.7: lưới vừa khung, nút Xóa luôn thấy đủ', () => {
+  const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
+  it('tổng bề rộng cột cố định ở md+ không vượt vùng cuộn 976px ở màn 1280px (1280 − thanh bên 240 − lề 32 − viền 2 − thanh cuộn dọc 15 − dự phòng)', () => {
+    const col1 = Number(/const COL1 = '[^']*md:w-([0-9]+)/.exec(page)![1]) * 4; // px
+    const col2 = Number(/const COL2 = '[^']*md:w-([0-9]+)/.exec(page)![1]) * 4;
+    const act = Number(/const ACT = '[^']*min-w-([0-9]+)/.exec(page)![1]) * 4;
+    const dayInput = Number(/h-10 min-w-([0-9]+)/.exec(page)![1]) * 4 + 8; // ô ngày: input + px-1 của td
+    const total = 96; // cột Tổng (đo thực tế 96px ở 1280px)
+    expect(col1 + col2 + 7 * dayInput + total + act).toBeLessThanOrEqual(976);
+  });
+  it('chân bảng (colSpan=2) rộng đúng bằng COL1 + COL2 để cột dính không lệch', () => {
+    const col1 = Number(/const COL1 = '[^']*md:w-([0-9]+)/.exec(page)![1]);
+    const col2 = Number(/const COL2 = '[^']*md:w-([0-9]+)/.exec(page)![1]);
+    expect(Number(/colSpan=[{]2[}][^\r\n]*md:w-([0-9]+)/.exec(page)![1])).toBe(col1 + col2);
+  });
+  it('cột hành động dính phải (màn hẹp vẫn bấm được), cột trái vẫn dính trái', () => {
+    expect(page).toMatch(/const ACT = 'sticky right-0/);
+    expect(page).toMatch(/const COL1 = 'sticky left-0/);
+    expect(page).not.toContain('min-w-[60rem]');
   });
 });

@@ -2,7 +2,7 @@
 // Nguyên tắc: nháp (DraftLine[]) LUÔN giữ đủ dòng của phạm vi lưu (Tuần + Nhà máy + Nguyên liệu). Lọc NCC và ô Tìm chỉ ẨN bớt dòng khi vẽ;
 // nút Lưu vẫn gửi đủ dòng (buildSaveLines nhận cả nháp) nên dòng ẩn không bị `usp_DeliveryPlan_SaveWeek` xóa nhầm. Không có công thức nghiệp vụ ở đây (G3):
 // chỉ lọc, cộng tổng hiển thị và đếm ô đã đổi.
-import type { SaveLine } from './deliveryPlanApi';
+import type { PlanWarning, SaveLine } from './deliveryPlanApi';
 import type { DraftLine } from './planDraft';
 
 export interface ViewFilter {
@@ -127,4 +127,28 @@ export function todayIn(timeZone: string, now: Date = new Date()): string {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
   const get = (type: string) => p.find((x) => x.type === type)?.value ?? '';
   return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** Khóa gộp theo (nhà máy, nguyên liệu, PO): cùng khóa với cảnh báo "vượt PO còn lại" server trả về. */
+export const warningKey = (factoryCode: string, materialCode: string, poNumber: string | null) => `${factoryCode}|${materialCode}|${poNumber ?? ''}`;
+
+/** Khóa của các dòng có ít nhất một ô đổi so với lúc tải (tính TRƯỚC khi Lưu: sau Lưu lưới tải lại nên mất dấu). Chỉ để đánh dấu cảnh báo, không đổi dữ liệu gửi. */
+export function editedWarningKeys(draft: DraftLine[], baseline: Baseline): Set<string> {
+  const keys = new Set<string>();
+  for (const l of draft) {
+    if (l.cells.some((c, d) => cellChanged(baseline, l.key, d, c))) keys.add(warningKey(l.factoryCode, l.materialCode, l.poNumber));
+  }
+  return keys;
+}
+
+export interface OrderedWarnings {
+  /** Cảnh báo thuộc dòng vừa sửa xếp trước; trong mỗi nhóm giữ thứ tự server trả về. */
+  items: { warning: PlanWarning; edited: boolean }[];
+  editedCount: number;
+}
+
+export function orderWarnings(warnings: PlanWarning[], edited: Set<string>): OrderedWarnings {
+  const items = warnings.map((warning) => ({ warning, edited: edited.has(warningKey(warning.factoryCode, warning.materialCode, warning.poNumber)) }));
+  const first = items.filter((i) => i.edited);
+  return { items: [...first, ...items.filter((i) => !i.edited)], editedCount: first.length };
 }

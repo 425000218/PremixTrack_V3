@@ -16,9 +16,10 @@ import { held, heldError, heldLoadError, type Held } from '../purchase-requests/
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
-import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWarning, type PlanWeek } from './deliveryPlanApi';
+import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
-import { buildSaveLines, cellChanged, countChangedCells, dayTotals, isFiltering, toBaseline, todayIn, visibleLines, type Baseline } from './planView';
+import { OverPoBanner } from './OverPoBanner';
+import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Input, Select } from '../ui/Field';
@@ -55,8 +56,10 @@ function fromServer(line: PlanLine, i: number): DraftLine {
 }
 
 // Cột trái dính khi cuộn ngang: nhà máy/NL (luôn dính), NCC/PO/ghi chú (chỉ từ 768px để màn hẹp còn chỗ cho ô ngày).
-const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-52 md:min-w-52 md:max-w-52 bg-surface-raised';
-const COL2 = 'md:sticky md:left-52 md:z-[1] md:w-44 md:min-w-44 md:max-w-44 bg-surface-raised';
+const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-40 md:min-w-40 md:max-w-40 bg-surface-raised';
+const COL2 = 'md:sticky md:left-40 md:z-[1] md:w-32 md:min-w-32 md:max-w-32 bg-surface-raised';
+// Cột hành động (Xóa) dính phải: màn hẹp cuộn ngang vẫn bấm được; rộng đủ cho nút nên không bị cắt mép.
+const ACT = 'sticky right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
 
 export function DeliveryPlanPage() {
   const { user } = useAuth();
@@ -85,7 +88,7 @@ export function DeliveryPlanPage() {
   const [cellErrors, setCellErrors] = useState<Set<string>>(new Set());
   const [conflict, setConflict] = useState(false);
   const [notice, setNotice] = useState<Held | null>(null);
-  const [warnings, setWarnings] = useState<PlanWarning[]>([]);
+  const [warnings, setWarnings] = useState<OrderedWarnings>({ items: [], editedCount: 0 });
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -157,7 +160,7 @@ export function DeliveryPlanPage() {
   async function save() {
     if (!week) return;
     setNotice(null);
-    setWarnings([]);
+    setWarnings({ items: [], editedCount: 0 });
     setSaveErrors([]);
     setConflict(false);
     // Gửi TOÀN BỘ nháp, kể cả dòng đang bị lọc ẩn (Q-062).
@@ -167,6 +170,8 @@ export function DeliveryPlanPage() {
       setSaveErrors([held((m) => m.deliveryPlans.cellInvalid)]);
       return;
     }
+    // Dòng vừa sửa tính trước khi Lưu (sau Lưu lưới tải lại, baseline mới): để ưu tiên cảnh báo của chúng trong banner.
+    const edited = editedWarningKeys(draft, baseline);
     setSaving(true);
     try {
       const result = await saveWeek({
@@ -178,7 +183,7 @@ export function DeliveryPlanPage() {
       });
       const n = result.changedCells;
       setNotice(n > 0 ? held((m) => m.deliveryPlans.saved(fmt.int(n))) : held((m) => m.deliveryPlans.nothingToSave));
-      setWarnings(result.warnings);
+      setWarnings(orderWarnings(result.warnings, edited));
       setReloadKey((k) => k + 1);
     } catch (err) {
       if (!(err instanceof ApiError)) return setSaveErrors([held((m) => m.deliveryPlans.saveError)]);
@@ -353,25 +358,7 @@ export function DeliveryPlanPage() {
           {notice.msg(t)}
         </div>
       )}
-      {warnings.length > 0 && (
-        <div role="status" className={ALERT_WARN}>
-          <p className="font-semibold">{dp.overPo.title}</p>
-          <ul className="list-disc pl-5">
-            {warnings.map((w) => (
-              <li key={`${w.factoryCode}|${w.materialCode}|${w.poNumber}`}>
-                {dp.overPo.item({
-                  factory: w.factoryCode,
-                  material: w.materialCode,
-                  po: w.poNumber,
-                  date: fmt.date(w.snapshotDate, timeZone),
-                  planned: tons(w.plannedAfter),
-                  remaining: tons(w.remaining),
-                })}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <OverPoBanner result={warnings} timeZone={timeZone} />
       {suggestNotes.length > 0 && (
         <div role="status" className={suggestion?.status === 'OK' ? ALERT_OK : ALERT_WARN}>
           <ul className="list-disc pl-5">
@@ -406,7 +393,7 @@ export function DeliveryPlanPage() {
         {!loading && !loadError && view.rows.length > 0 && (
           // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
           <div ref={gridRef} role="region" aria-label={dp.grid.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
-            <table className="w-full min-w-[60rem] border-separate border-spacing-0 text-sm">
+            <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
               <thead className="text-left text-primary">
                 <tr>
                   <th className={`${COL1} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.factoryMaterial}</th>
@@ -424,8 +411,8 @@ export function DeliveryPlanPage() {
                       </span>
                     </th>
                   ))}
-                  <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-3 py-2 text-right font-semibold">{dp.grid.total}</th>
-                  {editable && <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2" />}
+                  <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold">{dp.grid.total}</th>
+                  {editable && <th className="sticky right-0 top-0 z-20 w-18 min-w-18 border-b border-line bg-primary-tint px-2 py-2" />}
                 </tr>
               </thead>
               <tbody>
@@ -447,7 +434,7 @@ export function DeliveryPlanPage() {
               </tbody>
               <tfoot>
                 <tr className="font-semibold">
-                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-96 md:min-w-96 md:max-w-96`}>
+                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-72 md:min-w-72 md:max-w-72`}>
                     {dp.grid.dayTotal}
                     {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
                   </th>
@@ -457,11 +444,11 @@ export function DeliveryPlanPage() {
                       <span className="block text-xs font-normal text-fg-muted">{totals.received[d] === 0 ? '' : tons(totals.received[d])}</span>
                     </td>
                   ))}
-                  <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-right">
+                  <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
                     {tons(totals.planned.reduce((s, v) => s + v, 0))}
                     <span className="block text-xs font-normal text-fg-muted">{tons(totals.received.reduce((s, v) => s + v, 0))}</span>
                   </td>
-                  {editable && <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint" />}
+                  {editable && <td className="sticky bottom-0 right-0 z-20 w-18 min-w-18 border-t-2 border-line-strong bg-primary-tint" />}
                 </tr>
               </tfoot>
             </table>
@@ -546,7 +533,7 @@ function PlanRows({
                   data-cell={`${row}:${d}`}
                   aria-label={g.cellAria(line.factoryCode, line.materialCode, t.deliveryPlans.days[d])}
                   aria-invalid={bad}
-                  className={`h-10 min-w-20 px-2 text-right ${edited ? 'bg-highlight/25! border-highlight!' : ''}`}
+                  className={`h-10 min-w-16 px-1.5 text-right ${edited ? 'bg-highlight/25! border-highlight!' : ''}`}
                   value={c}
                   onChange={(e) => onCell(line.key, d, e.target.value)}
                   onKeyDown={onKey}
@@ -562,9 +549,9 @@ function PlanRows({
             </td>
           );
         })}
-        <td className="border-t border-line px-3 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
+        <td className="border-t border-line px-2 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
         {editable && (
-          <td className="border-t border-line px-2 py-2 align-top">
+          <td className={`${ACT} border-t border-line py-2 align-top`}>
             <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={() => onRemove((rows) => rows.filter((r) => r.key !== line.key))}>
               {g.remove}
             </Button>
@@ -580,8 +567,8 @@ function PlanRows({
             {v === 0 ? '' : tons(v)}
           </td>
         ))}
-        <td className="px-3 pb-1 text-right">{tons(receivedTotal)}</td>
-        {editable && <td />}
+        <td className="px-2 pb-1 text-right">{tons(receivedTotal)}</td>
+        {editable && <td className={ACT} />}
       </tr>
       <tr className={muted}>
         <td className={`${COL1} ${draftEdge} px-3 pb-2`} colSpan={2}>
@@ -592,8 +579,8 @@ function PlanRows({
             {shortOk && line.short![d] !== 0 ? tons(line.short![d]) : ''}
           </td>
         ))}
-        <td className="px-3 pb-2 text-right">{shortOk ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
-        {editable && <td />}
+        <td className="px-2 pb-2 text-right">{shortOk ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
+        {editable && <td className={ACT} />}
       </tr>
     </>
   );
