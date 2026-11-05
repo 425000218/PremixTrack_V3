@@ -280,6 +280,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     'dashboard/DashboardPage.tsx',
     'position/PositionPage.tsx',
     'position/PositionDetailPage.tsx',
+    'position/PositionDetailBody.tsx',
     'position/DemandOverrideSection.tsx',
     'position/ProjectionSection.tsx',
     'position/positionUi.tsx',
@@ -325,7 +326,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
       expect(read(f), f).toContain('<PageHeader');
     }
     expect(read('dashboard/DashboardPage.tsx')).toMatch(/<Card title=\{d\.matrix\.title\} band/);
-    expect(read('position/PositionDetailPage.tsx')).toMatch(/<Card title=\{title\} band/);
+    expect(read('position/PositionDetailBody.tsx')).toMatch(/<Card title=\{title\} band/);
     expect(read('position/ProjectionSection.tsx')).toMatch(/<Card title=\{title\} band/);
     expect(read('position/DemandOverrideSection.tsx')).toMatch(/<Card title=\{dd\.title\} band/);
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toMatch(/<Card title=\{dp\.grid\.title\} band/);
@@ -368,7 +369,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('overflow-x-auto');
     for (const f of ['position/PositionDetailPage.tsx', 'transfers/TransferDetailPage.tsx']) expect(read(f), f).toMatch(/max-md:min-h-10/);
     // liên kết trong ô bảng: vùng chạm 40px bằng min-h-10 + lề âm để hàng bảng vẫn gọn
-    for (const f of ['position/PositionPage.tsx', 'transfers/TransferListPage.tsx', 'position/PositionDetailPage.tsx']) expect(read(f), f).toContain('max-md:-my-2.5 max-md:min-h-10');
+    for (const f of ['position/PositionPage.tsx', 'transfers/TransferListPage.tsx', 'position/PositionDetailBody.tsx']) expect(read(f), f).toContain('max-md:-my-2.5 max-md:min-h-10');
   });
 
   it('AC-ALL-06.14: thanh tiêu đề của Dialog dính ở mép trên (sticky) để nút × luôn thấy; LoginPage gắn aria-invalid cho ô tên đăng nhập khi trống', () => {
@@ -543,5 +544,133 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     const dialog = read('ui/Dialog.tsx');
     expect(dialog).toMatch(/sticky -top-5 z-10 -mx-5 -mt-5/);
     expect(dialog).not.toContain('sticky top-0');
+  });
+});
+
+// Panel chi tiết trượt (Drawer) và bảng bấm-dòng của màn Vị thế (đợt UI/UX 05/11/2026, nhánh feat/ui-vi-the-drawer).
+// Hành vi thật (focus vào panel, trả focus về dòng, Esc, bấm ra ngoài, 1280px và 375px, Sáng/Tối) kiểm tay bằng trình duyệt: xem mô tả PR.
+describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
+  type Keys = {
+    navStep(key: string, tag: string, editable?: boolean): -1 | 1 | null;
+    drawerStep(key: string, alt: boolean): -1 | 1 | null;
+    stepIndex(count: number, current: number, step: -1 | 1): number;
+    isActivateKey(key: string): boolean;
+  };
+
+  it('AC-POS-01.3: mũi tên lên/xuống trên dòng bảng chuyển dòng, nhưng không cướp phím trong ô nhập', async () => {
+    const { navStep } = await load<Keys>('ui/drawerKeys.ts');
+    expect(navStep('ArrowUp', 'TR')).toBe(-1);
+    expect(navStep('ArrowDown', 'TR')).toBe(1);
+    for (const tag of ['INPUT', 'select', 'TEXTAREA']) expect(navStep('ArrowDown', tag), tag).toBeNull();
+    expect(navStep('ArrowDown', 'DIV', true)).toBeNull(); // contenteditable
+    for (const k of ['ArrowLeft', 'Enter', 'Tab', 'j']) expect(navStep(k, 'TR'), k).toBeNull();
+  });
+
+  it('AC-POS-01.3: trong panel chỉ Alt + mũi tên đổi dòng (mũi tên trơn để cuộn nội dung)', async () => {
+    const { drawerStep } = await load<Keys>('ui/drawerKeys.ts');
+    expect(drawerStep('ArrowUp', true)).toBe(-1);
+    expect(drawerStep('ArrowDown', true)).toBe(1);
+    expect(drawerStep('ArrowDown', false)).toBeNull();
+    expect(drawerStep('Enter', true)).toBeNull();
+  });
+
+  it('AC-POS-01.3: đổi dòng đứng yên ở đầu/cuối, chưa chọn thì vào dòng đầu, danh sách rỗng không chọn gì', async () => {
+    const { stepIndex } = await load<Keys>('ui/drawerKeys.ts');
+    expect(stepIndex(5, 2, 1)).toBe(3);
+    expect(stepIndex(5, 2, -1)).toBe(1);
+    expect(stepIndex(5, 4, 1)).toBe(4);
+    expect(stepIndex(5, 0, -1)).toBe(0);
+    expect(stepIndex(5, -1, 1)).toBe(0);
+    expect(stepIndex(0, -1, 1)).toBe(-1);
+  });
+
+  it('AC-POS-01.3: Enter và Space mở chi tiết khi dòng đang focus', async () => {
+    const { isActivateKey } = await load<Keys>('ui/drawerKeys.ts');
+    expect(isActivateKey('Enter')).toBe(true);
+    expect(isActivateKey(' ')).toBe(true);
+    for (const k of ['Escape', 'a', 'Tab']) expect(isActivateKey(k), k).toBe(false);
+  });
+
+  it('AC-ALL-06.14: Drawer là hộp thoại có tên (role dialog, aria-modal, aria-labelledby), nút × 40×40 có aria-label, vùng nội dung cuộn riêng, chân panel tùy chọn', () => {
+    const d = read('ui/Drawer.tsx');
+    expect(d).toContain('role="dialog" aria-modal="true" aria-labelledby={titleId}');
+    expect(d).toContain('aria-label={t.common.close}');
+    expect(d).toContain('flex size-10 shrink-0');
+    expect(d).toContain('overflow-y-auto');
+    expect(d).toMatch(/\{footer && </);
+    expect(d).toContain('<SectionTitle id={titleId}>');
+    expect(rawCount(d)).toBe(0);
+    expect(d).not.toMatch(/shadow|bg-white|text-white|rounded-(?:full|lg|xl)/);
+  });
+
+  it('AC-ALL-06.14: Drawer đóng bằng Esc, ×, bấm lớp phủ; focus vào panel khi mở và trả về dòng/nút đã mở khi đóng; giữ Tab trong panel', () => {
+    const d = read('ui/Drawer.tsx');
+    expect(d).toContain('isCloseKey(e.key)');
+    expect(d).toContain('trapTarget(');
+    expect(d).toContain('panel?.focus()');
+    expect(d).toContain('live.current.restoreFocus?.() ?? opener');
+    expect(d).toContain('back.focus()');
+    expect(d).toMatch(/aria-hidden="true" onClick=\{onClose\} className="absolute inset-0 bg-overlay"/);
+    expect(d).toContain('onClick={onClose}'); // nút ×
+    // khóa cuộn nền có gỡ trong cleanup, dùng chung ngăn xếp với Dialog để hộp thoại mở từ trong panel nhận Esc trước
+    expect(d).toContain("document.body.style.overflow = 'hidden'");
+    expect(d).toContain("stack.remove(self) === 'unlock'");
+    expect(d).toContain('stack.isTop(self)');
+    expect(d).toContain("from './modalStack'");
+    expect(read('ui/Dialog.tsx')).toContain("from './modalStack'");
+  });
+
+  it('AC-ALL-06.14: hiệu ứng trượt của Drawer chỉ khi không chọn giảm chuyển động và không dùng transform (hộp thoại fixed bên trong vẫn phủ cả màn hình)', () => {
+    const css = read('index.css');
+    expect(css).toContain('@media (prefers-reduced-motion: no-preference)');
+    const block = css.slice(css.indexOf('@keyframes drawer-in'));
+    expect(block).toContain('left: 2rem');
+    expect(block).not.toMatch(/transform|forwards/);
+    expect(read('ui/Drawer.tsx')).toContain('drawer-in');
+  });
+
+  it('AC-POS-01.3: DataTable bấm cả dòng (onRowClick), dòng focus được, aria-selected, link/nút trong dòng giữ việc riêng, mũi tên chuyển focus giữa dòng', () => {
+    const t = read('ui/DataTable.tsx');
+    expect(t).toContain('onRowClick?(row: T): void');
+    expect(t).toContain('selectedKey');
+    expect(t).toContain('aria-selected={onRowClick ? selected : undefined}');
+    expect(t).toContain('tabIndex={onRowClick ? 0 : undefined}');
+    expect(t).toContain("const INTERACTIVE = 'a,button,input,select,textarea,label,summary'");
+    expect(t).toContain('closest(INTERACTIVE)');
+    expect(t).toContain('e.target !== e.currentTarget'); // phím gõ trong phần tử con không mở dòng
+    expect(t).toContain('isActivateKey(e.key)');
+    expect(t).toContain('navStep(e.key');
+    // bảng không truyền onRowClick (các màn khác) giữ nguyên giao diện: không con trỏ tay, không tabIndex
+    expect(t).toContain('onRowClick ? `cursor-pointer');
+    expect(t).toContain('bg-primary-tint outline-2 outline-primary');
+  });
+
+  it('AC-POS-01.3: PositionPage mở panel khi bấm dòng, trả focus về đúng dòng đang chọn, giữ link mã NL sang trang chi tiết và nút mở trang đầy đủ', () => {
+    const p = read('position/PositionPage.tsx');
+    expect(p).toContain('<Drawer');
+    expect(p).toContain('onRowClick={(r: PositionRow) => setSelected(r)}');
+    expect(p).toContain('selectedKey={selectedId}');
+    expect(p).toContain('restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${selectedId}"]`)}');
+    expect(p).toContain('onNavigate={moveSelection}');
+    expect(p).toContain('to={detailLink(r)}'); // link mã NL còn
+    expect(p).toContain('to={detailLink(selected)}'); // nút "Mở trang đầy đủ"
+    expect(p).toContain('layout="drawer"');
+    // lọc, sắp xếp, tìm, phân trang (skill.md mục 8) vẫn do DataTable + API
+    for (const s of ['filters={filterControls}', 'onQueryChange={setQuery}', 'meta={meta}']) expect(p).toContain(s);
+    // panel không gọi thêm API nào ngoài chi tiết cặp, không tính lại công thức (G3)
+    const body = read('position/PositionDetailBody.tsx');
+    expect(body).toContain('getPositionDetail(');
+    expect(body).not.toMatch(/fetch\(|apiRequest\(|\/ ?30|\* ?30/);
+  });
+
+  it('AC-POS-01.3: PositionDetailBody gom khối thành nhóm có tên (Group), số chính ở trên cùng, dùng chung cho trang đầy đủ và panel', () => {
+    const b = read('position/PositionDetailBody.tsx');
+    expect(b).toContain('role="group" aria-labelledby={id}');
+    for (const g of ['stockDemand', 'projection', 'orders', 'blocks']) expect(b, g).toContain(`d.group.${g}`);
+    const key = b.indexOf('<Key label={d.stock.doi}');
+    expect(key).toBeGreaterThan(0);
+    expect(key, 'số chính nằm trước nhóm đầu tiên').toBeLessThan(b.indexOf('<Group title={d.group.stockDemand}>'));
+    expect(read('position/PositionDetailPage.tsx')).toContain('layout="page"');
+    expect(rawCount(b)).toBe(0);
   });
 });

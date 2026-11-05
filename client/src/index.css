@@ -19,3 +19,18 @@
     @apply min-h-screen bg-page text-fg antialiased;
   }
 }
+
+/* Drawer (ui/Drawer.tsx): trượt từ phải vào 180 ms (dịch bằng `left` của phần tử relative, không dùng transform nên hộp thoại `fixed`
+   mở từ trong panel vẫn phủ cả màn hình); bỏ hiệu ứng khi người dùng chọn giảm chuyển động. */
+@keyframes drawer-in {
+  from {
+    left: 2rem;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-in {
+    animation: drawer-in 180ms ease-out;
+  }
+}

@@ -3,7 +3,7 @@
 // tính. Chỉ xem: nút sửa nhu cầu, khóa, kế hoạch giao thuộc các bước sau. Thanh "dữ liệu cũ" (BR-48) nằm ở đầu trang.
 // Chữ hiển thị qua t, số và ngày qua fmt (US-ALL-04); lỗi do chính client sinh giữ dạng "chưa có chữ" trong state rồi dịch lúc vẽ,
 // nên đổi ngôn ngữ giữa chừng vẫn đúng. Thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
@@ -12,10 +12,13 @@ import { listFactoryOptions, listMaterialCategories, type Factory } from '../cat
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Button } from '../ui/Button';
+import { Drawer } from '../ui/Drawer';
+import { stepIndex } from '../ui/drawerKeys';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, BUTTON, CARD, FOCUS_RING } from '../ui/styles';
+import { PositionDetailBody } from './PositionDetailBody';
 import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_GROUPS, useDisplay } from './positionUi';
 
@@ -67,6 +70,8 @@ export function PositionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [selected, setSelected] = useState<PositionRow | null>(null); // dòng đang mở ở panel chi tiết
+  const tableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,9 +124,22 @@ export function PositionPage() {
   };
 
   const p = t.position.page;
+  const dd = t.position.detail;
   const effectiveDate = filters.snapshotDate || dates?.[0] || '';
   const detailLink = (r: PositionRow) =>
     `/position/detail?factoryId=${r.factoryId}&materialId=${r.materialId}${effectiveDate ? `&snapshotDate=${effectiveDate}` : ''}`;
+  const rowId = (r: PositionRow) => `${r.factoryId}-${r.materialId}`;
+  const selectedId = selected ? rowId(selected) : null;
+  const selectedIndex = selected ? rows.findIndex((r) => rowId(r) === selectedId) : -1;
+  /** Alt+↑/↓ hoặc nút trước/sau trong panel: đổi sang dòng kế trong trang đang hiện (không tự đổi trang). */
+  const moveSelection = (step: -1 | 1) => {
+    const next = rows[stepIndex(rows.length, selectedIndex, step)];
+    if (next) setSelected(next);
+  };
+  // Đổi dòng bằng phím thì cuộn bảng phía sau để dòng đang chọn luôn thấy được.
+  useEffect(() => {
+    if (selectedId) tableRef.current?.querySelector(`tr[data-row-key="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId]);
   const right = 'text-right';
   const columns: Column<PositionRow>[] = [
     { key: 'factoryCode', label: p.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
@@ -276,7 +294,7 @@ export function PositionPage() {
               <Button onClick={() => setReloadKey((k) => k + 1)}>{t.position.retry}</Button>
             </div>
           )}
-          <div className={`${CARD} p-4`}>
+          <div ref={tableRef} className={`${CARD} p-4`}>
             <DataTable
               columns={columns}
               rows={rows}
@@ -288,9 +306,37 @@ export function PositionPage() {
               searchPlaceholder={p.searchPlaceholder}
               emptyText={emptyText}
               filters={filterControls}
+              onRowClick={(r: PositionRow) => setSelected(r)}
+              selectedKey={selectedId}
             />
           </div>
         </>
+      )}
+
+      {selected && (
+        <Drawer
+          title={`${selected.factoryCode} · ${selected.materialCode} — ${selected.materialName}`}
+          onClose={() => setSelected(null)}
+          restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${selectedId}"]`)}
+          onNavigate={moveSelection}
+          footer={
+            <>
+              <span className="mr-auto hidden text-xs text-fg-muted sm:inline">{dd.rowNavHint}</span>
+              <Button disabled={selectedIndex <= 0} onClick={() => moveSelection(-1)}>
+                {dd.prevRow}
+              </Button>
+              {selectedIndex >= 0 && <span className="text-sm text-fg-muted">{dd.rowOf(String(selectedIndex + 1), String(rows.length))}</span>}
+              <Button disabled={selectedIndex < 0 || selectedIndex >= rows.length - 1} onClick={() => moveSelection(1)}>
+                {dd.nextRow}
+              </Button>
+              <Link className={BUTTON} to={detailLink(selected)}>
+                {dd.openFull}
+              </Link>
+            </>
+          }
+        >
+          <PositionDetailBody key={selectedId} factoryId={String(selected.factoryId)} materialId={String(selected.materialId)} snapshotDate={effectiveDate || undefined} layout="drawer" />
+        </Drawer>
       )}
     </section>
   );

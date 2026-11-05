@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
-import { INPUT } from './styles';
+import { isActivateKey, navStep } from './drawerKeys';
+import { FOCUS_RING, INPUT } from './styles';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -49,10 +50,17 @@ interface DataTableProps<T> {
   /** Bộ lọc riêng (ô chọn) đặt cạnh ô tìm. */
   filters?: ReactNode;
   emptyText?: string;
+  /** Có thì cả dòng bấm được (và Enter/Space khi dòng đang focus); mũi tên lên/xuống chuyển focus giữa các dòng. Link, nút trong dòng giữ việc riêng của chúng. */
+  onRowClick?(row: T): void;
+  /** Dòng đang chọn (khớp `rowKey`): tô nổi, aria-selected. */
+  selectedKey?: string | number | null;
 }
 
+/** Phần tử con có việc riêng (link, nút, ô nhập): bấm vào đó không tính là bấm dòng. */
+const INTERACTIVE = 'a,button,input,select,textarea,label,summary';
+
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { columns, rows, rowKey, meta, query, onQueryChange, loading = false } = props;
+  const { columns, rows, rowKey, meta, query, onQueryChange, onRowClick, selectedKey = null, loading = false } = props;
   const { t, fmt } = useI18n();
   const [search, setSearch] = useState(query.search);
 
@@ -115,15 +123,51 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-line even:bg-primary-soft hover:bg-primary-tint">
-                  {columns.map((c) => (
-                    <td key={c.key} className={`px-3 py-2 align-top ${c.className ?? ''}`}>
-                      {c.render(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))
+              rows.map((row) => {
+                const key = rowKey(row);
+                const selected = selectedKey !== null && selectedKey === key;
+                return (
+                  <tr
+                    key={key}
+                    data-row-key={key}
+                    aria-selected={onRowClick ? selected : undefined}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onClick={
+                      onRowClick
+                        ? (e) => {
+                            if (!(e.target as HTMLElement).closest(INTERACTIVE)) onRowClick(row);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      onRowClick
+                        ? (e) => {
+                            if (e.target !== e.currentTarget) return; // phím gõ trong link, nút con là của chúng
+                            if (isActivateKey(e.key)) {
+                              e.preventDefault();
+                              onRowClick(row);
+                              return;
+                            }
+                            const step = navStep(e.key, e.currentTarget.tagName);
+                            if (step === null) return;
+                            e.preventDefault();
+                            const sibling = step < 0 ? e.currentTarget.previousElementSibling : e.currentTarget.nextElementSibling;
+                            if (sibling instanceof HTMLElement && sibling.hasAttribute('tabindex')) sibling.focus();
+                          }
+                        : undefined
+                    }
+                    className={`border-t border-line ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
+                      selected ? 'bg-primary-tint outline-2 outline-primary' : 'even:bg-primary-soft hover:bg-primary-tint'
+                    }`}
+                  >
+                    {columns.map((c) => (
+                      <td key={c.key} className={`px-3 py-2 align-top ${c.className ?? ''}`}>
+                        {c.render(row)}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
