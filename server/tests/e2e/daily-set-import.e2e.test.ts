@@ -1,6 +1,7 @@
 // E2E API F03b (bước 5): bộ 5 file ngày chốt, Forecast, lịch sử nạp — qua HTTP thật: Controller, multer, Guard toàn cục,
 // ValidationPipe, Service, bộ đọc Excel, JWT, Exception Filter THẬT; Repository, đơn vị giao dịch, kho file là bản giả.
 // Không cần CSDL (SP kiểm ở tests/db/importDailySet.db.test.ts). File gửi lên là workbook ẢO dựng trong code (BR-30).
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -400,7 +401,7 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
   });
 
   it('Swagger có đủ đường dẫn F03b, cần Bearer; nạp file là multipart', async () => {
-    const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(real) as {
       paths: Record<string, Record<string, { security?: unknown[]; requestBody?: { content: Record<string, unknown> } }>>;
     };
     const paths = Object.fromEntries(Object.entries(spec.paths).filter(([p]) => p.startsWith('/api/v1/imports')));

@@ -15,6 +15,7 @@ export type NavIconName =
   | 'users'
   | 'roles'
   | 'audit'
+  | 'apiDocs'
   | 'home';
 
 /** Khóa tiêu đề nhóm trong t.layout.groups. */
@@ -28,6 +29,8 @@ export interface MenuItem {
   permission: string | null;
   group: MenuGroupKey;
   icon: NavIconName;
+  /** true = trang ngoài giao diện (vd. Swagger /api/docs): mở ở tab mới bằng thẻ a, không đi qua React Router, không có trạng thái "đang chọn". */
+  external?: boolean;
 }
 
 export const MENU: MenuItem[] = [
@@ -42,6 +45,7 @@ export const MENU: MenuItem[] = [
   { to: '/users', label: 'users', permission: 'user.view', group: 'admin', icon: 'users' },
   { to: '/roles', label: 'roles', permission: 'role.view', group: 'admin', icon: 'roles' },
   { to: '/audit', label: 'audit', permission: 'audit.view', group: 'admin', icon: 'audit' },
+  { to: '/api/docs', label: 'apiDocs', permission: 'api-docs.view', group: 'admin', icon: 'apiDocs', external: true },
   { to: '/home', label: 'home', permission: null, group: 'personal', icon: 'home' },
 ];
 

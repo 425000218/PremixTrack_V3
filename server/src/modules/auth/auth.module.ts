@@ -23,6 +23,7 @@ import { SqlAuthUserRepository } from './repositories/sql-auth-user.repository.j
 import { SqlRefreshTokenRepository } from './repositories/sql-refresh-token.repository.js';
 import { SqlRoleRepository } from './repositories/sql-role.repository.js';
 import { SqlUserAccountRepository } from './repositories/sql-user-account.repository.js';
+import { AuthorizeApiDocsService } from './services/authorize-api-docs.service.js';
 import { AuthenticateRequestService } from './services/authenticate-request.service.js';
 import { ChangePasswordService } from './services/change-password.service.js';
 import { CreateInitialAdminService } from './services/create-initial-admin.service.js';
@@ -61,6 +62,7 @@ export const USER_ADMIN_INFRASTRUCTURE: Provider[] = [
 export const AUTH_SERVICES: Provider[] = [
   LoginService,
   AuthenticateRequestService,
+  AuthorizeApiDocsService,
   ChangePasswordService,
   LogoutService,
   RefreshSessionService,
@@ -86,6 +88,6 @@ export const USER_ADMIN_SERVICES: Provider[] = [
 @Module({
   controllers: [AuthController, UsersController, RolesController],
   providers: [...AUTH_INFRASTRUCTURE, ...USER_ADMIN_INFRASTRUCTURE, ...AUTH_SERVICES, ...USER_ADMIN_SERVICES],
-  exports: [AuthenticateRequestService],
+  exports: [AuthenticateRequestService, AuthorizeApiDocsService],
 })
 export class AuthModule {}

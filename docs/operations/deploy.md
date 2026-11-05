@@ -79,7 +79,7 @@ FE (cổng 3000, `/opt/premixtrack`, container `premixtrack-app`) vẫn chạy s
 ## 6. Chú ý riêng của bản 3
 - **Cookie `Secure` và `TRUST_PROXY`:** trình duyệt nói chuyện HTTPS với Cloudflare, còn cloudflared nói HTTP với LXC 101. Cookie `Secure` vẫn đặt được vì trình duyệt thấy HTTPS. Số lớp proxy phía trước Node là **1** (cloudflared) nếu Cloudflare truyền IP thật trong `X-Forwarded-For`; **phải kiểm thật** bằng cách đăng nhập sai 6 lần từ hai máy khác nhau rồi xem nhật ký (`auth.login` có `Ip` đúng máy) và thấy máy kia chưa bị 429. Không đoán số này.
 - **Cùng origin:** mọi truy cập qua một tên miền; không dùng `http://<IP>:3003` cho người dùng thật vì cookie `Secure` sẽ không gửi.
-- **Swagger `/api/docs`** luôn mở (Q-005): cân nhắc chỉ cho đường nội bộ ở Cloudflare Access hoặc chặn đường dẫn ở tunnel nếu lo lộ mô tả API.
+- **Swagger `/api/docs`** bắt buộc mật khẩu (Q-005, đổi 05/11/2026): trình duyệt hiện hộp hỏi Basic Auth, đăng nhập bằng tài khoản của ứng dụng có quyền `api-docs.view` (mặc định ADMIN). Cloudflare Access vẫn là lớp ngoài; cổng này là lớp trong, bật ở mọi môi trường. Sai quá 5 lần / 15 phút / IP thì 429 (khóa riêng, không ảnh hưởng đăng nhập giao diện); phải khai đúng `TRUST_PROXY` để IP là IP thật.
 - **Tài khoản thử:** bản triển khai dùng DB đã có tài khoản demo mật khẩu yếu; **đổi mật khẩu hoặc khóa** các tài khoản demo trước khi mở ra ngoài, tạo ADMIN thật bằng CLI.
 - **Dữ liệu thật:** không nạp file ERP thật vào DB khi chưa ẩn danh; sao lưu trước mọi lần nạp.
 

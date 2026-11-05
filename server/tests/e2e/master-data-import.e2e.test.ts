@@ -1,6 +1,7 @@
 // E2E API F03a nạp Master Data (plan TASK-B04) qua HTTP thật: Controller, multer, Guard toàn cục, Service, bộ đọc Excel,
 // JWT, Exception Filter THẬT; repository ghi, tra lần nạp, kho file gốc là bản giả. Không cần CSDL (SP kiểm ở
 // tests/db/import.db.test.ts). File gửi lên là workbook ẢO dựng trong code (BR-30), không dùng file Excel thật.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -260,7 +261,7 @@ describe('Ứng dụng thật (AppModule)', () => {
   });
 
   it('Swagger có 2 đường dẫn nạp Master, chỉ POST multipart, cần Bearer (đường dẫn F03b kiểm ở daily-set-import.e2e)', async () => {
-    const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(real) as {
       paths: Record<string, Record<string, { security?: unknown[]; requestBody?: { content: Record<string, unknown> } }>>;
     };
     for (const p of [COMMIT, PREVIEW]) {

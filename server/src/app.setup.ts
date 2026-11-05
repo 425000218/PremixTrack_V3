@@ -8,10 +8,25 @@ import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/http/response-envelope.interceptor.js';
 import { APP_CONFIG, type AppConfig } from './config/configuration.js';
 import { createValidationPipe } from './common/http/validation.js';
+import { apiDocsBasicAuth } from './modules/auth/guards/api-docs-basic-auth.middleware.js';
+import { AuthorizeApiDocsService } from './modules/auth/services/authorize-api-docs.service.js';
 import { serveWebApp } from './web/serve-web.js';
 
 export const API_PREFIX = 'api/v1';
 export const API_DOCS_PATH = 'api/docs';
+
+/** Spec OpenAPI của ứng dụng (GV-12); tách ra để test nội dung spec không phải đi qua cổng Basic Auth. */
+export function buildApiDocument(app: INestApplication) {
+  return SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder()
+      .setTitle('PremixTrack API')
+      .setDescription('API của PremixTrack bản 3. Phản hồi { success, message, data, meta }; lỗi { success: false, error }.')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build(),
+  );
+}
 
 export function configureApp(app: INestApplication): INestApplication {
   // RS-03: sau reverse proxy phải khai số lớp proxy thì req.ip (giới hạn đăng nhập, nhật ký) mới là IP thật; mặc định 0 = tắt.
@@ -25,18 +40,19 @@ export function configureApp(app: INestApplication): INestApplication {
   app.useGlobalInterceptors(new ResponseEnvelopeInterceptor()); // GV-07
   app.useGlobalFilters(new HttpExceptionFilter()); // GV-07, G7
 
-  // Swagger sinh từ code (GV-12). Trang /api/docs chưa giới hạn quyền api-docs.view: trình duyệt mở thẳng trang không
-  // gửi được Bearer (Q-005). Gọi thử API trên trang vẫn phải bấm Authorize và theo quyền của từng API.
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle('PremixTrack API')
-      .setDescription('API của PremixTrack bản 3. Phản hồi { success, message, data, meta }; lỗi { success: false, error }.')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build(),
+  // Swagger sinh từ code (GV-12). Trang /api/docs (và /api/docs-json) bắt buộc Basic Auth bằng tài khoản của ứng dụng + quyền
+  // api-docs.view (Q-005, chủ dự án đổi quyết định 05/11/2026); áp dụng mọi môi trường. Middleware phải đứng TRƯỚC
+  // SwaggerModule.setup. Gọi thử API trên trang vẫn phải bấm Authorize (Bearer) và theo quyền của từng API.
+  app.use(
+    apiDocsBasicAuth(() => {
+      try {
+        return app.get(AuthorizeApiDocsService, { strict: false });
+      } catch {
+        return null; // module không dựng service → từ chối (mặc định deny)
+      }
+    }),
   );
-  SwaggerModule.setup(API_DOCS_PATH, app, document, { customSiteTitle: 'PremixTrack API' });
+  SwaggerModule.setup(API_DOCS_PATH, app, buildApiDocument(app), { customSiteTitle: 'PremixTrack API' });
 
   // Giao diện (client/dist) do chính server phục vụ khi có WEB_DIST_DIR (deploy.md, D1 = A); không có thì không đổi gì.
   serveWebApp(app, config?.webDistDir ?? null, config?.nodeEnv === 'production');

@@ -28,6 +28,27 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
           )}
           {s.items.map((m) => {
             const label = t.layout.menu[m.label];
+            if (m.external) {
+              // Trang ngoài giao diện (Swagger): tab mới, không chọn mục; nhãn nói rõ mở tab mới cho người dùng đọc màn hình (AC-DOC-02.1).
+              const newTabLabel = `${label} (${t.layout.opensInNewTab})`;
+              return (
+                <a
+                  key={m.to}
+                  href={m.to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onNavigate}
+                  aria-label={newTabLabel}
+                  title={collapsed ? newTabLabel : t.layout.opensInNewTab}
+                  className={`relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
+                    collapsed ? 'justify-center px-0' : ''
+                  }`}
+                >
+                  <Icon name={m.icon} />
+                  {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                </a>
+              );
+            }
             const active = isActivePath(m.to, pathname);
             return (
               <NavLink

@@ -76,6 +76,11 @@ const PATHS: Record<UiIconName, ReactNode> = {
       <path d="M9 3h6v3H9zM9 11h6M9 15h6" />
     </>
   ),
+  apiDocs: (
+    <>
+      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
+    </>
+  ),
   home: (
     <>
       <circle cx="12" cy="8" r="4" />

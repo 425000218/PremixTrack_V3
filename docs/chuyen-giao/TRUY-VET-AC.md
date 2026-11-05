@@ -310,9 +310,15 @@ Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test
 |---|---|---|---|
 | ALL-08.1 | `e2e/serve-web.e2e.test.ts`: `/` trả HTML có `<div id="root"`, `no-cache` | 13/13 ca PASS | `ĐÃ CÓ` |
 | ALL-08.2 | cùng file: `/position`, `/users`, `/position/12/34`, HEAD; thêm ca thư mục build nằm dưới thư mục có dấu chấm (lỗi thật bắt được khi chạy thử trong worktree `.claude`) | TVT: F5 ở `/position` không 404 | `ĐÃ CÓ` |
-| ALL-08.3 | cùng file: `/api/v1/health` JSON, `/api/docs` 200, `/api/v1/khong-co` 404 JSON, `/api` không trả HTML | TVT: đăng nhập, refresh, các lệnh `/api/v1/*` qua cùng origin | `ĐÃ CÓ` |
+| ALL-08.3 | cùng file: `/api/v1/health` JSON, `/api/docs` 401 (Basic Auth, AC-DOC-01.1), `/api/v1/khong-co` 404 JSON, `/api` không trả HTML | TVT: đăng nhập, refresh, các lệnh `/api/v1/*` qua cùng origin | `ĐÃ CÓ` |
 | ALL-08.4 | cùng file: Content-Type woff2, png, js; `Cache-Control` từng nhóm file; hàm `cacheControlFor` | TVT: Roboto, logo, `theme-init.js` nạp đủ | `ĐÃ CÓ` |
 | ALL-08.5 | cùng file: không đặt biến, thư mục không có, thiếu `index.html` → 404, server vẫn chạy | `npm test` 102 file / 2754 ca xanh (dev, test không đổi) | `ĐÃ CÓ` |
+| DOC-01.1 | Q-005 | `e2e/api-docs.e2e.test.ts` + `unit/apiDocsAccess.test.ts` (đọc header, đường dẫn): không header → 401 + `WWW-Authenticate`, cho trang, tài nguyên, `/api/docs-json`, hoa/thường | TVT: trình duyệt hiện hộp hỏi mật khẩu (`NOT_RUN`: cần mật khẩu thật, chủ dự án kiểm) | `ĐÃ CÓ` |
+| DOC-01.2 – 01.4 | Q-005 | `unit/apiDocsAccess.test.ts`, `e2e/api-docs.e2e.test.ts`: header hỏng → 401; sai mật khẩu / tên lạ → 401 cùng thông báo, đều so bcrypt; thiếu `api-docs.view` → 403 | – | `ĐÃ CÓ` |
+| DOC-01.5 | Q-005, A6 | cùng file: đủ quyền → 200 trang + spec, quyền đọc lại mỗi lượt, Bearer vẫn trong spec | TVT: Swagger UI chạy được sau khi nhập mật khẩu (`NOT_RUN`) | `ĐÃ CÓ` |
+| DOC-01.6 – 01.7 | Q-005 | cùng file: tài khoản khóa → 401 chung; sai 5 lần → 429 + `Retry-After`, khóa riêng `docs:<ip>` | – | `ĐÃ CÓ` |
+| DOC-01.8 – 01.9 | Q-005 | `e2e/api-docs.e2e.test.ts`: `/api/v1/*` không bị ảnh hưởng; `NODE_ENV` ≠ production vẫn chặn | – | `ĐÃ CÓ` |
+| DOC-02.1 | Q-005 | `unit/uiShellMenu.test.ts`: mục `apiDocs` (13 mục ADMIN, ẩn với vai trò khác), `external` | TVT: menu 1280px/375px, sáng/tối (`NOT_RUN`) | `ĐÃ CÓ` |
 | ALL-08.6 | cùng file: `/assets/cu-0000.js`, `/favicon.ico` → 404 không HTML | | `ĐÃ CÓ` |
 | ALL-08.7 | cùng file: 7 kiểu `../` và mã hóa, gửi đường dẫn nguyên văn bằng `http`; file ẩn; helmet phủ file tĩnh | | `ĐÃ CÓ` |
 | ALL-08.8 | cùng file: POST, DELETE tới `/position`, `/users` → 404 | | `ĐÃ CÓ` |

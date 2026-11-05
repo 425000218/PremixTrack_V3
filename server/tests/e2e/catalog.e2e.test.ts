@@ -1,6 +1,7 @@
 // E2E API F02a danh mục chỉ xem (plan TASK-B03) qua HTTP thật: Controller, DTO, Guard toàn cục, Service, JWT,
 // Exception Filter THẬT; repository danh mục, nhà máy là bản giả dùng chung kho người dùng với Guard.
 // Không cần CSDL; SP kiểm riêng ở tests/db/catalog.db.test.ts. Dữ liệu ảo (BR-30).
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -215,7 +216,7 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 3'
   });
 
   it('AC-02.01: Swagger chỉ có GET trên danh sách; route sửa duy nhất của NL, NCC, cặp là PIC / số lẻ, lead time, theo dõi (F02b)', async () => {
-    const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(real) as {
       paths: Record<string, Record<string, { security?: unknown[]; requestBody?: { content: { 'application/json': { schema: { $ref: string } } } } }>>;
       components: { schemas: Record<string, { properties: Record<string, unknown> }> };
     };

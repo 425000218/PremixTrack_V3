@@ -1,6 +1,7 @@
 // Chữ của khung trang sau đăng nhập và trang chặn quyền (client/src/layout/).
 export const vi = {
   mainMenu: 'Menu chính',
+  opensInNewTab: 'mở ở tab mới',
   openMenu: 'Mở menu',
   closeMenu: 'Đóng menu',
   sidebar: { collapse: 'Thu gọn thanh bên', expand: 'Mở rộng thanh bên' },
@@ -18,6 +19,7 @@ export const vi = {
     users: 'Tài khoản',
     roles: 'Phân quyền',
     audit: 'Nhật ký',
+    apiDocs: 'Tài liệu API',
     home: 'Tài khoản của tôi',
   },
   account: 'Tài khoản đang đăng nhập',
@@ -42,6 +44,7 @@ export const vi = {
 
 export const en: typeof vi = {
   mainMenu: 'Main menu',
+  opensInNewTab: 'opens in a new tab',
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
   sidebar: { collapse: 'Collapse sidebar', expand: 'Expand sidebar' },
@@ -59,6 +62,7 @@ export const en: typeof vi = {
     users: 'Accounts',
     roles: 'Permissions',
     audit: 'Audit log',
+    apiDocs: 'API docs',
     home: 'My account',
   },
   account: 'Signed-in account',

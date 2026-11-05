@@ -2,6 +2,7 @@
 // (block.view / block.create / block.release), Service, domain/blockRules, JWT, Exception Filter thật. Repository lệnh khóa là bản giả
 // mô phỏng usp_Block_* (BR-28a dùng exceedsStock làm đáp án); repository vị thế bọc bản giả để khóa / mở khóa đổi khả dụng, DOI, mức
 // qua calculatePosition thật. Không cần CSDL; SP kiểm ở tests/db/blocks.db.test.ts và tests/unit/blockSqlContract.test.ts.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -359,7 +360,7 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 8'
   });
 
   it('Swagger có đủ GET /blocks, POST /blocks, POST /blocks/{id}/release kèm mã lỗi, khai Bearer', async () => {
-    const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(real) as {
       paths: Record<string, Record<string, { security?: unknown[]; responses: Record<string, unknown> }>>;
     };
     expect(Object.keys(spec.paths['/api/v1/blocks'])).toEqual(expect.arrayContaining(['get', 'post']));
