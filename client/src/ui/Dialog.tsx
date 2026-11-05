@@ -4,14 +4,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { SectionTitle } from '../layout/SectionTitle';
 import { useI18n } from '../i18n';
-import { createDialogStack, isCloseKey, trapTarget } from './dialogKeys';
+import { isCloseKey, trapTarget } from './dialogKeys';
+import { scrollLock, stack } from './modalStack';
 import { FOCUS_RING } from './styles';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Ngăn xếp chung của mọi hộp thoại đang mở: Esc chỉ đóng hộp trên cùng; khóa cuộn nền gỡ khi hộp cuối đóng.
-const stack = createDialogStack();
-let savedOverflow = '';
+// Ngăn xếp chung (modalStack, dùng cả với Drawer): Esc chỉ đóng lớp trên cùng; khóa cuộn nền gỡ khi lớp cuối đóng.
 
 export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose(): void; children: ReactNode; wide?: boolean }) {
   const { t } = useI18n();
@@ -26,7 +25,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     const panel = panelRef.current;
     const self = Symbol('dialog');
     if (stack.push(self) === 'lock') {
-      savedOverflow = document.body.style.overflow;
+      scrollLock.saved = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
     }
     const focusables = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
@@ -52,7 +51,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      if (stack.remove(self) === 'unlock') document.body.style.overflow = savedOverflow;
+      if (stack.remove(self) === 'unlock') document.body.style.overflow = scrollLock.saved;
       if (opener?.isConnected) opener.focus();
     };
   }, [opener]);
