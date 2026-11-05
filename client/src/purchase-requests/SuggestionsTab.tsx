@@ -12,6 +12,8 @@ import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
 import { Button } from '../ui/Button';
+import { ConfirmCreateDialog } from './ConfirmCreateDialog';
+import type { SummaryLine } from './createSummary';
 import { Field, Input, Select } from '../ui/Field';
 
 /** Dòng đang chọn: giá trị người dùng sửa (chuỗi, để gõ dở được). Khóa = nhà máy | nguyên liệu. */
@@ -44,6 +46,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<Map<string, Draft>>(new Map());
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const queryString = useMemo(() => toQueryString(query, { factoryId, level, snapshotDate }), [query, factoryId, level, snapshotDate]);
 
@@ -104,6 +107,29 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
     });
   }
 
+  /** Bấm "Tạo đề nghị": kiểm số kg rồi mở hộp xác nhận; CHƯA gọi API (AC-SUP-07.5). */
+  function openConfirm() {
+    setCreateError(null);
+    const drafts = [...selected.values()];
+    const badAt = drafts.findIndex((d) => !Number.isInteger(Number(d.qty)) || Number(d.qty) <= 0 || d.qty.trim() === '');
+    if (badAt >= 0) {
+      const r = drafts[badAt].row;
+      const where = `${r.factoryCode} · ${r.materialCode}`;
+      return setCreateError(held((m) => m.purchaseRequests.suggestions.badQty(where)));
+    }
+    setConfirming(true);
+  }
+
+  const supplierNameOf = (d: Draft) => (d.supplierId === '' ? null : (suppliers.find((s) => String(s.supplierId) === d.supplierId)?.supplierName ?? d.row.supplierName ?? sg.supplierFallback(Number(d.supplierId))));
+  const summaryLines: SummaryLine[] = [...selected.values()].map((d) => ({
+    factoryCode: d.row.factoryCode,
+    materialCode: d.row.materialCode,
+    materialName: d.row.materialName,
+    qtyKg: Number(d.qty),
+    supplierName: supplierNameOf(d),
+  }));
+
+  /** Chỉ chạy khi bấm "Xác nhận tạo" trong hộp xác nhận. */
   async function create() {
     setCreateError(null);
     const drafts = [...selected.values()];
@@ -114,12 +140,6 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       supplierId: d.supplierId === '' ? null : Number(d.supplierId),
       needByDate: d.needBy === '' ? null : d.needBy,
     }));
-    const badAt = lines.findIndex((l) => !Number.isInteger(l.requestedQtyKg) || l.requestedQtyKg <= 0);
-    if (badAt >= 0) {
-      const r = drafts[badAt].row;
-      const where = `${r.factoryCode} · ${r.materialCode}`;
-      return setCreateError(held((m) => m.purchaseRequests.suggestions.badQty(where)));
-    }
     setBusy(true);
     try {
       const created = await createRequests(lines);
@@ -141,6 +161,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       );
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
   }
 
@@ -302,7 +323,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       </p>
       {canCreate && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={selected.size === 0 || busy} onClick={create}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
+          <Button variant="primary" disabled={selected.size === 0 || busy} onClick={openConfirm}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
           <Button disabled={rows.length === 0} onClick={selectPage}>{pr.selectPage}</Button>
           <Button disabled={selected.size === 0} onClick={() => setSelected(new Map())}>{pr.clearSelection}</Button>
         </div>
@@ -332,6 +353,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           filters={filterControls}
         />
       </div>
+      {confirming && <ConfirmCreateDialog lines={summaryLines} busy={busy} onCancel={() => setConfirming(false)} onConfirm={create} />}
     </div>
   );
 }
