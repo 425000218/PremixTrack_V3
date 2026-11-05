@@ -91,9 +91,19 @@ describe('AC-SUP-07.6: chỉ gọi API khi bấm "Xác nhận tạo"', () => {
 describe('Danh sách đề nghị: bố cục gọn, không cuộn ngang', () => {
   const list = src('RequestListTab.tsx');
   it('Trạng thái, Số PO, Người tạo, hành động vẫn có; cột phụ gộp hai dòng; vẫn sắp xếp được theo mã, kg, trạng thái, NCC', () => {
-    for (const k of ["key: 'status'", "key: 'actions'", 'matchedPoNumber', 'createdByName']) expect(list).toContain(k);
+    for (const k of ["key: 'status'", 'matchedPoNumber', 'createdByName']) expect(list).toContain(k);
     for (const s of ["sortKey: 'requestCode'", "sortKey: 'requestedQtyKg'", "sortKey: 'status'", "sortKey: 'supplierName'", "sortKey: 'factoryCode'"]) expect(list).toContain(s);
     // 7 cột dữ liệu + chọn + hành động (trước đây 12 cột dữ liệu).
-    expect(list.match(/^\s+key: '/gm)?.length ?? 0).toBeLessThanOrEqual(9);
+    expect(list.match(/^\s+key: '/gm)?.length ?? 0).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('Danh sách đề nghị: dòng SENT vẫn thấy nút Đổi trạng thái', () => {
+  const list = src('RequestListTab.tsx');
+  it('nút nằm trong ô Trạng thái (chỉ SENT, cần quyền status), không có cột hành động riêng ở mép phải', () => {
+    const cell = /key: 'status',[\s\S]*?key: 'supplierName'/.exec(list)?.[0] ?? '';
+    expect(cell).toMatch(/canStatus && r\.requestStatus === 'SENT'/);
+    expect(cell).toContain('setChanging(r)');
+    expect(list).not.toContain("key: 'actions'");
   });
 });

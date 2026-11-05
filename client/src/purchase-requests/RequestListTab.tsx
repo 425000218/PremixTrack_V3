@@ -120,7 +120,7 @@ export function RequestListTab({
           } satisfies Column<PurchaseRequest>,
         ]
       : []),
-    // Bố cục gọn (không cuộn ngang ở 1280 và 1536 px): cột phụ gộp hai dòng trong một ô, tên dài cắt bằng truncate (đủ chữ ở title).
+    // Bố cục gọn (không cuộn ngang ở 1280 và 1536 px; nút Đổi trạng thái nằm trong ô Trạng thái, không có cột hành động riêng): cột phụ gộp hai dòng trong một ô, tên dài cắt bằng truncate (đủ chữ ở title).
     {
       key: 'requestCode',
       label: pr.list.codeCell,
@@ -164,6 +164,11 @@ export function RequestListTab({
         <div className="flex flex-col items-start gap-0.5">
           <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>
           {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
+          {canStatus && r.requestStatus === 'SENT' && (
+            <Button size="sm" onClick={() => setChanging(r)}>
+              {pr.changeStatus}
+            </Button>
+          )}
         </div>
       ),
     },
@@ -172,24 +177,12 @@ export function RequestListTab({
       label: pr.list.supplierCell,
       sortKey: 'supplierName',
       render: (r) => (
-        <div className="flex max-w-40 flex-col" title={`${r.supplierName ?? '—'} · ${r.createdByName}`}>
+        <div className="flex max-w-32 flex-col" title={`${r.supplierName ?? '—'} · ${r.createdByName}`}>
           <span className="truncate">{r.supplierName ?? <span className="text-fg-muted">—</span>}</span>
           <span className="truncate text-xs text-fg-muted">{r.createdByName}</span>
         </div>
       ),
     },
-    ...(canStatus
-      ? [
-          {
-            key: 'actions',
-            label: '',
-            render: (r: PurchaseRequest) =>
-              r.requestStatus === 'SENT' ? (
-                <Button onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
-              ) : null,
-          } satisfies Column<PurchaseRequest>,
-        ]
-      : []),
   ];
 
   const resetPage = () => setQuery((q) => ({ ...q, page: 1 }));
