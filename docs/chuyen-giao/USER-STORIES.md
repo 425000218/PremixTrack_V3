@@ -159,7 +159,7 @@ Nguồn: tien-do mục 3z5; đặc tả 9; Q-060; `AC-ALL-05.6` (siết thành `
 Việc hạ tầng, **không có BR, không mã quyền, không SP, schema, API mới**; không đụng `domain/`. Đây không phải chức năng nghiệp vụ nên không nằm trong F01 → F08 và không vi phạm mục 2.3 (non-goals).
 - **AC-ALL-08.1 (Happy):** Given `WEB_DIST_DIR` trỏ tới thư mục có `index.html`; When `GET /`; Then 200, `Content-Type` HTML, nội dung có `<div id="root"`, `Cache-Control: no-cache`.
 - **AC-ALL-08.2 (Happy):** Given như trên; When `GET`/`HEAD` một đường dẫn của giao diện không có đuôi file (`/position`, `/users`, `/position/12/34`); Then trả `index.html` (để React Router xử lý khi F5 hoặc mở thẳng liên kết).
-- **AC-ALL-08.3 (Happy):** Given như trên; When gọi `/api/v1/*` và `/api/docs`; Then giữ nguyên như khi không có giao diện: `/api/v1/health` JSON, `/api/docs` 200, `/api/v1/khong-co` 404 theo gói lỗi `{ success: false, error }`; `/api` và `/api/...` ngoài `/api/v1` không bao giờ trả `index.html`.
+- **AC-ALL-08.3 (Happy):** Given như trên; When gọi `/api/v1/*` và `/api/docs`; Then giữ nguyên như khi không có giao diện: `/api/v1/health` JSON, `/api/docs` 401 khi chưa có Basic Auth (AC-DOC-01.1; không bị trả `index.html`), `/api/v1/khong-co` 404 theo gói lỗi `{ success: false, error }`; `/api` và `/api/...` ngoài `/api/v1` không bao giờ trả `index.html`.
 - **AC-ALL-08.4 (Happy):** Given file thật trong thư mục giao diện; When tải; Then đúng `Content-Type` (`font/woff2`, `image/png`, JavaScript); `Cache-Control`: `assets/*` (tên băm) `public, max-age=31536000, immutable`; `index.html` và `theme-init.js` `no-cache`; `fonts/*` và `brand/*` `public, max-age=86400`; file khác `no-cache`.
 - **AC-ALL-08.5 (Edge):** Given không đặt `WEB_DIST_DIR`, hoặc trỏ tới thư mục không tồn tại hoặc thiếu `index.html`; When khởi động và `GET /`; Then server vẫn khởi động bình thường (trường hợp sai chỉ ghi cảnh báo), `/` là 404 mặc định của Express như trước và `/api/v1/health` vẫn 200: dev và test không bị ảnh hưởng.
 - **AC-ALL-08.6 (Edge):** Given đường dẫn có đuôi file nhưng không có file (`/assets/cu-0000.js`, `/favicon.ico`); When `GET`; Then 404, **không** trả `index.html` (tránh trả HTML cho thẻ `<script>`, `<img>`).
@@ -227,6 +227,20 @@ Nguồn: đặc tả 3.3 (A1 → A4); AC-T39.02 → AC-T39.06, AC-T40.xx.
 - **AC-ADM-05.4 (Happy):** Given `StaleDataDays`, `TransitAlertDays` và các tham số khác; When ADMIN đổi giá trị; Then các màn hình dùng ngay (BR-48, BR-44).
 - **AC-ADM-05.5 (Happy):** Given ADMIN có `material.edit`, `supplier.edit`; When sửa PIC, số lẻ hiển thị, lead time NCC; Then lưu và nạp lại Master không ghi đè (BR-31).
 Nguồn: đặc tả 5.2, 8.5; AC-02.02, AC-02.03, AC-02.05.
+
+#### US-DOC-01: Xem tài liệu API có mật khẩu (Swagger) · `ĐÃ CÓ` (05/11/2026)
+**As a** quản trị viên, **I want to** mở tài liệu API từ menu và phải đăng nhập mới xem được, **So that** mô tả API không lộ ra internet khi app deploy công khai.
+- **AC-DOC-01.1 (Security):** Given chưa gửi `Authorization`; When mở `/api/docs`, tài nguyên dưới nó hoặc `/api/docs-json` (kể cả viết hoa/thường khác); Then 401 kèm `WWW-Authenticate: Basic realm="PremixTrack API"` để trình duyệt hỏi mật khẩu.
+- **AC-DOC-01.2 (Security):** Given header Basic hỏng hoặc thiếu mật khẩu; When mở trang; Then 401, không truy vấn CSDL.
+- **AC-DOC-01.3 (Security):** Given sai mật khẩu hoặc tên không tồn tại; When mở trang; Then 401 cùng một thông báo (không nói sai phần nào), vẫn so bcrypt để thời gian không lộ tên có tồn tại; phản hồi không chứa mật khẩu.
+- **AC-DOC-01.4 (Security):** Given đúng tài khoản nhưng vai trò không có `api-docs.view`; When mở trang; Then 403.
+- **AC-DOC-01.5 (Happy):** Given tài khoản có `api-docs.view`; When mở trang; Then 200 cho trang, tài nguyên Swagger UI và spec; quyền đọc lại từ CSDL mỗi request (A6); nút Authorize (Bearer) giữ nguyên và mỗi API vẫn kiểm quyền riêng.
+- **AC-DOC-01.6 (Security):** Given tài khoản bị khóa; When mở trang với mật khẩu đúng; Then 401 chung như sai mật khẩu (không lộ trạng thái khóa).
+- **AC-DOC-01.7 (Security):** Given sai quá 5 lần / 15 phút / IP; When thử tiếp, kể cả mật khẩu đúng; Then 429 kèm `Retry-After`; khóa riêng (`docs:<ip>`), không chặn đăng nhập giao diện.
+- **AC-DOC-01.8 (Happy):** Given cổng tài liệu; When gọi `/api/v1/*`; Then không bị ảnh hưởng (vẫn Guard Bearer, không có `WWW-Authenticate: Basic`).
+- **AC-DOC-01.9 (Security):** Given `NODE_ENV` khác `production` (máy dev); When mở trang; Then vẫn bắt buộc mật khẩu, không có cửa sau.
+- **AC-DOC-02.1 (Happy):** Given người dùng có `api-docs.view`; When xem sidebar hoặc ngăn kéo; Then thấy mục "Tài liệu API" (EN: "API docs") trong nhóm Quản trị, mở `/api/docs` ở tab mới (`target="_blank"`, `rel="noopener noreferrer"`); người không có quyền không thấy; sidebar thu gọn vẫn có biểu tượng, tên và gợi ý "mở ở tab mới".
+Nguồn: Q-005 (đổi quyết định 05/11/2026); skill.md mục 5 (least privilege, deny by default, brute force).
 
 ### PHÂN HỆ 2: ĐIỀU PHỐI TRƯỞNG CHUỖI CUNG ỨNG (`PLANNER`, SUP Execution)
 

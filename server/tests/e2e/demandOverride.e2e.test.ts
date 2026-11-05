@@ -3,6 +3,7 @@
 // usp_DemandOverride_* (bảng chỉ thêm dòng); repository vị thế bọc bản giả để DOI, mức đổi sau khi lưu qua calculatePosition thật.
 // Không cần CSDL; SP kiểm ở tests/db/demandOverride.db.test.ts và tests/unit/demandOverrideSqlContract.test.ts.
 // Ngày chốt mới nhất = FAKE_C = 2026-10-05, nên tháng sửa được là 10/2026 và 11/2026.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -378,7 +379,7 @@ describe('cờ bản 3 trên bảng vị thế (AC-POS-02.3, AC-POS-02.4)', () =
 
 describe('Swagger', () => {
   it('có 3 endpoint /demand-overrides', async () => {
-    const res = await http().get('/api/docs-json').expect(200);
+    const res = { body: apiSpec(app) as { paths: Record<string, Record<string, unknown>> } };
     const paths = Object.keys(res.body.paths as object);
     expect(paths).toEqual(expect.arrayContaining(['/api/v1/demand-overrides', '/api/v1/demand-overrides/history']));
     expect(Object.keys(res.body.paths['/api/v1/demand-overrides'])).toEqual(expect.arrayContaining(['get', 'post']));

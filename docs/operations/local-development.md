@@ -44,7 +44,7 @@ Không đặt dấu ngoặc nhọn khi thay giá trị thật. Nếu SQL Server 
 | Lint server                                           |                      | `server/`: `npm run lint`                               |
 | Xem trước lệnh SQL                                    | `npm run db:plan`    |                                                         |
 
-Địa chỉ: API `http://localhost:3000/api/v1`, Swagger `http://localhost:3000/api/docs`, giao diện `http://localhost:5173`.
+Địa chỉ: API `http://localhost:3000/api/v1`, Swagger `http://localhost:3000/api/docs` (cần mật khẩu: tài khoản ứng dụng có quyền `api-docs.view`), giao diện `http://localhost:5173`.
 
 `npm run test:db` đọc `server/.env`. Nhóm test này cần một login được đọc bảng và ghi trong transaction (khai bằng `DB_TEST_USER`, `DB_TEST_PASSWORD`). Login ứng dụng chỉ có quyền `EXECUTE`. Khi chưa cấu hình DB, toàn bộ nhóm này báo `skipped`.
 
@@ -112,7 +112,7 @@ npm run dev:client
 Mở `http://localhost:5173`. Client chuyển các request `/api` tới server
 NestJS ở `http://localhost:3000`; server mới là thành phần kết nối SQL Server.
 Kiểm tra nhanh bằng `http://localhost:3000/api/v1/health` hoặc
-`http://localhost:3000/api/docs`. Health phải báo database `UP`; nếu báo
+`http://localhost:3000/api/docs` (trình duyệt hỏi tên đăng nhập và mật khẩu của tài khoản ứng dụng có quyền `api-docs.view`, mặc định ADMIN). Health phải báo database `UP`; nếu báo
 `NOT_RUN`, kiểm tra lại `DB_HOST`, `DB_USER`, `DB_PASSWORD` trong
 `server/.env`.
 
@@ -127,7 +127,7 @@ $env:WEB_DIST_DIR = "../client/dist"   # hoặc ghi vào server/.env; đường 
 node dist/main.js                       # hoặc: npm start
 ```
 
-Mở `http://localhost:3000/` (giao diện) và `http://localhost:3000/position` rồi F5 (không được 404). `http://localhost:3000/api/v1/health` và `/api/docs` vẫn như cũ. Không đặt `WEB_DIST_DIR` (hoặc để trống) thì server chỉ có API, giao diện chạy bằng `npm run dev:client` như trên. Cổng 3000 đang bận thì đặt `PORT` khác. Đăng nhập thử qua cùng origin này là cách kiểm cookie `pt_refresh` (`Path=/api/v1/auth`) hoạt động khi giao diện và API chung một cổng.
+Mở `http://localhost:3000/` (giao diện) và `http://localhost:3000/position` rồi F5 (không được 404). `http://localhost:3000/api/v1/health` và `/api/docs` vẫn như cũ (Swagger vẫn hỏi mật khẩu Basic Auth). Không đặt `WEB_DIST_DIR` (hoặc để trống) thì server chỉ có API, giao diện chạy bằng `npm run dev:client` như trên. Cổng 3000 đang bận thì đặt `PORT` khác. Đăng nhập thử qua cùng origin này là cách kiểm cookie `pt_refresh` (`Path=/api/v1/auth`) hoạt động khi giao diện và API chung một cổng.
 
 ### Build và chạy thử bằng Docker (tùy chọn, cần cài Docker)
 

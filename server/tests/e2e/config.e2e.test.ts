@@ -1,6 +1,7 @@
 // E2E F02b (US-ADM-05, US-SUP-02, US-SUP-09) qua HTTP thật: Controller, DTO, Guard toàn cục (mã quyền), Service, domain, JWT,
 // Exception Filter THẬT; repository ghi (SP) là bản giả trong bộ nhớ mô phỏng 50404 / 50409 và nhật ký BR-53, vị thế dùng
 // FakePositionRepository + calculatePosition thật (cho cảnh báo BR-12c). Không cần CSDL; SP kiểm ở tests/db/config.db.test.ts.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -588,7 +589,7 @@ describe('AppModule thật (không có CSDL): Swagger và Guard của F02b', () 
   });
 
   it('Swagger mô tả đúng 5 đường dẫn /config và 409 của BR-12b, BR-52', async () => {
-    const spec = (await request(real.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(real) as {
       paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
     };
     expect(Object.keys(spec.paths).filter((p) => p.startsWith('/api/v1/config')).sort()).toEqual([

@@ -57,7 +57,7 @@ export const LOGIN_FAILED = 'Tên đăng nhập hoặc mật khẩu không đún
 export const LOGIN_THROTTLED = 'Đăng nhập sai quá nhiều lần, vui lòng thử lại sau';
 
 // Hash bcrypt hợp lệ của một chuỗi ngẫu nhiên (chép từ FE): so khi không có tài khoản để thời gian phản hồi tương đương.
-const DUMMY_HASH = '$2b$12$ITYQJ211wqE/8dcXvMw27OBXrgeMGSfSQMXmCUIaTzifnWKLq8DYG';
+export const DUMMY_HASH = '$2b$12$ITYQJ211wqE/8dcXvMw27OBXrgeMGSfSQMXmCUIaTzifnWKLq8DYG';
 
 @Injectable()
 export class LoginService {

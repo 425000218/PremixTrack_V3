@@ -1,6 +1,7 @@
 // E2E API F01a qua HTTP thật (supertest) với Controller, DTO, Guard toàn cục, Service, bcrypt, JWT, Exception Filter THẬT;
 // chỉ repository tài khoản và nhật ký là bản giả (không cần CSDL; test:db kiểm SP riêng). Dữ liệu ảo (BR-30).
 // ProbeController chỉ có trong test: bước 1 chưa có API nghiệp vụ cần mã quyền, nên dùng nó để chứng minh 401 trước, 403 sau.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Controller, Get, Module, type INestApplication, type LoggerService } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -654,12 +655,12 @@ describe('AppModule thật (không có CSDL)', () => {
 
   it('ProbeController chỉ có trong test: ứng dụng thật không có route /probe (404), Swagger không có', async () => {
     await request(app.getHttpServer()).get('/api/v1/probe/user-view').expect(404);
-    const spec = (await request(app.getHttpServer()).get('/api/docs-json').expect(200)).body as { paths: Record<string, unknown> };
+    const spec = apiSpec(app) as { paths: Record<string, unknown> };
     expect(Object.keys(spec.paths).filter((p) => p.includes('/probe'))).toEqual([]);
   });
 
   it('Swagger có 5 endpoint /auth (thêm /refresh, công khai); /me, /change-password khai Bearer', async () => {
-    const spec = (await request(app.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(app) as {
       paths: Record<string, Record<string, { security?: unknown[] }>>;
     };
     expect(Object.keys(spec.paths)).toEqual(

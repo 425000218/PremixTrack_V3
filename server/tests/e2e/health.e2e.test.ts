@@ -1,4 +1,5 @@
 // GET /api/v1/health trên ứng dụng thật (AppModule + configureApp), CSDL chưa cấu hình → database NOT_RUN.
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -53,8 +54,8 @@ describe('API khung', () => {
   });
 
   it('Swagger ở /api/docs, có route health', async () => {
-    await request(app.getHttpServer()).get('/api/docs').expect(200);
-    const spec = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
+    await request(app.getHttpServer()).get('/api/docs').expect(401); // cần Basic Auth (AC-DOC-01.1)
+    const spec = { body: apiSpec(app) as { paths: Record<string, unknown> } };
     expect(Object.keys(spec.body.paths)).toContain('/api/v1/health');
   });
 });

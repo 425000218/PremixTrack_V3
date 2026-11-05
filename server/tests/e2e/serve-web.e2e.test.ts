@@ -93,7 +93,8 @@ describe('có WEB_DIST_DIR', () => {
     expect(health.headers['content-type']).toMatch(/application\/json/);
     expect(health.body).toMatchObject({ success: true, data: { database: { status: 'NOT_RUN' } } });
 
-    await request(app.getHttpServer()).get('/api/docs').expect(200);
+    const docs = await request(app.getHttpServer()).get('/api/docs').expect(401); // Swagger bắt buộc Basic Auth (AC-DOC-01.1), không bị SPA fallback nuốt
+    expect(docs.headers['content-type']).toMatch(/application\/json/);
 
     const missing = await request(app.getHttpServer()).get('/api/v1/khong-co').expect(404);
     expect(missing.headers['content-type']).toMatch(/application\/json/);

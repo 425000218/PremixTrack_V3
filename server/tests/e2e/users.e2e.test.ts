@@ -1,6 +1,7 @@
 // E2E API F01b (plan TASK-B02) qua HTTP thật: Controller, DTO, Guard toàn cục, Service, bcrypt, JWT, Exception Filter THẬT;
 // repository tài khoản, vai trò, nhà máy, nhật ký là bản giả DÙNG CHUNG kho người dùng với Guard (thấy ngay A6).
 // Không cần CSDL; SP kiểm riêng ở tests/db/users.db.test.ts. Dữ liệu ảo (BR-30).
+import { apiSpec } from '../support/apiDocs.js';
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -418,7 +419,7 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 2'
   });
 
   it('Swagger có đủ endpoint /users, /roles, /factories, khai Bearer', async () => {
-    const spec = (await request(app.getHttpServer()).get('/api/docs-json').expect(200)).body as {
+    const spec = apiSpec(app) as {
       paths: Record<string, Record<string, { security?: unknown[]; responses: Record<string, unknown> }>>;
     };
     expect(Object.keys(spec.paths)).toEqual(
