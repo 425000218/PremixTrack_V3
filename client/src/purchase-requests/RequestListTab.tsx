@@ -120,22 +120,64 @@ export function RequestListTab({
           } satisfies Column<PurchaseRequest>,
         ]
       : []),
-    { key: 'requestCode', label: pr.list.code, sortKey: 'requestCode', render: (r) => <span className="font-mono">{r.requestCode}</span> },
-    { key: 'requestDate', label: pr.list.createdDate, sortKey: 'requestDate', render: (r) => fmt.date(r.requestDate, timeZone) },
+    // Bố cục gọn (không cuộn ngang ở 1280 và 1536 px): cột phụ gộp hai dòng trong một ô, tên dài cắt bằng truncate (đủ chữ ở title).
+    {
+      key: 'requestCode',
+      label: pr.list.codeCell,
+      sortKey: 'requestCode',
+      render: (r) => (
+        <div className="flex flex-col">
+          <span className="font-mono">{r.requestCode}</span>
+          <span className="text-xs text-fg-muted">{fmt.date(r.requestDate, timeZone)}</span>
+        </div>
+      ),
+    },
     { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
-    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
-    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'supplierName', label: pr.col.supplier, sortKey: 'supplierName', render: (r) => r.supplierName ?? <span className="text-fg-muted">—</span> },
-    { key: 'requestedQtyKg', label: pr.list.kg, sortKey: 'requestedQtyKg', render: (r) => fmt.dec(r.requestedQtyKg, 3), className: 'text-right' },
-    { key: 'needByDate', label: pr.list.needBy, sortKey: 'needByDate', render: (r) => fmt.date(r.needByDate, timeZone) },
+    {
+      key: 'materialCode',
+      label: pr.list.material,
+      sortKey: 'materialCode',
+      render: (r) => (
+        <div className="flex max-w-48 flex-col" title={`${r.materialCode} — ${r.materialName}`}>
+          <span className="font-mono">{r.materialCode}</span>
+          <span className="truncate text-xs text-fg-muted">{r.materialName}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'requestedQtyKg',
+      label: pr.list.kgCell,
+      sortKey: 'requestedQtyKg',
+      render: (r) => (
+        <div className="flex flex-col">
+          <span>{fmt.dec(r.requestedQtyKg, 3)}</span>
+          <span className="text-xs text-fg-muted">{pr.list.needByShort(fmt.date(r.needByDate, timeZone))}</span>
+        </div>
+      ),
+      className: 'text-right',
+    },
     {
       key: 'status',
-      label: pr.col.status,
+      label: pr.list.statusCell,
       sortKey: 'status',
-      render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>,
+      render: (r) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>
+          {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
+        </div>
+      ),
     },
-    { key: 'matchedPoNumber', label: pr.col.poNumber, render: (r) => r.matchedPoNumber ?? <span className="text-fg-muted">—</span> },
-    { key: 'createdByName', label: pr.col.createdBy, render: (r) => r.createdByName },
+    {
+      key: 'supplierName',
+      label: pr.list.supplierCell,
+      sortKey: 'supplierName',
+      render: (r) => (
+        <div className="flex max-w-40 flex-col" title={`${r.supplierName ?? '—'} · ${r.createdByName}`}>
+          <span className="truncate">{r.supplierName ?? <span className="text-fg-muted">—</span>}</span>
+          <span className="truncate text-xs text-fg-muted">{r.createdByName}</span>
+        </div>
+      ),
+    },
     ...(canStatus
       ? [
           {

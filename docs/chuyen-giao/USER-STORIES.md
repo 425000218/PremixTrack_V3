@@ -280,6 +280,8 @@ Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 - **AC-SUP-07.2 (Happy):** Given chọn nhiều gợi ý; When tạo và xuất Excel; Then mỗi đề nghị có mã duy nhất, trạng thái SENT; file đọc lại đúng số dòng và kg.
 - **AC-SUP-07.3 (Happy):** Given đề nghị SENT; When đổi sang MATCHED kèm số PO; Then lưu; MATCHED, EXPIRED, CANCELLED là trạng thái cuối (BR-27a).
 - **AC-SUP-07.4 (Error):** Given đổi sang MATCHED không có số PO hoặc đổi từ trạng thái cuối; When lưu; Then từ chối.
+- **AC-SUP-07.5 (Happy):** Given đã chọn dòng ở tab Gợi ý; When bấm "Tạo đề nghị (N)"; Then mở hộp xác nhận tóm tắt số dòng, tổng kg, nhóm theo nhà máy và NCC, danh sách dòng sẽ gửi; chưa tạo đề nghị nào.
+- **AC-SUP-07.6 (Edge):** Given hộp xác nhận đang mở; When bấm "Hủy" hoặc Esc; Then đóng, không gọi API tạo, vẫn giữ các dòng đã chọn; chỉ "Xác nhận tạo" mới gọi API (lỗi server vẫn hiện nguyên văn, AC-ALL-04.4).
 Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 
 #### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `ĐÃ CÓ`
