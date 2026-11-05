@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 01/11/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
+Cập nhật: 05/11/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 09/11/2026, nộp khoảng 25/11/2026.
 
 ## 1. Đang ở đâu
 
@@ -759,13 +759,31 @@ Chi tiết từng bước, lý do, lỗi gặp: `docs/operations/nhat-ky-trien-k
 - **Đã merge:** Deploy 1 (server phục vụ giao diện qua `WEB_DIST_DIR`, PR #65, `cbe4b1f`); Deploy 2 (Dockerfile, `docker-compose.yml`, `.dockerignore`, `.gitattributes`, workflow `docker-build-check.yml` chạy trên GitHub, PR #66, `308c3f8`). Deploy 3+4 (workflow `deploy.yml` chạy tay + tài liệu): PR của task này.
 - **Quyết định chủ dự án (04/11):** cổng host 3003:3000; thư mục chạy `/opt/premixtrack_v3`; thư mục import `/opt/DataImport_premixtrack_v3` gắn vào `/app/storage_data` (`IMPORT_RAW_DIR=/app/storage_data/imports`); không cần thư mục export (file Excel đề nghị mua tạo trong bộ nhớ; thư mục `/opt/DataExport_premixtrack_v3` đã tạo nhưng không dùng); hostname `premixv3.dangbacnam.site`; kiểm Docker bằng job GitHub vì máy dev không có Docker/WSL; SQL login ứng dụng `premixtrack_v3_app`.
 - **Đã làm trên LXC 101 (chủ dự án chạy, điều phối chỉ soạn lệnh):** dọn Docker Build Cache (lấy lại khoảng 7,5 GB); tạo ba thư mục V3; tạo user `runnerv3` (uid 1300, nhóm `docker`; runner FE chạy bằng root nên V3 dùng user riêng, uid cố định để không trùng 1001); cài và đăng ký runner `lxc101-v3`, nhãn `premixtrack-v3`, dịch vụ chạy, GitHub báo online; tạo `/opt/premixtrack_v3/.env` (quyền 600, chủ `runnerv3`, đủ 13 biến, không có `DB_TEST_*`, `DB_READONLY_*`).
-- **Còn lại (chủ dự án):** chạy `deploy.yml` lần đầu và đọc `/api/v1/health`; kiểm `PremixTrack_V3` trên LXC 102 (schema, SP, migration; sao lưu vào `/var/opt/mssql/backups/` trước khi ghi); tạo ADMIN thật (`docker exec -it premixtrack-v3-app node dist/cli/create-admin.js`); khóa hoặc đổi mật khẩu tài khoản demo; thêm hostname `premixv3` vào Cloudflare Tunnel trỏ `http://<IP LXC 101>:3003` (cân nhắc Cloudflare Access trong thời gian nghiệm thu); đo thật `TRUST_PROXY` và RAM container (`docker stats`); dọn dữ liệu thử trước khi mở công khai; thu hồi các token GitHub từng lộ trong ghi chú Proxmox. Ngoài phạm vi V3: nhiều dịch vụ quản trị đang công khai qua tunnel, nên bật Cloudflare Access.
+- **Đã xong thêm (04 → 05/11/2026, nhật ký mục 12–20):** `deploy.yml` chạy lần đầu, health UP; kiểm DB LXC 102 (74 SP khớp repo, 17 TVP, compat 150, `premixtrack_v3_app` chỉ CONNECT + EXECUTE); `admin` đổi mật khẩu, `demo_*` khóa; Cloudflare Tunnel + Access cho `premixv3.dangbacnam.site`; `TRUST_PROXY=1` đúng; RAM khoảng 136–140 MiB trên 1 GiB (giữ `mem_limit` 1024m tới hết nghiệm thu); nạp thử mock hai ngày chốt 26/10 và 27/10 qua giao diện, 0 lỗi; 05/11 deploy bản `63dcdb6` (PR #68).
+- **Còn lại (chủ dự án):** kiểm lại màn Tài khoản (`demo_planner` còn đăng nhập được dù nhật ký ghi đã khóa); dọn dữ liệu thử (`zz_*`, `PR261102-001`, mock 26–27/10 nếu không giữ) trước khi mở cho người ngoài, chỉ soạn lệnh, sao lưu trước, duyệt từng lệnh; đo đỉnh RAM lúc nạp khi nghiệm thu rồi cân nhắc hạ `mem_limit` 512m; thu hồi token GitHub từng lộ trong ghi chú Proxmox.
+
+
+## 3z7. Đợt UI/UX 04 → 05/11/2026: Vị thế, Kế hoạch giao, Đề nghị mua
+
+Chủ dự án chốt 04/11/2026 ba luồng theo Q-060 (không cài skill UI ngoài, không thư viện UI, giữ màu `primary`, font Roboto, logo, phẳng radius 4px):
+
+| Luồng | Nội dung | Trạng thái |
+|---|---|---|
+| Kế hoạch giao | Q-062: lọc NCC và ô Tìm chỉ ẩn dòng, Lưu gửi đủ dòng của phạm vi; lưới sticky, thanh lọc gọn; không đổi API, SP, schema | `DONE`: [PR #68](https://github.com/425000218/PremixTrack_V3/pull/68), merge commit `63dcdb6`, 05/11/2026, đã deploy. `NOT_RUN`: chủ đề sáng, 375px (dòng AC-SUP-06.5 của `TRUY-VET-AC.md`). Lỗi còn lại: ở 1536px cột hành động ngoài cùng ("Xóa") của lưới bị cắt mép phải (chưa giao ai) |
+| Vị thế | Bấm cả dòng mở panel trượt phải như FE; tạo `client/src/ui/Drawer.tsx` dùng chung (phiên `ui-vi-the`) | Chờ chủ dự án bấm thẻ đề xuất `task_2ace9247` |
+| Đề nghị mua | Panel/Drawer cho màn Đề nghị mua (phiên `ui-de-nghi-mua`) | Chờ `Drawer` merge; thẻ `task_6911e749` |
+
+Q-061 (ghi chú tự do vào TO ở Vị thế): ngoài đặc tả (non-goals 2.3, G6); chủ dự án chọn (a) chỉ thêm ô chọn nhà máy lọc bảng TO, hay (b) thêm ghi chú (đổi đặc tả, schema, quyền).
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 04/11/2026: dữ liệu thử `zz_rt_27379`, `zz_i18n_qa1`, `PR261102-001` GIỮ cho các lần test sau (chủ dự án chốt 04/11), dọn trước khi mở công khai. (Mục 3z5 đã nằm trong `dev` từ PR #64; dòng ghi M4b/logo/QA đã xong, xóa.)
+- 05/11/2026: dữ liệu thử `zz_rt_27379`, `zz_i18n_qa1`, `PR261102-001` GIỮ cho các lần test sau (chủ dự án chốt 04/11), dọn trước khi mở công khai; tên `zz_rt_27379` mất dấu trong dữ liệu.
+- 05/11/2026: thêm `favicon.ico` (cần phiên con làm asset).
+- 05/11/2026: lỗi bố cục lưới Kế hoạch giao ở 1536px (cột "Xóa" bị cắt); chưa kiểm 375px và chủ đề sáng.
+- 05/11/2026: đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md` dòng khoảng 781 ghi Roboto "Apache-2.0" (đúng là SIL OFL 1.1); chờ chủ dự án duyệt sửa.
+- 05/11/2026: ô ngày hiển thị mm/dd/yyyy theo locale trình duyệt; tab Nguyên liệu ở Danh mục cuộn ngang ở 1239px; lỗi `tsc` cũ ở `server/tests/e2e/delivery-plan.e2e.test.ts:268`.
 
 ## 4. Việc chờ chủ dự án
 1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
@@ -788,5 +806,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).
 19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
 20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
-21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Chờ: chạy `deploy.yml` lần đầu; kiểm và sao lưu DB trên LXC 102 (duyệt từng lệnh); tạo ADMIN thật, khóa tài khoản demo; Cloudflare Tunnel `premixv3.dangbacnam.site`; đo `TRUST_PROXY` và RAM; thu hồi token GitHub lộ trong ghi chú Proxmox. Hạn deploy song song 19–21/11 (Q-019).
-22. Giao diện thương hiệu LHU (mục 3z5): duyệt từng mốc M0 → M4; cung cấp file logo gốc nếu có; push nhánh của từng mốc (phiên con bị chặn push); quyết định merge sau QA. Tài khoản thử còn trong DB cần dọn hoặc khóa trước khi mở ra ngoài: `zz_rt_27379`, `zz_i18n_qa1`; đề nghị mua thử `PR261102-001` (CANCELLED).
+21. Triển khai LXC 101/102: xem mục 3z6 (phần lớn đã xong) và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Còn: kiểm lại màn Tài khoản (`demo_planner`); dọn dữ liệu thử trước khi mở ngoài (duyệt từng lệnh, sao lưu trước); thu hồi token GitHub lộ trong ghi chú Proxmox; quyết định giữ khóa hay mở `demo_*` trong nghiệm thu. Hạn deploy song song 19–21/11 (Q-019).
+22. Giao diện LHU (mục 3z5, 3z7): M0 → M4 đã merge; còn bấm thẻ `ui-vi-the`, sau đó `ui-de-nghi-mua`; trả lời Q-061 (a) hay (b). Tài khoản thử còn trong DB: `zz_rt_27379`, `zz_i18n_qa1`; đề nghị mua thử `PR261102-001` (CANCELLED).
