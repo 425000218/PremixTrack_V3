@@ -34,3 +34,11 @@ export function validateReleaseBlock(v: { endDate: string }, startDate: string, 
 export function formatBlockServerMessage(text: string, fmt: Pick<Formatters, 'kg'>): string {
   return text.replace(/(:\s*)(\d+)(\s*kg)\s*$/, (_m, head: string, num: string, tail: string) => `${head}${fmt.kg(Number(num))}${tail}`);
 }
+
+/**
+ * Giữ lỗi đang hiện chỉ khi ô đó VẪN không hợp lệ; ô đã sửa đúng thì xóa lỗi ngay (trả null). Trả đúng đối tượng cũ khi giữ để không kích hoạt lại focus.
+ * `now` là kết quả kiểm lại toàn form với giá trị hiện tại.
+ */
+export function keepFieldError(shown: BlockFieldError | null, now: BlockFieldError | null): BlockFieldError | null {
+  return shown && now && now.field === shown.field ? shown : null;
+}

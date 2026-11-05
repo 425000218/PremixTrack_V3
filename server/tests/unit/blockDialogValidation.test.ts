@@ -1,7 +1,7 @@
 // Hộp thoại Khóa hàng / Mở khóa: ô bắt buộc bỏ trống báo lỗi bằng chữ của ứng dụng theo ngôn ngữ đang chọn (không phải thông báo native của trình duyệt),
 // và số kg trong thông báo vượt SOH của server được định dạng như bảng (AC-LOC-02.3, AC-ALL-04.4, AC-ALL-04.5).
 import { describe, expect, it } from 'vitest';
-import { formatBlockServerMessage, validateCreateBlock, validateReleaseBlock } from '../../../client/src/blocks/blockValidation';
+import { formatBlockServerMessage, keepFieldError, validateCreateBlock, validateReleaseBlock } from '../../../client/src/blocks/blockValidation';
 import { MESSAGES } from '../../../client/src/i18n/dictionary';
 import { createFormatters } from '../../../client/src/i18n/format';
 
@@ -54,5 +54,16 @@ describe('formatBlockServerMessage', () => {
     for (const text of ['Lệnh khóa đã được mở', 'Chưa có số tồn (SOH) cho cặp này, chưa khóa được', 'Phiên 4828 kg hết hạn']) {
       expect(formatBlockServerMessage(text, fmt)).toBe(text);
     }
+  });
+});
+
+describe('keepFieldError', () => {
+  const b = MESSAGES.vi.blocks;
+  it('AC-LOC-02.3: ô đã sửa đúng thì lỗi của ô đó tự xóa, ô còn sai giữ nguyên đối tượng lỗi', () => {
+    const shown = validateCreateBlock({ ...full, factoryId: '' }, b);
+    expect(keepFieldError(shown, validateCreateBlock({ ...full, factoryId: '1' }, b))).toBeNull();
+    expect(keepFieldError(shown, validateCreateBlock({ ...full, factoryId: '' }, b))).toBe(shown);
+    expect(keepFieldError(shown, validateCreateBlock({ ...full, factoryId: '1', kg: '' }, b))).toBeNull();
+    expect(keepFieldError(null, validateCreateBlock({ ...full, kg: '' }, b))).toBeNull();
   });
 });

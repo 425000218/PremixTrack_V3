@@ -11,7 +11,7 @@ import { listSnapshotDates } from '../position/positionApi';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_ERROR } from '../ui/styles';
 import { createBlock, releaseBlock, type Block } from './blocksApi';
-import { formatBlockServerMessage, validateCreateBlock, validateReleaseBlock, type BlockField, type BlockFieldError } from './blockValidation';
+import { formatBlockServerMessage, keepFieldError, validateCreateBlock, validateReleaseBlock, type BlockField, type BlockFieldError } from './blockValidation';
 import { Button } from '../ui/Button';
 import { Field, Input, Select, Textarea } from '../ui/Field';
 
@@ -48,6 +48,11 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   const [busy, setBusy] = useState(false);
   const form = useFocusFirstInvalid(fieldError);
   const fieldErr = (name: BlockField) => (fieldError?.field === name ? fieldError.text : null);
+
+  // Ô đã sửa đúng thì xóa lỗi của ô đó ngay, không đợi bấm Khóa hàng lần nữa.
+  useEffect(() => {
+    setFieldError((cur) => keepFieldError(cur, validateCreateBlock({ factoryId, materialId, kg, startDate }, t.blocks)));
+  }, [factoryId, materialId, kg, startDate, t]);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -143,6 +148,10 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
   const [fieldError, setFieldError] = useState<BlockFieldError | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useFocusFirstInvalid(fieldError);
+
+  useEffect(() => {
+    setFieldError((cur) => keepFieldError(cur, validateReleaseBlock({ endDate }, block.startDate, t.blocks)));
+  }, [endDate, block.startDate, t]);
 
   useEffect(() => {
     // Ngày kết thúc mặc định = ngày chốt mới nhất nếu không trước ngày bắt đầu.
