@@ -1,28 +1,41 @@
 // Hộp thoại Khóa hàng và Mở khóa (F06). Kiểm nhẹ ở giao diện cho tiện; luật thật (BR-28, BR-28a) do server kiểm và lỗi 400 / 403 / 409
-// của server hiện nguyên văn (kể cả số kg tối đa còn khóa được).
-import { useEffect, useState, type FormEvent } from 'react';
+// của server hiện nguyên văn (chỉ số kg tối đa còn khóa được được định dạng lại như bảng). Form có noValidate: ô bắt buộc bỏ trống báo lỗi
+// bằng chữ của ứng dụng (VI/EN) dưới ô và focus vào ô lỗi đầu tiên, không dùng thông báo native của trình duyệt.
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import type { Formatters } from '../i18n/format';
 import { listSnapshotDates } from '../position/positionApi';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_ERROR } from '../ui/styles';
 import { createBlock, releaseBlock, type Block } from './blocksApi';
+import { formatBlockServerMessage, keepFieldError, validateCreateBlock, validateReleaseBlock, type BlockField, type BlockFieldError } from './blockValidation';
 import { Button } from '../ui/Button';
 import { Field, Input, Select, Textarea } from '../ui/Field';
 
-function errorText(err: unknown, fallback: string): string | null {
+function errorText(err: unknown, fallback: string, fmt: Formatters): string | null {
   if (err instanceof ApiError) {
     if (err.status === 401) return null; // AuthProvider đưa về trang đăng nhập
     const details = err.details.map((d) => d.message).filter((m) => m !== err.message);
-    return details.length > 0 ? `${err.message}: ${details.join('; ')}` : err.message;
+    const text = details.length > 0 ? `${err.message}: ${details.join('; ')}` : err.message;
+    return formatBlockServerMessage(text, fmt);
   }
   return fallback;
 }
 
+/** Sau khi lỗi theo ô hiện ra, đưa focus vào ô lỗi (aria-invalid) đầu tiên của form. */
+function useFocusFirstInvalid(error: BlockFieldError | null) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [error]);
+  return form;
+}
+
 export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSaved(block: Block): void }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
   const [factoryId, setFactoryId] = useState('');
@@ -31,7 +44,15 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   const [reason, setReason] = useState('');
   const [startDate, setStartDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<BlockFieldError | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useFocusFirstInvalid(fieldError);
+  const fieldErr = (name: BlockField) => (fieldError?.field === name ? fieldError.text : null);
+
+  // Ô đã sửa đúng thì xóa lỗi của ô đó ngay, không đợi bấm Khóa hàng lần nữa.
+  useEffect(() => {
+    setFieldError((cur) => keepFieldError(cur, validateCreateBlock({ factoryId, materialId, kg, startDate }, t.blocks)));
+  }, [factoryId, materialId, kg, startDate, t]);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -53,15 +74,15 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const invalid = validateCreateBlock({ factoryId, materialId, kg, startDate }, t.blocks);
+    setFieldError(invalid);
+    if (invalid) return;
     const blockedKg = Number(kg);
-    if (!factoryId || !materialId) return setError(t.blocks.create.needFactoryMaterial);
-    if (!Number.isInteger(blockedKg) || blockedKg <= 0) return setError(t.blocks.create.badKg);
-    if (!startDate) return setError(t.blocks.create.needStartDate);
     setBusy(true);
     try {
       onSaved(await createBlock({ factoryId: Number(factoryId), materialId: Number(materialId), blockedKg, reason: reason.trim() || null, startDate }));
     } catch (err) {
-      setError(errorText(err, t.blocks.create.failed));
+      setError(errorText(err, t.blocks.create.failed, fmt));
     } finally {
       setBusy(false);
     }
@@ -69,10 +90,10 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
 
   return (
     <Dialog title={t.blocks.create.title} onClose={onClose} wide>
-      <form className="flex flex-col gap-3" onSubmit={submit}>
-        <Field label={t.blocks.create.factory}>
+      <form ref={form} noValidate className="flex flex-col gap-3" onSubmit={submit}>
+        <Field label={t.blocks.create.factory} error={fieldErr('factoryId')}>
           {(c) => (
-            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)} required>
+            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
             <option value="">{t.blocks.create.pickFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
@@ -82,9 +103,9 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
             </Select>
           )}
         </Field>
-        <Field label={t.blocks.create.material}>
+        <Field label={t.blocks.create.material} error={fieldErr('materialId')}>
           {(c) => (
-            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId} required>
+            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
             <option value="">{t.blocks.create.pickMaterial}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>
@@ -94,14 +115,14 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
             </Select>
           )}
         </Field>
-        <Field label={t.blocks.create.kg}>
-          {(c) => <Input {...c} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />}
+        <Field label={t.blocks.create.kg} error={fieldErr('kg')}>
+          {(c) => <Input {...c} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} />}
         </Field>
         <Field label={t.blocks.create.reason}>
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
-        <Field label={t.blocks.create.startDate}>
-          {(c) => <Input {...c} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />}
+        <Field label={t.blocks.create.startDate} error={fieldErr('startDate')}>
+          {(c) => <Input {...c} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />}
         </Field>
         <p className="text-xs text-fg-muted">{t.blocks.create.hint}</p>
         {error && (
@@ -124,7 +145,13 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
   const [endDate, setEndDate] = useState(block.startDate);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<BlockFieldError | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useFocusFirstInvalid(fieldError);
+
+  useEffect(() => {
+    setFieldError((cur) => keepFieldError(cur, validateReleaseBlock({ endDate }, block.startDate, t.blocks)));
+  }, [endDate, block.startDate, t]);
 
   useEffect(() => {
     // Ngày kết thúc mặc định = ngày chốt mới nhất nếu không trước ngày bắt đầu.
@@ -136,13 +163,14 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!endDate) return setError(t.blocks.release.needEndDate);
-    if (endDate < block.startDate) return setError(t.blocks.release.endBeforeStart);
+    const invalid = validateReleaseBlock({ endDate }, block.startDate, t.blocks);
+    setFieldError(invalid);
+    if (invalid) return;
     setBusy(true);
     try {
       onSaved(await releaseBlock(block.blockId, endDate, note.trim() || null));
     } catch (err) {
-      setError(errorText(err, t.blocks.release.failed));
+      setError(errorText(err, t.blocks.release.failed, fmt));
     } finally {
       setBusy(false);
     }
@@ -150,12 +178,12 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; 
 
   return (
     <Dialog title={t.blocks.release.title} onClose={onClose}>
-      <form className="flex flex-col gap-3" onSubmit={submit}>
+      <form ref={form} noValidate className="flex flex-col gap-3" onSubmit={submit}>
         <p className="text-sm">
           {t.blocks.release.summary(block.factoryCode, block.materialCode, block.materialName, fmt.dec(block.blockedKg, 3), fmt.date(block.startDate, user?.timeZone ?? ''))}
         </p>
-        <Field label={t.blocks.release.endDate}>
-          {(c) => <Input {...c} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} required />}
+        <Field label={t.blocks.release.endDate} error={fieldError?.field === 'endDate' ? fieldError.text : null}>
+          {(c) => <Input {...c} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
         </Field>
         <Field label={t.blocks.release.note}>
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={note} onChange={(e) => setNote(e.target.value)} />}
