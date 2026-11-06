@@ -164,7 +164,7 @@ export function PositionPage() {
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
     { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
     { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right, minor: true },
-    { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-44' },
+    { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-60' },
   ];
 
   const all = t.common.table.all;

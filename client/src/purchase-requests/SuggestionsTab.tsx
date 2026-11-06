@@ -221,13 +221,14 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           {
             key: 'supplier',
             locked: true,
+            className: 'min-w-44',
             label: pr.col.supplier,
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
-              if (!d) return r.supplierName ?? <span className="text-fg-muted">—</span>;
+              if (!d) return r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>;
               return (
-                <Select className="w-32!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
+                <Select className="w-40!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
                   <option value="">{sg.notChosen}</option>
                   {supplierOptions(r).map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
@@ -251,7 +252,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => r.supplierName ?? <span className="text-fg-muted">—</span>, className: 'min-w-36' },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>), className: 'min-w-44' },
           { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate), className: 'whitespace-nowrap' },
         ]),
   ];

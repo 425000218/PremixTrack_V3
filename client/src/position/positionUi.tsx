@@ -83,7 +83,7 @@ export function FlagChips({
       {flags.map((f) => (
         <span
           key={f}
-          className={`rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}
+          className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}
         >
           {flagText(t, fmt, f, { poLateAge, usageDeviation })}
         </span>
