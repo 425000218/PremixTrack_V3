@@ -694,19 +694,46 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(b).toContain('<Key label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />');
   });
 
-  it('AC-POS-01.3: bảng nhiều cột ẩn cột phụ ở màn hẹp bằng HIDE_BELOW thay vì cuộn ngang; cột phụ (Vị thế: Khóa, SOH, Đi đường, PO đang về; Đề xuất: DOI, Tiêu hao, PO đang về, Đã gửi) ẩn trước', () => {
+  it('AC-POS-01.6: không còn ẩn cột tự động theo độ rộng màn hình (HIDE_BELOW); bảng cuộn ngang trong khung, cột đầu dính', () => {
+    for (const f of ['ui/DataTable.tsx', 'position/PositionPage.tsx', 'purchase-requests/SuggestionsTab.tsx']) {
+      expect(strip(read(f)), f).not.toMatch(/HIDE_BELOW|max-\[\d+px\]:hidden/);
+    }
     const table = read('ui/DataTable.tsx');
-    expect(table).toContain('export const HIDE_BELOW');
-    expect(table, 'prop wrap tắt thì giữ min-w-max cho các bảng khác').toContain("props.wrap ? '' : 'min-w-max'");
-    expect(read('position/PositionPage.tsx')).toMatch(/\n\s+wrap\n/);
-    expect(read('purchase-requests/SuggestionsTab.tsx')).toMatch(/\n\s+wrap\n/);
+    expect(table).toContain("props.wrap ? '' : 'min-w-max'");
+    expect(table, 'khung bảng cuộn ngang').toContain('overflow-x-auto');
+    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
     const pos = read('position/PositionPage.tsx');
-    expect(pos).toMatch(/key: 'blockedKg'[^\n]*HIDE_BELOW\.wide/);
-    for (const k of ['sohKg', 'inTransitKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*HIDE_BELOW\\.wide`));
-    expect(pos).toMatch(/key: 'poPendingKg'[^\n]*HIDE_BELOW\.mid/);
-    expect(pos, 'Tiêu hao/ngày và Cờ dữ liệu không bị ẩn').not.toMatch(/key: '(dailyKg|dataWarnings)'[^\n]*HIDE_BELOW/);
+    expect(pos).toMatch(/key: 'factoryCode'[^\n]*pin: \d+/);
+    expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,200}pin: \d+/);
+    expect(pos).toMatch(/key: 'level'[^\n]*locked: true/);
+    expect(pos).toContain('columnsId="position"');
+    for (const k of ['sohKg', 'blockedKg', 'inTransitKg', 'poPendingKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
+    expect(pos, 'Tiêu hao/ngày và Cờ dữ liệu không là cột phụ').not.toMatch(/key: '(dailyKg|dataWarnings)'[^\n]*minor/);
     const sg = read('purchase-requests/SuggestionsTab.tsx');
-    expect(sg).toMatch(/key: 'poPendingKg'[^\n]*HIDE_BELOW\.wide/);
-    for (const k of ['sentKg', 'dailyKg', 'doi']) expect(sg, k).toMatch(new RegExp(`key: '${k}'[^\\n]*HIDE_BELOW\\.wide`));
+    expect(sg).toContain('columnsId="purchase-suggestions"');
+    for (const k of ['doi', 'dailyKg', 'poPendingKg', 'sentKg']) expect(sg, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
+    expect(sg, 'ô chọn dòng cố định đầu bảng').toMatch(/key: 'pick',\s+pin: \d+/);
+    expect((sg.match(/locked: true/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {
+    const table = read('ui/DataTable.tsx');
+    expect(table).toContain('{props.columnsId && <ColumnPicker');
+    expect(table).toContain('useColumnPrefs(props.columnsId, props.columns)');
+    const hook = read('ui/columns/useColumnPrefs.ts');
+    expect(hook, 'không có tableId thì trả đủ cột đúng thứ tự khai báo').toContain('tableId ? applyPrefs(columns, prefs) : [...columns]');
+    expect(hook).toContain('if (key) writePrefs(');
+    const users = listFiles(clientSrc).filter((f) => read(path.relative(clientSrc, f)).includes('columnsId') && !/ui[\\/](columns|DataTable)/.test(f));
+    expect(users.map(rel).sort()).toEqual(['src/position/PositionPage.tsx', 'src/purchase-requests/SuggestionsTab.tsx']);
+  });
+
+  it('AC-POS-01.6: bộ chọn cột có aria đầy đủ, kéo-thả HTML5 thuần, nút ↑ ↓ cho bàn phím, Esc đóng, tấm sát đáy ở màn hẹp, không thêm thư viện', () => {
+    const picker = read('ui/columns/ColumnPicker.tsx');
+    for (const needle of ['aria-haspopup="dialog"', 'aria-expanded={open}', 'role="dialog"', 'aria-label={c.moveUp(', 'aria-label={c.moveDown(', 'aria-pressed=', 'aria-live="polite"', 'draggable', 'onDragStart', 'onDrop', "e.key === 'Escape'", 'max-sm:fixed']) {
+      expect(picker, needle).toContain(needle);
+    }
+    expect(picker, 'thư viện kéo-thả không được thêm').not.toMatch(/from '(react-dnd|@dnd-kit|react-beautiful-dnd|sortablejs)/);
+    const deps = JSON.parse(readFileSync(path.resolve(clientSrc, '../package.json'), 'utf8')).dependencies as Record<string, string>;
+    expect(Object.keys(deps).sort()).toEqual(['react', 'react-dom', 'react-router-dom']);
   });
 });

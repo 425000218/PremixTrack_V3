@@ -7,7 +7,7 @@ import { ApiError, type PageMeta } from '../api/client';
 import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
 import { levelLabel, LevelBadge, useDisplay } from '../position/positionUi';
-import { DataTable, DEFAULT_TABLE_QUERY, HIDE_BELOW, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
@@ -175,6 +175,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       ? [
           {
             key: 'pick',
+            pin: 44,
             label: pr.choose,
             render: (r: Suggestion) => (
               <label className="flex size-6 items-center justify-center max-md:-m-2 max-md:size-10">
@@ -184,20 +185,21 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : []),
-    { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
-    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
+    { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
+    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode, pin: 112 },
     { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} /> },
-    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
-    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true },
+    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true },
+    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => sg.col.baseCell(kg(r.baseKg), r.coverDays), className: 'text-right whitespace-nowrap' },
-    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
-    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: 'text-right whitespace-nowrap', minor: true },
+    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong>{kg(r.suggestedKg)}</strong>, className: 'text-right whitespace-nowrap' },
     ...(canCreate
       ? [
           {
             key: 'qty',
+            locked: true,
             label: sg.col.qty,
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
@@ -218,6 +220,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
           {
             key: 'supplier',
+            locked: true,
             label: pr.col.supplier,
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
@@ -237,6 +240,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
           {
             key: 'needBy',
+            locked: true,
             label: sg.col.needBy,
             sortKey: 'stockoutDate',
             render: (r: Suggestion) => {
@@ -344,6 +348,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           columns={columns}
           rows={rows}
           wrap
+          columnsId="purchase-suggestions"
           rowKey={keyOf}
           meta={meta}
           query={query}
