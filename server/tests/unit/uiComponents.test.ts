@@ -694,7 +694,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(b).toContain('<Key label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />');
   });
 
-  it('AC-POS-01.3: bảng nhiều cột ẩn cột phụ ở màn hẹp bằng HIDE_BELOW thay vì cuộn ngang; Khóa, SOH (Vị thế) và Đã gửi, PO đang về (Đề nghị) ẩn trước', () => {
+  it('AC-POS-01.3: bảng nhiều cột ẩn cột phụ ở màn hẹp bằng HIDE_BELOW thay vì cuộn ngang; cột phụ (Vị thế: Khóa, SOH, Đi đường, PO đang về; Đề xuất: DOI, Tiêu hao, PO đang về, Đã gửi) ẩn trước', () => {
     const table = read('ui/DataTable.tsx');
     expect(table).toContain('export const HIDE_BELOW');
     expect(table, 'prop wrap tắt thì giữ min-w-max cho các bảng khác').toContain("props.wrap ? '' : 'min-w-max'");
@@ -702,10 +702,11 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(read('purchase-requests/SuggestionsTab.tsx')).toMatch(/\n\s+wrap\n/);
     const pos = read('position/PositionPage.tsx');
     expect(pos).toMatch(/key: 'blockedKg'[^\n]*HIDE_BELOW\.wide/);
-    expect(pos).toMatch(/key: 'sohKg'[^\n]*HIDE_BELOW\.mid/);
+    for (const k of ['sohKg', 'inTransitKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*HIDE_BELOW\\.wide`));
+    expect(pos).toMatch(/key: 'poPendingKg'[^\n]*HIDE_BELOW\.mid/);
     expect(pos, 'Tiêu hao/ngày và Cờ dữ liệu không bị ẩn').not.toMatch(/key: '(dailyKg|dataWarnings)'[^\n]*HIDE_BELOW/);
     const sg = read('purchase-requests/SuggestionsTab.tsx');
     expect(sg).toMatch(/key: 'poPendingKg'[^\n]*HIDE_BELOW\.wide/);
-    expect(sg).toMatch(/key: 'sentKg'[^\n]*HIDE_BELOW\.mid/);
+    for (const k of ['sentKg', 'dailyKg', 'doi']) expect(sg, k).toMatch(new RegExp(`key: '${k}'[^\\n]*HIDE_BELOW\\.wide`));
   });
 });
