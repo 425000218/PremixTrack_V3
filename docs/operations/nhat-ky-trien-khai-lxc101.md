@@ -85,9 +85,16 @@ Người ghi: phiên điều phối. Cập nhật dần; mục có dấu `[CHỜ
     - Kiểm lại màn Vị thế: ô Ngày chốt có "Mới nhất (27/10/2026)" và banner "Dữ liệu cũ… cách hôm nay 8 ngày (ngưỡng 2 ngày)" hiện đúng (BR-48). Hai lượt nạp chạy trên container production trong vài giây, không lỗi.
     - RAM sau nạp: console Proxmox LXC 101 (chủ dự án mở sẵn `docker stats`, chỉ đọc) báo **136,4 MiB / 1 GiB (13,32%)**, CPU 0,02%, 11 tiến trình, ngay sau hai lượt nạp. Số này là điểm đo sau khi nạp xong, **không phải đỉnh trong lúc nạp** (lượt nạp chỉ vài giây, `docker stats` cập nhật mỗi 1–2 giây nên chưa chắc bắt được). Kết luận tạm: mức dùng ổn định quanh 140 MiB, chưa thấy dấu hiệu rò bộ nhớ; chưa đủ cơ sở hạ `mem_limit`.
 
+21. **Deploy 3–6 và quyết định tài khoản (05 → 06/11/2026).**
+    - Deploy 3: run 41954410696, commit `6fef740` (PR #69, #70), 1m04s xanh, `checkout@v5` chạy tốt, `:prev` gắn; health UP, compat 150, `/favicon.ico` 48x48 đúng.
+    - Deploy 4: run 41984060473, commit `63837b3` (PR #71 Vị thế, #74 Kế hoạch giao). Deploy 5: run 42013363386, commit `bbf6a5c` (PR #72 Đề nghị mua, #73 Khóa hàng). Mỗi lần khoảng 1 phút, xanh. Deploy 6: bản `83e637c` (PR #75, `/api/docs` bắt Basic Auth).
+    - Tài khoản: `demo_planner/factory/viewer` đang HOẠT ĐỘNG với mật khẩu test, giữ để nghiệm thu (đính chính mục 18, ngày 04/11 đã khóa). `FULL` (vai trò FULL) do chủ dự án tạo để test mọi chức năng, vì `admin` không có quyền ghi và `demo_planner` thiếu quyền. Mật khẩu test chung yếu: đổi hoặc khóa trước khi mở cho người ngoài. `admin` đã đổi mật khẩu.
+    - Dữ liệu thử: đề nghị mua thử `PR261105-001/002/003` đã CANCELLED; mock ngày chốt 26 và 27/10 còn trong DB production dùng chung (dev và prod chung một DB, không có staging; muốn DB test riêng thì mở Q mới).
+    - `/api/docs`: dùng tài khoản app, cần quyền `api-docs.view` (ADMIN và FULL); test localhost: không mật khẩu 401, `demo_*` 403, FULL 200, tài khoản khóa 401 chung. Không gõ mật khẩu vào site production.
+
 ## 3. Việc còn lại `[CHỜ]`
 
-- Đo đỉnh RAM container lúc nạp 5 file Excel và dự phóng khi nghiệm thu (10–18/11), rồi cân nhắc hạ `mem_limit` từ 1024m xuống 512m (đo lúc dùng nhẹ: 139,9 MiB, mục 19).
-- Dọn dữ liệu thử trước khi mở cho người ngoài: tài khoản `zz_rt_27379`, `zz_i18n_qa1` (đã khóa, không xóa cứng được), đề nghị mua thử `PR261102-001` (CANCELLED); thu hồi các token GitHub từng lộ trong ghi chú Proxmox (chủ dự án tự làm).
-- Quyết định giữ khóa hay mở lại `demo_*` trong đợt nghiệm thu 10–18/11 (hiện cả ba đang khóa).
-- Đã xong, bỏ khỏi danh sách: kiểm DB và quyền (mục 17), Cloudflare Tunnel và Access (mục 16), đổi mật khẩu `admin`, khóa demo, đo `TRUST_PROXY` (mục 18).
+- `mem_limit` GIỮ 1024m (mục 19); không hạ 512m.
+- Trước khi mở cho người ngoài: khóa hoặc đổi mật khẩu `demo_planner/factory/viewer` và `FULL`; dọn `zz_rt_27379`, `zz_i18n_qa1` (giữ khóa), `PR261102-001`, `PR261105-001/002/003` (CANCELLED), mock ngày chốt 26 và 27/10 (#5510–#5519); thu hồi token GitHub (chủ dự án tự làm).
+- Đo đỉnh RAM lúc nạp 5 file khi nghiệm thu 21–27/11.
+- Đã xong, bỏ khỏi danh sách: mục 16, 17, 18, 21.

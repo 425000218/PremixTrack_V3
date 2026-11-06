@@ -3,7 +3,7 @@
 Soạn 28/10/2026 (phiên điều phối, chủ dự án ủy quyền) để chủ dự án **gửi nguyên văn**; chưa gửi cho ai. Mỗi câu có: bối cảnh, phương án, phương án nhóm đang làm theo, hệ quả nếu giảng viên trả lời khác.
 
 Nguồn: `docs/open-questions.md` (Q-023, Q-005, Q-006), `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md` (R1, R2, Q-N02 → Q-N05), mục 16.2 của đặc tả.
-Công sức "làm lại" dưới đây là **ước tính của người soạn, chưa đo**; đóng băng code 09/11/2026, nên câu trả lời đến càng muộn càng khó đổi.
+Công sức "làm lại" dưới đây là **ước tính của người soạn, chưa đo**; đóng băng code 20/11/2026 (dời từ 09/11), nên câu trả lời đến càng muộn càng khó đổi.
 
 **Cập nhật 28/10/2026:** chủ dự án đã chốt phương án nhóm cho các câu dưới đây (ghi ở mục "Nhóm đang làm theo" của từng câu, mã Q-053 → Q-058 ở `docs/open-questions.md`). Đó là quyết định của chủ dự án, **chưa có trả lời của giảng viên**; mọi mục đều "chờ giảng viên xác nhận". **Q-N05: đã chốt** (chủ dự án chọn Hybrid ngày 01/11/2026, Q-012, và báo giảng viên đã chốt đúng phương án này; không cần gửi nữa).
 

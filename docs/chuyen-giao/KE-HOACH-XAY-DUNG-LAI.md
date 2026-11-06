@@ -37,7 +37,7 @@ Trạng thái: `APPROVED` 15/10/2026 (tên thư mục, tên DB) — bước 0 l�
 | Giao diện | FE `src/features/` (React, Tailwind, VI/EN, sáng/tối) | Chép theo từng màn hình, đổi lớp gọi API sang `/api/v1` và gói `{ success, data, meta }`; thêm bảng phân trang dùng chung (GV-08) |
 | Cấu hình deploy | `Premix_GE/CLAUDE.md` mục 6 | Làm ở bước cuối, task riêng |
 
-## 4. Lộ trình (đóng băng code 09/11/2026)
+## 4. Lộ trình (đóng băng code 20/11/2026, dời từ 09/11 ngày 05/11)
 
 Theo thứ tự E.3 của đặc tả; mỗi bước là một task, một phiên.
 
@@ -49,10 +49,9 @@ Theo thứ tự E.3 của đặc tả; mỗi bước là một task, một phiê
 | 3 | 27/10–02/11 | 6 F04a Vị thế · 7 F05 Bảng điều khiển · 8 F06 Khóa hàng · 9 F02b Cấu hình, ngưỡng · 10 F07 Kế hoạch giao | Số trên màn hình khớp bản FE với cùng dữ liệu |
 | 4 | 03–09/11 | 11 F08 Đề nghị mua · 12 F04b Sửa nhu cầu, PO trễ, cờ BR-49 → 51, BR-48 · 13 F04c Dự phóng, đề xuất lịch giao · 14 F01c Phân quyền động + nhật ký | Đủ chức năng của bản FE |
 | | 01–09/11 | Task phụ `feat/auth-refresh-token` (US-ALL-03, Q-012 Hybrid; 4 chặng: tài liệu, CSDL, API, giao diện; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`) | Phiên giữ qua F5; access 15 phút tự refresh |
-| Sau 09/11 | 10–25/11 | 15 F08b Danh sách cần mua (cắt nếu trễ) · deploy song song · báo cáo | |
-| | 10–18/11 | Dự phòng debug, nghiệm thu, sửa lỗi (7 ngày làm việc); không thêm chức năng | Q-019: đề xuất do phiên điều phối chốt theo ủy quyền, 28/10/2026; chủ dự án đọc lại ở PR, sửa số nếu khác |
-| | 19–21/11 | Deploy song song, báo cáo, slide | |
-| | 22–24/11 | Đệm | Nộp 25/11 |
+| Sau 09/11 | 10–20/11 | 15 F08b Danh sách cần mua (cắt nếu trễ) · deploy song song · báo cáo | |
+| | 21–23/11 | Nghiệm thu, debug, sửa lỗi, không thêm chức năng (3 ngày làm việc; ngắn hơn 7 ngày của Q-019 do hạn nộp 25/11) | Chủ dự án chốt 05–06/11/2026 |
+| | 24/11 | Đệm; báo cáo, slide, deploy song song làm từ nay tới 20/11 | Nộp 25/11 |
 
 Trễ tiến độ: cắt từ cuối bảng (ưu tiên S, C trước), không bỏ test.
 
