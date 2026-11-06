@@ -7,7 +7,7 @@ import { ApiError, type PageMeta } from '../api/client';
 import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
 import { levelLabel, LevelBadge, useDisplay } from '../position/positionUi';
-import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { DataTable, DEFAULT_TABLE_QUERY, HIDE_BELOW, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
@@ -188,12 +188,12 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
     { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
     { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
     { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} /> },
-    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right' },
-    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right' },
-    { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => sg.col.baseCell(kg(r.baseKg), r.coverDays), className: 'text-right' },
-    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: 'text-right' },
-    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: 'text-right' },
-    { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong>{kg(r.suggestedKg)}</strong>, className: 'text-right' },
+    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => sg.col.baseCell(kg(r.baseKg), r.coverDays), className: 'text-right whitespace-nowrap' },
+    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: `text-right whitespace-nowrap ${HIDE_BELOW.wide}` },
+    { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong>{kg(r.suggestedKg)}</strong>, className: 'text-right whitespace-nowrap' },
     ...(canCreate
       ? [
           {
@@ -203,7 +203,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
               const d = selected.get(keyOf(r));
               return (
                 <Input
-                  className="w-28! text-right"
+                  className="w-24! text-right"
                   type="number"
                   min={1}
                   step={1}
@@ -224,7 +224,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
               const d = selected.get(keyOf(r));
               if (!d) return r.supplierName ?? <span className="text-fg-muted">—</span>;
               return (
-                <Select className="w-44!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
+                <Select className="w-32!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
                   <option value="">{sg.notChosen}</option>
                   {supplierOptions(r).map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
@@ -242,7 +242,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
               if (!d) return date(r.needByDate);
-              return <Input className="w-36!" type="date" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(e) => patch(r, { needBy: e.target.value })} />;
+              return <Input className="w-32!" type="date" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(e) => patch(r, { needBy: e.target.value })} />;
             },
           } satisfies Column<Suggestion>,
         ]
@@ -343,6 +343,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
         <DataTable
           columns={columns}
           rows={rows}
+          wrap
           rowKey={keyOf}
           meta={meta}
           query={query}

@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
-import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { DataTable, DEFAULT_TABLE_QUERY, HIDE_BELOW, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { stepIndex } from '../ui/drawerKeys';
@@ -140,7 +140,7 @@ export function PositionPage() {
   useEffect(() => {
     if (selectedId) tableRef.current?.querySelector(`tr[data-row-key="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [selectedId]);
-  const right = 'text-right';
+  const right = 'text-right whitespace-nowrap';
   const columns: Column<PositionRow>[] = [
     { key: 'factoryCode', label: p.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
     {
@@ -157,12 +157,12 @@ export function PositionPage() {
     { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} /> },
     { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
     { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
-    { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: right },
-    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => kg(r.blockedKg), className: right },
+    { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: `${right} ${HIDE_BELOW.wide}` },
+    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => kg(r.blockedKg), className: `${right} ${HIDE_BELOW.wide}` },
     { key: 'availableKg', label: p.col.available, sortKey: 'availableKg', render: (r) => kg(r.availableKg), className: right },
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
-    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right },
-    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right },
+    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: `${right} ${HIDE_BELOW.wide}` },
+    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: `${right} ${HIDE_BELOW.mid}` },
     { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} /> },
   ];
 
@@ -306,6 +306,7 @@ export function PositionPage() {
               searchPlaceholder={p.searchPlaceholder}
               emptyText={emptyText}
               filters={filterControls}
+              wrap
               onRowClick={(r: PositionRow) => setSelected(r)}
               selectedKey={selectedId}
             />
