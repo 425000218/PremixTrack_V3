@@ -29,6 +29,12 @@ export function toQueryString(query: TableQuery, filters: Record<string, string 
   return params.toString();
 }
 
+/**
+ * Ẩn cột phụ ở màn hẹp (đặt vào `Column.className`, áp cho cả tiêu đề lẫn ô): thay cho cuộn ngang khi bảng nhiều cột.
+ * Giá trị cột ẩn vẫn xem được ở panel chi tiết của dòng. Mốc là bề rộng cửa sổ trình duyệt.
+ */
+export const HIDE_BELOW = { wide: 'max-[1600px]:hidden', mid: 'max-[1360px]:hidden' } as const;
+
 export interface Column<T> {
   key: string;
   label: string;
@@ -52,6 +58,8 @@ interface DataTableProps<T> {
   emptyText?: string;
   /** Có thì cả dòng bấm được (và Enter/Space khi dòng đang focus); mũi tên lên/xuống chuyển focus giữa các dòng. Link, nút trong dòng giữ việc riêng của chúng. */
   onRowClick?(row: T): void;
+  /** Cho tiêu đề và ô chữ xuống dòng, bảng co theo khung thay vì `min-w-max`: bảng nhiều cột khỏi cuộn ngang ở 1239-1536 px. Ô số nên có `whitespace-nowrap` để không ngắt giữa số. Mặc định tắt (các bảng khác giữ nguyên). */
+  wrap?: boolean;
   /** Dòng đang chọn (khớp `rowKey`): tô nổi, aria-selected. */
   selectedKey?: string | number | null;
 }
@@ -88,7 +96,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </div>
 
       <div className="overflow-x-auto rounded border border-line">
-        <table className="w-full min-w-max text-left text-sm">
+        <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
           <thead className="bg-primary-tint text-primary">
             <tr>
               {columns.map((c) => {

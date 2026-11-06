@@ -145,7 +145,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Key label={d.stock.doi} value={doi(p.doi)} />
-            <Key label={d.stock.available} value={kg(p.availableKg)} />
+            <Key label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />
             <Key label={d.stock.stockoutDate} value={date(p.stockoutDate)} />
             <Key label={d.usage.used} value={kg(p.dailyKg)} />
           </dl>
@@ -158,7 +158,6 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 <Fact label={d.stock.inTransit} value={kg(p.inTransitKg)} />
                 <Fact label={d.stock.poPending} value={kg(p.poPendingKg)} />
                 <Fact label={d.stock.cover} value={doi(p.coverDoi)} hint={d.stock.coverHint} />
-                <Fact label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />
               </dl>
               <p className="text-xs text-fg-muted">{d.stock.doiHint}</p>
             </Section>
