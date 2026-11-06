@@ -714,6 +714,13 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     for (const k of ['doi', 'dailyKg', 'poPendingKg', 'sentKg']) expect(sg, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
     expect(sg, 'ô chọn dòng cố định đầu bảng').toMatch(/key: 'pick',\s+pin: \d+/);
     expect((sg.match(/locked: true/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    for (const [name, text] of [['Vị thế', pos], ['Gợi ý', sg]] as const) {
+      expect(text, name + ': tên nguyên liệu có min-width, tối đa 2 dòng, đủ tên ở title').toMatch(/line-clamp-2[^
+]*min-w-56/);
+      expect(text, name + ': Mức không xuống dòng').toMatch(/key: 'level'[^
+]*whitespace-nowrap/);
+      expect(text).toContain('title={r.materialName}');
+    }
   });
 
   it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {

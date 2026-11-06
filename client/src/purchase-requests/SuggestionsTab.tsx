@@ -187,8 +187,8 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       : []),
     { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
     { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode, pin: 112 },
-    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true },
+    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => <span title={r.materialName} className="line-clamp-2">{r.materialName}</span>, className: 'min-w-56' },
+    { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => sg.col.baseCell(kg(r.baseKg), r.coverDays), className: 'text-right whitespace-nowrap' },
@@ -251,8 +251,8 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => r.supplierName ?? <span className="text-fg-muted">—</span> },
-          { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate) },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => r.supplierName ?? <span className="text-fg-muted">—</span>, className: 'min-w-36' },
+          { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate), className: 'whitespace-nowrap' },
         ]),
   ];
 
