@@ -44,7 +44,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 | Góc nhìn | Đánh giá | Bằng chứng, rủi ro |
 |---|---|---|
 | Kỹ thuật | **Khả thi.** Stack theo khung giảng viên: NestJS + TypeORM gọi stored procedure, SQL Server 2019 (mức tương thích 150), React 19 + Tailwind 4; thư viện trong `DANH-SACH-CONG-NGHE-XIN-DUYET.md`. | Đã chạy được các bước 0 → 4, tra cứu TO và BR-48 trên DB thật: `npm test` 893 ca, `npm run test:db` 65 ca (25/10/2026). Nạp Master mẫu đúng 6 NM, 26 NL, 14 NCC, 72 cặp. Rủi ro còn lại: bộ đọc 7 loại file Excel; máy chủ là SQL Server 2022 trong khi thầy yêu cầu 2019 (G10, chốt chặn grep hàm 2022). |
-| Thời gian | **Khả thi nếu cắt đúng ưu tiên.** Đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp khoảng 02/12/2026 (chờ xác nhận hạn nộp thật). | Lộ trình 16 bước (E.3, kế hoạch mục 4); bước 15 (Danh sách cần mua) cắt đầu tiên khi trễ. Việc nhóm A (đăng nhập Hybrid) hoãn sau bước 5a (Q16). Thời gian dự phòng debug và kiểm thử chưa có số: `NEEDS_CONFIRMATION` (Q-019). |
+| Thời gian | **Khả thi nếu cắt đúng ưu tiên.** Đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11). | Lộ trình 16 bước (E.3, kế hoạch mục 4); bước 15 (Danh sách cần mua) cắt đầu tiên khi trễ. Việc nhóm A (đăng nhập Hybrid) hoãn sau bước 5a (Q16). Thời gian dự phòng debug và kiểm thử chưa có số: `NEEDS_CONFIRMATION` (Q-019). |
 | Nguồn lực | **Khả thi với một người cộng agent lập trình AI.** | Chủ dự án làm một mình; agent viết code theo `AGENTS.md`, `.agent/rules.md`; CI GitHub Actions; máy chủ LXC 101, 102. Không có API bên thứ ba: ERP D365 chỉ qua file Excel người dùng xuất. |
 
 **Kết quả mong đợi, có số đo** (dùng nghiệm thu mục 14):

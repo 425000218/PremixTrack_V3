@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 06/11/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp khoảng 02/12/2026 (chờ xác nhận hạn nộp thật).
+Cập nhật: 06/11/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 ## 1. Đang ở đâu
 
@@ -809,5 +809,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).
 19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
 20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
-21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Còn: khóa hoặc đổi mật khẩu `demo_*` và `FULL` trước khi mở ngoài; dọn dữ liệu thử (duyệt từng lệnh, sao lưu trước); thu hồi token GitHub `LXC101`, `GitRepo`. Lịch: đóng băng code 20/11, nghiệm thu + debug 21–27/11, deploy song song, báo cáo, slide 28/11–02/12; **xác nhận hạn nộp thật (25/11 hay 02/12)**.
+21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Còn: khóa hoặc đổi mật khẩu `demo_*` và `FULL` trước khi mở ngoài; dọn dữ liệu thử (duyệt từng lệnh, sao lưu trước); thu hồi token GitHub `LXC101`, `GitRepo`. Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11 (chủ dự án xác nhận 06/11); báo cáo, slide, deploy song song từ nay.
 22. Giao diện LHU (mục 3z5, 3z7): M0 → M4 và đợt 05/11 (#68, #71–#75) đã merge; còn `ui-de-nghi-mua` (chờ xác nhận) và nợ UI mục 3z7; trả lời Q-061 (a) hay (b).

@@ -11,7 +11,7 @@ Nguồn: đặc tả `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` mục 1,
 | Mục tiêu chung | Phát hiện sớm thiếu hụt hoặc tồn dư. |
 | Mục tiêu chi tiết | Nạp file ERP có kiểm lỗi; tính tồn khả dụng, DOI, ngày hết hàng, cảnh báo bốn mức; bảng điều khiển, kế hoạch giao, đề nghị mua, phân quyền theo vai trò và nhà máy. |
 | Kết quả mong đợi (số đo) | 6 nhà máy, 26 NL, 72 cặp; công thức khớp đáp án tính tay (0,01 kg, 0,1 ngày); nạp bộ 5 file một transaction và **≤ 20 giây**; **10 người dùng đồng thời**; 100% API kiểm quyền ở server (Q-019). |
-| Khả thi | Kỹ thuật: khả thi (đã chạy bước 0 → 4, TO, BR-48). Thời gian: khả thi nếu cắt đúng ưu tiên, đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp khoảng 02/12/2026 (chờ xác nhận hạn nộp thật). Nguồn lực: một người cộng agent AI. |
+| Khả thi | Kỹ thuật: khả thi (đã chạy bước 0 → 4, TO, BR-48). Thời gian: khả thi nếu cắt đúng ưu tiên, đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11). Nguồn lực: một người cộng agent AI. |
 | Ngoài phạm vi | Đặc tả mục 2.3: không JRP, không gom chuyến, không AI, không điều xe, không BOM. Kéo thả lịch và xuất Excel gửi NCC: để sau đóng băng 20/11 (Q-021 mục D). |
 
 ## 2. Bước 2 — Actor
