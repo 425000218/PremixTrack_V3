@@ -42,7 +42,7 @@ Trạng thái: **kế hoạch** (02/11/2026); workflow `deploy.yml` đã viết 
 | 7 | Cách cập nhật | GitHub Actions + runner tự host đặt trên LXC 101 (như FE), `docker compose up -d --build`, kiểm health |
 | D1 | **Ai phục vụ giao diện** | **Đề xuất A:** server NestJS phục vụ `client/dist` bằng `useStaticAssets` của `@nestjs/platform-express` (đã có sẵn, không thêm thư viện) kèm trả `index.html` cho đường dẫn không bắt đầu bằng `/api`. Một container, một cổng, giống FE. Cần một task code nhỏ trước 09/11 (mục 5). **Phương án B:** thêm container nginx phục vụ tĩnh và proxy `/api` (không đổi code, nhưng thêm thành phần hạ tầng mới ngoài danh sách đang dùng, cần hỏi giảng viên) |
 | D2 | CSDL dùng khi deploy | Dùng chính `PremixTrack_V3` đang có (dữ liệu demo) cho đợt nghiệm thu; sao lưu `BACKUP` vào `/var/opt/mssql/backups/` trước mỗi lần chạy migration (đường dẫn trong container Linux; ghi `D:\…` báo thành công nhưng không có file, xác nhận bằng `xp_dirtree`) |
-| D3 | Khi nào deploy | Đề xuất: **chạy tay** (`workflow_dispatch`) ở đợt đầu; sau khi ổn mới bật tự chạy khi CI xanh trên `dev`. Lý do: sau 09/11 đóng băng code, tránh deploy ngoài ý muốn |
+| D3 | Khi nào deploy | Đề xuất: **chạy tay** (`workflow_dispatch`) ở đợt đầu; sau khi ổn mới bật tự chạy khi CI xanh trên `dev`. Lý do: sau 20/11 đóng băng code, tránh deploy ngoài ý muốn |
 
 ## 4. Kiến trúc đích
 ```
@@ -141,4 +141,4 @@ Ghi PASS/FAIL/NOT_RUN từng mục vào `docs/tien-do.md`:
 | `TRUST_PROXY` sai: mọi người dùng chung một IP (bị 429 cả công ty) hoặc IP giả được | Kiểm thật ở mục 6 trước khi mở rộng |
 | `.env` lộ trong log workflow | Chỉ in "có/thiếu" từng biến như FE; không `set -x`; không in secret |
 | Quên sao lưu trước migration | Quy trình mục 7.4; chủ dự án duyệt từng lệnh ghi |
-| Sau 09/11 cần sửa lỗi gấp | Deploy chạy tay, quay lui bằng commit cũ hoặc image `:prev` |
+| Sau 20/11 cần sửa lỗi gấp | Deploy chạy tay, quay lui bằng commit cũ hoặc image `:prev` |
