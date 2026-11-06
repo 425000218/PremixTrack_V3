@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { ProjectionSection } from './ProjectionSection';
@@ -83,6 +84,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [error, setError] = useState<Failure | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  // Lọc bảng TO theo kho đi (Q-061 a): chỉ lọc dữ liệu đã có trên màn hình, không gọi thêm API; '' = tất cả.
+  const [transitFrom, setTransitFrom] = useState('');
+  useEffect(() => setTransitFrom(''), [factoryId, materialId, snapshotDate]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,6 +111,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const emptyList = <p className="text-sm text-fg-muted">{d.emptyList}</p>;
 
   const p = detail?.position;
+  // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
+  const transitAll = detail?.lines.inTransit ?? [];
+  const transitFromOptions = [...new Set(transitAll.map((x) => x.fromFactoryCode))].sort();
+  const transitSelected = transitFromOptions.includes(transitFrom) ? transitFrom : '';
+  const transitRows = transitSelected === '' ? transitAll : transitAll.filter((x) => x.fromFactoryCode === transitSelected);
   return (
     <div className="flex flex-col gap-4">
       {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
@@ -231,9 +240,23 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
             </Section>
 
-            <Section title={d.transit.title(detail.lines.inTransit.length)}>
-              {detail.lines.inTransit.length === 0 ? (
-                emptyList
+            <Section title={d.transit.title(transitRows.length)}>
+              {transitAll.length > 0 && (
+                <Field label={d.transit.filterFactory} className="max-w-xs">
+                  {(c) => (
+                    <Select {...c} value={transitSelected} onChange={(e) => setTransitFrom(e.target.value)}>
+                      <option value="">{d.transit.filterAll}</option>
+                      {transitFromOptions.map((code) => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              )}
+              {transitRows.length === 0 ? (
+                transitAll.length === 0 ? emptyList : <p className="text-sm text-fg-muted">{d.transit.emptyFiltered}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-max text-left text-sm">
@@ -246,7 +269,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       </tr>
                     </thead>
                     <tbody>
-                      {detail.lines.inTransit.map((tr) => (
+                      {transitRows.map((tr) => (
                         <tr key={tr.transferNumber} className={ROW}>
                           <td className={TD}>
                             <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
