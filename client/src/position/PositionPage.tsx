@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
-import { DataTable, DEFAULT_TABLE_QUERY, HIDE_BELOW, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { stepIndex } from '../ui/drawerKeys';
@@ -142,28 +142,29 @@ export function PositionPage() {
   }, [selectedId]);
   const right = 'text-right whitespace-nowrap';
   const columns: Column<PositionRow>[] = [
-    { key: 'factoryCode', label: p.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
+    { key: 'factoryCode', label: p.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
     {
       key: 'materialCode',
       label: p.col.materialCode,
       sortKey: 'materialCode',
+      pin: 112,
       render: (r) => (
         <Link className={`inline-flex items-center rounded font-medium text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
           {r.materialCode}
         </Link>
       ),
     },
-    { key: 'materialName', label: p.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} /> },
+    { key: 'materialName', label: p.col.materialName, sortKey: 'materialName', render: (r) => <span title={r.materialName} className="line-clamp-2">{r.materialName}</span>, className: 'min-w-56' },
+    { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
     { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
-    { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: `${right} ${HIDE_BELOW.wide}` },
-    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => kg(r.blockedKg), className: `${right} ${HIDE_BELOW.wide}` },
+    { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: right, minor: true },
+    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => kg(r.blockedKg), className: right, minor: true },
     { key: 'availableKg', label: p.col.available, sortKey: 'availableKg', render: (r) => kg(r.availableKg), className: right },
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
-    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: `${right} ${HIDE_BELOW.wide}` },
-    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: `${right} ${HIDE_BELOW.mid}` },
-    { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} /> },
+    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
+    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right, minor: true },
+    { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-60' },
   ];
 
   const all = t.common.table.all;
@@ -307,6 +308,7 @@ export function PositionPage() {
               emptyText={emptyText}
               filters={filterControls}
               wrap
+              columnsId="position"
               onRowClick={(r: PositionRow) => setSelected(r)}
               selectedKey={selectedId}
             />

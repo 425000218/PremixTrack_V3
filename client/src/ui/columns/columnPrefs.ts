@@ -1,0 +1,188 @@
+// Chọn cột hiện/ẩn và thứ tự cột của bảng (AC-POS-01.6; chủ dự án yêu cầu 06/11/2026, Q-064). Hàm THUẦN nhận "kho lưu" làm tham số,
+// không chạm DOM hay React, để test được ở server/tests/unit/columnPrefs.test.ts. Cùng i18n/ và theme/ đây là nơi duy nhất dùng
+// localStorage (test clientTokenStorage.test.ts kiểm): chỉ một họ khóa `premixtrack_cols:<người dùng>:<bảng>`, giá trị là danh sách mã
+// cột (không phải token, tên đăng nhập hay dữ liệu nghiệp vụ). Không lưu lên server.
+
+/** Họ khóa duy nhất của file này trong localStorage; khóa đầy đủ do `storageKey` ghép. */
+export const COLUMNS_KEY_PREFIX = 'premixtrack_cols';
+/** Đổi cấu trúc giá trị lưu thì tăng số này; bản lạ bị bỏ, dùng mặc định. */
+const VERSION = 1;
+
+/** Phần của Storage mà ta cần; localStorage thỏa mãn, test truyền bản giả. */
+export interface PrefsStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/** Phần mô tả cột mà logic cần (Column<T> của DataTable thỏa mãn). */
+export interface ColumnSpec {
+  key: string;
+  /** Cố định ở đầu bảng, dính khi cuộn ngang (số px bề rộng). Không ẩn, không đổi chỗ. */
+  pin?: number;
+  /** Không cho ẩn (nhưng vẫn đổi chỗ được): cột then chốt như Mức. */
+  locked?: boolean;
+  /** Cột phụ: bộ cột "Gọn" ẩn nó đi. */
+  minor?: boolean;
+}
+
+/** Lựa chọn của người dùng: thứ tự các cột KHÔNG cố định, và các cột đang ẩn. */
+export interface ColumnPrefs {
+  order: string[];
+  hidden: string[];
+}
+
+export type ColumnPreset = 'full' | 'compact';
+
+const isPinned = (c: ColumnSpec) => c.pin !== undefined;
+const canHide = (c: ColumnSpec) => !isPinned(c) && !c.locked;
+
+/** Khóa localStorage theo người dùng và bảng. userId là số nội bộ (không phải tên đăng nhập). */
+export function storageKey(userId: number | null, tableId: string): string {
+  return `${COLUMNS_KEY_PREFIX}:u${userId ?? 0}:${tableId}`;
+}
+
+/** Mặc định: đủ cột, đúng thứ tự khai báo. */
+export function defaultPrefs(specs: readonly ColumnSpec[]): ColumnPrefs {
+  return { order: specs.filter((c) => !isPinned(c)).map((c) => c.key), hidden: [] };
+}
+
+/**
+ * Làm sạch một lựa chọn (đọc từ kho hoặc do người dùng sửa) theo danh sách cột HIỆN CÓ:
+ * mã lạ/đã xóa bị bỏ; cột mới chưa có trong lựa chọn thêm vào cuối và hiện; cột cố định luôn ở đầu và hiện;
+ * cột khóa không ẩn được; luôn còn ít nhất một cột hiện.
+ */
+export function sanitizePrefs(raw: unknown, specs: readonly ColumnSpec[]): ColumnPrefs {
+  const movable = specs.filter((c) => !isPinned(c));
+  const known = new Set(movable.map((c) => c.key));
+  const hideable = new Set(specs.filter(canHide).map((c) => c.key));
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { order?: unknown; hidden?: unknown };
+  const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+  const order: string[] = [];
+  for (const k of strings(r.order)) if (known.has(k) && !order.includes(k)) order.push(k);
+  for (const c of movable) if (!order.includes(c.key)) order.push(c.key);
+
+  const hidden: string[] = [];
+  for (const k of strings(r.hidden)) if (hideable.has(k) && !hidden.includes(k)) hidden.push(k);
+
+  // Phải còn ít nhất một cột hiện: cột cố định và cột khóa không ẩn được nên chỉ xảy ra khi bảng toàn cột thường.
+  if (specs.length > 0 && specs.every((c) => hidden.includes(c.key))) return { order, hidden: [] };
+  return { order, hidden };
+}
+
+/** Danh sách cột sẽ vẽ: cột cố định (đúng thứ tự khai báo) rồi các cột còn lại theo lựa chọn, bỏ cột ẩn. */
+export function applyPrefs<C extends ColumnSpec>(columns: readonly C[], prefs: ColumnPrefs): C[] {
+  const p = sanitizePrefs(prefs, columns);
+  const byKey = new Map(columns.map((c) => [c.key, c]));
+  const pinned = columns.filter(isPinned);
+  const rest = p.order.map((k) => byKey.get(k)).filter((c): c is C => c !== undefined && !p.hidden.includes(c.key));
+  return [...pinned, ...rest];
+}
+
+/** Các cột đang hiện / tổng số cột (cho nhãn nút "Cột 9/13"). */
+export function visibleCount(columns: readonly ColumnSpec[], prefs: ColumnPrefs): number {
+  return applyPrefs(columns, prefs).length;
+}
+
+/** Bật/tắt một cột. Cột cố định, cột khóa: không đổi. Tắt cột cuối cùng đang hiện: không đổi. */
+export function setVisible(prefs: ColumnPrefs, specs: readonly ColumnSpec[], key: string, visible: boolean): ColumnPrefs {
+  const spec = specs.find((c) => c.key === key);
+  const p = sanitizePrefs(prefs, specs);
+  if (!spec || !canHide(spec)) return p;
+  if (visible) return { ...p, hidden: p.hidden.filter((k) => k !== key) };
+  if (p.hidden.includes(key)) return p;
+  const next = { ...p, hidden: [...p.hidden, key] };
+  return specs.every((c) => next.hidden.includes(c.key)) ? p : next; // sanitize sẽ hoàn tác "ẩn hết", nên kiểm trước
+}
+
+/** Đổi chỗ một cột lên (delta = -1) hoặc xuống (+1) trong thứ tự. Ra ngoài biên: không đổi. */
+export function moveColumn(prefs: ColumnPrefs, specs: readonly ColumnSpec[], key: string, delta: -1 | 1): ColumnPrefs {
+  const p = sanitizePrefs(prefs, specs);
+  const i = p.order.indexOf(key);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= p.order.length) return p;
+  const order = [...p.order];
+  [order[i], order[j]] = [order[j], order[i]];
+  return { ...p, order };
+}
+
+/** Kéo-thả: đưa cột `from` tới đúng vị trí hiện tại của cột `to` (các cột giữa dồn lại). */
+export function dropColumn(prefs: ColumnPrefs, specs: readonly ColumnSpec[], from: string, to: string): ColumnPrefs {
+  const p = sanitizePrefs(prefs, specs);
+  const i = p.order.indexOf(from);
+  const j = p.order.indexOf(to);
+  if (i < 0 || j < 0 || i === j) return p;
+  const order = [...p.order];
+  order.splice(i, 1);
+  order.splice(j, 0, from);
+  return { ...p, order };
+}
+
+/** Bộ cột gợi sẵn. "Đầy đủ" = mặc định; "Gọn" ẩn các cột phụ (`minor`), giữ thứ tự hiện tại. */
+export function presetPrefs(prefs: ColumnPrefs, specs: readonly ColumnSpec[], preset: ColumnPreset): ColumnPrefs {
+  const p = sanitizePrefs(prefs, specs);
+  if (preset === 'full') return { order: p.order, hidden: [] };
+  return sanitizePrefs({ order: p.order, hidden: specs.filter((c) => c.minor && canHide(c)).map((c) => c.key) }, specs);
+}
+
+/** Lựa chọn có khác mặc định không (để bật nút "Đặt lại"). */
+export function isCustomized(prefs: ColumnPrefs, specs: readonly ColumnSpec[]): boolean {
+  const p = sanitizePrefs(prefs, specs);
+  const d = defaultPrefs(specs);
+  return p.hidden.length > 0 || p.order.some((k, i) => k !== d.order[i]);
+}
+
+/** Bộ cột đang áp dụng khớp bộ nào (để tô nút), hoặc null khi tự chỉnh. */
+export function activePreset(prefs: ColumnPrefs, specs: readonly ColumnSpec[]): ColumnPreset | null {
+  const p = sanitizePrefs(prefs, specs);
+  const compact = presetPrefs(p, specs, 'compact').hidden;
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((k) => b.includes(k));
+  if (p.hidden.length === 0) return 'full';
+  return same(p.hidden, compact) ? 'compact' : null;
+}
+
+/** Đọc: không có kho, không có khóa, JSON hỏng, bản lạ hoặc kho ném lỗi → mặc định (đủ cột). */
+export function readPrefs(store: PrefsStore | null, key: string, specs: readonly ColumnSpec[]): ColumnPrefs {
+  if (!store) return defaultPrefs(specs);
+  try {
+    const text = store.getItem(key);
+    if (!text) return defaultPrefs(specs);
+    const parsed = JSON.parse(text) as { v?: unknown; order?: unknown; hidden?: unknown } | null;
+    if (!parsed || typeof parsed !== 'object' || parsed.v !== VERSION) return defaultPrefs(specs);
+    return sanitizePrefs(parsed, specs);
+  } catch {
+    return defaultPrefs(specs);
+  }
+}
+
+/** Ghi (chỉ khi người dùng đổi); lỗi ghi bị nuốt và trả false: lựa chọn vẫn có tác dụng trong phiên. */
+export function writePrefs(store: PrefsStore | null, key: string, prefs: ColumnPrefs): boolean {
+  if (!store) return false;
+  try {
+    store.setItem(key, JSON.stringify({ v: VERSION, order: prefs.order, hidden: prefs.hidden }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Xóa lựa chọn đã lưu (nút "Đặt lại mặc định"). */
+export function clearPrefs(store: PrefsStore | null, key: string): boolean {
+  if (!store) return false;
+  try {
+    store.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Kho của trình duyệt; bị chặn (cửa sổ riêng tư, chính sách) → null và bảng chạy với mặc định. */
+export function browserStore(): PrefsStore | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}

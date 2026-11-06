@@ -4,6 +4,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
+import { ColumnPicker } from './columns/ColumnPicker';
+import type { ColumnSpec } from './columns/columnPrefs';
+import { useColumnPrefs } from './columns/useColumnPrefs';
 import { isActivateKey, navStep } from './drawerKeys';
 import { FOCUS_RING, INPUT } from './styles';
 
@@ -29,13 +32,8 @@ export function toQueryString(query: TableQuery, filters: Record<string, string 
   return params.toString();
 }
 
-/**
- * Ẩn cột phụ ở màn hẹp (đặt vào `Column.className`, áp cho cả tiêu đề lẫn ô): thay cho cuộn ngang khi bảng nhiều cột.
- * Giá trị cột ẩn vẫn xem được ở panel chi tiết của dòng. Mốc là bề rộng cửa sổ trình duyệt.
- */
-export const HIDE_BELOW = { wide: 'max-[1600px]:hidden', mid: 'max-[1360px]:hidden' } as const;
-
-export interface Column<T> {
+/** Cột của bảng. `pin`, `locked`, `minor` chỉ có tác dụng khi bảng bật bộ chọn cột (prop `columnsId`). */
+export interface Column<T> extends ColumnSpec {
   key: string;
   label: string;
   /** Có thì bấm tiêu đề để sắp xếp theo tên cột này (API kiểm danh sách cột cho phép). */
@@ -60,6 +58,8 @@ interface DataTableProps<T> {
   onRowClick?(row: T): void;
   /** Cho tiêu đề và ô chữ xuống dòng, bảng co theo khung thay vì `min-w-max`: bảng nhiều cột khỏi cuộn ngang ở 1239-1536 px. Ô số nên có `whitespace-nowrap` để không ngắt giữa số. Mặc định tắt (các bảng khác giữ nguyên). */
   wrap?: boolean;
+  /** Có thì bật nút "Cột" (chọn hiện/ẩn, đổi thứ tự, nhớ theo người dùng + bảng ở localStorage); giá trị là mã bảng, duy nhất trong ứng dụng. Không có: bảng giữ nguyên mọi cột như khai báo. */
+  columnsId?: string;
   /** Dòng đang chọn (khớp `rowKey`): tô nổi, aria-selected. */
   selectedKey?: string | number | null;
 }
@@ -68,9 +68,30 @@ interface DataTableProps<T> {
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary';
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { columns, rows, rowKey, meta, query, onQueryChange, onRowClick, selectedKey = null, loading = false } = props;
+  const { rows, rowKey, meta, query, onQueryChange, onRowClick, selectedKey = null, loading = false } = props;
   const { t, fmt } = useI18n();
   const [search, setSearch] = useState(query.search);
+  const colPrefs = useColumnPrefs(props.columnsId, props.columns);
+  const columns = colPrefs.visible;
+  // Cột cố định nằm đầu bảng và dính khi cuộn ngang; vị trí dính của cột sau = tổng bề rộng các cột cố định đứng trước.
+  const pinLeft = new Map<string, number>();
+  let pinTotal = 0;
+  for (const c of columns) {
+    if (c.pin === undefined) continue;
+    pinLeft.set(c.key, pinTotal);
+    pinTotal += c.pin;
+  }
+  const lastPinKey = [...pinLeft.keys()].pop();
+  /** Lớp và style cho ô (th/td) của cột cố định; cột thường: chỉ className của cột. */
+  const pinned = (c: Column<T>, head: boolean) => {
+    const left = pinLeft.get(c.key);
+    if (left === undefined) return { cls: c.className ?? '', style: undefined };
+    const edge = c.key === lastPinKey ? ' after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-line-strong' : '';
+    return {
+      cls: `sticky ${head ? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
+      style: { left, width: c.pin, minWidth: c.pin, maxWidth: c.pin },
+    };
+  };
 
   // Gõ xong 300 ms mới gọi API; đổi từ khóa thì về trang 1.
   useEffect(() => {
@@ -93,6 +114,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <input className={INPUT} type="search" value={search} placeholder={props.searchPlaceholder} onChange={(e) => setSearch(e.target.value)} />
         </label>
         {props.filters}
+        {props.columnsId && <ColumnPicker columns={props.columns} prefs={colPrefs.prefs} onChange={colPrefs.update} onReset={colPrefs.reset} />}
       </div>
 
       <div className="overflow-x-auto rounded border border-line">
@@ -101,11 +123,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
             <tr>
               {columns.map((c) => {
                 const active = c.sortKey !== undefined && query.sort === c.sortKey;
+                const pin = pinned(c, true);
                 return (
                   <th
                     key={c.key}
                     scope="col"
-                    className={`px-3 py-2 font-semibold ${c.className ?? ''}`}
+                    style={pin.style}
+                    className={`px-3 py-2 font-semibold ${pin.cls}`}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (
@@ -165,14 +189,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
                         : undefined
                     }
                     className={`border-t border-line ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
-                      selected ? 'bg-primary-tint outline-2 outline-primary' : 'even:bg-primary-soft hover:bg-primary-tint'
+                      selected ? 'bg-primary-tint outline-2 outline-primary' : `${pinTotal > 0 ? 'odd:bg-surface ' : ''}even:bg-primary-soft hover:bg-primary-tint`
                     }`}
                   >
-                    {columns.map((c) => (
-                      <td key={c.key} className={`px-3 py-2 align-top ${c.className ?? ''}`}>
-                        {c.render(row)}
-                      </td>
-                    ))}
+                    {columns.map((c) => {
+                      const pin = pinned(c, false);
+                      return (
+                        <td key={c.key} style={pin.style} className={`px-3 py-2 align-top ${pin.cls}`}>
+                          {c.render(row)}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })
