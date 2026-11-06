@@ -663,6 +663,20 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(body).not.toMatch(/fetch\(|apiRequest\(|\/ ?30|\* ?30/);
   });
 
+  it('AC-POS-01.3: bảng TO đang đi đường có ô chọn kho đi (Q-061 a), chỉ lọc dữ liệu đã tải, đủ chữ vi/en, không thêm API', () => {
+    const b = read('position/PositionDetailBody.tsx');
+    expect(b).toContain('<Field label={d.transit.filterFactory}');
+    expect(b).toContain('new Set(transitAll.map((x) => x.fromFactoryCode))'); // chỉ liệt kê kho đi có trong dữ liệu trả về (G5)
+    expect(b).toContain('transitAll.filter((x) => x.fromFactoryCode === transitSelected)');
+    expect(b).toContain('d.transit.title(transitRows.length)');
+    expect(b).toContain('transitRows.map((tr)');
+    expect(b).not.toMatch(/fetch\(|apiRequest\(/);
+    const msgs = read('i18n/messages/position.ts');
+    const transitBlocks = msgs.match(/transit: \{[\s\S]*?\n {4}\},/g) ?? [];
+    expect(transitBlocks.length, 'vi + en').toBe(2);
+    for (const blk of transitBlocks) for (const k of ['filterFactory', 'filterAll', 'emptyFiltered']) expect(blk, k).toContain(`${k}:`);
+  });
+
   it('AC-POS-01.3: PositionDetailBody gom khối thành nhóm có tên (Group), số chính ở trên cùng, dùng chung cho trang đầy đủ và panel', () => {
     const b = read('position/PositionDetailBody.tsx');
     expect(b).toContain('role="group" aria-labelledby={id}');
