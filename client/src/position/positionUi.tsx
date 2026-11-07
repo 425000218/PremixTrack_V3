@@ -109,14 +109,14 @@ export function FlagChips({
   if (flags.length === 0) return <span className="text-fg-muted">—</span>;
   const hidden = texts.slice(shown);
   return (
-    <span ref={box} className="flex flex-wrap gap-1">
+    <span ref={box} className="flex flex-wrap gap-x-1 gap-y-0.5">
       {flags.slice(0, shown).map((f, i) => (
-        <span key={f} title={texts[i]} className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}>
+        <span key={f} title={texts[i]} className={`whitespace-nowrap rounded px-1.5 py-0 text-xs ${flagChipClass(f)}`}>
           {texts[i]}
         </span>
       ))}
       {hidden.length > 0 && (
-        <span data-testid="flag-more" title={hidden.join(', ')} className="whitespace-nowrap rounded border border-line-strong px-1.5 py-0.5 text-xs text-fg-muted">
+        <span data-testid="flag-more" title={hidden.join(', ')} className="whitespace-nowrap rounded border border-line-strong px-1.5 py-0 text-xs text-fg-muted">
           +{hidden.length}
         </span>
       )}
@@ -131,7 +131,22 @@ export function BlockedKg({ value }: { value: number | null }) {
   return value !== null && value > 0 ? <strong className="font-bold text-danger">{text}</strong> : <>{text}</>;
 }
 
-/** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới, tối đa 2 dòng, đủ tên ở title (AC-POS-01.7, AC-POS-01.10). */
+/** Ô SOH gộp Khóa: SOH ở trên, "Khóa x" chữ nhỏ ở dưới chỉ hiện khi khóa > 0 (đậm màu cảnh báo); ô cao tối đa 2 dòng (AC-POS-01.11). */
+export function SohCell({ soh, blocked, blockedLabel }: { soh: number | null; blocked: number | null; blockedLabel: string }) {
+  const { fmt } = useI18n();
+  return (
+    <div className="flex flex-col items-end leading-tight">
+      <span>{kgText(fmt, soh)}</span>
+      {blocked !== null && blocked > 0 && (
+        <span className="text-xs text-fg-muted">
+          {blockedLabel} <BlockedKg value={blocked} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới (1 dòng, cắt bằng …, đủ tên ở title) nên ô cao đúng 2 dòng chữ (AC-POS-01.7, AC-POS-01.10, AC-POS-01.11). */
 export const MATERIAL_CELL_WIDTH = 248;
 export function MaterialCell({ code, name, factory, factoryLabel }: { code: ReactNode; name: string; factory: string; factoryLabel: string }) {
   return (
@@ -142,7 +157,7 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
         </span>
         {code}
       </span>
-      <span title={name} className="line-clamp-2 text-xs text-fg-muted">
+      <span title={name} className="line-clamp-1 text-xs text-fg-muted">
         {name}
       </span>
     </div>

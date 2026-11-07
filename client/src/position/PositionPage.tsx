@@ -20,7 +20,7 @@ import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, CARD, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
-import { BlockedKg, FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, useDisplay } from './positionUi';
+import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -167,8 +167,15 @@ export function PositionPage() {
     { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
     { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
-    { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: right, minor: true },
-    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => <BlockedKg value={r.blockedKg} />, className: right, minor: true },
+    {
+      key: 'sohKg',
+      label: p.col.soh,
+      sortKey: 'sohKg',
+      altSorts: [{ sortKey: 'blockedKg', label: p.col.blockedShort }],
+      render: (r) => <SohCell soh={r.sohKg} blocked={r.blockedKg} blockedLabel={p.col.blockedShort} />,
+      className: right,
+      minor: true,
+    },
     { key: 'availableKg', label: p.col.available, sortKey: 'availableKg', render: (r) => kg(r.availableKg), className: right },
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
     { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
