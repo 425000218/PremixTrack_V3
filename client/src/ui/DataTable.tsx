@@ -38,8 +38,8 @@ export interface Column<T> extends ColumnSpec {
   label: string;
   /** Có thì bấm tiêu đề để sắp xếp theo tên cột này (API kiểm danh sách cột cho phép). */
   sortKey?: string;
-  /** Cột gộp hai thông tin (vd. Mã NL + Tên NL): thêm nút sắp xếp thứ hai theo khóa khác, đặt cạnh tiêu đề. */
-  altSort?: { sortKey: string; label: string };
+  /** Cột gộp nhiều thông tin (vd. Mã NL + Tên NL + Nhà máy): thêm các nút sắp xếp theo khóa khác, đặt cạnh tiêu đề. */
+  altSorts?: { sortKey: string; label: string }[];
   render(row: T): ReactNode;
   className?: string;
 }
@@ -124,7 +124,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <thead className="bg-primary-tint text-primary">
             <tr>
               {columns.map((c) => {
-                const active = c.sortKey !== undefined && (query.sort === c.sortKey || query.sort === c.altSort?.sortKey);
+                const active = c.sortKey !== undefined && (query.sort === c.sortKey || (c.altSorts ?? []).some((a) => a.sortKey === query.sort));
                 const pin = pinned(c, true);
                 return (
                   <th
@@ -136,7 +136,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   >
                     {c.sortKey ? (
                       <span className="inline-flex flex-wrap items-center gap-x-2">
-                        {[{ sortKey: c.sortKey, label: c.label }, ...(c.altSort ? [c.altSort] : [])].map((s, i) => {
+                        {[{ sortKey: c.sortKey, label: c.label }, ...(c.altSorts ?? [])].map((s, i) => {
                           const on = query.sort === s.sortKey;
                           return (
                             <button

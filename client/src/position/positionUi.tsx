@@ -131,12 +131,17 @@ export function BlockedKg({ value }: { value: number | null }) {
   return value !== null && value > 0 ? <strong className="font-bold text-danger">{text}</strong> : <>{text}</>;
 }
 
-/** Ô "Mã NL" gộp tên NL: mã (link) ở trên, tên chữ nhỏ màu phụ dưới, tối đa 2 dòng, đủ tên ở title (AC-POS-01.7). */
-export const MATERIAL_CELL_WIDTH = 232;
-export function MaterialCell({ code, name }: { code: ReactNode; name: string }) {
+/** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới, tối đa 2 dòng, đủ tên ở title (AC-POS-01.7, AC-POS-01.10). */
+export const MATERIAL_CELL_WIDTH = 248;
+export function MaterialCell({ code, name, factory, factoryLabel }: { code: ReactNode; name: string; factory: string; factoryLabel: string }) {
   return (
     <div className="flex flex-col gap-0.5 leading-tight">
-      <span className="font-medium">{code}</span>
+      <span className="flex items-center gap-1.5 font-medium">
+        <span title={`${factoryLabel}: ${factory}`} className="whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
+          {factory}
+        </span>
+        {code}
+      </span>
       <span title={name} className="line-clamp-2 text-xs text-fg-muted">
         {name}
       </span>

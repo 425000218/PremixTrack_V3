@@ -142,16 +142,20 @@ export function PositionPage() {
   }, [selectedId]);
   const right = 'text-right whitespace-nowrap';
   const columns: Column<PositionRow>[] = [
-    { key: 'factoryCode', label: p.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
     {
       key: 'materialCode',
       label: p.col.materialCode,
       sortKey: 'materialCode',
-      altSort: { sortKey: 'materialName', label: p.col.materialNameShort },
+      altSorts: [
+        { sortKey: 'materialName', label: p.col.materialNameShort },
+        { sortKey: 'factoryCode', label: p.col.factory },
+      ],
       pin: MATERIAL_CELL_WIDTH,
       render: (r) => (
         <MaterialCell
           name={r.materialName}
+          factory={r.factoryCode}
+          factoryLabel={p.col.factory}
           code={
             <Link className={`inline-flex items-center rounded text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
               {r.materialCode}
