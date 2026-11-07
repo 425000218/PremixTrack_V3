@@ -704,7 +704,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
     const pos = read('position/PositionPage.tsx');
     expect(pos).toMatch(/key: 'factoryCode'[^\n]*pin: \d+/);
-    expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,200}pin: \d+/);
+    expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,300}pin: (\d+|MATERIAL_CELL_WIDTH)/);
     expect(pos).toMatch(/key: 'level'[^\n]*locked: true/);
     expect(pos).toContain('columnsId="position"');
     for (const k of ['sohKg', 'blockedKg', 'inTransitKg', 'poPendingKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
@@ -715,10 +715,51 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(sg, 'ô chọn dòng cố định đầu bảng').toMatch(/key: 'pick',\s+pin: \d+/);
     expect((sg.match(/locked: true/g) ?? []).length).toBeGreaterThanOrEqual(4);
     for (const [name, text] of [['Vị thế', pos], ['Gợi ý', sg]] as const) {
-      expect(text, name + ': tên nguyên liệu có min-width, tối đa 2 dòng, đủ tên ở title').toMatch(/line-clamp-2.*min-w-56/);
       expect(text, name + ': Mức không xuống dòng').toMatch(/key: 'level'.*whitespace-nowrap/);
-      expect(text).toContain('title={r.materialName}');
     }
+  });
+
+  it('AC-POS-01.7: Mã NL gộp tên NL một ô ở cả hai bảng; không còn cột Tên riêng; sắp xếp theo mã hoặc tên', () => {
+    const ui = read('position/positionUi.tsx');
+    expect(ui).toContain('export const MATERIAL_CELL_WIDTH = 232');
+    expect(ui).toMatch(/line-clamp-2 text-xs text-fg-muted/);
+    expect(ui).toContain('title={name}');
+    for (const [name, text] of [['Vị thế', read('position/PositionPage.tsx')], ['Gợi ý', read('purchase-requests/SuggestionsTab.tsx')]] as const) {
+      expect(text, name).toContain('<MaterialCell');
+      expect(text, name).toMatch(/key: 'materialCode'[\s\S]{0,300}altSort: \{ sortKey: 'materialName'/);
+      expect(text, name + ': không còn cột materialName riêng').not.toMatch(/key: 'materialName'/);
+      expect(text, name).toMatch(/pin: MATERIAL_CELL_WIDTH/);
+    }
+    expect(read('ui/DataTable.tsx')).toContain('altSort?: { sortKey: string; label: string }');
+  });
+
+  it('AC-POS-01.7: lựa chọn cột cũ có mã materialName được bỏ qua, không lỗi', async () => {
+    const { sanitizePrefs } = await load<{ sanitizePrefs(raw: unknown, specs: { key: string; pin?: number; locked?: boolean }[]): { order: string[]; hidden: string[] } }>('ui/columns/columnPrefs.ts');
+    const specs = [{ key: 'factoryCode', pin: 72 }, { key: 'materialCode', pin: 232 }, { key: 'level', locked: true }, { key: 'doi' }];
+    const p = sanitizePrefs({ order: ['materialName', 'doi', 'level'], hidden: ['materialName', 'doi'] }, specs);
+    expect(p.order).toEqual(['doi', 'level']);
+    expect(p.hidden).toEqual(['doi']);
+  });
+
+  it('AC-POS-01.8: ô Cờ dữ liệu tối đa 2 dòng, phần thừa gom thành chip "+N" có title liệt kê', () => {
+    const ui = read('position/positionUi.tsx');
+    expect(ui).toContain('export const FLAG_MAX_LINES = 2');
+    expect(ui).toContain('offsetTop');
+    expect(ui).toContain('data-testid="flag-more"');
+    expect(ui).toContain('title={hidden.join(');
+    expect(ui).toMatch(/whitespace-nowrap rounded px-1\.5 py-0\.5 text-xs \$\{flagChipClass/);
+  });
+
+  it('AC-POS-01.9: Khóa nằm ngay sau SOH, trước Khả dụng; > 0 chữ đậm màu cảnh báo', () => {
+    const pos = read('position/PositionPage.tsx');
+    expect(pos.indexOf("key: 'sohKg'")).toBeGreaterThan(0);
+    expect(pos.indexOf("key: 'blockedKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
+    expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'blockedKg'"));
+    expect(pos).toContain('<BlockedKg value={r.blockedKg} />');
+    expect(read('position/positionUi.tsx')).toContain('value > 0 ? <strong className="font-bold text-danger">');
+    const detail = read('position/PositionDetailBody.tsx');
+    expect(detail).toContain('<BlockedKg value={p.blockedKg} />');
+    expect(detail).toContain('<BlockedKg value={b.blockedKg} />');
   });
 
   it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {

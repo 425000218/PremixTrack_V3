@@ -20,7 +20,7 @@ import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, CARD, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
-import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_GROUPS, useDisplay } from './positionUi';
+import { BlockedKg, FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -147,19 +147,24 @@ export function PositionPage() {
       key: 'materialCode',
       label: p.col.materialCode,
       sortKey: 'materialCode',
-      pin: 112,
+      altSort: { sortKey: 'materialName', label: p.col.materialNameShort },
+      pin: MATERIAL_CELL_WIDTH,
       render: (r) => (
-        <Link className={`inline-flex items-center rounded font-medium text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
-          {r.materialCode}
-        </Link>
+        <MaterialCell
+          name={r.materialName}
+          code={
+            <Link className={`inline-flex items-center rounded text-primary underline-offset-2 hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={detailLink(r)}>
+              {r.materialCode}
+            </Link>
+          }
+        />
       ),
     },
-    { key: 'materialName', label: p.col.materialName, sortKey: 'materialName', render: (r) => <span title={r.materialName} className="line-clamp-2">{r.materialName}</span>, className: 'min-w-56' },
     { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
     { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
     { key: 'sohKg', label: p.col.soh, sortKey: 'sohKg', render: (r) => kg(r.sohKg), className: right, minor: true },
-    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => kg(r.blockedKg), className: right, minor: true },
+    { key: 'blockedKg', label: p.col.blocked, sortKey: 'blockedKg', render: (r) => <BlockedKg value={r.blockedKg} />, className: right, minor: true },
     { key: 'availableKg', label: p.col.available, sortKey: 'availableKg', render: (r) => kg(r.availableKg), className: right },
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
     { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },

@@ -13,7 +13,7 @@ import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
-import { FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
+import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
 
 /** Lỗi đang hiện: mã HTTP và nguyên văn thông báo server; chữ của client chọn lúc vẽ để đổi ngôn ngữ giữa chừng vẫn đúng. */
 interface Failure {
@@ -154,7 +154,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <Section title={d.stock.title}>
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Fact label={d.stock.soh} value={kg(p.sohKg)} />
-                <Fact label={d.stock.blocked} value={kg(p.blockedKg)} />
+                <Fact label={d.stock.blocked} value={<BlockedKg value={p.blockedKg} />} />
                 <Fact label={d.stock.inTransit} value={kg(p.inTransitKg)} />
                 <Fact label={d.stock.poPending} value={kg(p.poPendingKg)} />
                 <Fact label={d.stock.cover} value={doi(p.coverDoi)} hint={d.stock.coverHint} />
@@ -335,7 +335,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     <tbody>
                       {detail.lines.blocks.map((b) => (
                         <tr key={b.blockId} className={ROW}>
-                          <td className={`${TD} text-right`}>{kg(b.blockedKg)}</td>
+                          <td className={`${TD} text-right`}><BlockedKg value={b.blockedKg} /></td>
                           <td className={TD}>{b.reason ?? t.position.dash}</td>
                           <td className={TD}>{date(b.startDate)}</td>
                           <td className={TD}>{b.endDate ? date(b.endDate) : d.blocks.open}</td>

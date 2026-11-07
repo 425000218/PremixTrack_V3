@@ -1,5 +1,5 @@
 // Nhãn, màu và định dạng dùng chung cho bảng vị thế và chi tiết cặp. Chữ lấy từ t (i18n/messages/position.ts); số, ngày qua fmt (AC-ALL-04.5).
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
 import { LevelBadge } from '../ui/LevelBadge';
@@ -67,6 +67,14 @@ export function flagText(
 export const flagChipClass = (flag: PositionFlag): string =>
   INFO_FLAGS.includes(flag) ? 'border border-info/40 bg-info-soft text-info-soft-fg' : 'border border-warning/40 bg-warning-soft text-warning-soft-fg';
 
+/** Số dòng tối đa của ô cờ (AC-POS-01.8): dòng bảng không cao thêm vì cờ. */
+export const FLAG_MAX_LINES = 2;
+
+/**
+ * Chip cờ xếp tối đa 2 dòng. Chip nằm quá dòng 2 được gom thành chip "+N" (title liệt kê các cờ bị gom, nên không mất thông tin).
+ * Số chip vừa dòng phụ thuộc bề rộng chữ nên đo bằng offsetTop sau khi vẽ: thử hiện đủ, nếu có chip rơi xuống dòng 3 thì bớt một
+ * chip rồi đo lại (chip "+N" cũng phải nằm trong 2 dòng). Đổi bề rộng ô (ResizeObserver) thì đo lại từ đầu.
+ */
 export function FlagChips({
   flags,
   poLateAge,
@@ -77,17 +85,61 @@ export function FlagChips({
   usageDeviation?: UsageDeviation | null;
 }) {
   const { t, fmt } = useI18n();
+  const box = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState<number>(flags.length); // số chip hiện; flags.length = thử hiện đủ
+  const [width, setWidth] = useState(0);
+  const texts = flags.map((f) => flagText(t, fmt, f, { poLateAge, usageDeviation }));
+  const key = texts.join('|');
+
+  useLayoutEffect(() => setShown(flags.length), [key, width, flags.length]);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setWidth(Math.round(el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || shown === 0) return;
+    const tops = [...new Set([...el.children].map((c) => (c as HTMLElement).offsetTop))].sort((a, b) => a - b);
+    if (tops.length > FLAG_MAX_LINES) setShown((cur) => Math.max(0, cur - 1));
+  }, [shown, key, width]);
+
   if (flags.length === 0) return <span className="text-fg-muted">—</span>;
+  const hidden = texts.slice(shown);
   return (
-    <span className="flex flex-wrap gap-1">
-      {flags.map((f) => (
-        <span
-          key={f}
-          className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}
-        >
-          {flagText(t, fmt, f, { poLateAge, usageDeviation })}
+    <span ref={box} className="flex flex-wrap gap-1">
+      {flags.slice(0, shown).map((f, i) => (
+        <span key={f} title={texts[i]} className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${flagChipClass(f)}`}>
+          {texts[i]}
         </span>
       ))}
+      {hidden.length > 0 && (
+        <span data-testid="flag-more" title={hidden.join(', ')} className="whitespace-nowrap rounded border border-line-strong px-1.5 py-0.5 text-xs text-fg-muted">
+          +{hidden.length}
+        </span>
+      )}
     </span>
+  );
+}
+
+/** Số kg của mục khóa hàng: > 0 chữ đậm màu cảnh báo (text-danger đạt AA ở sáng #b91c1c và tối #f87171), 0 giữ màu thường (AC-POS-01.9). */
+export function BlockedKg({ value }: { value: number | null }) {
+  const { fmt } = useI18n();
+  const text = kgText(fmt, value);
+  return value !== null && value > 0 ? <strong className="font-bold text-danger">{text}</strong> : <>{text}</>;
+}
+
+/** Ô "Mã NL" gộp tên NL: mã (link) ở trên, tên chữ nhỏ màu phụ dưới, tối đa 2 dòng, đủ tên ở title (AC-POS-01.7). */
+export const MATERIAL_CELL_WIDTH = 232;
+export function MaterialCell({ code, name }: { code: ReactNode; name: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 leading-tight">
+      <span className="font-medium">{code}</span>
+      <span title={name} className="line-clamp-2 text-xs text-fg-muted">
+        {name}
+      </span>
+    </div>
   );
 }

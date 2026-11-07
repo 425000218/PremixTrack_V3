@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
 import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
-import { levelLabel, LevelBadge, useDisplay } from '../position/positionUi';
+import { levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, useDisplay } from '../position/positionUi';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR, CARD } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
@@ -186,8 +186,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
         ]
       : []),
     { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
-    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode, pin: 112 },
-    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => <span title={r.materialName} className="line-clamp-2">{r.materialName}</span>, className: 'min-w-56' },
+    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', altSort: { sortKey: 'materialName', label: pr.col.materialNameShort }, render: (r) => <MaterialCell name={r.materialName} code={r.materialCode} />, pin: MATERIAL_CELL_WIDTH },
     { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true },
