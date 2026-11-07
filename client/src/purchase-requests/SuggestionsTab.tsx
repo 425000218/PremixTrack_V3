@@ -185,8 +185,17 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : []),
-    { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, pin: 72 },
-    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', altSort: { sortKey: 'materialName', label: pr.col.materialNameShort }, render: (r) => <MaterialCell name={r.materialName} code={r.materialCode} />, pin: MATERIAL_CELL_WIDTH },
+    {
+      key: 'materialCode',
+      label: pr.col.materialCode,
+      sortKey: 'materialCode',
+      altSorts: [
+        { sortKey: 'materialName', label: pr.col.materialNameShort },
+        { sortKey: 'factoryCode', label: pr.col.factory },
+      ],
+      render: (r) => <MaterialCell name={r.materialName} code={r.materialCode} factory={r.factoryCode} factoryLabel={pr.col.factory} />,
+      pin: MATERIAL_CELL_WIDTH,
+    },
     { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true },
     { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true },

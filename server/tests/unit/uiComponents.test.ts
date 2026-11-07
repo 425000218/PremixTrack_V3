@@ -703,11 +703,11 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(table, 'khung bảng cuộn ngang').toContain('overflow-x-auto');
     expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
     const pos = read('position/PositionPage.tsx');
-    expect(pos).toMatch(/key: 'factoryCode'[^\n]*pin: \d+/);
-    expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,300}pin: (\d+|MATERIAL_CELL_WIDTH)/);
+    expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,400}pin: (\d+|MATERIAL_CELL_WIDTH)/);
     expect(pos).toMatch(/key: 'level'[^\n]*locked: true/);
     expect(pos).toContain('columnsId="position"');
-    for (const k of ['sohKg', 'blockedKg', 'inTransitKg', 'poPendingKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
+    for (const k of ['inTransitKg', 'poPendingKg']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[^\\n]*minor: true`));
+    expect(pos, 'SOH/Khóa là cột phụ').toMatch(/key: 'sohKg',[\s\S]{0,300}minor: true/);
     expect(pos, 'Tiêu hao/ngày và Cờ dữ liệu không là cột phụ').not.toMatch(/key: '(dailyKg|dataWarnings)'[^\n]*minor/);
     const sg = read('purchase-requests/SuggestionsTab.tsx');
     expect(sg).toContain('columnsId="purchase-suggestions"');
@@ -721,16 +721,34 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
 
   it('AC-POS-01.7: Mã NL gộp tên NL một ô ở cả hai bảng; không còn cột Tên riêng; sắp xếp theo mã hoặc tên', () => {
     const ui = read('position/positionUi.tsx');
-    expect(ui).toContain('export const MATERIAL_CELL_WIDTH = 232');
-    expect(ui).toMatch(/line-clamp-2 text-xs text-fg-muted/);
+    expect(ui).toContain('export const MATERIAL_CELL_WIDTH = 248');
+    expect(ui).toMatch(/line-clamp-1 text-xs text-fg-muted/);
     expect(ui).toContain('title={name}');
     for (const [name, text] of [['Vị thế', read('position/PositionPage.tsx')], ['Gợi ý', read('purchase-requests/SuggestionsTab.tsx')]] as const) {
       expect(text, name).toContain('<MaterialCell');
-      expect(text, name).toMatch(/key: 'materialCode'[\s\S]{0,300}altSort: \{ sortKey: 'materialName'/);
+      expect(text, name).toMatch(/key: 'materialCode'[\s\S]{0,300}altSorts: \[\s*\{ sortKey: 'materialName'/);
       expect(text, name + ': không còn cột materialName riêng').not.toMatch(/key: 'materialName'/);
       expect(text, name).toMatch(/pin: MATERIAL_CELL_WIDTH/);
     }
-    expect(read('ui/DataTable.tsx')).toContain('altSort?: { sortKey: string; label: string }');
+    expect(read('ui/DataTable.tsx')).toContain('altSorts?: { sortKey: string; label: string }[]');
+  });
+
+  it('AC-POS-01.10: mã nhà máy là chip trong ô Mã NL ở cả hai bảng; không còn cột Nhà máy riêng; vẫn sắp xếp được theo nhà máy', () => {
+    const ui = read('position/positionUi.tsx');
+    expect(ui).toMatch(/<span title=\{`\$\{factoryLabel\}: \$\{factory\}`\}[^>]*>\s*\{factory\}\s*<\/span>\s*\{code\}/);
+    for (const [name, text] of [['Vị thế', read('position/PositionPage.tsx')], ['Gợi ý', read('purchase-requests/SuggestionsTab.tsx')]] as const) {
+      expect(text, name + ': không còn cột factoryCode riêng').not.toMatch(/key: 'factoryCode'/);
+      expect(text, name).toMatch(/altSorts: \[[^\]]*\{ sortKey: 'factoryCode'/);
+      expect(text, name).toMatch(/<MaterialCell[\s\S]{0,200}factory=\{r\.factoryCode\}/);
+    }
+  });
+
+  it('AC-POS-01.10: lựa chọn cột cũ có mã factoryCode được bỏ qua, cột Mã NL vẫn cố định đầu bảng', async () => {
+    const { sanitizePrefs } = await load<{ sanitizePrefs(raw: unknown, specs: { key: string; pin?: number; locked?: boolean }[]): { order: string[]; hidden: string[] } }>('ui/columns/columnPrefs.ts');
+    const specs = [{ key: 'materialCode', pin: 248 }, { key: 'level', locked: true }, { key: 'doi' }];
+    const p = sanitizePrefs({ order: ['doi', 'factoryCode', 'blockedKg', 'level'], hidden: ['factoryCode', 'blockedKg', 'doi'] }, specs); // blockedKg: AC-POS-01.11
+    expect(p.order).toEqual(['doi', 'level']); // cột cố định luôn đứng đầu, không nằm trong order
+    expect(p.hidden).toEqual(['doi']);
   });
 
   it('AC-POS-01.7: lựa chọn cột cũ có mã materialName được bỏ qua, không lỗi', async () => {
@@ -747,16 +765,20 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(ui).toContain('offsetTop');
     expect(ui).toContain('data-testid="flag-more"');
     expect(ui).toContain('title={hidden.join(');
-    expect(ui).toMatch(/whitespace-nowrap rounded px-1\.5 py-0\.5 text-xs \$\{flagChipClass/);
+    expect(ui).toMatch(/whitespace-nowrap rounded px-1.5 py-0 text-xs \$\{flagChipClass/);
   });
 
-  it('AC-POS-01.9: Khóa nằm ngay sau SOH, trước Khả dụng; > 0 chữ đậm màu cảnh báo', () => {
+  it('AC-POS-01.9, AC-POS-01.11: Khóa gộp trong ô SOH (dòng dưới), không còn cột riêng; > 0 chữ đậm màu cảnh báo, = 0 ẩn dòng dưới', () => {
     const pos = read('position/PositionPage.tsx');
-    expect(pos.indexOf("key: 'sohKg'")).toBeGreaterThan(0);
-    expect(pos.indexOf("key: 'blockedKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
-    expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'blockedKg'"));
-    expect(pos).toContain('<BlockedKg value={r.blockedKg} />');
-    expect(read('position/positionUi.tsx')).toContain('value > 0 ? <strong className="font-bold text-danger">');
+    expect(pos).not.toMatch(/key: 'blockedKg'/);
+    expect(pos).toMatch(/key: 'sohKg',[\s\S]{0,200}altSorts: \[\{ sortKey: 'blockedKg'/);
+    expect(pos).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg}');
+    expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
+    const keys = [...pos.matchAll(/^ {4,6}(?:\{ )?key: '(\w+)'/gm)].map((m) => m[1]);
+    expect(keys).toEqual(['materialCode', 'level', 'doi', 'stockoutDate', 'sohKg', 'availableKg', 'dailyKg', 'inTransitKg', 'poPendingKg', 'dataWarnings']);
+    const ui = read('position/positionUi.tsx');
+    expect(ui).toContain('blocked !== null && blocked > 0 && (');
+    expect(ui).toContain('value > 0 ? <strong className="font-bold text-danger">');
     const detail = read('position/PositionDetailBody.tsx');
     expect(detail).toContain('<BlockedKg value={p.blockedKg} />');
     expect(detail).toContain('<BlockedKg value={b.blockedKg} />');
