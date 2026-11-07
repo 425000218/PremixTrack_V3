@@ -38,6 +38,8 @@ export interface Column<T> extends ColumnSpec {
   label: string;
   /** Có thì bấm tiêu đề để sắp xếp theo tên cột này (API kiểm danh sách cột cho phép). */
   sortKey?: string;
+  /** Cột gộp hai thông tin (vd. Mã NL + Tên NL): thêm nút sắp xếp thứ hai theo khóa khác, đặt cạnh tiêu đề. */
+  altSort?: { sortKey: string; label: string };
   render(row: T): ReactNode;
   className?: string;
 }
@@ -122,7 +124,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <thead className="bg-primary-tint text-primary">
             <tr>
               {columns.map((c) => {
-                const active = c.sortKey !== undefined && query.sort === c.sortKey;
+                const active = c.sortKey !== undefined && (query.sort === c.sortKey || query.sort === c.altSort?.sortKey);
                 const pin = pinned(c, true);
                 return (
                   <th
@@ -133,12 +135,25 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (
-                      <button type="button" className="inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-10" onClick={() => toggleSort(c.sortKey!)}>
-                        {c.label}
-                        <span aria-hidden="true" className="text-xs">
-                          {active ? (query.order === 'asc' ? '▲' : '▼') : '↕'}
-                        </span>
-                      </button>
+                      <span className="inline-flex flex-wrap items-center gap-x-2">
+                        {[{ sortKey: c.sortKey, label: c.label }, ...(c.altSort ? [c.altSort] : [])].map((s, i) => {
+                          const on = query.sort === s.sortKey;
+                          return (
+                            <button
+                              key={s.sortKey}
+                              type="button"
+                              className={`inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-10 ${i > 0 ? 'text-xs font-normal' : ''}`}
+                              onClick={() => toggleSort(s.sortKey)}
+                            >
+                              {i > 0 && '/ '}
+                              {s.label}
+                              <span aria-hidden="true" className="text-xs">
+                                {on ? (query.order === 'asc' ? '▲' : '▼') : '↕'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </span>
                     ) : (
                       c.label
                     )}
