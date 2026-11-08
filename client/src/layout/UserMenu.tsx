@@ -1,4 +1,4 @@
-// Menu người dùng ở thanh trên (AC-LAY-02.4, .5): avatar tròn chữ cái đầu (+ tên, vai trò khi đủ rộng) mở popover có "Đổi mật khẩu" và "Đăng xuất".
+// Menu người dùng ở thanh trên (AC-LAY-02.4, .5): avatar tròn chữ cái đầu (+ tên, vai trò khi đủ rộng) mở popover có "Đổi mật khẩu" → "Tài liệu API" (chỉ khi có quyền, AC-LAY-02.6) → "Đăng xuất" (chữ đỏ, kẻ ngăn phía trên).
 // Dưới 1024px cụm VI/EN + sáng/tối không đủ chỗ ở thanh trên nên nằm trong popover (`extra`). Đóng bằng Esc (trả tiêu điểm về nút) hoặc bấm ra ngoài.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
@@ -13,11 +13,13 @@ export interface UserMenuProps {
   showText: boolean;
   onChangePassword: () => void;
   onLogout: () => void;
+  /** Đường dẫn trang Tài liệu API; chỉ truyền khi người dùng có `api-docs.view` (không truyền = không hiện dòng). */
+  apiDocsHref?: string;
   /** Nội dung chèn trên hai nút (cụm ngôn ngữ/chủ đề khi thanh trên không đủ chỗ). */
   extra?: ReactNode;
 }
 
-export function UserMenu({ fullName, roleName, showText, onChangePassword, onLogout, extra }: UserMenuProps) {
+export function UserMenu({ fullName, roleName, showText, onChangePassword, onLogout, apiDocsHref, extra }: UserMenuProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -81,11 +83,28 @@ export function UserMenu({ fullName, roleName, showText, onChangePassword, onLog
               setOpen(false);
               onChangePassword();
             }}
-            className={item}
+            className={`${item} gap-3`}
           >
+            <Icon name="key" />
             {t.layout.changePassword}
           </button>
-          <button type="button" onClick={onLogout} className={item}>
+          {apiDocsHref && (
+            // Trang ngoài giao diện (Swagger): tab mới; nhãn nói rõ mở tab mới cho người dùng đọc màn hình (AC-LAY-02.6, AC-DOC-02.1).
+            <a
+              href={apiDocsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              aria-label={`${t.layout.apiDocs} (${t.layout.opensInNewTab})`}
+              title={t.layout.opensInNewTab}
+              className={`${item} gap-3`}
+            >
+              <Icon name="apiDocs" />
+              {t.layout.apiDocs}
+            </a>
+          )}
+          <hr className="mx-1 my-0.5 border-line" />
+          <button type="button" onClick={onLogout} className={`${item} gap-3 text-danger`}>
             {t.layout.logout}
           </button>
         </div>

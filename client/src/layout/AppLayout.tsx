@@ -12,7 +12,7 @@ import { useI18n } from '../i18n';
 import { ALERT_OK } from '../ui/styles';
 import { Breadcrumb } from './Breadcrumb';
 import { BrandLogo } from './BrandLogo';
-import { MENU, visibleMenu } from './menu';
+import { API_DOCS_LINK, MENU, visibleMenu } from './menu';
 import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
@@ -88,6 +88,7 @@ export function AppLayout() {
               roleName={user.roleName}
               showText={isLg}
               extra={isLg ? undefined : <UtilityCluster />}
+              apiDocsHref={can(user, API_DOCS_LINK.permission) ? API_DOCS_LINK.to : undefined}
               onChangePassword={() => setDialog(true)}
               onLogout={() => void logout()}
             />

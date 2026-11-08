@@ -29,9 +29,13 @@ export interface MenuItem {
   permission: string | null;
   group: MenuGroupKey;
   icon: NavIconName;
-  /** true = trang ngoài giao diện (vd. Swagger /api/docs): mở ở tab mới bằng thẻ a, không đi qua React Router, không có trạng thái "đang chọn". */
-  external?: boolean;
 }
+
+/**
+ * Liên kết "Tài liệu API" (AC-LAY-02.6): trang ngoài giao diện (Swagger), nằm ở menu người dùng, KHÔNG thuộc MENU/thanh bên.
+ * Mở ở tab mới bằng thẻ a (không đi qua React Router). Chỉ hiện khi có quyền `permission` (cùng điều kiện cũ của mục thanh bên).
+ */
+export const API_DOCS_LINK = { to: '/api/docs', permission: 'api-docs.view' } as const;
 
 export const MENU: MenuItem[] = [
   { to: '/', label: 'dashboard', permission: 'dashboard.view', group: 'monitor', icon: 'dashboard' },
@@ -45,7 +49,6 @@ export const MENU: MenuItem[] = [
   { to: '/users', label: 'users', permission: 'user.view', group: 'admin', icon: 'users' },
   { to: '/roles', label: 'roles', permission: 'role.view', group: 'admin', icon: 'roles' },
   { to: '/audit', label: 'audit', permission: 'audit.view', group: 'admin', icon: 'audit' },
-  { to: '/api/docs', label: 'apiDocs', permission: 'api-docs.view', group: 'admin', icon: 'apiDocs', external: true },
   { to: '/home', label: 'home', permission: null, group: 'personal', icon: 'home' },
 ];
 
