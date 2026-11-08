@@ -61,6 +61,10 @@ export interface PositionRow {
   mtdUsageKg: number | null;
   /** Tiêu hao cả tháng liền trước (BR-06b); null khi không có Movement tháng trước. */
   prevMonthUsageKg: number | null;
+  /** BR-54: Tiêu hao MTD ÷ nhu cầu tháng × 100; null khi không có. */
+  usageProgressPct: number | null;
+  /** BR-54: tổng kế hoạch giao trong (C, C+7]. */
+  delivery7dKg: number;
   activeDays: number;
   actualDailyKg: number;
   dailyKg: number;

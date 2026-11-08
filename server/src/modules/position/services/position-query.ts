@@ -16,6 +16,8 @@ export const POSITION_SORT_COLUMNS = [
   'demandMonthKg',
   'mtdUsageKg',
   'prevMonthUsageKg',
+  'usageProgressPct',
+  'delivery7dKg',
   'forecastMonthKg',
   'dailyKg',
   'doi',

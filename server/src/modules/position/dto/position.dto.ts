@@ -125,6 +125,8 @@ export class PositionRowView {
   @ApiProperty({ type: Number, nullable: true }) stdDailyKg: number | null;
   @ApiProperty({ type: Number, nullable: true }) mtdUsageKg: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Tiêu hao cả tháng liền trước (BR-06b); null khi không có Movement tháng trước' }) prevMonthUsageKg: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'BR-54: Tiêu hao MTD ÷ nhu cầu tháng đang dùng × 100, 1 số lẻ; null khi không có MTD hoặc nhu cầu' }) usageProgressPct: number | null;
+  @ApiProperty({ description: 'BR-54: tổng kế hoạch giao (C, C+7], kể cả không PO, không cộng TO đi đường' }) delivery7dKg: number;
   @ApiProperty() activeDays: number;
   @ApiProperty() actualDailyKg: number;
   @ApiProperty() dailyKg: number;

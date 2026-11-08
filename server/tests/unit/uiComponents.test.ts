@@ -775,7 +775,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(pos).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg}');
     expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
     const keys = [...pos.matchAll(/^ {4,6}(?:\{ )?key: '(\w+)'/gm)].map((m) => m[1]);
-    expect(keys).toEqual(['materialCode', 'level', 'doi', 'stockoutDate', 'coverDoi', 'needByDate', 'orderByDate', 'sohKg', 'availableKg', 'dailyKg', 'inTransitKg', 'poPendingKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings']);
+    expect(keys).toEqual(['materialCode', 'level', 'doi', 'stockoutDate', 'coverDoi', 'needByDate', 'orderByDate', 'sohKg', 'availableKg', 'dailyKg', 'inTransitKg', 'poPendingKg', 'usageProgressPct', 'delivery7dKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings']);
     const ui = read('position/positionUi.tsx');
     expect(ui).toContain('blocked !== null && blocked > 0 && (');
     expect(ui).toContain('value > 0 ? <strong className="font-bold text-danger">');
@@ -793,12 +793,20 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     for (const key of ['prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg']) {
       expect(pos, key).toMatch(new RegExp(`key: '${key}', label: [^\\n]*sortKey: '${key}'[^\\n]*defaultHidden: true`));
     }
-    // Chưa có cột Ngưỡng % và Lịch giao 7N: chờ chủ dự án chốt công thức (Q-065, Q-066, Q-067)
-    expect(pos).not.toMatch(/key: '(thresholdPct|delivery7d)/);
     const msg = read('i18n/messages/position.ts');
     for (const label of ["cover: 'Ngày được bảo vệ'", "needBy: 'Cần hàng về trước'", "orderBy: 'Đặt muộn nhất'", "prevMonth: 'Tiêu hao tháng trước (kg)'", "mtd: 'Tiêu hao MTD (kg)'", "forecast: 'Dự báo tháng (kg)'", "cover: 'Days covered'", "needBy: 'Needed by'", "forecast: 'Monthly forecast (kg)'"]) {
       expect(msg).toContain(label);
     }
+  });
+
+  it('AC-POS-01.18, AC-POS-01.19: Ngưỡng % và Lịch giao 7N tắt mặc định, sắp xếp được, rỗng hiện "—", nhãn VI/EN', () => {
+    const pos = read('position/PositionPage.tsx');
+    for (const key of ['usageProgressPct', 'delivery7dKg']) {
+      expect(pos, key).toMatch(new RegExp(`key: '${key}', label: [^\\n]*sortKey: '${key}'[^\\n]*defaultHidden: true`));
+    }
+    expect(pos).toContain('r.usageProgressPct === null ? t.position.dash');
+    const msg = read('i18n/messages/position.ts');
+    for (const label of ["progress: 'Ngưỡng %'", "delivery7d: 'Lịch giao 7N (kg)'", "progress: 'Usage %'", "delivery7d: '7-day deliveries (kg)'"]) expect(msg).toContain(label);
   });
 
   it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {
