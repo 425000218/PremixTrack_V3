@@ -537,7 +537,7 @@ cd server; $env:DB_TEST_ALLOW_COMMIT = '1'; npx vitest run --project db tests/db
 
 ## 23. TASK-du-bao-chot PR-A: bảng cfg_Forecast_Selection và SP file chốt dự báo (soạn xong, **chờ chủ dự án duyệt và chạy**)
 
-Thiết kế đã duyệt 08/11/2026 (`docs/plans/TASK-du-bao-chot-plan.md`, BR-55 → BR-57). PR-A thêm 1 bảng (migration 007), đổi 2 SP (`usp_Import_Forecast`, `usp_Position_LoadSnapshot`), thêm 3 SP (`usp_Forecast_ListVersions`, `usp_Forecast_ListSelections`, `usp_Forecast_SelectFinal`, thư mục `database/procedures/forecast/`). Không đổi bảng sẵn có. **Chạy SQL và triển khai mã của PR này cùng lúc**: `usp_Position_LoadSnapshot` mới trả 15 tập (bản mã cũ chỉ đọc 12) và không còn cột dự báo ở tập 2.
+Thiết kế đã duyệt 08/11/2026 (`docs/plans/TASK-du-bao-chot-plan.md`, BR-55 → BR-57). PR-A thêm 1 bảng (migration 007), đổi 2 SP (`usp_Import_Forecast`, `usp_Position_LoadSnapshot`), thêm 3 SP (`usp_Forecast_ListVersions`, `usp_Forecast_ListSelections`, `usp_Forecast_SelectFinal`, thư mục `database/procedures/forecast/`). Không đổi bảng sẵn có. **SQL chạy trước, deploy mã sau, không có cửa sổ lỗi**: `usp_Position_LoadSnapshot` mới trả 15 tập nhưng vẫn giữ hai cột dự báo cũ ở tập 2, nên mã cũ (đọc 12 tập đầu theo vị trí) chạy đúng; hai cột này xóa ở việc FC-DROP-OLD-COLS (plan mục 8).
 
 ```powershell
 # 1. Sao lưu DB trước (BACKUP DATABASE PremixTrack_V3 ...)
