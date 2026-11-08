@@ -8,9 +8,11 @@ import type { SessionUser } from '../../auth/ports.js';
 import { FORECAST_PAIR_NOT_IN_MASTER } from '../domain/forecast.js';
 import { joinNotes } from '../domain/importChanges.js';
 import {
+  FORECAST_VERSION_REPOSITORY,
   IMPORT_BATCH_LOOKUP,
   IMPORT_UNIT_OF_WORK,
   RAW_FILE_STORAGE,
+  type ForecastVersionRepository,
   type ImportBatchLookup,
   type ImportUnitOfWork,
   type RawFileStorage,
@@ -28,8 +30,17 @@ export interface ForecastInput {
   periodMonth?: string | null;
 }
 
+/** Nhà máy có trong file và số dòng hiện có của chính nhà máy đó ở version (tháng, ngày lập) sẽ bị thay khi ghi (BR-56, Q-077). */
+export interface ForecastPreviewFactory {
+  factoryId: number;
+  factoryCode: string;
+  replacedRows: number;
+}
+
 export interface ForecastPreview extends ImportPreview {
   week: number | null;
+  /** Rỗng khi file còn lỗi hoặc không đọc được ngày lập / tháng. */
+  factories: ForecastPreviewFactory[];
 }
 
 export interface ImportForecastResult {
@@ -49,12 +60,24 @@ export class PreviewForecastService {
   constructor(
     @Inject(ForecastAnalyzer) private readonly analyzer: ForecastAnalyzer,
     @Inject(IMPORT_BATCH_LOOKUP) private readonly batches: ImportBatchLookup,
+    @Inject(FORECAST_VERSION_REPOSITORY) private readonly versions: ForecastVersionRepository,
   ) {}
 
   async execute(input: ForecastInput): Promise<ForecastPreview> {
     requireAllFactoriesScope(input.user, 'Forecast');
     const a = await this.analyzer.analyze(input.file.fileName, input.file.content, input.periodMonth ?? null);
-    return { ...toPreview(a, await this.batches.findByChecksum('FORECAST', a.checksum), a.periodMonth), week: a.week };
+    return {
+      ...toPreview(a, await this.batches.findByChecksum('FORECAST', a.checksum), a.periodMonth),
+      week: a.week,
+      factories: await this.factoriesToReplace(a),
+    };
+  }
+
+  /** Chỉ khi file hợp lệ và biết (tháng, ngày lập): ghép nhà máy trong file với số dòng đang có (SP đọc) — không bịa số. */
+  private async factoriesToReplace(a: ForecastAnalysis): Promise<ForecastPreviewFactory[]> {
+    if (a.errors.length > 0 || !a.periodMonth || !a.snapshotDate || a.factories.length === 0) return [];
+    const existing = new Map((await this.versions.previewReplace(a.periodMonth, a.snapshotDate)).map((r) => [r.factoryId, r.existingRows]));
+    return a.factories.map((f) => ({ ...f, replacedRows: existing.get(f.factoryId) ?? 0 }));
   }
 }
 

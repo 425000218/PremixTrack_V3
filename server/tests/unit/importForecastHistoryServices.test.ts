@@ -12,6 +12,7 @@ import { fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { FORECAST_FILE_NAME, forecastRows, toXlsx, zzReference } from '../support/dailySetWorkbooks.js';
 import { batchRow, FakeImportHistory, FakeImportLookup, FakeImportUnitOfWork } from '../support/importDailySetFakes.js';
 import { FakeImportBatchLookup, MemoryRawFileStorage } from '../support/importFakes.js';
+import { FakeForecastVersionRepository } from '../support/forecastVersionFakes.js';
 
 const planner: SessionUser = fakeUser(3, 'thu.planner', 'PLANNER', 'x').user;
 const assignedImporter: SessionUser = { ...fakeUser(4, 'thu.factory', 'FACTORY', 'x', [2]).user, role: 'NHAP_NM', permissions: ['import.view', 'import.run'] };
@@ -23,13 +24,15 @@ function setup() {
   const audit = new RecordingAuditWriter();
   const batches = new FakeImportBatchLookup();
   const analyzer = new ForecastAnalyzer(new XlsxImportFileReader(), lookup);
+  const versions = new FakeForecastVersionRepository();
   return {
+    versions,
     lookup,
     uow,
     storage,
     audit,
     batches,
-    preview: new PreviewForecastService(analyzer, batches),
+    preview: new PreviewForecastService(analyzer, batches, versions),
     commit: new ImportForecastService(analyzer, uow, storage, audit),
   };
 }
@@ -57,6 +60,26 @@ describe('PreviewForecastService', () => {
   it('AC-SUP-03.1: người nạp đổi tháng nhu cầu (file gửi cuối tháng là nhu cầu tháng sau)', async () => {
     const s = setup();
     expect((await s.preview.execute({ user: planner, file: file(), periodMonth: '2026-11' })).periodMonth).toBe('2026-11-01');
+  });
+
+  it('AC-SUP-03.4: xem trước nêu nhà máy trong file và số dòng hiện có sẽ bị thay của từng nhà máy (0 khi chưa có), sắp theo mã', async () => {
+    const s = setup();
+    const at = (factoryId: number, pairCount: number) => ({ ...s.versions.versions[0], periodMonth: '2026-10-01', versionDate: '2026-10-09', factoryId, pairCount });
+    s.versions.versions = [at(1, 7)]; // chỉ ZZF1 đã có dòng ở version 09/10; ZZF2 chưa có
+    const p = await s.preview.execute({ user: planner, file: file() });
+    expect(p.factories).toEqual([
+      { factoryId: 1, factoryCode: 'ZZF1', replacedRows: 7 },
+      { factoryId: 2, factoryCode: 'ZZF2', replacedRows: 0 },
+    ]);
+  });
+
+  it('AC-SUP-03.4: file còn lỗi hoặc không đọc được ngày lập → factories rỗng, không bịa số và không gọi SP', async () => {
+    const s = setup();
+    let calls = 0;
+    s.versions.previewReplace = async () => (calls++, []);
+    expect((await s.preview.execute({ user: planner, file: file(forecastRows({ factoryTitle: 'ZZX Nhà máy lạ' })) })).factories).toEqual([]);
+    expect((await s.preview.execute({ user: planner, file: file(forecastRows(), 'RM usage.xlsx') })).factories).toEqual([]);
+    expect(calls).toBe(0);
   });
 
   it('tháng nhu cầu sai định dạng → lỗi cấp file, không ghi', async () => {
