@@ -150,7 +150,7 @@ describe('AC-POS-01.17: cột tham khảo thêm — Cần hàng về trước, �
   });
 
   it('sắp xếp theo needByDate, orderByDate, prevMonthUsageKg, forecastMonthKg: tăng/giảm, giá trị rỗng luôn cuối', async () => {
-    for (const column of ['needByDate', 'orderByDate', 'prevMonthUsageKg', 'forecastMonthKg'] as const) {
+    for (const column of ['needByDate', 'orderByDate', 'prevMonthUsageKg', 'forecastMonthKg', 'usageProgressPct', 'delivery7dKg'] as const) {
       for (const order of ['asc', 'desc'] as const) {
         const { items } = await list(repo(), { user: admin, page: toPageRequest({ pageSize: 'all', sort: column, order }) });
         const values = items.map((x) => x[column]);

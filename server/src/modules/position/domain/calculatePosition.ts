@@ -122,6 +122,10 @@ export interface PositionResult {
   mtdUsageKg: number | null;
   /** Tiêu hao cả tháng liền trước (MTD ngày chốt cuối tháng trước, BR-06b); null khi không có dòng Movement tháng trước. Chỉ hiển thị. */
   prevMonthUsageKg: number | null;
+  /** BR-54: Tiêu hao MTD ÷ nhu cầu tháng đang dùng × 100, 1 chữ số lẻ (có thể > 100); null khi không có MTD hoặc nhu cầu tháng ≤ 0. Chỉ hiển thị. */
+  usageProgressPct: number | null;
+  /** BR-54: tổng kế hoạch giao (mọi dòng, kể cả không PO) có ngày trong (C, C+7], không cộng TO đi đường; 0 khi không có. Chỉ hiển thị. */
+  delivery7dKg: number;
   activeDays: number;
   actualDailyKg: number;
   dailyKg: number;
@@ -146,6 +150,21 @@ export interface PositionResult {
 }
 
 const MAX_STOCKOUT_DAYS = 36500;
+
+/** Số ngày của cột "Lịch giao 7N" (BR-54). */
+export const DELIVERY_WINDOW_DAYS = 7;
+
+/** BR-54: Tiêu hao MTD ÷ nhu cầu tháng × 100, 1 chữ số lẻ. Nhu cầu tháng là số đang dùng (sửa tay hoặc dự báo, BR-05a). */
+export function usageProgressPct(mtdUsageKg: number | null, demandMonthKg: number | null): number | null {
+  if (mtdUsageKg === null || demandMonthKg === null || !(demandMonthKg > 0)) return null;
+  return round((mtdUsageKg / demandMonthKg) * 100, 1);
+}
+
+/** BR-54: Σ kế hoạch giao có planDate trong (C, C+7]; kg làm tròn 6 chữ số để không dính sai số cộng dấu phẩy động. */
+export function deliveryPlanned7d(snapshotDate: string, plans: readonly DeliveryPlanLine[]): number {
+  const last = addDays(snapshotDate, DELIVERY_WINDOW_DAYS);
+  return round(plans.filter((p) => p.planDate > snapshotDate && p.planDate <= last).reduce((t, p) => t + p.plannedKg, 0), 6);
+}
 
 /**
  * Làm tròn thường, 0,5 lên (Q-023). Phép chia dấu phẩy động có thể ra 3,7499999999999996 thay vì 3,75
@@ -232,6 +251,8 @@ export function calculatePosition(input: PositionInput): PositionResult {
     stdDailyKg: stdDailyKg === null ? null : round(stdDailyKg, 2),
     mtdUsageKg: usage.mtdUsageKg,
     prevMonthUsageKg: prev ? prev.usageKg : null,
+    usageProgressPct: usageProgressPct(usage.mtdUsageKg, demandMonthKg),
+    delivery7dKg: deliveryPlanned7d(input.snapshotDate, supply.deliveryPlans),
     activeDays: usage.activeDays,
     actualDailyKg: round(actualDailyKg, 2),
     dailyKg: round(dailyKg, 2),

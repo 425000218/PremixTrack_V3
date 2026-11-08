@@ -214,6 +214,8 @@ export function PositionPage() {
     { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
     { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right, minor: true },
     // Cột tham khảo, tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
+    { key: 'usageProgressPct', label: p.col.progress, sortKey: 'usageProgressPct', render: (r) => (r.usageProgressPct === null ? t.position.dash : `${doi(r.usageProgressPct)}%`), className: right, defaultHidden: true },
+    { key: 'delivery7dKg', label: p.col.delivery7d, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), className: right, defaultHidden: true },
     { key: 'prevMonthUsageKg', label: p.col.prevMonth, sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
     { key: 'mtdUsageKg', label: p.col.mtd, sortKey: 'mtdUsageKg', render: (r) => kg(r.mtdUsageKg), className: right, defaultHidden: true },
     { key: 'forecastMonthKg', label: p.col.forecast, sortKey: 'forecastMonthKg', render: (r) => kg(r.forecastMonthKg), className: right, defaultHidden: true },

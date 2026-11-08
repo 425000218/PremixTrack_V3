@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveThresholds, type SystemConfig } from '../../src/modules/master-data/domain/thresholds.js';
 import { actualUsage } from '../../src/modules/position/domain/actualUsage.js';
-import { calculatePosition, NO_SUPPLY, type PositionInput } from '../../src/modules/position/domain/calculatePosition.js';
+import { calculatePosition, deliveryPlanned7d, NO_SUPPLY, type PositionInput, usageProgressPct } from '../../src/modules/position/domain/calculatePosition.js';
 
 const config: SystemConfig = {
   standardMonthDays: 28,
@@ -254,6 +254,31 @@ describe('BR-07 (Q-025), BR-06b (Q-031): tháng này dưới 3 ngày chạy máy
     expect(calculatePosition(input({ usage: { mtdUsageKg: 500, activeDays: 5, previousMonth: null } })).prevMonthUsageKg).toBeNull();
     expect(calculatePosition(input({ usage: { mtdUsageKg: 500, activeDays: 5 } })).prevMonthUsageKg).toBeNull();
     expect(calculatePosition(input({ usage: { mtdUsageKg: null, activeDays: 0, previousMonth: { usageKg: 0, activeDays: 4 } } })).prevMonthUsageKg).toBe(0);
+  });
+
+  it('AC-POS-01.18: Ngưỡng % = MTD ÷ nhu cầu tháng × 100, 1 số lẻ; số sửa tay thay dự báo; null khi thiếu MTD hoặc nhu cầu ≤ 0', () => {
+    // Đáp án tính tay: 132,913 ÷ 177,596 = 0,74839… → 74,8
+    expect(calculatePosition(input({ forecastMonthKg: 177.596, usage: { mtdUsageKg: 132.913, activeDays: 10 } })).usageProgressPct).toBe(74.8);
+    expect(usageProgressPct(132913, 177596)).toBe(74.8);
+    expect(usageProgressPct(150, 100)).toBe(150); // vượt nhu cầu: không chặn ở 100
+    expect(usageProgressPct(0, 100)).toBe(0);
+    // Số sửa tay đang áp dụng thay dự báo (BR-05a): 500 ÷ 2000 = 25,0
+    const over = calculatePosition(input({ forecastMonthKg: 100, demandOverride: { demandKg: 2000, effectiveDate: '2026-10-01' }, usage: { mtdUsageKg: 500, activeDays: 5 } }));
+    expect(over.usageProgressPct).toBe(25);
+    expect(calculatePosition(input({ forecastMonthKg: null, usage: { mtdUsageKg: 500, activeDays: 5 } })).usageProgressPct).toBeNull();
+    expect(calculatePosition(input({ forecastMonthKg: 0, usage: { mtdUsageKg: 500, activeDays: 5 } })).usageProgressPct).toBeNull();
+    expect(calculatePosition(input({ usage: { mtdUsageKg: null, activeDays: 0 } })).usageProgressPct).toBeNull();
+  });
+
+  it('AC-POS-01.19: Lịch giao 7N = Σ kế hoạch giao trong (C, C+7], kể cả không PO; không tính C, C+8, không cộng TO; không có → 0', () => {
+    const plan = (planDate: string, plannedKg: number, poNumber: string | null = 'PO1') => ({ planDate, plannedKg, poNumber, supplierId: null });
+    // C = 2026-10-10: C+7 = 2026-10-17
+    const plans = [plan('2026-10-10', 999), plan('2026-10-11', 1000), plan('2026-10-17', 2500, null), plan('2026-10-18', 4000), plan('2026-10-12', 0.1), plan('2026-10-13', 0.2)];
+    expect(deliveryPlanned7d(C, plans)).toBe(3500.3);
+    const r = calculatePosition(input({ supply: { ...NO_SUPPLY, inTransitKg: 8000, deliveryPlans: plans } }));
+    expect(r.delivery7dKg).toBe(3500.3); // TO đi đường 8000 không cộng
+    expect(calculatePosition(input()).delivery7dKg).toBe(0);
+    expect(deliveryPlanned7d('2026-12-28', [plan('2027-01-04', 70)])).toBe(70); // qua năm: C+7 = 2027-01-04
   });
 
   it('SOH 0, không dự báo, tháng này không Movement → CRITICAL theo nhịp tháng trước, cờ PREV_MONTH_USAGE (thay vì NO_DEMAND)', () => {
