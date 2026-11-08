@@ -163,3 +163,19 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
     </div>
   );
 }
+
+/**
+ * Ô "Dự báo tháng": số kg do server trả; chú thích nguồn nhỏ bên dưới khi dự báo lấy từ file chốt do người dùng chọn, và tooltip
+ * "Dự báo theo file ngày … (mặc định / đã chọn)" (BR-55, AC-POS-01.20). Giao diện không tự chọn file hay tính lại.
+ */
+export function ForecastCell({ kg, source, versionDate }: { kg: string; source: 'DEFAULT' | 'SELECTED' | null; versionDate: string | null }) {
+  const { t, date } = useDisplay();
+  if (source === null || versionDate === null) return <>{kg}</>;
+  const text = t.position.detail.usage.forecastSource[source](date(versionDate));
+  return (
+    <div className="flex flex-col items-end leading-tight" title={text}>
+      <span>{kg}</span>
+      {source === 'SELECTED' && <span className="text-xs text-fg-muted">{t.position.page.col.forecastSelectedTag}</span>}
+    </div>
+  );
+}

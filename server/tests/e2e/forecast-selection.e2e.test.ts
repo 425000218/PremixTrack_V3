@@ -128,10 +128,17 @@ describe('AC-SUP-11.4: đăng nhập và quyền', () => {
     }
   });
 
-  it('PUT cần import.run và phạm vi ALL: ADMIN (đã bỏ import.run), FACTORY, VIEWER → 403; vai trò phạm vi ASSIGNED có import.run → 403; không ghi gì', async () => {
-    for (const who of ['admin', 'factory', 'viewer', 'assignedImporter'] as const) await put(choose(), who).expect(403);
+  it('PUT cần import.run và phạm vi ALL: FACTORY, VIEWER → 403; vai trò phạm vi ASSIGNED có import.run → 403; không ghi gì', async () => {
+    for (const who of ['factory', 'viewer', 'assignedImporter'] as const) await put(choose(), who).expect(403);
     expect(forecasts.selections).toHaveLength(0);
     expect(forecasts.audit).toHaveLength(0);
+  });
+});
+
+describe('AC-SUP-11.4: ADMIN (đủ 31 quyền từ PR #94)', () => {
+  it('ADMIN có import.run và phạm vi ALL nên chọn được file chốt', async () => {
+    await put(choose(), 'admin').expect(200);
+    expect(forecasts.selections).toHaveLength(1);
   });
 });
 

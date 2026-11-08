@@ -165,7 +165,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <Section title={d.usage.title}>
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Fact label={d.usage.demand} value={kg(p.demandMonthKg)} hint={p.demandOverrideKg !== null ? d.usage.demandManual : d.usage.demandForecast} />
-                <Fact label={d.usage.forecast} value={kg(p.forecastMonthKg)} hint={p.forecastVersionDate ? d.usage.forecastVersion(date(p.forecastVersionDate)) : undefined} />
+                <Fact label={d.usage.forecast} value={kg(p.forecastMonthKg)} hint={p.forecastVersionDate ? (p.forecastSource ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate)) : d.usage.forecastVersion(date(p.forecastVersionDate))) : undefined} />
                 <Fact label={d.usage.planned} value={kg(p.stdDailyKg)} />
                 <Fact label={d.usage.mtd} value={kg(p.mtdUsageKg)} hint={d.usage.activeDays(p.activeDays)} />
                 <Fact label={d.usage.actual} value={kg(p.actualDailyKg)} />

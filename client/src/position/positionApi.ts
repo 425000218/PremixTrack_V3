@@ -55,6 +55,8 @@ export interface PositionRow {
   availableKg: number;
   forecastMonthKg: number | null;
   forecastVersionDate: string | null;
+  /** BR-55: dự báo theo file mặc định hay file chốt đã chọn; null khi không có dự báo. */
+  forecastSource: 'DEFAULT' | 'SELECTED' | null;
   demandOverrideKg: number | null;
   demandMonthKg: number | null;
   stdDailyKg: number | null;

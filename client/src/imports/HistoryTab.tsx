@@ -22,7 +22,7 @@ interface Filters {
 const NO_FILTERS: Filters = { batchType: '', snapshotFrom: '', snapshotTo: '', importedBy: '' };
 
 /** Tải một trang từ API danh sách; trả trạng thái và hàm thử lại. */
-function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: T[]; meta?: PageMeta }>, deps: unknown[]) {
+export function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: T[]; meta?: PageMeta }>, deps: unknown[]) {
   const { t } = useI18n();
   const [rows, setRows] = useState<T[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
