@@ -815,4 +815,41 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(read('home/HomePage.tsx')).toContain('flex max-w-xl flex-col gap-4');
     expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded border border-line">');
   });
+
+  it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); chỉ Vị thế bật, bảng khác giữ hàng trần', () => {
+    const card = read('ui/FilterCard.tsx');
+    expect(card).toContain('sm:flex-row sm:flex-wrap');
+    expect(card).toContain('flex-col');
+    const table = read('ui/DataTable.tsx');
+    expect(table).toContain('toolbarCard?: boolean');
+    expect(table).toMatch(/props\.toolbarCard \? <FilterCard>\{toolbar\}<\/FilterCard> : <div className="flex flex-wrap items-end gap-2">\{toolbar\}<\/div>/);
+    expect(table).toContain('flex min-w-48 flex-1 flex-col');
+    const page = read('position/PositionPage.tsx');
+    expect(page).toContain('toolbarCard');
+    expect(page, 'bộ lọc Mức, Cờ vẫn còn').toContain("setFilter('level', e.target.value)");
+    const users = listFiles(clientSrc).filter((f) => /.tsx$/.test(f) && readFileSync(f, 'utf8').includes('toolbarCard')).map(rel);
+    expect(users.sort(), 'chỉ Vị thế bật thanh lọc dạng thẻ').toEqual(['src/position/PositionPage.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
+  });
+
+  it('AC-POS-01.14: dải thẻ mức — 5 thẻ theo thứ tự mức, aria-pressed, số lấy từ API (không tính lại), thẻ Tồn bị khóa không nhấp', async () => {
+    const { LEVELS, toggleLevel } = await load<{ LEVELS: readonly string[]; toggleLevel: (cur: string, level: string) => string }>('ui/levelStyle.ts');
+    expect(LEVELS).toEqual(['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND']);
+    expect(toggleLevel('', 'CRITICAL'), 'bấm thẻ khi chưa lọc → lọc mức đó').toBe('CRITICAL');
+    expect(toggleLevel('CRITICAL', 'WARNING'), 'bấm thẻ khác → đổi mức').toBe('WARNING');
+    expect(toggleLevel('WARNING', 'WARNING'), 'bấm lại → bỏ lọc').toBe('');
+    const strip = read('ui/LevelStrip.tsx');
+    expect(strip).toContain('aria-pressed={pressed}');
+    expect(strip).toContain('onChange(toggleLevel(active, level))');
+    expect(strip).toContain('LEVEL_STYLE[level]');
+    expect(strip).toContain('grid-cols-2');
+    expect(strip, 'StripStat là div, không phải nút').toMatch(/<div data-strip-stat/);
+    const page = read('position/PositionPage.tsx');
+    expect(page).toContain('getDashboardSummary(summaryQuery');
+    expect(page).toContain('counts={summary?.byLevel ?? null}');
+    expect(page).toContain("onChange={(level) => setFilter('level', level)}");
+    expect(page).toContain('active={filters.level}');
+    expect(page, 'số thẻ không đếm lại từ các dòng của bảng').not.toMatch(/rows\.filter\(|rows\.reduce\(/);
+    const vi = read('i18n/messages/position.ts');
+    expect(vi.match(/levelStrip: \{/g)?.length, 'có chữ cho cả vi và en').toBe(2);
+  });
 });

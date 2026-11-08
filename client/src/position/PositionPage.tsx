@@ -16,8 +16,10 @@ import { Drawer } from '../ui/Drawer';
 import { stepIndex } from '../ui/drawerKeys';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
+import { LevelStrip, StripStat } from '../ui/LevelStrip';
+import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboardApi';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, BUTTON, CARD, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, useDisplay } from './positionUi';
@@ -116,6 +118,26 @@ export function PositionPage() {
       });
     return () => controller.abort();
   }, [queryString, hasData, reloadKey]);
+
+  // Số trên dải thẻ mức: lấy từ GET /dashboard/summary (server đã đếm theo mức; UI không đếm lại, G3). Chỉ theo ngày chốt, nhà máy,
+  // Category, Nhóm: không theo Mức, Cờ, ô tìm, để các thẻ giữ nguyên số khi đang lọc một mức. Lỗi hoặc không có quyền dashboard.view → thẻ hiện "—".
+  const canSummary = can(user, 'dashboard.view');
+  const summaryQuery = useMemo(() => {
+    const q = new URLSearchParams();
+    for (const k of ['snapshotDate', 'factoryId', 'category', 'materialGroup'] as const) if (filters[k]) q.set(k, filters[k]);
+    return q.toString();
+  }, [filters]);
+  const [summary, setSummary] = useState<DashboardSummary['summary'] | null>(null);
+  useEffect(() => {
+    if (!hasData || !canSummary) return;
+    const controller = new AbortController();
+    getDashboardSummary(summaryQuery, controller.signal)
+      .then((res) => setSummary(res.summary))
+      .catch(() => {
+        if (!controller.signal.aborted) setSummary(null);
+      });
+    return () => controller.abort();
+  }, [summaryQuery, hasData, canSummary, reloadKey]);
 
   /** Đổi một bộ lọc thì về trang 1. */
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
@@ -265,7 +287,7 @@ export function PositionPage() {
   const emptyText = error ? p.emptyError : filtered ? p.emptyFiltered : p.emptyNoPairs;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-3">
       <PageHeader title={p.title} subtitle={p.subtitle} />
 
       <StaleDataBanner />
@@ -311,8 +333,18 @@ export function PositionPage() {
               <Button onClick={() => setReloadKey((k) => k + 1)}>{t.position.retry}</Button>
             </div>
           )}
-          <div ref={tableRef} className={`${CARD} p-4`}>
+          <div ref={tableRef}>
             <DataTable
+              toolbarCard
+              beforeTable={
+                <LevelStrip
+                  label={p.levelStrip.label}
+                  counts={summary?.byLevel ?? null}
+                  active={filters.level}
+                  onChange={(level) => setFilter('level', level)}
+                  extra={summary && <StripStat label={p.levelStrip.blocked} value={`${kg(summary.blocked.kg)} kg`} hint={p.levelStrip.blockedHint} />}
+                />
+              }
               columns={columns}
               rows={rows}
               rowKey={(r) => `${r.factoryId}-${r.materialId}`}

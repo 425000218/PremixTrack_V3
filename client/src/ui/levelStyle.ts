@@ -24,3 +24,8 @@ export const LEVEL_ICON: Record<Level, readonly string[]> = {
   OVERSTOCK: ['M12 3v10', 'M7.5 7.5 12 3l4.5 4.5', 'M4 17h16', 'M4 21h16'],
   NO_DEMAND: ['M5 12h14'],
 };
+
+/** Bấm thẻ mức (LevelStrip): bấm mức đang chọn thì bỏ lọc (''), bấm mức khác thì chọn mức đó. Hàm thuần để test không cần React. */
+export function toggleLevel(current: string, level: Level): string {
+  return current === level ? '' : level;
+}
