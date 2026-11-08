@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import type { Messages } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
+import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { getTransfer, type TransferDetail } from './transferApi';
 
@@ -48,7 +49,7 @@ export function TransferDetailPage() {
   }, [transferNumber]);
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-2">
       <Link to="/transfers" className={`inline-flex items-center self-start rounded text-sm font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
         {t.transfers.detail.back}
       </Link>
@@ -64,7 +65,7 @@ export function TransferDetailPage() {
       {detail && (
         <>
           <PageHeader title={t.transfers.detail.title(detail.transferNumber)} />
-          <div className="rounded border border-line bg-primary-soft p-4">
+          <div className="rounded border border-line bg-primary-soft px-3 py-2">
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
                 <dt className="text-fg-muted">{t.transfers.col.fromFactory}</dt>
@@ -85,12 +86,11 @@ export function TransferDetailPage() {
             </dl>
           </div>
 
-          <Card title={t.transfers.detail.lines} band bodyClassName="overflow-x-auto p-4">
-            <table className="w-full min-w-max text-left text-sm">
+          <Card title={t.transfers.detail.lines} band bodyClassName="overflow-x-auto p-0">
+            <table className="w-full text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
                   <th className="px-3 py-2 font-semibold">{t.transfers.col.materialCode}</th>
-                  <th className="px-3 py-2 font-semibold">{t.transfers.col.materialName}</th>
                   <th className="px-3 py-2 font-semibold">{t.transfers.col.status}</th>
                   <th className="px-3 py-2 font-semibold">{t.transfers.col.shippedDate}</th>
                   <th className="px-3 py-2 font-semibold">{t.transfers.col.receivedDate}</th>
@@ -102,17 +102,18 @@ export function TransferDetailPage() {
               <tbody>
                 {detail.lines.map((l) => (
                   <tr key={l.transferId} className="border-t border-line even:bg-primary-soft">
-                    <td className="px-3 py-2">{l.materialCode}</td>
-                    <td className="px-3 py-2">{l.materialName}</td>
-                    <td className="px-3 py-2">
+                    <td className="min-w-44 px-3 py-2 align-top">
+                      <MaterialCell code={l.materialCode} name={l.materialName} />
+                    </td>
+                    <td className="px-3 py-2 align-top">
                       {t.transfers.status[l.displayStatus]}
                       {l.longTransit && <span className="ml-2 rounded border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
                     </td>
-                    <td className="px-3 py-2">{date(l.shippedDate)}</td>
-                    <td className="px-3 py-2">{date(l.receivedDate)}</td>
-                    <td className="px-3 py-2 text-right">{l.transitAgeDays === null ? '—' : fmt.int(l.transitAgeDays)}</td>
-                    <td className="px-3 py-2 text-right">{fmt.dec(l.shippedQtyKg, 3)}</td>
-                    <td className="px-3 py-2 text-right">{fmt.dec(l.receivedQtyKg, 3)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.shippedDate)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.receivedDate)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right align-top">{l.transitAgeDays === null ? '—' : fmt.int(l.transitAgeDays)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right align-top">{fmt.dec(l.shippedQtyKg, 3)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right align-top">{fmt.dec(l.receivedQtyKg, 3)}</td>
                   </tr>
                 ))}
               </tbody>

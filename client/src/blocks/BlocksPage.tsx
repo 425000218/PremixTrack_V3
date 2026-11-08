@@ -10,7 +10,9 @@ import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Field, Select } from '../ui/Field';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, ALERT_OK, CARD } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
+import { countActiveFilters } from '../ui/filterCount';
+import { MATERIAL_CELL_WIDTH, MaterialCell } from '../ui/MaterialCell';
 import { CreateBlockDialog, ReleaseBlockDialog } from './BlockDialogs';
 import { listBlocks, type Block } from './blocksApi';
 import { Button } from '../ui/Button';
@@ -72,26 +74,38 @@ export function BlocksPage() {
   }, [queryString, reloadKey]);
 
   const columns: Column<Block>[] = [
-    { key: 'factoryCode', label: t.blocks.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
-    { key: 'materialCode', label: t.blocks.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
-    { key: 'materialName', label: t.blocks.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'blockedKg', label: t.blocks.col.blockedKg, sortKey: 'blockedKg', render: (r) => fmt.dec(r.blockedKg, 3), className: 'text-right' },
-    { key: 'reason', label: t.blocks.col.reason, render: (r) => r.reason ?? <span className="text-fg-muted">—</span> },
-    { key: 'startDate', label: t.blocks.col.startDate, sortKey: 'startDate', render: (r) => date(r.startDate) },
-    { key: 'endDate', label: t.blocks.col.endDate, sortKey: 'endDate', render: (r) => date(r.endDate) },
+    {
+      key: 'materialCode',
+      label: t.blocks.col.materialCode,
+      sortKey: 'materialCode',
+      altSorts: [
+        { sortKey: 'materialName', label: t.blocks.col.materialNameShort },
+        { sortKey: 'factoryCode', label: t.blocks.col.factory },
+      ],
+      pin: MATERIAL_CELL_WIDTH,
+      render: (r) => <MaterialCell code={r.materialCode} name={r.materialName} factory={r.factoryCode} factoryLabel={t.blocks.col.factory} />,
+    },
+    { key: 'blockedKg', label: t.blocks.col.blockedKg, sortKey: 'blockedKg', render: (r) => fmt.dec(r.blockedKg, 3), className: 'text-right whitespace-nowrap' },
+    { key: 'reason', label: t.blocks.col.reason, render: (r) => (r.reason ? <span title={r.reason} className="line-clamp-2 max-w-64 leading-tight">{r.reason}</span> : <span className="text-fg-muted">—</span>) },
+    { key: 'startDate', label: t.blocks.col.startDate, sortKey: 'startDate', render: (r) => date(r.startDate), className: 'whitespace-nowrap' },
+    { key: 'endDate', label: t.blocks.col.endDate, sortKey: 'endDate', render: (r) => date(r.endDate), className: 'whitespace-nowrap', minor: true },
     {
       key: 'status',
       label: t.blocks.col.status,
       sortKey: 'status',
+      locked: true,
+      className: 'whitespace-nowrap',
       render: (r) => <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.status]}`}>{t.blocks.status[r.status]}</span>,
     },
-    { key: 'createdByName', label: t.blocks.col.createdBy, render: (r) => r.createdByName },
-    { key: 'releasedByName', label: t.blocks.col.releasedBy, render: (r) => r.releasedByName ?? <span className="text-fg-muted">—</span> },
+    { key: 'createdByName', label: t.blocks.col.createdBy, render: (r) => r.createdByName, className: 'whitespace-nowrap', minor: true },
+    { key: 'releasedByName', label: t.blocks.col.releasedBy, render: (r) => r.releasedByName ?? <span className="text-fg-muted">—</span>, className: 'whitespace-nowrap', minor: true },
     ...(canRelease
       ? [
           {
             key: 'actions',
-            label: '',
+            label: t.blocks.col.actions,
+            locked: true,
+            className: 'whitespace-nowrap',
             render: (r: Block) =>
               r.status === 'ACTIVE' ? (
                 <Button onClick={() => setReleasing(r)}>{t.blocks.releaseAction}</Button>
@@ -103,7 +117,7 @@ export function BlocksPage() {
 
   const filterControls = (
     <>
-      <Field label={t.blocks.filter.factory}>
+      <Field label={t.blocks.filter.factory} className="sm:w-24">
         {(c) => (
           <Select
             {...c}
@@ -122,7 +136,7 @@ export function BlocksPage() {
           </Select>
         )}
       </Field>
-      <Field label={t.blocks.filter.status}>
+      <Field label={t.blocks.filter.status} className="sm:w-32">
         {(c) => (
           <Select
             {...c}
@@ -144,7 +158,7 @@ export function BlocksPage() {
   const filtered = query.search.trim() !== '' || factoryId !== '' || status !== '';
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-2">
       <PageHeader
         title={t.blocks.title}
         subtitle={t.blocks.subtitle}
@@ -174,8 +188,12 @@ export function BlocksPage() {
         </div>
       )}
 
-      <div className={`${CARD} p-4`}>
+      <div>
         <DataTable
+          toolbarCard
+          activeFilterCount={countActiveFilters({ factoryId, status })}
+          wrap
+          columnsId="blocks"
           columns={columns}
           rows={rows}
           rowKey={(r) => `${r.blockId}`}

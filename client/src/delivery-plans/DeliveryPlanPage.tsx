@@ -14,7 +14,7 @@ import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
-import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
+import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { AddLineDialog, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
@@ -23,6 +23,8 @@ import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarnin
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Input, Select } from '../ui/Field';
+import { FilterCard } from '../ui/FilterCard';
+import { countActiveFilters } from '../ui/filterCount';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -55,9 +57,10 @@ function fromServer(line: PlanLine, i: number): DraftLine {
   };
 }
 
-// Cột trái dính khi cuộn ngang: nhà máy/NL (luôn dính), NCC/PO/ghi chú (chỉ từ 768px để màn hẹp còn chỗ cho ô ngày).
-const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-40 md:min-w-40 md:max-w-40 bg-surface-raised';
-const COL2 = 'md:sticky md:left-40 md:z-[1] md:w-32 md:min-w-32 md:max-w-32 bg-surface-raised';
+// Cột trái dính khi cuộn ngang: nhà máy/NL (luôn dính), NCC/PO/ghi chú (chỉ từ 768px để màn hẹp còn chỗ cho ô ngày). Cột NL rộng 192px (md+) để tên NL
+// hiện 2 dòng; tổng COL1 + COL2 = 304px, vẫn đủ chỗ cho 7 ô ngày + Tổng + Xóa trong 976px (test AC-SUP-06.7).
+const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-48 md:min-w-48 md:max-w-48 bg-surface-raised';
+const COL2 = 'md:sticky md:left-48 md:z-[1] md:w-28 md:min-w-28 md:max-w-28 bg-surface-raised';
 // Cột hành động (Xóa) dính phải: màn hẹp cuộn ngang vẫn bấm được; rộng đủ cho nút nên không bị cắt mép.
 const ACT = 'sticky right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
 
@@ -275,24 +278,46 @@ export function DeliveryPlanPage() {
   const allHidden = !loading && !loadError && draft.length > 0 && view.rows.length === 0;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-2">
       <PageHeader title={dp.title} subtitle={dp.subtitle} />
 
-      <div role="group" aria-label={dp.filter.bar} className={`${CARD} z-30 flex flex-wrap items-end gap-x-3 gap-y-2 border-l-4 border-l-primary px-3 py-2 md:sticky md:top-0`}>
-        <div className="flex items-end gap-1">
-          <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
-            ‹
-          </Button>
-          <Field label={dp.filter.weekStart}>
-            {(c) => <Input {...c} type="date" className="w-40" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
-          </Field>
-          <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
-            ›
-          </Button>
-        </div>
-        <Field label={dp.filter.factory}>
+      {/* Khung lọc dùng chung với Vị thế (AC-SUP-06.8): tuần luôn hiện; nhà máy, NL, NCC, tìm gập sau "Bộ lọc (n)" dưới 640px; nút hành động luôn hiện. Dính đầu trang từ md. */}
+      <FilterCard
+        label={dp.filter.bar}
+        className="z-30 md:sticky md:top-0"
+        toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, search })))}
+        search={
+          <div className="flex min-w-0 flex-1 items-end gap-1 sm:flex-none">
+            <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
+              ‹
+            </Button>
+            <Field label={dp.filter.weekStart} className="min-w-0 flex-1 sm:w-32 sm:flex-none">
+              {(c) => <Input {...c} type="date" className="max-sm:px-1.5" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
+            </Field>
+            <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
+              ›
+            </Button>
+          </div>
+        }
+        actions={
+          canEdit && (
+            <>
+              <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
+                {suggesting ? dp.suggesting : dp.suggest}
+              </Button>
+              <Button disabled={!editable} onClick={() => setAdding(true)}>
+                {dp.addLine}
+              </Button>
+              <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
+                {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
+              </Button>
+            </>
+          )
+        }
+      >
+        <Field label={dp.filter.factory} className="sm:w-20">
           {(c) => (
-            <Select {...c} className="w-32" value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
+            <Select {...c} value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
               <option value="">{t.common.table.all}</option>
               {factories.map((f) => (
                 <option key={f.factoryId} value={f.factoryId}>
@@ -302,9 +327,9 @@ export function DeliveryPlanPage() {
             </Select>
           )}
         </Field>
-        <Field label={dp.filter.material}>
+        <Field label={dp.filter.material} className="sm:w-24">
           {(c) => (
-            <Select {...c} className="w-36" value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
+            <Select {...c} value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
               <option value="">{t.common.table.all}</option>
               {materials.map((m) => (
                 <option key={m.materialId} value={m.materialId}>
@@ -314,9 +339,9 @@ export function DeliveryPlanPage() {
             </Select>
           )}
         </Field>
-        <Field label={dp.filter.supplier}>
+        <Field label={dp.filter.supplier} className="sm:w-24">
           {(c) => (
-            <Select {...c} className="w-36" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+            <Select {...c} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
               <option value="">{t.common.table.all}</option>
               {suppliers.map((s) => (
                 <option key={s.supplierId} value={s.supplierId}>
@@ -326,23 +351,10 @@ export function DeliveryPlanPage() {
             </Select>
           )}
         </Field>
-        <Field label={dp.filter.search} className="min-w-40 flex-1">
+        <Field label={dp.filter.search} className="sm:min-w-20 sm:flex-1">
           {(c) => <Input {...c} type="search" placeholder={dp.filter.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />}
         </Field>
-        {canEdit && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
-              {suggesting ? dp.suggesting : dp.suggest}
-            </Button>
-            <Button disabled={!editable} onClick={() => setAdding(true)}>
-              {dp.addLine}
-            </Button>
-            <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
-              {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
-            </Button>
-          </div>
-        )}
-      </div>
+      </FilterCard>
 
       {filtering && !loadError && week !== null && (
         <div role="status" className={`${ALERT_INFO} flex flex-wrap items-center justify-between gap-2`}>
@@ -434,7 +446,7 @@ export function DeliveryPlanPage() {
               </tbody>
               <tfoot>
                 <tr className="font-semibold">
-                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-72 md:min-w-72 md:max-w-72`}>
+                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-76 md:min-w-76 md:max-w-76`}>
                     {dp.grid.dayTotal}
                     {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
                   </th>
@@ -500,20 +512,27 @@ function PlanRows({
     <>
       <tr className="group">
         <td className={`${COL1} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
-          <div className="flex items-center gap-2 font-semibold">
-            <span className="truncate">{line.materialCode}</span>
+          {/* Mã + chip nhà máy một dòng, tên NL hai dòng, tooltip đủ tên (AC-SUP-06.8; nợ UI 06/11: tên bị cắt). */}
+          <div className="flex items-center gap-1.5 font-semibold">
+            <span title={`${t.deliveryPlans.filter.factory}: ${line.factoryCode}`} className="shrink-0 whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
+              {line.factoryCode}
+            </span>
+            <span className="truncate" title={line.materialCode}>
+              {line.materialCode}
+            </span>
             {line.draft && <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
           </div>
-          <div className={`${muted} truncate`} title={line.materialName}>
+          <div className={`${muted} line-clamp-2 leading-tight`} title={`${line.materialCode} — ${line.materialName}`}>
             {line.materialName}
           </div>
-          <div className={muted}>{line.factoryCode}</div>
         </td>
         <td className={`${COL2} border-t border-line px-3 py-2 align-top`}>
           <div className="truncate" title={line.supplierName}>
             {line.supplierCode}
           </div>
-          <div className={muted}>{line.poNumber ? g.po(line.poNumber) : g.noPo}</div>
+          <div className={`${muted} truncate`} title={line.poNumber ? g.po(line.poNumber) : undefined}>
+            {line.poNumber ? g.po(line.poNumber) : g.noPo}
+          </div>
           {line.note && (
             <div className={`${muted} truncate`} title={line.note}>
               {line.note}

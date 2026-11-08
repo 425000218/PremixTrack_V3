@@ -9,7 +9,9 @@ import type { Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
+import { countActiveFilters } from '../ui/filterCount';
+import { MaterialCell } from '../ui/MaterialCell';
 import { listTransfers, type LineDisplayStatus, type TransferLine } from './transferApi';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -33,6 +35,8 @@ function StatusBadge({ status }: { status: LineDisplayStatus }) {
   return <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
 }
 
+/** Bề rộng cột Số TO (cột cố định đầu bảng). */
+const TO_CELL_WIDTH = 120;
 const dash = <span className="text-fg-muted">—</span>;
 
 interface Filters {
@@ -107,46 +111,78 @@ export function TransferListPage() {
     setQuery((q) => ({ ...q, page: 1 }));
   };
 
+  const nowrap = 'whitespace-nowrap';
+  const right = 'text-right whitespace-nowrap';
   const columns: Column<TransferLine>[] = [
     {
       key: 'transferNumber',
       label: t.transfers.col.transferNumber,
       sortKey: 'transferNumber',
+      pin: TO_CELL_WIDTH,
       render: (r) => (
         <Link className={`inline-flex items-center rounded font-medium text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(r.transferNumber)}`}>
           {r.transferNumber}
         </Link>
       ),
     },
-    { key: 'materialCode', label: t.transfers.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
-    { key: 'materialName', label: t.transfers.col.materialName, render: (r) => r.materialName },
-    { key: 'fromFactoryCode', label: t.transfers.col.fromFactory, sortKey: 'fromFactoryCode', render: (r) => r.fromFactoryCode },
-    { key: 'toFactoryCode', label: t.transfers.col.toFactory, sortKey: 'toFactoryCode', render: (r) => r.toFactoryCode },
+    {
+      key: 'materialCode',
+      label: t.transfers.col.materialCode,
+      sortKey: 'materialCode',
+      render: (r) => <MaterialCell code={r.materialCode} name={r.materialName} />,
+      className: 'min-w-40',
+    },
+    {
+      key: 'route',
+      label: t.transfers.col.route,
+      sortKey: 'fromFactoryCode',
+      altSorts: [{ sortKey: 'toFactoryCode', label: t.transfers.col.toFactory }],
+      render: (r) => (
+        <span title={`${t.transfers.col.fromFactory}: ${r.fromFactoryCode} → ${t.transfers.col.toFactory}: ${r.toFactoryCode}`}>
+          {r.fromFactoryCode} → {r.toFactoryCode}
+        </span>
+      ),
+      className: nowrap,
+    },
     {
       key: 'displayStatus',
       label: t.transfers.col.status,
+      locked: true,
       render: (r) => (
-        <span className="flex flex-wrap items-center gap-1">
+        <span className="flex items-center gap-1 whitespace-nowrap">
           <StatusBadge status={r.displayStatus} />
-          {r.longTransit && <span className="rounded border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
+          {r.longTransit && (
+            <span title={t.transfers.longTransit} aria-label={t.transfers.longTransit} className="rounded border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-xs text-warning-soft-fg">
+              <span aria-hidden="true">⚠</span>
+            </span>
+          )}
         </span>
       ),
     },
-    { key: 'shippedDate', label: t.transfers.col.shippedDate, sortKey: 'shippedDate', render: (r) => date(r.shippedDate) },
-    { key: 'receivedDate', label: t.transfers.col.receivedDate, sortKey: 'receivedDate', render: (r) => date(r.receivedDate) },
+    // Ngày xuất và ngày nhận gộp một cột hai dòng (giữ cả hai khóa sắp xếp) để bảng vừa khung 1280px.
     {
-      key: 'transitAgeDays',
-      label: t.transfers.col.transitDays,
-      render: (r) => (r.transitAgeDays === null ? dash : fmt.int(r.transitAgeDays)),
-      className: 'text-right',
+      key: 'shippedDate',
+      label: t.transfers.col.shippedDate,
+      sortKey: 'shippedDate',
+      altSorts: [{ sortKey: 'receivedDate', label: t.transfers.col.receivedDate }],
+      render: (r) => (
+        <div className="flex flex-col leading-tight">
+          <span title={t.transfers.col.shippedDate}>{date(r.shippedDate)}</span>
+          <span title={t.transfers.col.receivedDate} className="text-xs text-fg-muted">
+            {date(r.receivedDate)}
+          </span>
+        </div>
+      ),
+      className: nowrap,
     },
-    { key: 'shippedQtyKg', label: t.transfers.col.shippedKg, sortKey: 'shippedQtyKg', render: (r) => fmt.dec(r.shippedQtyKg, 3), className: 'text-right' },
-    { key: 'receivedQtyKg', label: t.transfers.col.receivedKg, sortKey: 'receivedQtyKg', render: (r) => fmt.dec(r.receivedQtyKg, 3), className: 'text-right' },
+    { key: 'transitAgeDays', label: t.transfers.col.transitDays, render: (r) => (r.transitAgeDays === null ? dash : fmt.int(r.transitAgeDays)), className: right, minor: true },
+    { key: 'shippedQtyKg', label: t.transfers.col.shippedKg, sortKey: 'shippedQtyKg', render: (r) => fmt.dec(r.shippedQtyKg, 3), className: right },
+    { key: 'receivedQtyKg', label: t.transfers.col.receivedKg, sortKey: 'receivedQtyKg', render: (r) => fmt.dec(r.receivedQtyKg, 3), className: right },
   ];
 
   const filterControls = (
     <>
-      <Field label={t.transfers.list.originalStatus}>
+      <Field label={t.transfers.list.originalStatus} className="sm:w-28">
         {(c) => (
           <Select {...c} value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
@@ -158,7 +194,7 @@ export function TransferListPage() {
           </Select>
         )}
       </Field>
-      <Field label={t.transfers.col.fromFactory}>
+      <Field label={t.transfers.col.fromFactory} className="sm:w-24">
         {(c) => (
           <Select {...c} value={filters.fromFactoryId} onChange={(e) => setFilter('fromFactoryId', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
@@ -170,7 +206,7 @@ export function TransferListPage() {
           </Select>
         )}
       </Field>
-      <Field label={t.transfers.col.toFactory}>
+      <Field label={t.transfers.col.toFactory} className="sm:w-24">
         {(c) => (
           <Select {...c} value={filters.toFactoryId} onChange={(e) => setFilter('toFactoryId', e.target.value)}>
           <option value="">{t.transfers.list.all}</option>
@@ -182,10 +218,10 @@ export function TransferListPage() {
           </Select>
         )}
       </Field>
-      <Field label={t.transfers.list.shippedFrom}>
+      <Field label={t.transfers.list.shippedFrom} className="sm:w-36">
         {(c) => <Input {...c} type="date" value={filters.shippedFrom} onChange={(e) => setFilter('shippedFrom', e.target.value)} />}
       </Field>
-      <Field label={t.transfers.list.shippedTo}>
+      <Field label={t.transfers.list.shippedTo} className="sm:w-36">
         {(c) => <Input {...c} type="date" value={filters.shippedTo} onChange={(e) => setFilter('shippedTo', e.target.value)} />}
       </Field>
       <label className="flex items-center gap-2 self-end pb-2 text-sm max-md:min-h-10">
@@ -203,7 +239,7 @@ export function TransferListPage() {
       : t.transfers.list.emptyNoData;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-2">
       <PageHeader title={t.transfers.list.title} subtitle={t.transfers.list.subtitle} />
 
       {error && (
@@ -213,8 +249,12 @@ export function TransferListPage() {
         </div>
       )}
 
-      <div className={`${CARD} p-4`}>
+      <div>
         <DataTable
+          toolbarCard
+          activeFilterCount={countActiveFilters({ ...filters, inTransitOnly: filters.inTransitOnly ? 'true' : '' })}
+          wrap
+          columnsId="transfers"
           columns={columns}
           rows={rows}
           rowKey={(r) => `${r.transferId}`}

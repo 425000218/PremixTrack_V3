@@ -4,11 +4,28 @@
 import { useId, useState, type ReactNode } from 'react';
 import { CARD, FOCUS_RING } from './styles';
 
-export function FilterCard({ search, toggleLabel, children }: { search: ReactNode; toggleLabel: string; children: ReactNode }) {
+export function FilterCard({
+  search,
+  toggleLabel,
+  children,
+  actions,
+  className = '',
+  label,
+}: {
+  search: ReactNode;
+  toggleLabel: string;
+  children: ReactNode;
+  /** Nút hành động của trang (vd. Lưu): LUÔN hiện, kể cả khi khối lọc đóng ở màn hẹp; từ 640px dồn sang phải của hàng. */
+  actions?: ReactNode;
+  /** Lớp thêm cho khung ngoài (vd. dính đầu trang ở lưới Kế hoạch giao). */
+  className?: string;
+  /** Tên vùng cho trình đọc màn hình (aria-label của khung). */
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <section className={`${CARD} flex flex-col gap-2 px-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2`}>
+    <section aria-label={label} className={`${CARD} flex flex-col gap-2 px-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2 ${className}`}>
       <div className="flex items-end gap-2 sm:contents">
         {search}
         <button
@@ -27,6 +44,7 @@ export function FilterCard({ search, toggleLabel, children }: { search: ReactNod
       <div id={panelId} className={`${open ? 'flex flex-col gap-2' : 'hidden'} sm:contents`}>
         {children}
       </div>
+      {actions && <div className="flex flex-wrap items-end gap-2 sm:ml-auto">{actions}</div>}
     </section>
   );
 }
