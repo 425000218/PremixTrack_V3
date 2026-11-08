@@ -7,14 +7,14 @@ export type Crumb =
   | { kind: 'page'; label: MenuItem['label']; to: string; current: boolean };
 
 /**
- * Đường dẫn của `pathname`: [nhóm, trang]. Trang ngoài giao diện (`external`, vd. Swagger) không thuộc vị trí trong ứng dụng nên bị bỏ qua.
+ * Đường dẫn của `pathname`: [nhóm, trang]. Trang ngoài giao diện (Swagger /api/docs) không nằm trong MENU nên không có breadcrumb.
  * Đường dẫn con (vd. /position/…) khớp mục cha; mục cha là trang cuối (`current`). Không khớp mục nào (404) → mảng rỗng.
  * Chọn mục khớp DÀI nhất để sau này thêm route con riêng trong MENU không bị mục cha che.
  */
 export function buildBreadcrumb(pathname: string, items: readonly MenuItem[] = MENU): Crumb[] {
   let best: MenuItem | null = null;
   for (const m of items) {
-    if (m.external || !isActivePath(m.to, pathname)) continue;
+    if (!isActivePath(m.to, pathname)) continue;
     if (!best || m.to.length > best.to.length) best = m;
   }
   if (!best) return [];

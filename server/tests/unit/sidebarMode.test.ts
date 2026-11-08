@@ -85,7 +85,7 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
     expect(sidebar).toContain('aria-label={collapsed ? label : undefined}');
     expect(sidebar).toContain('title={collapsed ? label : undefined}');
     expect(sidebar).toContain("aria-current={active ? 'page' : undefined}");
-    expect(sidebar).toContain('aria-label={newTabLabel}'); // mục ngoài (Swagger) luôn có nhãn
+    expect(sidebar).not.toContain('newTabLabel'); // Tài liệu API đã chuyển sang menu người dùng (AC-LAY-02.6)
     expect(sidebar).toContain('h-[42px] w-[45px]');
     expect(sidebar).toContain('rounded-md');
     expect(sidebar).toContain("collapsed={mode !== 'full'}");

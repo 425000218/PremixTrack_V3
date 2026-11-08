@@ -303,8 +303,9 @@ Test tĩnh: `unit/uiComponents.test.ts` (khối "nhóm trang quản trị": 20 f
 | LAY-01.6 | `AC-ALL-04.6` | Test thật: `unit/sidebarMode.test.ts` (ba nhãn đủ VI/EN); `unit/i18nMessages.test.ts`, `tsc -b` (cân bằng khóa) | M2 mở rộng |
 | LAY-02.1 | Yêu cầu chủ dự án 08/11/2026, `AC-ALL-07.13` (thay) | Test thật: `unit/layoutTopbar.test.ts` (mọi route trong MENU có breadcrumb, ví dụ /position → monitor › position, đường dẫn con, 404/ngoài rỗng; `AppLayout` một `<header>` `h-[52px]`, không `utility-bar`, không Ctrl K/toàn màn hình/Excel); `unit/uiShellMenu.test.ts` AC-ALL-07.13 cập nhật. Đo chiều cao vùng trên cùng trước/sau: **NOT_RUN** ở phiên code (không có `.env`/API); tính theo mã: 36 + 56 + 1 → 52 + 1 | M2 mở rộng |
 | LAY-02.2 | `AC-ALL-07.8` | Test thật: `unit/layoutTopbar.test.ts` (`nav aria-label`, `ol`, `aria-current`, `Link`, `max-[899px]:hidden`). Trình duyệt thật 375px: **NOT_RUN** | M2 mở rộng |
-| LAY-02.3 | `AC-ALL-06.9`, `AC-ALL-07.7` | Test thật: `unit/layoutTopbar.test.ts` (`SidebarBrand` `h-[52px]`, logo đứng 36px ở dải biểu tượng, ba chỗ dùng `BrandLogo`, bốn PNG cũ, `visibleMenu`, link Tài liệu API); `unit/uiShellMenu.test.ts` AC-ALL-06.9 | M2 mở rộng |
-| LAY-02.4 | `AC-ALL-07.3`, `AC-ALL-05.6` | Test thật: `unit/layoutTopbar.test.ts` (avatar chữ cái đầu, vai trò, đúng hai nút trong popover, cụm VI/EN + sáng/tối theo `isLg`) | M2 mở rộng |
+| LAY-02.3 | `AC-ALL-06.9`, `AC-ALL-07.7` | Test thật: `unit/layoutTopbar.test.ts` (`SidebarBrand` `h-[52px]`, logo đứng 36px ở dải biểu tượng, ba chỗ dùng `BrandLogo`, bốn PNG cũ, `visibleMenu`; thanh bên không còn link Tài liệu API); `unit/uiShellMenu.test.ts` AC-ALL-06.9 | M2 mở rộng |
+| LAY-02.4 | `AC-ALL-07.3`, `AC-ALL-05.6` | Test thật: `unit/layoutTopbar.test.ts` (avatar chữ cái đầu, vai trò, ba nút/liên kết trong popover, cụm VI/EN + sáng/tối theo `isLg`) | M2 mở rộng |
+| LAY-02.6 | Yêu cầu chủ dự án 08/11/2026, `AC-DOC-02.1` | Test thật: `unit/layoutTopbar.test.ts` (thứ tự Đổi mật khẩu → Tài liệu API → Đăng xuất, `target="_blank"` + `rel`, `text-danger`, điều kiện `can(user, 'api-docs.view')`, MENU/thanh bên không còn `/api/docs`); `unit/uiShellMenu.test.ts` (MENU 12 mục, ADMIN 12). Trình duyệt thật 1536px/375px sáng/tối, hai vai trò (có/không quyền): **NOT_RUN** (không có `.env`/API, điều phối kiểm lại) | M2 mở rộng |
 | LAY-02.5 | `AC-ALL-07.8`, `AC-ALL-06.21` | Test thật: `unit/layoutTopbar.test.ts` (aria-haspopup/expanded/controls, Esc trả tiêu điểm, bấm ngoài, không mã màu thô); `unit/uiShellMenu.test.ts` AC-ALL-07.8 cập nhật; `unit/uiComponents.test.ts` AC-ALL-06.21 (không `rounded-full`) | M2 mở rộng |
 
 `NOT_RUN` (M4b): không submit hộp thoại nào, không nạp file thật, không đổi mật khẩu (tránh ghi DB); chưa đo trang Nạp dữ liệu sau khi có kết quả xem trước (cần file ERP thật); chưa đo vai VIEWER, FACTORY riêng cho từng trang (ADMIN và PLANNER đã phủ mọi trang và mọi tab).
@@ -339,7 +340,7 @@ Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test
 | DOC-01.5 | Q-005, A6 | cùng file: đủ quyền → 200 trang + spec, quyền đọc lại mỗi lượt, Bearer vẫn trong spec | TVT: Swagger UI chạy được sau khi nhập mật khẩu (`NOT_RUN`) | `ĐÃ CÓ` |
 | DOC-01.6 – 01.7 | Q-005 | cùng file: tài khoản khóa → 401 chung; sai 5 lần → 429 + `Retry-After`, khóa riêng `docs:<ip>` | – | `ĐÃ CÓ` |
 | DOC-01.8 – 01.9 | Q-005 | `e2e/api-docs.e2e.test.ts`: `/api/v1/*` không bị ảnh hưởng; `NODE_ENV` ≠ production vẫn chặn | – | `ĐÃ CÓ` |
-| DOC-02.1 | Q-005 | `unit/uiShellMenu.test.ts`: mục `apiDocs` (13 mục ADMIN, ẩn với vai trò khác), `external` | TVT: menu 1280px/375px, sáng/tối (`NOT_RUN`) | `ĐÃ CÓ` |
+| DOC-02.1 | Q-005, `AC-LAY-02.6` | `unit/layoutTopbar.test.ts` (dòng Tài liệu API ở menu người dùng, điều kiện quyền); `unit/uiShellMenu.test.ts` (MENU không còn `apiDocs`) | TVT: menu người dùng 1536px/375px, sáng/tối (`NOT_RUN`) | `ĐÃ CÓ` |
 | ALL-08.6 | cùng file: `/assets/cu-0000.js`, `/favicon.ico` → 404 không HTML | | `ĐÃ CÓ` |
 | ALL-08.7 | cùng file: 7 kiểu `../` và mã hóa, gửi đường dẫn nguyên văn bằng `http`; file ẩn; helmet phủ file tĩnh | | `ĐÃ CÓ` |
 | ALL-08.8 | cùng file: POST, DELETE tới `/position`, `/users` → 404 | | `ĐÃ CÓ` |

@@ -15,7 +15,10 @@ type Crumb = { kind: 'group'; group: string } | { kind: 'page'; label: string; t
 const clientSrc = path.resolve(__dirname, '../../../client/src');
 const read = (rel: string) => readFileSync(path.join(clientSrc, rel), 'utf8').replace(/\r\n/g, '\n');
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-const { MENU } = (await import(pathToFileURL(path.join(clientSrc, 'layout/menu.ts')).href)) as { MENU: Item[] };
+const { MENU, API_DOCS_LINK } = (await import(pathToFileURL(path.join(clientSrc, 'layout/menu.ts')).href)) as {
+  MENU: Item[];
+  API_DOCS_LINK: { to: string; permission: string };
+};
 const { buildBreadcrumb } = (await import(pathToFileURL(path.join(clientSrc, 'layout/breadcrumbTrail.ts')).href)) as {
   buildBreadcrumb(pathname: string, items?: readonly Item[]): Crumb[];
 };
@@ -92,18 +95,36 @@ describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
     expect(sidebar.match(/<BrandLogo\b/g)?.length).toBe(3); // dải biểu tượng, đầy đủ, ngăn kéo
     expect(layout).not.toContain('t.common.appName'); // tên đã chuyển khỏi thanh trên
   });
-  it('vẫn dùng đúng một BrandLogo không thêm ảnh mới; link Tài liệu API và lọc quyền không đổi', () => {
+  it('vẫn dùng đúng một BrandLogo không thêm ảnh mới; lọc quyền không đổi; thanh bên không còn link Tài liệu API (AC-LAY-02.6)', () => {
     const logo = read('layout/BrandLogo.tsx');
     expect(logo.match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
     expect(layout).toContain('visibleMenu(MENU,');
-    expect(read('layout/menu.ts')).toContain("label: 'apiDocs'");
+    expect(read('layout/menu.ts')).not.toContain("label: 'apiDocs'");
+    expect(sidebar).not.toMatch(/api\/docs|apiDocs|_blank|external/);
   });
 });
 
 describe('AC-LAY-02.4, .5: menu người dùng', () => {
   const menu = strip(read('layout/UserMenu.tsx'));
   const layout = strip(read('layout/AppLayout.tsx'));
-  it('avatar tròn chữ cái đầu + tên + vai trò; popover có đúng hai nút Đổi mật khẩu và Đăng xuất', () => {
+  it('AC-LAY-02.6: popover có Đổi mật khẩu → Tài liệu API (tab mới, chỉ khi có quyền) → Đăng xuất (chữ đỏ), đúng thứ tự', () => {
+    const iPw = menu.indexOf('t.layout.changePassword');
+    const iDocs = menu.indexOf('t.layout.apiDocs}');
+    const iOut = menu.indexOf('t.layout.logout');
+    expect(iPw).toBeGreaterThan(-1);
+    expect(iDocs).toBeGreaterThan(iPw);
+    expect(iOut).toBeGreaterThan(iDocs);
+    expect(menu).toContain('{apiDocsHref && (');
+    expect(menu).toContain('target="_blank"');
+    expect(menu).toContain('rel="noopener noreferrer"');
+    expect(menu).toContain('t.layout.opensInNewTab');
+    expect(menu).toContain('text-danger');
+    // Cùng điều kiện quyền cũ, đọc từ cùng nguồn (can) ở AppLayout; không quyền thì không truyền href → còn 2 dòng.
+    expect(layout).toContain('can(user, API_DOCS_LINK.permission) ? API_DOCS_LINK.to : undefined');
+    expect(API_DOCS_LINK).toEqual({ to: '/api/docs', permission: 'api-docs.view' });
+    expect(MENU.some((m) => m.to === '/api/docs')).toBe(false);
+  });
+  it('avatar tròn chữ cái đầu + tên + vai trò; popover có Đổi mật khẩu, Tài liệu API (điều kiện) và Đăng xuất', () => {
     expect(menu).toContain('rounded-[50%]'); // tròn theo mẫu đã duyệt; không dùng rounded-full vì AC-ALL-06.21 cấm
     expect(menu).toContain('fullName.trim().charAt(0).toUpperCase()');
     expect(menu).toContain('{roleName}');

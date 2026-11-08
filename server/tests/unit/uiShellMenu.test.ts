@@ -50,7 +50,7 @@ const ROLES: Record<string, string[]> = {
 const menuFor = (role: string) => visibleMenu(MENU, (p) => ROLES[role].includes(p)).map((m) => m.label);
 
 describe('menu điều hướng (AC-ALL-07.1)', () => {
-  it('AC-ALL-07.1: MENU giữ 12 mục cũ + "Tài liệu API" (13 mục); thứ tự cũ, chỉ "Điều chuyển" nằm liền sau "Đề nghị mua" (nhóm Kế hoạch)', () => {
+  it('AC-ALL-07.1 (cập nhật AC-LAY-02.6): MENU còn 12 mục, "Tài liệu API" đã chuyển sang menu người dùng; thứ tự cũ, chỉ "Điều chuyển" nằm liền sau "Đề nghị mua" (nhóm Kế hoạch)', () => {
     expect(MENU.map((m) => m.label)).toEqual([
       'dashboard',
       'position',
@@ -63,7 +63,6 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       'users',
       'roles',
       'audit',
-      'apiDocs',
       'home',
     ]);
     expect(MENU.map((m) => m.to)).toEqual([
@@ -78,13 +77,12 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       '/users',
       '/roles',
       '/audit',
-      '/api/docs',
       '/home',
     ]);
   });
 
-  it('AC-ALL-07.1: số mục mỗi vai trò = 13 / 9 / 7 / 7 (ADMIN / PLANNER / FACTORY / VIEWER)', () => {
-    expect(menuFor('ADMIN')).toHaveLength(13);
+  it('AC-ALL-07.1: số mục mỗi vai trò = 12 / 9 / 7 / 7 (ADMIN / PLANNER / FACTORY / VIEWER)', () => {
+    expect(menuFor('ADMIN')).toHaveLength(12);
     expect(menuFor('PLANNER')).toHaveLength(9);
     expect(menuFor('FACTORY')).toHaveLength(7);
     expect(menuFor('VIEWER')).toHaveLength(7);
@@ -94,20 +92,20 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
     expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'transfers', 'catalog', 'home']);
     expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'transfers', 'catalog', 'imports', 'home']);
     for (const role of ['PLANNER', 'FACTORY', 'VIEWER']) {
-      for (const hidden of ['users', 'roles', 'audit', 'apiDocs']) expect(menuFor(role), `${role} không được thấy ${hidden}`).not.toContain(hidden);
+      for (const hidden of ['users', 'roles', 'audit']) expect(menuFor(role), `${role} không được thấy ${hidden}`).not.toContain(hidden);
     }
   });
 
   it('AC-ALL-07.9: không có quyền nào thì chỉ còn mục không cần quyền (home); không thêm mã quyền ngoài mã `*.view` đã có', () => {
     expect(visibleMenu(MENU, () => false).map((m) => m.label)).toEqual(['home']);
     const codes = MENU.map((m) => m.permission).filter((p): p is string => p !== null);
-    expect(codes.sort()).toEqual([...ALL_VIEW].sort());
+    expect(codes.sort()).toEqual(ALL_VIEW.filter((p) => p !== 'api-docs.view').sort()); // api-docs.view chỉ dùng ở menu người dùng (AC-LAY-02.6)
   });
 
   it('AC-ALL-07.1: nhóm gom các mục liền nhau, nhóm rỗng tự ẩn, tổng mục không đổi', () => {
     const admin = groupMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)));
     expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'admin', 'personal']);
-    expect(admin.flatMap((s) => s.items)).toHaveLength(13);
+    expect(admin.flatMap((s) => s.items)).toHaveLength(12);
     const viewer = groupMenu(visibleMenu(MENU, (p) => ROLES.VIEWER.includes(p)));
     expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'personal']); // không còn nhóm quản trị
     expect(groupMenu([])).toEqual([]);

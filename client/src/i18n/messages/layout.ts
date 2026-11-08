@@ -20,9 +20,9 @@ export const vi = {
     users: 'Tài khoản',
     roles: 'Phân quyền',
     audit: 'Nhật ký',
-    apiDocs: 'Tài liệu API',
     home: 'Tài khoản của tôi',
   },
+  apiDocs: 'Tài liệu API',
   account: 'Tài khoản đang đăng nhập',
   theme: {
     group: 'Chế độ sáng/tối',
@@ -64,9 +64,9 @@ export const en: typeof vi = {
     users: 'Accounts',
     roles: 'Permissions',
     audit: 'Audit log',
-    apiDocs: 'API docs',
     home: 'My account',
   },
+  apiDocs: 'API docs',
   account: 'Signed-in account',
   theme: {
     group: 'Light/dark mode',
