@@ -153,11 +153,11 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     expect(app).toContain('aria-controls={DRAWER_ID}');
   });
 
-  it('AC-ALL-07.13: thanh tiện ích xanh chỉ từ 768px, nền/chữ qua vai utility-bar (có bản sáng và tối), header chính không còn vạch accent', () => {
+  it('AC-ALL-07.13: vai utility-bar vẫn có bản sáng và tối (Đăng nhập còn dùng); thanh tiện ích xanh trong khung đã gộp vào thanh trên (AC-LAY-02.1)', () => {
     const app = noComments(sources[0]);
-    expect(app).toMatch(/isMd && \(\s*<div className="[^"]*bg-utility-bar[^"]*text-utility-bar-fg/);
+    expect(app).not.toContain('bg-utility-bar'); // thanh xanh riêng đã bỏ
     expect(app).not.toContain('border-accent');
-    expect(app).toContain('bg-surface'); // header chính theo chủ đề: trắng ở Sáng, tối ở Tối
+    expect(app).toContain('bg-surface'); // thanh trên theo chủ đề: trắng ở Sáng, tối ở Tối
     const css = readFileSync(path.resolve(__dirname, '../../../client/src/theme/brand.css'), 'utf8');
     const light = css.split(':root.dark')[0];
     expect(light).toMatch(/--utility-bar:\s*var\(--primary\)/);
@@ -174,10 +174,12 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     expect(code).not.toMatch(/slate-|sky-|text-highlight|#[0-9a-fA-F]{3,8}/);
   });
 
-  it('AC-ALL-07.8: menu tài khoản không khai aria-haspopup (không phải role=menu), dùng aria-expanded + aria-controls', () => {
-    const app = sources[0];
-    expect(app).not.toContain('aria-haspopup');
-    expect(app).toContain('aria-controls={ACCOUNT_MENU_ID}');
+  it('AC-ALL-07.8 (cập nhật AC-LAY-02.5): menu người dùng khai aria-haspopup="true" (popover, không phải role=menu), aria-expanded + aria-controls', () => {
+    const menu = readFileSync(path.join(layoutDir, 'UserMenu.tsx'), 'utf8');
+    expect(menu).toContain('aria-haspopup="true"');
+    expect(menu).not.toContain('role="menu"');
+    expect(menu).toContain('aria-expanded={open}');
+    expect(menu).toContain('aria-controls={menuId}');
   });
 
   it('AC-ALL-07.7: vàng ở sidebar chỉ làm nền nhỏ kèm highlight-fg, không làm chữ', () => {

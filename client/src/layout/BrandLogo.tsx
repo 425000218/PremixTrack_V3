@@ -20,16 +20,25 @@ const VARIANTS: Record<Variant, { light: Art; dark: Art }> = {
   },
 };
 
-export function BrandLogo({ variant = 'horizontal' }: { variant?: Variant }) {
+/** `height` (px) = cỡ thu nhỏ cho thanh bên/thanh trên (AC-LAY-02.3): khung và ảnh cao đúng số đó, bề rộng theo tỉ lệ; bỏ trống = cỡ gốc. */
+export function BrandLogo({ variant = 'horizontal', height }: { variant?: Variant; height?: number }) {
   const { t } = useI18n();
   const { effective } = useTheme();
   const set = VARIANTS[variant];
   const art = set[effective === 'dark' ? 'dark' : 'light'];
   // Khung cao cố định bằng bản cao hơn (AC-ALL-06.22): bản Sáng 146px, bản Tối 115px; đổi chủ đề không làm phần bên dưới (form đăng nhập) dịch.
-  const frameHeight = Math.max(set.light.height, set.dark.height);
+  const frameHeight = height ?? Math.max(set.light.height, set.dark.height);
   return (
     <span className="flex max-w-full shrink-0 items-center justify-center" style={{ height: frameHeight }}>
-      <img src={art.src} width={art.width} height={art.height} alt={t.layout.logoAlt} decoding="async" className="h-auto max-h-full max-w-full object-contain" />
+      <img
+        src={art.src}
+        width={height ? Math.round((art.width * height) / art.height) : art.width}
+        height={height ?? art.height}
+        alt={t.layout.logoAlt}
+        decoding="async"
+        className="h-auto max-h-full max-w-full object-contain"
+        style={height ? { height, width: 'auto' } : undefined}
+      />
     </span>
   );
 }

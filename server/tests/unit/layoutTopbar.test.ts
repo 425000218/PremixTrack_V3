@@ -1,0 +1,132 @@
+// Thanh trên gộp, breadcrumb, menu người dùng, logo ở thanh bên (AC-LAY-02.x; chủ dự án duyệt mẫu khung 08/11/2026).
+// client/src/layout/breadcrumbTrail.ts và menu.ts là hàm thuần nên nạp lúc chạy; phần JSX kiểm tĩnh bằng đọc mã. Trình duyệt thật: xem mô tả PR (NOT_RUN ở phiên code).
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+interface Item {
+  to: string;
+  label: string;
+  group: string;
+  external?: boolean;
+}
+type Crumb = { kind: 'group'; group: string } | { kind: 'page'; label: string; to: string; current: boolean };
+const clientSrc = path.resolve(__dirname, '../../../client/src');
+const read = (rel: string) => readFileSync(path.join(clientSrc, rel), 'utf8').replace(/\r\n/g, '\n');
+const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const { MENU } = (await import(pathToFileURL(path.join(clientSrc, 'layout/menu.ts')).href)) as { MENU: Item[] };
+const { buildBreadcrumb } = (await import(pathToFileURL(path.join(clientSrc, 'layout/breadcrumbTrail.ts')).href)) as {
+  buildBreadcrumb(pathname: string, items?: readonly Item[]): Crumb[];
+};
+
+describe('AC-LAY-02.1: breadcrumb dựng từ MENU', () => {
+  it('mọi route trong MENU (trừ trang ngoài) có breadcrumb [nhóm, trang], trang cuối là trang hiện tại', () => {
+    for (const m of MENU.filter((x) => !x.external)) {
+      const c = buildBreadcrumb(m.to);
+      expect(c, m.to).toHaveLength(2);
+      expect(c[0]).toEqual({ kind: 'group', group: m.group });
+      expect(c[1]).toEqual({ kind: 'page', label: m.label, to: m.to, current: true });
+    }
+  });
+  it('ví dụ: /position → Theo dõi › Vị thế (monitor › position)', () => {
+    expect(buildBreadcrumb('/position')).toEqual([
+      { kind: 'group', group: 'monitor' },
+      { kind: 'page', label: 'position', to: '/position', current: true },
+    ]);
+  });
+  it('đường dẫn con khớp mục cha; "/" chỉ khớp trang chủ; /blocks-old không khớp /blocks', () => {
+    expect(buildBreadcrumb('/position/abc')[1]).toMatchObject({ label: 'position' });
+    expect(buildBreadcrumb('/')[1]).toMatchObject({ label: 'dashboard' });
+    expect(buildBreadcrumb('/blocks-old')).toEqual([]);
+  });
+  it('trang không có trong MENU (404) và trang ngoài (Swagger) → rỗng; mục khớp dài nhất thắng', () => {
+    expect(buildBreadcrumb('/khong-co')).toEqual([]);
+    expect(buildBreadcrumb('/api/docs')).toEqual([]);
+    const items: Item[] = [
+      { to: '/a', label: 'position', group: 'monitor' },
+      { to: '/a/b', label: 'blocks', group: 'planning' },
+    ];
+    expect(buildBreadcrumb('/a/b/c', items)[1]).toMatchObject({ label: 'blocks' });
+  });
+  it('nhãn nhóm và trang có đủ trong từ điển VI/EN (không hardcode lặp)', () => {
+    const msg = read('i18n/messages/layout.ts');
+    expect(msg.match(/\bbreadcrumb:/g)?.length).toBe(2);
+    const bc = strip(read('layout/Breadcrumb.tsx'));
+    expect(bc).toContain('t.layout.groups[c.group]');
+    expect(bc).toContain('t.layout.menu[c.label]');
+  });
+});
+
+describe('AC-LAY-02.2: Breadcrumb a11y và thu gọn dưới 900px', () => {
+  const bc = strip(read('layout/Breadcrumb.tsx'));
+  it('<nav aria-label>, danh sách <ol>, trang cuối aria-current="page", cấp trước là liên kết khi có route', () => {
+    expect(bc).toContain('<nav aria-label={t.layout.breadcrumb}');
+    expect(bc).toContain('<ol');
+    expect(bc).toContain('aria-current="page"');
+    expect(bc).toContain('<Link to={c.to}');
+  });
+  it('dưới 900px chỉ còn tên trang: cấp không phải cuối và dấu ngăn ẩn', () => {
+    expect(bc).toContain("last ? '' : 'max-[899px]:hidden'");
+    expect(bc).toContain('max-[899px]:hidden');
+  });
+});
+
+describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
+  const layout = strip(read('layout/AppLayout.tsx'));
+  const sidebar = strip(read('layout/Sidebar.tsx'));
+  it('một thanh trên 52px; thanh xanh tiện ích và nút Đổi mật khẩu/Đăng xuất rời cũ không còn; không ô tìm nhanh, toàn màn hình, Xuất Excel (G6)', () => {
+    expect(layout.match(/<header\b/g)?.length).toBe(1);
+    expect(layout).toContain('h-[52px]');
+    expect(layout).not.toMatch(/utility-bar|h-9\b|h-14\b/);
+    expect(layout).not.toMatch(/Ctrl|fullscreen|requestFullscreen|Excel/i);
+    expect(layout).toContain('<Breadcrumb />');
+    expect(layout).toContain('<SidebarToggle'); // giữ ba trạng thái (AC-LAY-01.1)
+  });
+  it('logo + tên hệ thống ở đầu thanh bên cao 52px; dải biểu tượng chỉ logo đứng thu nhỏ; ngăn kéo cũng có', () => {
+    expect(sidebar).toContain('export function SidebarBrand');
+    expect(sidebar).toContain('h-[52px]');
+    expect(sidebar).toContain('<BrandLogo variant="vertical" height={36} />');
+    expect(sidebar).toContain('t.common.appName');
+    expect(sidebar).toContain('<SidebarBrand collapsed={mode !== \'full\'} />');
+    expect(sidebar.match(/<BrandLogo\b/g)?.length).toBe(3); // dải biểu tượng, đầy đủ, ngăn kéo
+    expect(layout).not.toContain('t.common.appName'); // tên đã chuyển khỏi thanh trên
+  });
+  it('vẫn dùng đúng một BrandLogo không thêm ảnh mới; link Tài liệu API và lọc quyền không đổi', () => {
+    const logo = read('layout/BrandLogo.tsx');
+    expect(logo.match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
+    expect(layout).toContain('visibleMenu(MENU,');
+    expect(read('layout/menu.ts')).toContain("label: 'apiDocs'");
+  });
+});
+
+describe('AC-LAY-02.4, .5: menu người dùng', () => {
+  const menu = strip(read('layout/UserMenu.tsx'));
+  const layout = strip(read('layout/AppLayout.tsx'));
+  it('avatar tròn chữ cái đầu + tên + vai trò; popover có đúng hai nút Đổi mật khẩu và Đăng xuất', () => {
+    expect(menu).toContain('rounded-[50%]'); // tròn theo mẫu đã duyệt; không dùng rounded-full vì AC-ALL-06.21 cấm
+    expect(menu).toContain('fullName.trim().charAt(0).toUpperCase()');
+    expect(menu).toContain('{roleName}');
+    expect(menu).toContain('t.layout.changePassword');
+    expect(menu).toContain('t.layout.logout');
+    expect(menu.match(/<button\b/g)?.length).toBe(3); // nút mở + hai nút trong popover
+  });
+  it('a11y: aria-haspopup, aria-expanded, aria-controls; Esc trả tiêu điểm về nút; bấm ngoài đóng', () => {
+    expect(menu).toContain('aria-haspopup="true"');
+    expect(menu).toContain('aria-expanded={open}');
+    expect(menu).toContain('aria-controls={menuId}');
+    expect(menu).toContain("e.key === 'Escape'");
+    expect(menu).toContain('buttonRef.current?.focus()');
+    expect(menu).toContain("addEventListener('mousedown'");
+  });
+  it('cụm VI/EN + sáng/tối ở thanh trên từ 1024px, dưới đó nằm trong popover; tên chỉ hiện từ 1024px (dưới đó là icon)', () => {
+    expect(layout).toContain('{isLg && <UtilityCluster />}');
+    expect(layout).toContain('extra={isLg ? undefined : <UtilityCluster />}');
+    expect(layout).toContain('showText={isLg}');
+  });
+  it('không mã màu thô trong các file mới', () => {
+    for (const f of ['layout/UserMenu.tsx', 'layout/Breadcrumb.tsx', 'layout/AppLayout.tsx', 'layout/Sidebar.tsx']) {
+      expect(strip(read(f)), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|slate-|sky-|text-white|bg-white/);
+    }
+  });
+});
