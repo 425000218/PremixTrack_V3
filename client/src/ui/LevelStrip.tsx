@@ -7,7 +7,7 @@ import { LevelIcon } from './LevelBadge';
 import { LEVELS, LEVEL_STYLE, toggleLevel, type Level } from './levelStyle';
 import { FOCUS_RING } from './styles';
 
-const TILE = 'flex min-w-0 flex-col gap-0.5 rounded border border-line bg-surface-raised px-3 py-2 text-left';
+const TILE = 'flex min-w-0 items-center gap-2 rounded border border-line bg-surface-raised px-3 py-1 text-left';
 
 export function LevelStrip({
   label,
@@ -38,13 +38,13 @@ export function LevelStrip({
             onClick={() => onChange(toggleLevel(active, level))}
             className={`${TILE} transition-colors hover:bg-primary-soft max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`}
           >
-            <span className="flex items-center gap-1.5 text-xs text-fg-muted">
+            <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-fg-muted">
               <span className={`inline-flex size-5 items-center justify-center rounded border ${LEVEL_STYLE[level]}`}>
                 <LevelIcon level={level} className="size-3" />
               </span>
               {t.position.level[level]}
             </span>
-            <span className="text-xl font-semibold tabular-nums">{counts ? fmt.int(counts[level]) : t.position.dash}</span>
+            <span className="ml-auto whitespace-nowrap text-lg font-semibold tabular-nums">{counts ? fmt.int(counts[level]) : t.position.dash}</span>
           </button>
         );
       })}
@@ -57,8 +57,8 @@ export function LevelStrip({
 export function StripStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div data-strip-stat className={TILE} title={hint}>
-      <span className="text-xs text-fg-muted">{label}</span>
-      <span className="text-xl font-semibold tabular-nums">{value}</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{label}</span>
+      <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{value}</span>
     </div>
   );
 }

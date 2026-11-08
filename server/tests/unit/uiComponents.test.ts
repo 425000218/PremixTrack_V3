@@ -786,7 +786,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
 
   it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {
     const table = read('ui/DataTable.tsx');
-    expect(table).toContain('{props.columnsId && <ColumnPicker');
+    expect(table).toContain('{props.columnsId && !props.toolbarCard && <ColumnPicker');
     expect(table).toContain('useColumnPrefs(props.columnsId, props.columns)');
     const hook = read('ui/columns/useColumnPrefs.ts');
     expect(hook, 'không có tableId thì trả đủ cột đúng thứ tự khai báo').toContain('tableId ? applyPrefs(columns, prefs) : [...columns]');
@@ -824,6 +824,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(table).toContain('toolbarCard?: boolean');
     expect(table).toMatch(/props\.toolbarCard \? <FilterCard>\{toolbar\}<\/FilterCard> : <div className="flex flex-wrap items-end gap-2">\{toolbar\}<\/div>/);
     expect(table).toContain('flex min-w-48 flex-1 flex-col');
+    expect(table, 'nút Cột của bảng toolbarCard nằm ở thanh dưới, panel mở lên').toContain('{props.columnsId && props.toolbarCard && <ColumnPicker {...pickerProps} />}');
+    expect(read('ui/columns/ColumnPicker.tsx')).toContain("'bottom-full mb-1'");
     const page = read('position/PositionPage.tsx');
     expect(page).toContain('toolbarCard');
     expect(page, 'bộ lọc Mức, Cờ vẫn còn').toContain("setFilter('level', e.target.value)");

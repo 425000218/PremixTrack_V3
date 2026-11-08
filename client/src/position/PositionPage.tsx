@@ -208,7 +208,7 @@ export function PositionPage() {
   const all = t.common.table.all;
   const filterControls = (
     <>
-      <Field label={p.filter.snapshotDate}>
+      <Field label={p.filter.snapshotDate} className="sm:w-44">
         {(c) => (
           <Select {...c} value={filters.snapshotDate} onChange={(e) => setFilter('snapshotDate', e.target.value)}>
           <option value="">{p.filter.latest(dates?.[0] ? date(dates[0]) : null)}</option>
@@ -220,7 +220,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.factory}>
+      <Field label={p.filter.factory} className="sm:w-20">
         {(c) => (
           <Select {...c} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
           <option value="">{all}</option>
@@ -232,7 +232,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.category}>
+      <Field label={p.filter.category} className="sm:w-32">
         {(c) => (
           <Select {...c} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
           <option value="">{all}</option>
@@ -244,7 +244,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.group}>
+      <Field label={p.filter.group} className="sm:w-24">
         {(c) => (
           <Select {...c} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
           <option value="">{all}</option>
@@ -256,7 +256,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.level}>
+      <Field label={p.filter.level} className="sm:w-28">
         {(c) => (
           <Select {...c} value={filters.level} onChange={(e) => setFilter('level', e.target.value)}>
           <option value="">{all}</option>
@@ -268,7 +268,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.flag}>
+      <Field label={p.filter.flag} className="sm:w-28">
         {(c) => (
           <Select {...c} value={filters.flag} onChange={(e) => setFilter('flag', e.target.value)}>
           <option value="">{all}</option>
@@ -287,10 +287,10 @@ export function PositionPage() {
   const emptyText = error ? p.emptyError : filtered ? p.emptyFiltered : p.emptyNoPairs;
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-2">
       <PageHeader title={p.title} subtitle={p.subtitle} />
 
-      <StaleDataBanner />
+      <StaleDataBanner compact />
 
       {optionsError && (
         <div role="alert" className={ALERT_ERROR}>

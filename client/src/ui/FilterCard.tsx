@@ -5,7 +5,7 @@ import { CARD } from './styles';
 
 export function FilterCard({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={`${CARD} flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-end`}>
+    <section aria-label={label} className={`${CARD} flex flex-col gap-2 px-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2`}>
       {children}
     </section>
   );
