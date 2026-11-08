@@ -1,10 +1,10 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 06/11/2026 · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 08/11/2026 (mục 3z8: PR #76 → #95, file chốt dự báo, deploy tới `10c91d1`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 ## 1. Đang ở đâu
 
-**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền), bước 5 (F03b). Bước 6 (F04a Vị thế) xong ở PR #33, mục 3n. Bước 10 (F07 kế hoạch giao tuần) xong ở PR #39, mục 3t. Bước 13 (F04c dự phóng 28 ngày, đề xuất lịch giao): xong trên nhánh `feat/b16-du-phong-de-xuat`, chờ PR, mục 3u (không đổi SP).** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48).
+**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền), bước 5 (F03b). Bước 6 (F04a Vị thế) xong ở PR #33, mục 3n. Bước 10 (F07 kế hoạch giao tuần) xong ở PR #39, mục 3t. Bước 13 (F04c dự phóng 28 ngày, đề xuất lịch giao): xong trên nhánh `feat/b16-du-phong-de-xuat`, chờ PR, mục 3u (không đổi SP).** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48). **Trạng thái mới nhất (08/11/2026): xem mục 3z8** (PR #76 → #95, deploy `10c91d1`; `test:db` 261 PASS, 1 FAIL do vai trò tự tạo `FULL`, đã sửa ở #94, chờ chạy lại).
 
 PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
 
@@ -778,13 +778,39 @@ Q-061 (ghi chú tự do vào TO ở Vị thế): ngoài đặc tả (non-goals 2
 
 Bổ sung 05 → 06/11/2026: PR #73 (thông báo Khóa hàng VI, số kg), PR #74 (lưới Kế hoạch giao: nút Xóa, banner), PR #75 (menu link `/api/docs`, bắt Basic Auth bằng tài khoản app, quyền `api-docs.view` cho ADMIN và FULL; test localhost: không mật khẩu 401, `demo_*` 403, FULL 200, tài khoản khóa 401). Lỗi 7 (PO "Ngày tạo" hiện Delivery date): giữ theo FE, Q-063 `CONFIRMED`. Q-062 `CONFIRMED`. Mốc đóng băng code dời 09/11 → 20/11/2026.
 
+**Cập nhật 08/11/2026 (mục 3z8):** đã xử lý các nợ UI sau: bảng Vị thế/Gợi ý cuộn ngang (cột tự chọn, gộp ô, bề ngang giãn đủ), panel Vị thế lặp "Tồn khả dụng", nhiều thao tác nền tối và 375px đã kiểm lại ở khung mới. Phần dưới là danh sách gốc ngày 06/11, chỉ còn lại các mục chưa nhắc ở 3z8.
+
 **Nợ UI còn lại (chưa giao ai):** tab Gợi ý của Đề nghị mua tràn ngang ở 1536px; tên nguyên liệu bị cắt trong lưới Kế hoạch giao; panel Vị thế lặp "Tồn khả dụng"; bảng Vị thế cuộn ngang ở 1536px; chưa kiểm 375px và nền tối cho các màn mới; ô ngày hiện mm/dd/yyyy; tab Nguyên liệu cuộn ngang ở 1239px. **Nợ kỹ thuật:** lỗi `tsc` cũ ở `server/tests/e2e/delivery-plan.e2e.test.ts:268`; chưa kiểm execution plan cho `usp_Position_LoadSnapshot` và truy vấn UserID của `sys_Refresh_Token`; câu giấy phép Roboto trong đặc tả (~dòng 781) ghi Apache-2.0, đúng là SIL OFL 1.1 (chờ chủ dự án duyệt sửa).
+
+## 3z8. Đợt 06 → 08/11/2026: khung giao diện mới, cột Vị thế, "PO chưa giao", file chốt dự báo (PR #76 → #95)
+
+Mọi PR dưới đây đã merge vào `dev`, CI xanh. Production (LXC 101) đang chạy `dev` `10c91d1` (run 42457402558, 08/11/2026). Mỗi PR do một phiên con làm; điều phối kiểm lại trên bản dựng thật (DB thật, chỉ đọc) trước khi merge.
+
+| Nhóm | PR (merge commit) | Nội dung |
+|---|---|---|
+| Tài liệu, lọc TO | #76 (`245c363`), #77 (`001859e`) | Hạn nộp 25/11, nghiệm thu 21–23/11, Q-061 chốt (a), Q-063; ô "Lọc theo kho đi" cho bảng TO ở chi tiết cặp |
+| Bảng Vị thế, Gợi ý | #78 (`b6c52f3`), #79 (`a6868e9`), #80 (`205230f`), #81 (`9f84c14`), #82 (`57c45af`) | Bỏ lặp "Tồn khả dụng" ở chi tiết; bộ chọn và sắp xếp cột (`premixtrack_cols:<user>:<table>`); ô Mã NL gộp tên + nhà máy, Khóa gộp vào ô SOH (chữ đỏ khi > 0), cờ tối đa 2 dòng, dòng ≤ 54px; vùng nội dung và bảng giãn hết bề ngang |
+| Khung giao diện | #83 (`366f671`), #84 (`39e52c2`), #85 (`6909210`), #86 (`c2b2d7b`), #87 (`b5542f9`) | Thanh bên 3 trạng thái (mở 256px, dải biểu tượng 80px, ẩn; nhớ theo người dùng); thanh trên gộp 52px có breadcrumb và menu người dùng; thẻ lọc gọn + dải thẻ mức nhấp được ở Vị thế; bộ lọc gập ở mobile; "Tài liệu API" chuyển vào menu người dùng (quyền `api-docs.view`). Khung tham chiếu: chỉ lấy kết cấu từ `premix.dangbacnam.site`, màu giữ ba màu LHU; **không** làm ô tìm nhanh Ctrl K, toàn màn hình, Xuất Excel (ngoài đặc tả G6) |
+| Thuật ngữ, cột mới | #88 (`ebee3fc`), #89 (`839d92e`), #90 (`f75e366`) | Đổi "PO đang về" → **"PO chưa giao"** toàn dự án (chỉ nhãn, BR-19b và BR-25a giữ cách tính; "Đi đường" là cột TO riêng); thêm cột Ngày được bảo vệ, Cần hàng về trước, Đặt muộn nhất, Tiêu hao tháng trước, Tiêu hao MTD, Dự báo tháng (#89), Ngưỡng % (BR-54) và Lịch giao 7N (#90). 18 cột trong bộ chọn, mặc định ẩn các cột phụ |
+| File chốt dự báo | #91 (`2c2b66f`), #92 (`4bd53be`), #93 (`98b2307`), #95 (`10c91d1`) | BR-55 → BR-57 thay BR-14: chọn dự báo theo **nhà máy** (version có `VersionDate` lớn nhất ≤ ngày chốt, hoặc file chốt do người dùng chọn có ngày hiệu lực); file một nhà máy chỉ thay nhà máy đó; bảng `cfg_Forecast_Selection` (migration 007), 3 SP mới `usp_Forecast_*`, sửa `usp_Import_Forecast`, `usp_Position_LoadSnapshot` (15 tập, **giữ tạm hai cột dự báo cũ ở tập 2 để mã cũ chạy**); API `GET /imports/forecast/versions`, `selections`, `PUT /imports/forecast/selection` (`import.view` / `import.run`, phạm vi ALL); tab Forecast ở Nạp dữ liệu |
+| Phân quyền | #94 (`a70cdad`) | **ADMIN luôn đủ mọi quyền (31)** tính trong code (BR-58, thay bộ 21 quyền của Q2; Q-076); các vai trò khác vẫn chọn quyền ở màn Phân quyền. Migration 008 (thêm 10 dòng `sys_Role_Permission` cho ADMIN) **chưa chạy, tùy chọn** |
+
+**Quyết định chủ dự án (06 → 08/11/2026):** Q-065 (Cần hàng về trước lấy tầng 1: hàng đã lên lịch), Q-066 (Ngưỡng % = Tiêu hao MTD ÷ nhu cầu tháng), Q-067 (Lịch giao 7N = Σ kế hoạch giao trong (C, C+7], mọi dòng, không cộng TO), Q-068 → Q-075 (thiết kế file chốt: theo nhà máy, nạp sau thắng, chọn cho tháng của ngày chốt mới nhất và tháng sau, `import.run`, ngày hiệu lực, xem trước tác động để sau, định dạng như file toàn hệ thống); lead time NCC tính **ngày lịch**; thư mục `docs/references/logo-lhu` giữ trên máy, **không commit** (rà quyền logo khi chuyển public, mục 3z5).
+
+**Lệnh SQL đã chạy lên `PremixTrack_V3` (08/11/2026, chủ dự án chạy, điều phối kiểm lại bằng login chỉ đọc):** B0 sao lưu (`/var/opt/mssql/data/PremixTrack_V3_truoc_file_chot_du_bao.bak`, 2.881 trang), B1 migration 007, B2 ba SP `usp_Forecast_*`, B3 `usp_Import_Forecast`, B4 `usp_Position_LoadSnapshot`. Deploy mã tương ứng chạy sau B4 (run 42453511017 `4bd53be`, run 42457402558 `10c91d1`). Hoàn tác từng SP: mục 3 của mô tả PR #92.
+
+**Dữ liệu thay đổi (DB dùng chung với prod):** chủ dự án nạp dự báo tháng 10 (5 bản 02/10 → 30/10) và tháng 11 (06/11), đủ 6 nhà máy, nên "Thiếu dự báo" còn 6 cặp (không có trong file); điều phối đặt lead time NCC = 3 ngày cho **10 NCC LOCAL** (SupplierID 1157 → 1166) bằng `PUT /suppliers/:id` của app (có nhật ký BR-53), 4 NCC IMPORT để trống (hàng nhập tính bằng tuần/tháng), nên "Đặt muộn nhất" có số ở khoảng 20 dòng. Hoàn tác: đặt lại về trống bằng chính API.
+
+**Kiểm tra (08/11/2026, `dev` `4bd53be`):** `npm test` 2996/2997 PASS (1 ca `purchaseCreateConfirm` AC-SUP-07.6 lỗi CRLF trên Windows, CI Linux xanh); `npm run test:db` 261 PASS, 1 FAIL (`schema.db.test.ts` đếm vai trò, DB có vai trò tự tạo `FULL`; đã sửa ở #94, **chưa chạy lại**). Kiểm tay bằng Playwright: 12 trang, 1536/768/375px, sáng/tối, không tràn ngang; Vị thế đầu bảng y=286px lộ 6 dòng; `GET /position` 68–92ms với 72 cặp.
+
+**Việc còn lại sau đợt này:** (1) chạy lại `npm run test:db` (chủ dự án) để xác nhận ca vai trò đã qua; (2) PR riêng xóa hai cột dự báo cũ ở `usp_Position_LoadSnapshot` (mã FC-DROP-OLD-COLS, cần chủ dự án duyệt lệnh SQL); (3) migration 008 (tùy chọn); (4) áp khung mới (đầu trang, thẻ lọc, KPI) cho Đề nghị mua, Kế hoạch giao và các trang bảng khác; Đề nghị mua còn nhiều vùng chạm < 32px ở 375px; (5) `ui-de-nghi-mua` (chọn nhiều dòng, panel chi tiết) chờ chủ dự án; (6) PR-D tùy chọn của file chốt (xem trước tác động Q-072, nút "chọn cho mọi nhà máy của file" Q-075); (7) nhập lead time thật cho NCC nhập khẩu nếu muốn "Đặt muộn nhất" cho hàng nhập; (8) khóa/đổi mật khẩu `admin` (đã dùng trong chat), `demo_*` và `FULL` trước khi mở cho người ngoài; (9) dọn dữ liệu thử và mock như mục 3z6. Vận hành máy dev: ngày 08/11 đã gỡ 53 thư mục làm việc (worktree) đã merge (chủ dự án đồng ý), nhánh vẫn còn; 9 thư mục của các phiên con mới nhất và 1 thư mục cũ chỉ còn vỏ rỗng do phiên đang mở giữ, không ảnh hưởng.
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
 
-- 06/11/2026: nợ UI và nợ kỹ thuật ở cuối mục 3z7 (chưa giao ai); câu giấy phép Roboto trong đặc tả chờ duyệt.
+- 08/11/2026: danh sách "Việc còn lại sau đợt này" ở mục 3z8 (đặc biệt: chạy lại `npm run test:db`, PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`, migration 008).
+- 06/11/2026: nợ UI và nợ kỹ thuật ở cuối mục 3z7 (chưa giao ai), trừ các mục đã xử lý ở 3z8; câu giấy phép Roboto trong đặc tả chờ duyệt.
 - 06/11/2026: ghi chú ở tài liệu mock rằng cột "Ngày tạo", "Tuổi" của PO có thể lệch với file mock (Q-063).
 - 06/11/2026: tên `zz_rt_27379` mất dấu trong dữ liệu (dọn khi mở công khai).
 
@@ -810,4 +836,5 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
 20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
 21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. Còn: khóa hoặc đổi mật khẩu `demo_*` và `FULL` trước khi mở ngoài; dọn dữ liệu thử (duyệt từng lệnh, sao lưu trước); thu hồi token GitHub `LXC101`, `GitRepo`. Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11 (chủ dự án xác nhận 06/11); báo cáo, slide, deploy song song từ nay.
-22. Giao diện LHU (mục 3z5, 3z7): M0 → M4 và đợt 05/11 (#68, #71–#75) đã merge; còn `ui-de-nghi-mua` (chờ xác nhận) và nợ UI mục 3z7; Q-061 đã chốt (a) ngày 06/11 (ô chọn nhà máy cho bảng TO ở chi tiết cặp, chưa làm).
+22. Giao diện LHU (mục 3z5, 3z7, 3z8): M0 → M4, đợt 05/11 (#68, #71–#75) và đợt 06 → 08/11 (#76 → #95: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, ADMIN đủ quyền) đã merge và deploy tới `10c91d1`; Q-061 làm xong ở #77. Còn: `ui-de-nghi-mua` (chờ xác nhận), áp khung mới cho Đề nghị mua và Kế hoạch giao.
+23. Sau đợt 08/11 (mục 3z8): chạy lại `npm run test:db` (xác nhận ca vai trò đã qua); duyệt lệnh SQL cho PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`; migration 008 (tùy chọn); nhập lead time NCC nhập khẩu nếu cần; khóa/đổi mật khẩu `admin`, `demo_*`, `FULL` trước khi mở cho người ngoài.
