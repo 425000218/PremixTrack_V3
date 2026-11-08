@@ -168,7 +168,7 @@ describe('calculatePosition bản 2 (TASK-019, AC-T19.01)', () => {
     expect(r.dataWarnings).toContain('BLOCKED_EXCEEDS_SOH');
   });
 
-  it('PO đang về = tổng mọi dòng (PO và PAG gộp, BR-19b); số ngày được bảo vệ = (khả dụng + đi đường + PO) ÷ tiêu hao, chỉ hiển thị (BR-16a)', () => {
+  it('PO chưa giao = tổng mọi dòng (PO và PAG gộp, BR-19b); số ngày được bảo vệ = (khả dụng + đi đường + PO) ÷ tiêu hao, chỉ hiển thị (BR-16a)', () => {
     const purchaseOrders = [
       { poNumber: 'PO', remainingKg: 1000, createdDate: '2026-10-20' },
       { poNumber: 'PO', remainingKg: 700, createdDate: null },
@@ -253,7 +253,7 @@ describe('BR-07 (Q-025), BR-06b (Q-031): tháng này dưới 3 ngày chạy máy
     expect(r.dataWarnings).toEqual(expect.arrayContaining(['MISSING_SOH', 'MISSING_FORECAST', 'MISSING_MOVEMENT', 'PREV_MONTH_USAGE']));
   });
 
-  it('PO đang về tính vào số ngày được bảo vệ theo nhịp tháng trước', () => {
+  it('PO chưa giao tính vào số ngày được bảo vệ theo nhịp tháng trước', () => {
     const supply = { ...NO_SUPPLY, purchaseOrders: [{ poNumber: 'PO', remainingKg: 2000, createdDate: '2026-10-27' }] };
     const r = calculatePosition(input({ sohKg: 0, forecastMonthKg: null, usage: actualUsage('2026-10-05', sep), supply }));
     expect(r.coverDoi).toBe(20);

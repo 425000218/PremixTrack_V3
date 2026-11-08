@@ -29,8 +29,8 @@ describe('số ít/số nhiều tiếng Anh', () => {
     expect(en.deliveryPlans.saved('2')).toBe('Delivery plan saved (2 cells changed)');
     expect(en.deliveryPlans.suggestion.filled('1')).toContain('Filled 1 draft cell ');
     expect(en.deliveryPlans.suggestion.beforeWeek('A', '1')).toBe('A: 1 suggested delivery before this week are not planned yet');
-    expect(en.position.detail.po.title(1)).toBe('Inbound POs (1 row, oldest first)');
-    expect(en.position.detail.po.title(0)).toBe('Inbound POs (0 rows, oldest first)');
+    expect(en.position.detail.po.title(1)).toBe('Undelivered POs (1 row, oldest first)');
+    expect(en.position.detail.po.title(0)).toBe('Undelivered POs (0 rows, oldest first)');
     expect(en.position.detail.usage.activeDays(1)).toBe('1 production day');
     expect(en.position.detail.usage.activeDays(5)).toBe('5 production days');
     expect(en.dashboard.levelAria('Critical', 1)).toBe('Critical: 1 pair');

@@ -210,7 +210,7 @@ describe('GET /purchase-requests/suggestions (AC-SUP-07.1, AC-08.01 → AC-08.03
     expect(rows.find((r) => r.materialCode === 'PR-DOI69')).toMatchObject({ sentKg: 0, suggestedKg: 1000 });
   });
 
-  it('BR-25a: trừ cả PO đang về (1.000 − PO 400 = 600)', async () => {
+  it('BR-25a: trừ cả PO chưa giao (1.000 − PO 400 = 600)', async () => {
     const row = (await suggestions('planner')).find((r) => r.materialCode === 'PR-PO')!;
     expect(row).toMatchObject({ poPendingKg: 400, suggestedKg: 600 });
   });

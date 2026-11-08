@@ -2,7 +2,7 @@
 // mức cảnh báo và số ngày được bảo vệ (FEATURE-04, DEC-04). Frontend và SQL không tính lại. Hàm thuần.
 // Bản 2 (TASK-019): chặn tồn (BR-03, BR-04, BR-04a), hàng đi đường (BR-20), PO pending đúng bản của C (BR-19),
 // phiếu nhận sau C chỉ hiển thị (BR-16), số ngày được bảo vệ chỉ hiển thị (BR-16a). Mức vẫn xét theo tồn khả dụng tại C.
-// TASK-024: PO và PAG gộp một số "PO đang về" (BR-19b). TASK-034: cờ "PO trễ hạn nhận" theo tuổi PO (BR-19c, poAge.ts).
+// TASK-024: PO và PAG gộp một số "PO chưa giao" (BR-19b). TASK-034: cờ "PO trễ hạn nhận" theo tuổi PO (BR-19c, poAge.ts).
 // Q-031, Q-025: tháng này dưới 3 ngày chạy máy (kể cả chưa có) → thực tế/ngày lấy thêm nhịp tháng trước (BR-07, BR-06b).
 // TASK-032: số sửa tay đang áp dụng tại C thay dự báo trong BR-05 và cơ sở "dùng ít" (BR-05a); dự báo của file vẫn trả về.
 import { addDays } from '../../import/domain/dates.js';
