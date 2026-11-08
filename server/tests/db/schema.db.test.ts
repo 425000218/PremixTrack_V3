@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ConnectionPool } from 'mssql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PERMISSIONS } from '../../src/modules/auth/domain/permissions.js';
 import { connect, dbConfigured } from './dbSandbox.js';
 
 const baseline = JSON.parse(readFileSync(path.resolve(__dirname, '../../../database/baseline.json'), 'utf8')) as {
@@ -67,18 +68,22 @@ describe.skipIf(!dbConfigured)('PremixTrack_V3 trên SQL Server', () => {
     expect(bad).toEqual([]);
   });
 
-  it('seed: một dòng cfg_System, 4 vai trò, 57 quyền (21 + 20 + 10 + 6; ma trận bước 5a + F08b, cần migration 003 và 005 với DB cũ)', async () => {
+  // Chỉ kiểm 4 vai trò GỐC; bỏ qua vai trò tự tạo (vd FULL) vì chủ dự án có thể tạo thêm ở màn Phân quyền.
+  it('seed: một dòng cfg_System, 4 vai trò gốc đủ quyền (ADMIN = toàn bộ danh mục, PLANNER 20, FACTORY 10, VIEWER 6; DB cũ cần migration 003, 005, 008)', async () => {
     const [cfg] = await q<{ n: number; stale: number }>('SELECT COUNT(*) AS n, MAX(StaleDataDays) AS stale FROM dbo.cfg_System');
     expect(cfg).toEqual({ n: 1, stale: 2 });
     const perms = await q<{ r: string; n: number }>(
-      'SELECT RoleCode AS r, COUNT(*) AS n FROM dbo.sys_Role_Permission GROUP BY RoleCode ORDER BY RoleCode',
+      `SELECT RoleCode AS r, COUNT(*) AS n FROM dbo.sys_Role_Permission
+       WHERE RoleCode IN (N'ADMIN', N'PLANNER', N'FACTORY', N'VIEWER') GROUP BY RoleCode ORDER BY RoleCode`,
     );
     expect(perms).toEqual([
-      { r: 'ADMIN', n: 21 },
+      { r: 'ADMIN', n: PERMISSIONS.length },
       { r: 'FACTORY', n: 10 },
       { r: 'PLANNER', n: 20 },
       { r: 'VIEWER', n: 6 },
     ]);
+    const roles = await q<{ r: string }>(`SELECT RoleCode AS r FROM dbo.sys_Role WHERE RoleCode IN (N'ADMIN', N'PLANNER', N'FACTORY', N'VIEWER')`);
+    expect(roles.map((x) => x.r).sort()).toEqual(['ADMIN', 'FACTORY', 'PLANNER', 'VIEWER']);
     const [role] = await q<{ name: string }>(`SELECT RoleName AS name FROM dbo.sys_Role WHERE RoleCode = 'ADMIN'`);
     expect(role.name).toBe('Quản trị hệ thống');
   });

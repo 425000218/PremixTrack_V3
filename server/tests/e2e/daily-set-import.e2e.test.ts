@@ -138,8 +138,8 @@ describe('AC-SUP-08.3 và quyền: đăng nhập, import.run, import.view, phạ
     for (const url of [HISTORY, `${HISTORY}/1`]) await http().get(url).expect(401);
   });
 
-  it('thiếu import.run (ADMIN sau 5a, FACTORY, VIEWER) → 403 ở 4 route ghi, không ghi gì', async () => {
-    for (const who of ['admin', 'factory', 'viewer'] as Who[]) {
+  it('thiếu import.run (FACTORY, VIEWER; ADMIN có đủ quyền từ BR-58) → 403 ở 4 route ghi, không ghi gì', async () => {
+    for (const who of ['factory', 'viewer'] as Who[]) {
       for (const url of [SET_PREVIEW, SET_COMMIT]) expect((await postSet(url, who).expect(403)).body.error.code).toBe('FORBIDDEN');
       for (const url of [FC_PREVIEW, FC_COMMIT]) expect((await postForecast(url, who).expect(403)).body.error.code).toBe('FORBIDDEN');
     }

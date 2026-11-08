@@ -155,10 +155,11 @@ describe('đăng nhập và quyền (Q-028: view cho ADMIN, PLANNER; edit chỉ 
     expect(needs.upsertCalls).toBe(0);
   });
 
-  it('ADMIN chỉ xem: GET 200; thêm, đổi trạng thái → 403, không ghi gì', async () => {
+  it('BR-58: ADMIN có purchase-need.view → GET 200; VIEWER không có quyền nào của F08b → 403 (xem, thêm, đổi trạng thái), không ghi gì', async () => {
     await http().get('/api/v1/purchase-needs').set(bearer(tok.admin)).expect(200);
-    await add('admin', P_SHORT).expect(403);
-    await http().put('/api/v1/purchase-needs/1/status').set(bearer(tok.admin)).send({ status: 'DROPPED' }).expect(403);
+    await http().get('/api/v1/purchase-needs').set(bearer(tok.viewer)).expect(403);
+    await add('viewer', P_SHORT).expect(403);
+    await http().put('/api/v1/purchase-needs/1/status').set(bearer(tok.viewer)).send({ status: 'DROPPED' }).expect(403);
     expect(needs.upsertCalls).toBe(0);
   });
 });

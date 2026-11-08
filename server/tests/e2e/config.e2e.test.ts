@@ -395,7 +395,7 @@ describe('PUT /factory-materials/:factoryId/:materialId/tracking (BR-52)', () =>
     await http().put(trackUrl(HG_PO)).set(bearer(tok.planner)).send({ isTracked: true }).expect(200);
   });
 
-  it.each(['factory', 'viewer', 'admin'] as const)('AC-SUP-02.3: %s không có factory-material.edit → 403, không ghi (ADMIN cũng không)', async (who) => {
+  it.each(['factory', 'viewer'] as const)('AC-SUP-02.3: %s không có factory-material.edit → 403, không ghi', async (who) => {
     const res = await http().put(trackUrl(BD_FC)).set(bearer(tok[who])).send({ isTracked: false }).expect(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
     expect(write.calls).toHaveLength(0);

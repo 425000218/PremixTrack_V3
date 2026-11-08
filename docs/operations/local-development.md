@@ -557,3 +557,19 @@ sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i $env:TEMPold_LoadSnapshot.sql
 sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i $env:TEMPold_ImportForecast.sql
 sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP TABLE dbo.cfg_Forecast_Selection"   # tùy chọn; 3 SP forecast có thể để nguyên
 ```
+
+## ADMIN toàn quyền (BR-58, migration 008) — chờ chủ dự án duyệt
+
+Quyền hiệu lực của ADMIN tính trong code (đủ mọi mã), nên mã mới chạy ngay khi deploy; migration chỉ làm dữ liệu `sys_Role_Permission` khớp (ADMIN 21 → 31 dòng, tổng ma trận gốc 57 → 67). Chỉ THÊM dòng, chạy lại được, không đụng vai trò khác (kể cả vai trò tự tạo như `FULL`).
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/008_admin_full_permissions.sql
+```
+
+Kiểm tra (chỉ đọc): ADMIN phải có 31 dòng. Rồi `cd server; npm run test:db` (ca `seed:` ở `schema.db.test.ts` chỉ đếm 4 vai trò gốc, bỏ qua vai trò tự tạo).
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS AdminQuyen FROM dbo.sys_Role_Permission WHERE RoleCode = N'ADMIN'"
+```
+
+Hoàn tác: `git revert` PR (code về bộ 21 mã) rồi xóa 10 dòng thêm: `DELETE FROM dbo.sys_Role_Permission WHERE RoleCode = N'ADMIN' AND PermissionCode IN (N'demand-override.edit', N'import.run', N'factory-material.edit', N'block.create', N'block.release', N'delivery-plan.edit', N'purchase-request.create', N'purchase-request.status', N'purchase-request.export', N'purchase-need.edit')`.

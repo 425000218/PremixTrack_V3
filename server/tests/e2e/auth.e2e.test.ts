@@ -174,12 +174,13 @@ describe('POST /auth/login, GET /auth/me (AC-01.01)', () => {
     expect(JSON.stringify(me.body)).not.toContain(res.body.data.accessToken);
   });
 
-  it('AC-ADM-04.4: ADMIN có đúng bộ 21 quyền cố định; FACTORY thấy đúng nhà máy được gán', async () => {
+  it('AC-ADM-04.4: ADMIN có đủ mọi quyền trong danh mục (BR-58); FACTORY thấy đúng nhà máy được gán', async () => {
     const adminToken = await loginAs(t, 'ADMIN');
     const factoryToken = await loginAs(t, 'FACTORY');
     const admin = await t.http().get('/api/v1/auth/me').set(bearer(adminToken)).expect(200);
     expect(admin.body.data.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
-    expect(admin.body.data.permissions).toHaveLength(21);
+    expect(admin.body.data.permissions).toEqual([...PERMISSIONS]);
+    expect(admin.body.data.permissions).toHaveLength(31);
     const factory = await t.http().get('/api/v1/auth/me').set(bearer(factoryToken)).expect(200);
     expect(factory.body.data).toMatchObject({ factoryScope: 'ASSIGNED', factoryIds: [2, 5] });
   });
