@@ -2,7 +2,7 @@
 // phân trang Tất cả / 50 / 20 / 10. Người có purchase-request.export chọn dòng để Xuất Excel; người có purchase-request.status
 // đổi trạng thái đề nghị SENT (MATCHED cần số PO, hủy phải xác nhận). Lọc, cắt trang, phạm vi nhà máy do API xử lý.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
@@ -15,6 +15,8 @@ import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest, t
 import { ChangeStatusDialog } from './RequestDialogs';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
+import { Drawer } from '../ui/Drawer';
+import { RequestDetail } from './DetailPanels';
 
 const STATUS_CLASS: Record<RequestStatus, string> = {
   SENT: 'border border-primary/40 bg-primary-tint text-primary',
@@ -22,6 +24,11 @@ const STATUS_CLASS: Record<RequestStatus, string> = {
   EXPIRED: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
   CANCELLED: 'border border-line-strong bg-surface-muted text-fg',
 };
+
+function StatusChip({ status }: { status: RequestStatus }) {
+  const { t } = useI18n();
+  return <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.purchaseRequests.requestStatus[status]}</span>;
+}
 
 export function RequestListTab({
   canStatus,
@@ -54,6 +61,8 @@ export function RequestListTab({
   const [picked, setPicked] = useState<Map<number, string>>(new Map());
   const [changing, setChanging] = useState<PurchaseRequest | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [detail, setDetail] = useState<PurchaseRequest | null>(null); // dòng đang mở ở panel chi tiết
+  const tableRef = useRef<HTMLDivElement>(null);
 
   const queryString = useMemo(() => toQueryString(query, { status, factoryId, dateFrom, dateTo }), [query, status, factoryId, dateFrom, dateTo]);
 
@@ -163,7 +172,7 @@ export function RequestListTab({
       sortKey: 'status',
       render: (r) => (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>
+          <StatusChip status={r.requestStatus} />
           {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
           {canStatus && r.requestStatus === 'SENT' && (
             <Button size="sm" onClick={() => setChanging(r)}>
@@ -245,6 +254,7 @@ export function RequestListTab({
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
+      <div ref={tableRef}>
       <DataTable
           toolbarCard
           activeFilterCount={countActiveFilters({ search: query.search.trim(), status, factoryId, dateFrom, dateTo }, ['search'])}
@@ -258,13 +268,35 @@ export function RequestListTab({
           searchPlaceholder={pr.list.searchPlaceholder}
           emptyText={error ? pr.emptyError : filtered ? pr.list.emptyFiltered : pr.list.empty}
           filters={filterControls}
+          onRowClick={(r: PurchaseRequest) => setDetail(r)}
+          selectedKey={detail ? detail.requestId : null}
         />
+      </div>
+      {detail && (
+        <Drawer
+          title={pr.detail.requestTitle(detail.requestCode)}
+          subtitle={`${detail.factoryCode} · ${detail.materialCode}`}
+          size="md"
+          onClose={() => setDetail(null)}
+          restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${detail.requestId}"]`)}
+          footer={
+            canStatus && detail.requestStatus === 'SENT' ? (
+              <Button variant="primary" onClick={() => setChanging(detail)}>
+                {pr.changeStatus}
+              </Button>
+            ) : undefined
+          }
+        >
+          <RequestDetail request={detail} status={<StatusChip status={detail.requestStatus} />} />
+        </Drawer>
+      )}
       {changing && (
         <ChangeStatusDialog
           request={changing}
           onClose={() => setChanging(null)}
           onSaved={(r) => {
             setChanging(null);
+            setDetail(null); // đề nghị đã đổi: bỏ panel đang mở số cũ
             onNotice(held((m) => m.purchaseRequests.list.changed(r.requestCode, r.requestStatus, r.matchedPoNumber)));
             setReloadKey((k) => k + 1);
           }}

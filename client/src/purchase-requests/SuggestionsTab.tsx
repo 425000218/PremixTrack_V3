@@ -2,7 +2,7 @@
 // tìm NL, sắp xếp, phân trang Tất cả / 50 / 20 / 10. Người có purchase-request.create chọn dòng (giữ khi đổi trang), sửa lượng, NCC,
 // ngày cần rồi tạo; một dòng lỗi thì server không ghi dòng nào. Lượng gợi ý do server tính (kết quả vị thế), ở đây không tính lại.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
 import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
@@ -16,6 +16,8 @@ import { Button } from '../ui/Button';
 import { ConfirmCreateDialog } from './ConfirmCreateDialog';
 import type { SummaryLine } from './createSummary';
 import { Field, Input, Select } from '../ui/Field';
+import { Drawer } from '../ui/Drawer';
+import { PairLink, SuggestionDetail } from './DetailPanels';
 
 /** Dòng đang chọn: giá trị người dùng sửa (chuỗi, để gõ dở được). Khóa = nhà máy | nguyên liệu. */
 interface Draft {
@@ -48,6 +50,8 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
   const [selected, setSelected] = useState<Map<string, Draft>>(new Map());
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [detail, setDetail] = useState<Suggestion | null>(null); // dòng đang mở ở panel chi tiết
+  const tableRef = useRef<HTMLDivElement>(null);
 
   const queryString = useMemo(() => toQueryString(query, { factoryId, level, snapshotDate }), [query, factoryId, level, snapshotDate]);
 
@@ -358,6 +362,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
+      <div ref={tableRef}>
       <DataTable
           toolbarCard
           activeFilterCount={countActiveFilters({ search: query.search.trim(), factoryId, level, snapshotDate }, ['search'])}
@@ -373,7 +378,22 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           searchPlaceholder={sg.searchPlaceholder}
           emptyText={error ? pr.emptyError : filtered ? sg.emptyFiltered : sg.empty}
           filters={filterControls}
+          onRowClick={(r: Suggestion) => setDetail(r)}
+          selectedKey={detail ? keyOf(detail) : null}
         />
+      </div>
+      {detail && (
+        <Drawer
+          title={pr.detail.suggestionTitle(whereOf(detail))}
+          subtitle={detail.materialName}
+          size="md"
+          onClose={() => setDetail(null)}
+          restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${keyOf(detail)}"]`)}
+          footer={<PairLink row={detail} />}
+        >
+          <SuggestionDetail row={detail} />
+        </Drawer>
+      )}
       {confirming && <ConfirmCreateDialog lines={summaryLines} busy={busy} onCancel={() => setConfirming(false)} onConfirm={create} />}
     </div>
   );
