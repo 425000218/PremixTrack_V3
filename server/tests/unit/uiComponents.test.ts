@@ -775,13 +775,30 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(pos).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg}');
     expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
     const keys = [...pos.matchAll(/^ {4,6}(?:\{ )?key: '(\w+)'/gm)].map((m) => m[1]);
-    expect(keys).toEqual(['materialCode', 'level', 'doi', 'stockoutDate', 'sohKg', 'availableKg', 'dailyKg', 'inTransitKg', 'poPendingKg', 'dataWarnings']);
+    expect(keys).toEqual(['materialCode', 'level', 'doi', 'stockoutDate', 'coverDoi', 'needByDate', 'orderByDate', 'sohKg', 'availableKg', 'dailyKg', 'inTransitKg', 'poPendingKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings']);
     const ui = read('position/positionUi.tsx');
     expect(ui).toContain('blocked !== null && blocked > 0 && (');
     expect(ui).toContain('value > 0 ? <strong className="font-bold text-danger">');
     const detail = read('position/PositionDetailBody.tsx');
     expect(detail).toContain('<BlockedKg value={p.blockedKg} />');
     expect(detail).toContain('<BlockedKg value={b.blockedKg} />');
+  });
+
+  it('AC-POS-01.17: cột tham khảo mới của Vị thế: 3 cột bảo vệ/mốc ngày hiện mặc định (minor), 3 cột tiêu hao/dự báo tắt mặc định (defaultHidden), đều sắp xếp được', () => {
+    const pos = read('position/PositionPage.tsx');
+    for (const key of ['coverDoi', 'needByDate', 'orderByDate']) {
+      expect(pos, key).toMatch(new RegExp(`key: '${key}'[\\s\\S]{0,300}minor: true`));
+      expect(pos, key).not.toMatch(new RegExp(`key: '${key}'[^\\n]*defaultHidden`));
+    }
+    for (const key of ['prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg']) {
+      expect(pos, key).toMatch(new RegExp(`key: '${key}', label: [^\\n]*sortKey: '${key}'[^\\n]*defaultHidden: true`));
+    }
+    // Chưa có cột Ngưỡng % và Lịch giao 7N: chờ chủ dự án chốt công thức (Q-065, Q-066, Q-067)
+    expect(pos).not.toMatch(/key: '(thresholdPct|delivery7d)/);
+    const msg = read('i18n/messages/position.ts');
+    for (const label of ["cover: 'Ngày được bảo vệ'", "needBy: 'Cần hàng về trước'", "orderBy: 'Đặt muộn nhất'", "prevMonth: 'Tiêu hao tháng trước (kg)'", "mtd: 'Tiêu hao MTD (kg)'", "forecast: 'Dự báo tháng (kg)'", "cover: 'Days covered'", "needBy: 'Needed by'", "forecast: 'Monthly forecast (kg)'"]) {
+      expect(msg).toContain(label);
+    }
   });
 
   it('AC-POS-01.6: chỉ bảng bật columnsId mới có nút "Cột"; bảng khác giữ nguyên, không đọc/ghi localStorage', () => {

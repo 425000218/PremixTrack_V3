@@ -59,6 +59,8 @@ export interface PositionRow {
   demandMonthKg: number | null;
   stdDailyKg: number | null;
   mtdUsageKg: number | null;
+  /** Tiêu hao cả tháng liền trước (BR-06b); null khi không có Movement tháng trước. */
+  prevMonthUsageKg: number | null;
   activeDays: number;
   actualDailyKg: number;
   dailyKg: number;
@@ -73,6 +75,13 @@ export interface PositionRow {
   poLateAge: PoAge | null;
   dataWarnings: PositionFlag[];
   usageDeviation: UsageDeviation | null;
+}
+
+/** Dòng của GET /position: dòng vị thế + hai mốc dự phóng (BR-34a, Q-065). */
+export interface PositionListRow extends PositionRow {
+  needByDate: string | null;
+  orderByDate: string | null;
+  orderByMissing: 'NO_SUPPLIER' | 'NO_LEAD_TIME' | 'BEYOND_HORIZON' | null;
 }
 
 export interface DemandOverrideInEffect {
@@ -110,8 +119,8 @@ export interface PositionDetail {
   };
 }
 
-export function listPosition(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<PositionRow[]>> {
-  return apiGet<PositionRow[]>(`/position?${queryString}`, signal);
+export function listPosition(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<PositionListRow[]>> {
+  return apiGet<PositionListRow[]>(`/position?${queryString}`, signal);
 }
 
 export async function listSnapshotDates(signal?: AbortSignal): Promise<string[]> {
