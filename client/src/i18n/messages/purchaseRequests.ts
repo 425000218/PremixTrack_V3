@@ -130,6 +130,18 @@ export const vi = {
     needByAria: (where: string) => `Ngày cần ${where}`,
   },
 
+  detail: {
+    suggestionTitle: (where: string) => `Gợi ý ${where}`,
+    requestTitle: (code: string) => `Đề nghị ${code}`,
+    needTitle: (where: string) => `Cần mua ${where}`,
+    openPair: 'Xem chi tiết cặp',
+    available: 'Tồn khả dụng (kg)',
+    stockout: 'Hết hàng dự kiến',
+    orderBy: 'Đặt muộn nhất',
+    createdAt: 'Thời điểm tạo',
+    extraError: 'Không tải được tồn khả dụng và ngày đặt muộn nhất của cặp; các số còn lại lấy từ dòng gợi ý.',
+  },
+
   dialog: {
     title: 'Đổi trạng thái đề nghị',
     matchedLabel: 'Đã có PO (MATCHED)',
@@ -270,6 +282,18 @@ export const en: typeof vi = {
     qtyAria: (where: string) => `Request quantity ${where}`,
     supplierAria: (where: string) => `Supplier ${where}`,
     needByAria: (where: string) => `Need by ${where}`,
+  },
+
+  detail: {
+    suggestionTitle: (where: string) => `Suggestion ${where}`,
+    requestTitle: (code: string) => `Request ${code}`,
+    needTitle: (where: string) => `Need ${where}`,
+    openPair: 'View pair details',
+    available: 'Available stock (kg)',
+    stockout: 'Expected stock-out',
+    orderBy: 'Latest order date',
+    createdAt: 'Created at',
+    extraError: "Could not load the pair's available stock and latest order date; the other figures come from the suggestion row.",
   },
 
   dialog: {

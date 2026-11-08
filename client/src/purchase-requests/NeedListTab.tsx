@@ -2,7 +2,7 @@
 // phân trang Tất cả / 50 / 20 / 10. Người có purchase-need.edit đổi trạng thái dòng CHỜ sang ĐÃ CHUYỂN hoặc BỎ (trạng thái cuối).
 // "Đã chuyển" chỉ là nhãn: hệ thống KHÔNG tự tạo đề nghị mua. Lượng thiếu do server tính tới hết 28 ngày dự phóng + mức an toàn (Q-027).
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
@@ -16,6 +16,8 @@ import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
+import { Drawer } from '../ui/Drawer';
+import { NeedDetail } from './DetailPanels';
 
 const STATUS_CLASS: Record<NeedStatus, string> = {
   WAITING: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
@@ -38,6 +40,8 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const [error, setError] = useState<Held | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [changing, setChanging] = useState<PurchaseNeed | null>(null);
+  const [detail, setDetail] = useState<PurchaseNeed | null>(null); // dòng đang mở ở panel chi tiết
+  const tableRef = useRef<HTMLDivElement>(null);
 
   const queryString = useMemo(() => toQueryString(query, { status, factoryId }), [query, status, factoryId]);
 
@@ -145,6 +149,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
+      <div ref={tableRef}>
       <DataTable
           toolbarCard
           activeFilterCount={countActiveFilters({ search: query.search.trim(), status, factoryId }, ['search'])}
@@ -160,13 +165,35 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           searchPlaceholder={pr.needs.searchPlaceholder}
           emptyText={error ? pr.emptyError : filtered ? pr.needs.emptyFiltered : pr.needs.empty}
           filters={filterControls}
+          onRowClick={(r: PurchaseNeed) => setDetail(r)}
+          selectedKey={detail ? detail.needId : null}
         />
+      </div>
+      {detail && (
+        <Drawer
+          title={pr.detail.needTitle(`${detail.factoryCode} · ${detail.materialCode}`)}
+          subtitle={detail.materialName}
+          size="md"
+          onClose={() => setDetail(null)}
+          restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${detail.needId}"]`)}
+          footer={
+            canEdit && detail.needStatus === 'WAITING' ? (
+              <Button variant="primary" onClick={() => setChanging(detail)}>
+                {pr.changeStatus}
+              </Button>
+            ) : undefined
+          }
+        >
+          <NeedDetail need={detail} status={<span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[detail.needStatus]}`}>{pr.needStatus[detail.needStatus]}</span>} />
+        </Drawer>
+      )}
       {changing && (
         <ChangeNeedDialog
           need={changing}
           onClose={() => setChanging(null)}
           onSaved={(n) => {
             setChanging(null);
+            setDetail(null); // dòng đã đổi: bỏ panel đang mở số cũ
             onNotice(held((m) => m.purchaseRequests.needs.changed(n.factoryCode, n.materialCode, m.purchaseRequests.needStatus[n.needStatus])));
             setReloadKey((k) => k + 1);
           }}

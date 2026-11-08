@@ -961,3 +961,80 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<div className="overflow-x-auto rounded border border-line">');
   });
 });
+
+describe('Panel chi tiết ở Đề nghị mua (AC-SUP-07.8, .9, .10)', () => {
+  const tabs = ['SuggestionsTab.tsx', 'RequestListTab.tsx', 'NeedListTab.tsx'];
+
+  it('AC-SUP-07.8: bấm dòng mở Drawer ở cả ba tab, dòng đang mở được tô, dữ liệu lấy từ dòng bảng', () => {
+    for (const f of tabs) {
+      const src = read('purchase-requests/' + f);
+      expect(src, f).toContain('onRowClick={(r: ');
+      expect(src, f).toContain('setDetail(r)');
+      expect(src, f).toContain('selectedKey=');
+      expect(src, f + ' dùng chung Drawer của Vị thế').toContain("import { Drawer } from '../ui/Drawer';");
+      expect(src, f).toContain('{detail && (');
+    }
+    // bấm ô chọn, ô nhập lượng/NCC/ngày, nút, liên kết không mở dòng: DataTable bỏ qua phần tử tương tác
+    const table = read('ui/DataTable.tsx');
+    expect(table).toContain("const INTERACTIVE = 'a,button,input,select,textarea,label,summary';");
+    expect(table).toContain('if (!(e.target as HTMLElement).closest(INTERACTIVE)) onRowClick(row);');
+    // ô chọn nằm trong <label>, ô lượng/NCC/ngày là input/select
+    const sug = read('purchase-requests/SuggestionsTab.tsx');
+    expect(sug).toContain('<label className="flex size-6');
+    expect(sug).toContain('<PairLink row={detail} />');
+    expect(sug).toContain('<SuggestionDetail row={detail} />');
+  });
+
+  it('AC-SUP-07.8: panel Gợi ý chỉ gọi GET /position/detail sẵn có, không endpoint mới, không tính lại công thức (G3)', () => {
+    const p = read('purchase-requests/DetailPanels.tsx');
+    expect(p).toContain('getPositionDetail(');
+    expect(p).not.toMatch(/fetch\(|apiRequest\(|apiGet\(|\/ ?30|\* ?30/);
+    expect(p).toContain('/position/detail?factoryId=');
+    for (const k of ['availableKg', 'orderByDate', 'matchedPoNumber', 'shortageKg']) expect(p, k).toContain(k);
+  });
+
+  it('AC-SUP-07.9: panel đóng bằng Esc, × hoặc nền mờ và trả focus về đúng dòng; trạng thái bảng (lọc, trang, chọn) nằm ở tab nên giữ nguyên', () => {
+    const d = read('ui/Drawer.tsx');
+    expect(d).toContain('isCloseKey(e.key)');
+    expect(d).toContain('onClick={onClose}');
+    for (const f of tabs) {
+      const src = read('purchase-requests/' + f);
+      expect(src, f).toContain('restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key=');
+      expect(src, f).toContain('onClose={() => setDetail(null)}');
+      expect(src, f).toContain('size="md"');
+    }
+    // mở/đóng panel chỉ đổi state `detail`, không đụng bộ chọn/lọc/trang
+    const sug = read('purchase-requests/SuggestionsTab.tsx');
+    expect(sug.match(/setDetail\([^)]*\)/g)?.length).toBeGreaterThan(0);
+    expect(sug).not.toMatch(/setDetail\([^\n]*(setSelected|setQuery)/);
+  });
+
+  it('AC-SUP-07.10: nút "Đổi trạng thái" trong panel chỉ hiện khi có quyền và đúng trạng thái, dùng lại hộp thoại của bảng', () => {
+    const list = read('purchase-requests/RequestListTab.tsx');
+    expect(list).toContain("canStatus && detail.requestStatus === 'SENT' ? (");
+    expect(list).toContain('onClick={() => setChanging(detail)}');
+    const needs = read('purchase-requests/NeedListTab.tsx');
+    expect(needs).toContain("canEdit && detail.needStatus === 'WAITING' ? (");
+    expect(needs).toContain('onClick={() => setChanging(detail)}');
+    // đổi xong thì đóng panel (số cũ) và tải lại bảng; hộp thoại vẽ sau Drawer nên nằm trên và nhận Esc trước (modalStack)
+    for (const [name, src] of [['Đề nghị', list], ['Cần mua', needs]] as const) {
+      expect(src, name).toContain('setDetail(null); //');
+      expect(src, name).toContain('setReloadKey((k) => k + 1)');
+      expect(src.indexOf('<Drawer'), name + ': hộp thoại sau Drawer').toBeLessThan(src.indexOf('{changing && ('));
+    }
+    // tab Gợi ý không có nút đổi trạng thái; không có đổi trạng thái hàng loạt (G6)
+    expect(read('purchase-requests/SuggestionsTab.tsx')).not.toContain('setChanging');
+    for (const f of tabs) expect(read('purchase-requests/' + f), f).not.toMatch(/bulk|hàng loạt|changeStatusMany/i);
+  });
+
+  it('AC-SUP-07.9: chữ panel có VI và EN, màu chỉ qua token, vùng bấm ≥ 40px', () => {
+    const msg = read('i18n/messages/purchaseRequests.ts');
+    for (const k of ['suggestionTitle:', 'requestTitle:', 'needTitle:', 'openPair:', 'available:', 'stockout:', 'orderBy:', 'extraError:']) {
+      expect(msg.split(k).length - 1, k + ' có vi và en').toBe(2);
+    }
+    expect(rawCount(read('purchase-requests/DetailPanels.tsx'))).toBe(0);
+    const d = read('ui/Drawer.tsx');
+    expect(d).toContain('size-10'); // nút × 40×40
+    expect(d).toContain('sm:max-w-xl'); // dưới 640px tràn chiều ngang
+  });
+});
