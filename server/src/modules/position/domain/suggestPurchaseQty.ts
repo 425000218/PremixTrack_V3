@@ -1,6 +1,6 @@
 // Gợi ý mua của một cặp tại ngày chốt (FEATURE-08, TASK-029): nơi duy nhất tính lượng gợi ý (DEC-04); frontend không tính lại.
 // BR-25: DOI < Critical → 10 ngày tiêu hao; Critical ≤ DOI ≤ Warning → 8 ngày; còn lại 0. Mốc là CriticalDays, WarningDays
-// của cfg_System (không theo ghi đè của cặp), so trên DOI chưa làm tròn. BR-25a: trừ PO đang về và đề nghị đang SENT.
+// của cfg_System (không theo ghi đè của cặp), so trên DOI chưa làm tròn. BR-25a: trừ PO chưa giao và đề nghị đang SENT.
 import { round } from './calculatePosition.js';
 
 /** Số ngày tiêu hao gợi ý mua theo BR-25. */
@@ -15,7 +15,7 @@ export interface SuggestPurchaseInput {
   /** `CriticalDays`, `WarningDays` của cfg_System. */
   criticalDays: number;
   warningDays: number;
-  /** PO đang về của cặp ở ngày chốt (BR-19b). */
+  /** PO chưa giao của cặp ở ngày chốt (BR-19b). */
   poPendingKg: number;
   /** Tổng đề nghị đang SENT của cặp. */
   sentKg: number;
@@ -26,7 +26,7 @@ export interface PurchaseSuggestion {
   coverDays: number;
   /** Lượng BR-25 = số ngày × tiêu hao/ngày, kg nguyên (BR-01a). */
   baseKg: number;
-  /** max(0, lượng BR-25 − PO đang về − đang SENT), kg nguyên (BR-25a). */
+  /** max(0, lượng BR-25 − PO chưa giao − đang SENT), kg nguyên (BR-25a). */
   suggestedKg: number;
 }
 

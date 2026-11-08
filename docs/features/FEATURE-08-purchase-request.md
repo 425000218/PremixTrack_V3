@@ -21,7 +21,7 @@ ADMIN, PLANNER.
 | needByDate | Không | ≥ ngày tạo |
 
 ## Luồng thành công
-1. Mở trang → danh sách cặp có gợi ý > 0 tại ngày chốt (BR-25, BR-25a), kèm số liệu để hiểu gợi ý (DOI, tiêu hao/ngày, lượng BR-25, PO đang về, đang SENT).
+1. Mở trang → danh sách cặp có gợi ý > 0 tại ngày chốt (BR-25, BR-25a), kèm số liệu để hiểu gợi ý (DOI, tiêu hao/ngày, lượng BR-25, PO chưa giao, đang SENT).
 2. Chọn, sửa số lượng; NCC và ngày cần đã điền sẵn, sửa được (NCC = NCC của dòng PO Pending gần nhất của cặp; ngày cần = ngày dự kiến hết hàng, sớm hơn hôm nay thì lấy hôm nay) → Tạo → mỗi đề nghị có mã tự sinh duy nhất, trạng thái SENT.
 3. Chọn đề nghị → Xuất Excel (mã, NM, NL, NCC, kg, ngày cần).
 4. Khi PO được tạo trên D365 → đổi MATCHED kèm số PO (thủ công; tự khớp là phần C). Đề nghị không còn cần → EXPIRED hoặc CANCELLED (BR-27a).

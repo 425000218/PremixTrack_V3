@@ -382,7 +382,7 @@ AC (từ TASK-036, đã đạt ở dự án cũ): AC-T36.01 quyền gọi API đ
 
 | Bước | Mô tả |
 |---|---|
-| Gợi ý | Danh sách cặp có gợi ý > 0 tại ngày chốt (BR-25, BR-25a), kèm mức, DOI, tiêu hao/ngày, số ngày BR-25, lượng BR-25, PO đang về, đang SENT, gợi ý |
+| Gợi ý | Danh sách cặp có gợi ý > 0 tại ngày chốt (BR-25, BR-25a), kèm mức, DOI, tiêu hao/ngày, số ngày BR-25, lượng BR-25, PO chưa giao, đang SENT, gợi ý |
 | Tạo | Chọn, sửa số lượng (> 0, mặc định = gợi ý); NCC điền sẵn = NCC của dòng PO Pending gần nhất của cặp; ngày cần điền sẵn = ngày dự kiến hết hàng (sớm hơn hôm nay → hôm nay), ≥ ngày tạo. Mỗi đề nghị có mã tự sinh duy nhất, trạng thái SENT. Một dòng lỗi → không ghi dòng nào |
 | Xuất Excel | Chọn nhiều → file gồm mã, NM, NL, NCC, kg, ngày cần |
 | Đổi trạng thái | BR-27, BR-27a |
@@ -568,7 +568,7 @@ Nơi duy nhất ghi quy tắc trong dự án mới nên là `docs/domain/busines
 | BR-20 | Hàng đi đường đến NM X tại C = tổng `ShippedQtyKg` của TO đến X có trạng thái khác Created, `ShippedDate ≤ C`, và (`ReceivedDate` rỗng hoặc > C). TO Created chỉ là kế hoạch, không tính | CONFIRMED |
 | BR-20a | Tồn nhà máy nhận tăng theo `ReceivedQtyKg` (Received quantity); `Posted Qty to onhand` là của kế toán, không dùng (chủ dự án 25/10/2026, BR-47) | CONFIRMED |
 | BR-16 | Xem ngày chốt cũ: PO Pending dùng **đúng bản của C**; phiếu nhận sau C **chỉ hiển thị** (`receivedAfterKg`), không cộng vào tồn (tránh đếm hai lần với PO Pending) | CONFIRMED |
-| BR-16a | Số ngày được bảo vệ = (tồn khả dụng + đi đường + PO đang về) ÷ tiêu hao/ngày; chỉ hiển thị, không dùng xếp mức | CONFIRMED |
+| BR-16a | Số ngày được bảo vệ = (tồn khả dụng + đi đường + PO chưa giao) ÷ tiêu hao/ngày; chỉ hiển thị, không dùng xếp mức | CONFIRMED |
 | BR-34 | Dự phóng tồn theo ngày cho t = C+1 … C+28. Mọi ngày dùng một tiêu hao/ngày d của C (BR-08). tồn(C) = tồn khả dụng; tồn(t) = tồn(t−1) + về(t) − d. **Tầng 1 "đã lên lịch"**: về(t) = kế hoạch giao ngày t của cặp + TO đi đường (xếp ở C+1). **Tầng 2 "theo đề xuất"** = tầng 1 + các lần giao đề xuất theo BR-36 với E = C+1, H = C+28 (nguồn là PO còn lại bản C; không theo ngày trên PO; không phụ thuộc hôm nay). Phần PO đã có kế hoạch sau C chỉ tính theo kế hoạch, không đếm hai lần. Chỉ hiển thị, **không** dùng xếp mức | CONFIRMED |
 | BR-34a | Mốc dự phóng, tính cho từng tầng: mốc(L) = ngày ngay trước ngày đầu tiên có tồn cuối ngày < L, không sớm hơn C; không có trong 28 ngày → không có mốc. **Hết hàng**: L = 0. **Cần hàng về trước**: L = d × số ngày an toàn (BR-35); tồn(C) đã < L → mốc là C, cờ "đã dưới mức an toàn". **Đặt muộn nhất** = mốc cần hàng về trước của tầng 2 − `LeadTimeDays` của NCC ở dòng PO Pending gần nhất của cặp (bản ≤ C); thiếu NCC hoặc lead time → không có (lý do `NO_SUPPLIER`, `NO_LEAD_TIME`; không chạm mức → `BEYOND_HORIZON`). Tồn không chặn ở 0 (âm = lượng thiếu cộng dồn). Kế hoạch không PO trừ vào PO theo BR-36c. Không tính kế hoạch có ngày ≤ C, phiếu nhận sau C, đề nghị mua | CONFIRMED |
 | BR-35 | Số ngày an toàn của cặp = `SafetyDays` của ngưỡng theo cặp (0–365, 1 số lẻ). Trống hoặc không có dòng → `CriticalDays` chung. Không thuộc thứ tự ngưỡng BR-12a, BR-12b. Quyền sửa như ghi đè ngưỡng | CONFIRMED |
@@ -604,7 +604,7 @@ Các cờ dưới đây **không đổi mức cảnh báo**. Ngưỡng nằm tro
 | BR-18a | Lượng nhận của POR = cột `Quantity`, đơn vị kiểm ở cột `Unit` | CONFIRMED |
 | BR-19 | PO Pending: lượng còn lại lấy nguyên cột "Deliver remainder", không tự tính đặt trừ nhận | CONFIRMED |
 | BR-19a | TO nạp theo kiểu cập nhật theo khóa (số TO, NL), giữ **bản mới nhất**: chỉ ghi đè khi ngày chốt của lần nạp ≥ ngày chốt đã ghi dòng đó; file cũ hơn chỉ thêm dòng chưa có | CONFIRMED |
-| BR-19b | Dòng PAG (hợp đồng khung) **tính như PO, không tách**: vị thế có một số "PO đang về" = tổng còn lại mọi dòng PO Pending của bản C; `DocType` vẫn lưu nhưng không dùng khi tính | CONFIRMED |
+| BR-19b | Dòng PAG (hợp đồng khung) **tính như PO, không tách**: vị thế có một số "PO chưa giao" = tổng còn lại mọi dòng PO Pending của bản C; `DocType` vẫn lưu nhưng không dùng khi tính | CONFIRMED |
 | BR-19c | **PO trễ hạn nhận.** Ngày trên dòng PO Pending (`DeliveryDate`) thực chất là **ngày tạo PO**. Tuổi PO = từ ngày tạo tới mốc tính tuổi (`PoAgeReference`: ngày chốt C hoặc hôm nay theo múi giờ ứng dụng), đếm số tháng dương lịch đủ rồi số ngày lẻ; cộng tháng vào ngày cuối tháng thì lấy ngày cuối tháng đích (31/05 + 1 tháng = 30/06, như `EDATE`). Dòng có tuổi ≥ `PoLateMonths` (mặc định 3) và còn lại > 0 là PO trễ hạn nhận. Không có ngày tạo, hoặc ngày tạo sau mốc → không tính. Cặp có ít nhất một dòng → cờ kèm tuổi dòng **cũ nhất** (vd "PO trễ hạn nhận: 3 tháng 2 ngày"). Chỉ hiển thị, không đổi mức. Dòng còn lại 0 kg không hiện trong chi tiết | CONFIRMED |
 | BR-31 | NM, NL, NCC, cặp NM–NL lấy từ Master Data, **chỉ đọc** trên web; nạp lại Master thì cập nhật theo mã, không xóa mã đã có dữ liệu. Web chỉ sửa thuộc tính riêng: ngưỡng, PIC, số lẻ hiển thị, lead time, bật/tắt theo dõi | CONFIRMED |
 | BR-31a | **Mã vắng mặt trong Master mới:** khi nạp Master, NM, NL, NCC, cặp NM–NL có trong CSDL mà không có trong file → đánh dấu **ngưng dùng** (`IsActive = 0`), ẩn khỏi bảng vị thế, bảng điều khiển, gợi ý mua, ô chọn; dữ liệu cũ giữ nguyên, vẫn xem được ở danh mục (lọc "ngưng dùng"). Xuất hiện lại trong file → bật lại. Khác `IsTracked` (người dùng tự tắt theo dõi) | Chủ dự án chốt 12/10/2026 (Q-037) — CONFIRMED |
@@ -626,7 +626,7 @@ Các cờ dưới đây **không đổi mức cảnh báo**. Ngưỡng nằm tro
 | BR-26c | Lưới kế hoạch giao: một tuần Thứ 2 → CN; nhập tấn tối đa 3 số lẻ (đổi đúng sang kg nguyên), > 0; sửa: ADMIN, PLANNER | CONFIRMED |
 | BR-26d | Tổng kế hoạch sau ngày chốt mới nhất của một PO > còn lại ở bản PO Pending mới nhất → cảnh báo, vẫn cho lưu | CONFIRMED |
 | BR-25 | Gợi ý mua: DOI < 7 → 10 ngày tiêu hao; 7 ≤ DOI ≤ 15 → 8 ngày; còn lại 0. Mốc 7, 15 là `CriticalDays`, `WarningDays` chung (không theo ghi đè cặp); 10 và 8 là hằng số; so trên DOI chưa làm tròn; tiêu hao/ngày theo BR-08; NO_DEMAND → 0 | CONFIRMED |
-| BR-25a | Gợi ý = max(0, lượng BR-25 − PO đang về của cặp ở ngày chốt − tổng đề nghị đang SENT của cặp); bằng 0 thì không hiện | CONFIRMED |
+| BR-25a | Gợi ý = max(0, lượng BR-25 − PO chưa giao của cặp ở ngày chốt − tổng đề nghị đang SENT của cặp); bằng 0 thì không hiện | CONFIRMED |
 | BR-27 | Đề nghị mua có trạng thái SENT, MATCHED, EXPIRED, CANCELLED; MATCHED phải có số PO; mã đề nghị được ghi vào ghi chú PO trên D365 để khớp lại | CONFIRMED |
 | BR-27a | Chỉ SENT đổi được trạng thái, đổi tay: SENT → MATCHED (bắt buộc số PO), EXPIRED hoặc CANCELLED. Ba trạng thái sau là cuối; không tự hết hạn | CONFIRMED |
 
@@ -1095,10 +1095,10 @@ Quy ước:
 | Nhịp tháng trước | Tiêu hao tháng trước ÷ số ngày chạy máy tháng trước; dùng khi tháng này mới có dưới 3 ngày chạy máy |
 | NL dùng ít | NL có nhu cầu dưới 1.000 kg/tháng; ngưỡng tồn dư 90 ngày thay vì 75 |
 | Nhu cầu tháng sửa tay | Số nhu cầu do ADMIN, PLANNER nhập thay cho Forecast, có ngày áp dụng và lý do |
-| PO đang về | Tổng lượng còn lại của mọi dòng PO Pending (gộp PO và PAG) tại ngày chốt |
+| PO chưa giao | Tổng lượng còn lại của mọi dòng PO Pending (gộp PO và PAG) tại ngày chốt |
 | PO trễ hạn nhận | Dòng PO tạo từ 3 tháng trở lên (mặc định) mà vẫn còn hàng chưa giao |
 | Hàng đi đường | Hàng điều chuyển đã xuất khỏi kho gửi, chưa nhận tại kho nhận |
-| Số ngày được bảo vệ | (Tồn khả dụng + đi đường + PO đang về) ÷ tiêu hao/ngày; chỉ để xem |
+| Số ngày được bảo vệ | (Tồn khả dụng + đi đường + PO chưa giao) ÷ tiêu hao/ngày; chỉ để xem |
 | Dự phóng tồn | Tính trước tồn cuối mỗi ngày trong 28 ngày tới |
 | Tầng 1, tầng 2 | Tầng 1: chỉ tính hàng đã lên lịch giao và hàng đi đường. Tầng 2: thêm các lần giao do hệ thống đề xuất từ PO còn lại |
 | Mốc | Ngày cuối cùng tồn còn ở trên mức L (hết hàng, hoặc mức an toàn) |

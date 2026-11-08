@@ -15,7 +15,7 @@ Với mỗi cặp (nhà máy, NL) tại ngày chốt C: tính tồn khả dụng
 ## Thay đổi theo nguồn 5 file ERP (DEC-10, 08/10/2026)
 - Tiêu hao thực tế lấy từ Wip Issue của Inventory Movement; ngày chạy máy tính từ số phát sinh từng ngày (BR-06, BR-15a). Domain có hàm thuần `position/domain/dailyMovement.ts` (TASK-008): trả số phát sinh và `basis` (`DIFF` = hiệu với ngày chốt trước cùng tháng; `MTD` = không có ngày chốt trước cùng tháng, lấy nguyên MTD — cách dùng khi thiếu ngày chốt: Q-017).
 - SOH = 0 khi cặp có trong Plant Items mà On Hand không có dòng (BR-15c). Chỉ tính các cặp đang bật theo dõi.
-- PO pending: một số `poPendingKg` ("PO đang về") gộp PO và PAG, cộng vào số ngày được bảo vệ (BR-19b, sửa 10/10/2026). Ngày trên dòng PO là **ngày tạo PO**; dòng tạo từ `PoLateMonths` tháng trở lên (mặc định 3) mà còn lại > 0 → cờ `PO_LATE_RECEIPT` "PO trễ hạn nhận: x tháng y ngày" (BR-19c, TASK-034).
+- PO pending: một số `poPendingKg` ("PO chưa giao") gộp PO và PAG, cộng vào số ngày được bảo vệ (BR-19b, sửa 10/10/2026). Ngày trên dòng PO là **ngày tạo PO**; dòng tạo từ `PoLateMonths` tháng trở lên (mặc định 3) mà còn lại > 0 → cờ `PO_LATE_RECEIPT` "PO trễ hạn nhận: x tháng y ngày" (BR-19c, TASK-034).
 - Forecast: nhu cầu tháng, nhiều version mỗi tháng (BR-15b); dùng version mới nhất có ngày lập ≤ C (BR-14). Bản 1 (trước khi có bộ nạp Forecast) tính với tiêu hao thực tế, gắn cờ "thiếu dự báo" `PROPOSED`; bản 2 dùng đủ BR-08.
 - Lọc theo Category và Nhóm (BR-32) thay cho `rmGroup`.
 

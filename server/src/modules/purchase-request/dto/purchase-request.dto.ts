@@ -140,7 +140,7 @@ export class SuggestionView {
   @ApiProperty({ description: 'Tiêu hao/ngày (BR-08)' }) dailyKg: number;
   @ApiProperty({ description: 'Số ngày tiêu hao gợi ý theo BR-25: 10 hoặc 8' }) coverDays: number;
   @ApiProperty({ description: 'Lượng BR-25 = số ngày × tiêu hao/ngày' }) baseKg: number;
-  @ApiProperty({ description: 'PO đang về của cặp ở ngày chốt (BR-19b)' }) poPendingKg: number;
+  @ApiProperty({ description: 'PO chưa giao của cặp ở ngày chốt (BR-19b)' }) poPendingKg: number;
   @ApiProperty({ description: 'Tổng đề nghị đang SENT của cặp' }) sentKg: number;
   @ApiProperty({ description: 'max(0, baseKg − poPendingKg − sentKg) (BR-25a); chỉ trả dòng > 0' }) suggestedKg: number;
   @ApiProperty({ type: String, format: 'date', nullable: true }) stockoutDate: string | null;

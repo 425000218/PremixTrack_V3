@@ -21,7 +21,7 @@
 | Ngày hết hàng | C + DOI | `StockoutDate` (chỉ tính) |
 | Mức cảnh báo | CRITICAL, WARNING, BALANCED, OVERSTOCK; trạng thái đặc biệt NO_DEMAND (BR-10, BR-11) | `AlertLevel` |
 | PO | Đơn mua hàng D365 | `PONumber` |
-| PO pending | Phần PO chưa giao, theo ngày chốt | `fact_PO_Pending.RemainingQtyKg` |
+| PO pending (nhãn "PO chưa giao") | Tổng còn lại (`RemainingQtyKg`) mọi dòng PO Pending, kể cả PAG, của bản PO Pending ở ngày chốt; không phải hàng đang đi đường (đó là "Đi đường" từ TO, BR-20). Chủ dự án chốt đổi tên 08/11/2026 | `fact_PO_Pending.RemainingQtyKg` |
 | PAG | Hợp đồng khung (purchase agreement) của D365; cột "Purchase order/PAG" có thể chứa loại số này (Q-012) | |
 | POR | Product receipt: phiếu nhận hàng từ NCC (file `POR.xlsx`) | `fact_PO_Receipt` |
 | TO | Transfer order: điều chuyển nội bộ giữa các kho (file `TO_inquiry.xlsx`) | `fact_Internal_Transfer` |
