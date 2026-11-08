@@ -23,7 +23,8 @@ interface Mod {
 }
 const dir = path.resolve(__dirname, '../../../client/src/purchase-requests');
 const { summarizeCreate } = (await import(/* @vite-ignore */ pathToFileURL(path.join(dir, 'createSummary.ts')).href)) as Mod;
-const src = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8');
+// Chuẩn hóa CRLF → LF: git trên Windows có thể trả về \r\n, khi đó regex theo "\n" ở ca 07.6 không khớp.
+const src = (f: string) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
 
 const L = (factoryCode: string, materialCode: string, qtyKg: number, supplierName: string | null): SummaryLine => ({ factoryCode, materialCode, materialName: `Tên ${materialCode}`, qtyKg, supplierName });
 
