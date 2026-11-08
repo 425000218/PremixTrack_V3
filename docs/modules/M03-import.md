@@ -40,7 +40,7 @@ Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `trans
 `auth`. Dữ liệu: ghi các bảng mà `position`, `blocks` (SOH), `delivery-plan` (PO, phiếu nhận), `transfer`, `data-freshness` đọc. Không import mã `position`.
 
 ## 11. Đề xuất TASK-du-bao-chot (ĐÃ DUYỆT 08/11/2026, Q-068 → Q-075; sẵn sàng code PR-A/B/C)
-Đã được chủ dự án duyệt (Q-068 → Q-075), **chưa code**. Chi tiết: `docs/plans/TASK-du-bao-chot-plan.md`. Story/AC: `US-SUP-11` (`AC-SUP-11.1 → .6`), `AC-SUP-03.3`. BR: `BR-55`, `BR-56`, `BR-57` (thay BR-14 khi duyệt).
+Đã được chủ dự án duyệt (Q-068 → Q-075). **Đã code (PR-B):** `controllers/forecast-version.controller.ts`, `services/forecast-version.services.ts`, `domain/forecastSelectionRules.ts`, `repositories/sql-forecast-version.repository.ts`; `usage` tính bằng `position/domain/forecastSelection.ts` (import chéo module có chủ đích, được `architecture.test.ts` kiểm). Lỗi: 400 (tháng không được chọn, ngày hiệu lực, trường sai), 404 (nhà máy / version), 409 (về mặc định khi đang mặc định; file có ngày bản sau ngày chốt mới nhất). Chi tiết: `docs/plans/TASK-du-bao-chot-plan.md`. Story/AC: `US-SUP-11` (`AC-SUP-11.1 → .6`), `AC-SUP-03.3`. BR: `BR-55`, `BR-56`, `BR-57` (thay BR-14 khi duyệt).
 
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|

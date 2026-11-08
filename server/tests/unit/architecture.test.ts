@@ -55,3 +55,23 @@ describe('hướng phụ thuộc của Domain', () => {
     expect(readFileSync(file, 'utf8')).not.toMatch(/process\.env|new Date\(\s*\)|Date\.now\(/);
   });
 });
+
+// Ngoại lệ có chủ đích (TASK-du-bao-chot, plan mục 8.2): module `import` được import MỘT hàm thuần của vị thế để cột "Đang dùng"
+// dùng cùng hàm chọn dự báo với bảng Vị thế (G3, một nơi tính). Mọi import khác từ `modules/position/` trong `modules/import/` là vi phạm.
+describe('import chéo module: import → position', () => {
+  const importDir = path.join(srcRoot, 'modules', 'import');
+  const ALLOWED = ['modules/position/domain/forecastSelection.ts', 'modules/position/domain/demandOverride.ts'];
+
+  it('module import chỉ lấy từ position đúng hai hàm thuần trong domain/ đã cho phép', () => {
+    const found = new Set<string>();
+    for (const file of filesUnder(importDir)) {
+      for (const spec of importsOf(file)) {
+        if (!spec.startsWith('.')) continue;
+        const resolved = path.relative(srcRoot, path.resolve(path.dirname(file), spec)).split(path.sep).join('/').replace(/\.js$/, '.ts');
+        if (resolved.startsWith('modules/position/')) found.add(resolved);
+      }
+    }
+    expect([...found].filter((f) => !ALLOWED.includes(f))).toEqual([]);
+    expect(found.has('modules/position/domain/forecastSelection.ts')).toBe(true);
+  });
+});

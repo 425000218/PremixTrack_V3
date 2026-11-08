@@ -5,6 +5,7 @@
 // TASK-024: PO và PAG gộp một số "PO chưa giao" (BR-19b). TASK-034: cờ "PO trễ hạn nhận" theo tuổi PO (BR-19c, poAge.ts).
 // Q-031, Q-025: tháng này dưới 3 ngày chạy máy (kể cả chưa có) → thực tế/ngày lấy thêm nhịp tháng trước (BR-07, BR-06b).
 // TASK-032: số sửa tay đang áp dụng tại C thay dự báo trong BR-05 và cơ sở "dùng ít" (BR-05a); dự báo của file vẫn trả về.
+import type { ForecastSource } from './forecastSelection.js';
 import { addDays } from '../../import/domain/dates.js';
 import { resolveThresholds, type SystemConfig, type ThresholdOverride, type Thresholds } from '../../master-data/domain/thresholds.js';
 import type { ActualUsage } from './actualUsage.js';
@@ -99,6 +100,8 @@ export interface PositionInput {
   forecastMonthKg: number | null;
   /** Ngày lập của version dự báo đang dùng (BR-14); null khi chưa có dự báo. */
   forecastVersionDate: string | null;
+  /** Nguồn của dự báo (BR-55): file mặc định hay file chốt đã chọn; bỏ trống / null khi chưa có dự báo. Chỉ chuyển sang kết quả để hiển thị. */
+  forecastSource?: ForecastSource | null;
   /** Số sửa tay áp dụng tại C (BR-05b, chọn bằng pickDemandOverride); null = dùng dự báo. */
   demandOverride: { demandKg: number; effectiveDate: string } | null;
   usage: ActualUsage;
@@ -114,6 +117,8 @@ export interface PositionResult {
   /** Dự báo của file (BR-14), kể cả khi đang dùng số sửa tay. */
   forecastMonthKg: number | null;
   forecastVersionDate: string | null;
+  /** BR-55: nguồn của dự báo, SELECTED (file chốt đã chọn) hoặc DEFAULT (mặc định); null khi không có dự báo. */
+  forecastSource: ForecastSource | null;
   /** Số sửa tay đang áp dụng tại C; null khi không có. */
   demandOverrideKg: number | null;
   /** Nhu cầu tháng dùng để tính BR-05: số sửa tay, không có thì dự báo; null khi cả hai không có. */
@@ -246,6 +251,7 @@ export function calculatePosition(input: PositionInput): PositionResult {
     availableKg,
     forecastMonthKg: input.forecastMonthKg,
     forecastVersionDate,
+    forecastSource: input.forecastSource ?? null,
     demandOverrideKg: override ? override.demandKg : null,
     demandMonthKg,
     stdDailyKg: stdDailyKg === null ? null : round(stdDailyKg, 2),

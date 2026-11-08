@@ -1,6 +1,7 @@
 // Interface lớp Repository của module F03 Nạp dữ liệu (Controller → Service ← Repository, đặc tả E.0).
 // Bước 4: nạp Master Data (plan TASK-B04). Bước 5 thêm bộ 5 file ngày chốt, Forecast, lịch sử nạp.
 import type { AuditEntry } from '../../common/audit/audit-writer.js';
+import type { AuditActor } from '../auth/ports.js';
 import type { DateRange } from './domain/dates.js';
 import type { ForecastRecord, ForecastRow } from './domain/forecast.js';
 import type { MasterData } from './domain/masterData.js';
@@ -329,3 +330,77 @@ export interface ImportHistoryRepository {
 }
 
 export const IMPORT_HISTORY_REPOSITORY = Symbol('ImportHistoryRepository');
+
+// ── TASK-du-bao-chot PR-B: file chốt dự báo (US-SUP-11; BR-55 → BR-57). Gọi usp_Forecast_ListVersions / ListSelections / SelectFinal.
+
+export const FORECAST_VERSION_SORT_COLUMNS = ['periodMonth', 'factoryCode', 'versionDate', 'importedAt', 'fileName', 'pairCount', 'totalKg'] as const;
+export type ForecastVersionSortColumn = (typeof FORECAST_VERSION_SORT_COLUMNS)[number];
+
+/** Một version dự báo của một nhà máy trong một tháng (dữ liệu thô của SP; nhãn "đang dùng" do domain tính). */
+export interface ForecastVersionRow {
+  /** Ngày 1 của tháng nhu cầu, YYYY-MM-DD. */
+  periodMonth: string;
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  /** Ngày bản (ngày lập file), YYYY-MM-DD. */
+  versionDate: string;
+  forecastWeek: number | null;
+  /** Lần nạp mới nhất đã ghi dòng của version-nhà máy này (BR-56). */
+  batchId: number;
+  fileName: string;
+  importedAt: string;
+  importedByUsername: string;
+  importedByName: string;
+  pairCount: number;
+  totalKg: number;
+}
+
+export interface ForecastVersionFilter {
+  /** Ngày 1 của tháng; bỏ trống = mọi tháng. */
+  periodMonth?: string;
+  factoryId?: number;
+  search?: string;
+  sort: ForecastVersionSortColumn;
+  order: 'asc' | 'desc';
+  offset: number;
+  /** null = lấy tất cả. */
+  limit: number | null;
+}
+
+/** Một dòng lịch sử chọn file chốt (chỉ thêm dòng, BR-57). versionDate null = "về mặc định". */
+export interface ForecastSelectionRow {
+  selectionId: number;
+  periodMonth: string;
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  versionDate: string | null;
+  effectiveDate: string;
+  reason: string | null;
+  selectedByUsername: string;
+  selectedByName: string;
+  selectedAt: string;
+}
+
+export interface NewForecastSelection {
+  periodMonth: string;
+  factoryId: number;
+  /** null = về mặc định. */
+  versionDate: string | null;
+  effectiveDate: string;
+  reason: string | null;
+}
+
+export interface ForecastVersionRepository {
+  /** usp_Forecast_ListVersions (lọc, tìm, sắp xếp, phân trang ở SP). */
+  listVersions(filter: ForecastVersionFilter): Promise<{ items: ForecastVersionRow[]; totalItems: number }>;
+  /** usp_Forecast_ListSelections: mới nhất trước (ngày hiệu lực, rồi SelectionID) trong từng (tháng, nhà máy). */
+  listSelections(filter: { periodMonth?: string; factoryId?: number }): Promise<ForecastSelectionRow[]>;
+  /** usp_Position_ListSnapshotDates: ngày chốt mới nhất đã nạp On Hand; null = chưa nạp ngày nào. */
+  latestSnapshotDate(): Promise<string | null>;
+  /** usp_Forecast_SelectFinal: thêm MỘT dòng chọn + nhật ký trong một transaction; trả SelectionID. 404 (50404) khi không có nhà máy / version. */
+  selectFinal(selection: NewForecastSelection, actor: AuditActor): Promise<number>;
+}
+
+export const FORECAST_VERSION_REPOSITORY = Symbol('ForecastVersionRepository');

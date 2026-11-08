@@ -98,7 +98,7 @@ export function pairFromFixture(p: ExpectedPair, index: number): PositionPairDat
     sohKg: i.sohRaw === null ? null : roundKg(i.sohRaw),
     forecastMonthKg: i.forecastRaw === null ? null : roundKg(i.forecastRaw),
     forecastVersionDate: null,
-    forecastSource: null,
+    forecastSource: i.forecastRaw === null ? null : 'DEFAULT',
     demandOverrides: [],
     override,
     safetyDays: null,

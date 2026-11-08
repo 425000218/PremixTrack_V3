@@ -4,12 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration.js';
 import { DailySetImportController } from './controllers/daily-set-import.controller.js';
 import { ForecastImportController } from './controllers/forecast-import.controller.js';
+import { ForecastVersionController } from './controllers/forecast-version.controller.js';
 import { ImportHistoryController } from './controllers/import-history.controller.js';
 import { MasterDataImportController } from './controllers/master-data-import.controller.js';
 import { LocalRawFileStorage } from './infrastructure/local-raw-file-storage.js';
 import { XlsxImportFileReader } from './infrastructure/xlsx-import-file-reader.js';
 import { XlsxMasterDataFileReader } from './infrastructure/xlsx-master-data-file-reader.js';
 import {
+  FORECAST_VERSION_REPOSITORY,
   IMPORT_BATCH_LOOKUP,
   IMPORT_FILE_READER,
   IMPORT_HISTORY_REPOSITORY,
@@ -19,6 +21,7 @@ import {
   MASTER_DATA_IMPORT_REPOSITORY,
   RAW_FILE_STORAGE,
 } from './ports.js';
+import { SqlForecastVersionRepository } from './repositories/sql-forecast-version.repository.js';
 import { SqlImportBatchRepository } from './repositories/sql-import-batch.repository.js';
 import { SqlImportHistoryRepository } from './repositories/sql-import-history.repository.js';
 import { SqlImportLookupRepository } from './repositories/sql-import-lookup.repository.js';
@@ -27,6 +30,7 @@ import { SqlMasterDataImportRepository } from './repositories/sql-master-data-im
 import { DailySetAnalyzer } from './services/daily-set-analyzer.js';
 import { ForecastAnalyzer } from './services/forecast-analyzer.js';
 import { ImportDailySetService } from './services/import-daily-set.service.js';
+import { ListForecastSelectionsService, ListForecastVersionsService, SelectForecastFinalService } from './services/forecast-version.services.js';
 import { ImportForecastService, PreviewForecastService } from './services/import-forecast.service.js';
 import { GetImportBatchService, ListImportBatchesService } from './services/import-history.services.js';
 import { ImportMasterDataService } from './services/import-master-data.service.js';
@@ -44,8 +48,11 @@ export const IMPORT_SERVICES: Provider[] = [
   ImportForecastService,
   ListImportBatchesService,
   GetImportBatchService,
+  ListForecastVersionsService,
+  ListForecastSelectionsService,
+  SelectForecastFinalService,
 ];
-export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportController, ForecastImportController, ImportHistoryController];
+export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportController, ForecastImportController, ForecastVersionController, ImportHistoryController];
 
 @Module({
   controllers: IMPORT_CONTROLLERS,
@@ -56,6 +63,7 @@ export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportCon
     { provide: IMPORT_LOOKUP_REPOSITORY, useClass: SqlImportLookupRepository },
     { provide: IMPORT_UNIT_OF_WORK, useClass: SqlImportUnitOfWork },
     { provide: IMPORT_HISTORY_REPOSITORY, useClass: SqlImportHistoryRepository },
+    { provide: FORECAST_VERSION_REPOSITORY, useClass: SqlForecastVersionRepository },
     { provide: MASTER_DATA_IMPORT_REPOSITORY, useClass: SqlMasterDataImportRepository },
     {
       provide: RAW_FILE_STORAGE,

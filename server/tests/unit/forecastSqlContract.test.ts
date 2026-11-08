@@ -101,3 +101,34 @@ describe('cfg_Forecast_Selection: schema và migration 007 khớp nhau, đủ r�
     expect(m).toMatch(/BEGIN TRY[\s\S]*BEGIN TRANSACTION[\s\S]*COMMIT TRANSACTION[\s\S]*BEGIN CATCH[\s\S]*ROLLBACK TRANSACTION[\s\S]*THROW;/i);
   });
 });
+
+describe('Repository SqlForecastVersionRepository khớp SP (tên SP, tên tham số, tập kết quả)', () => {
+  const text = (name: string) => proc(name);
+  const calls: { procedure: string; params: Record<string, { value: unknown }> }[] = [];
+  const fake = {
+    async query(procedure: string, params: Record<string, { value: unknown }> = {}) {
+      calls.push({ procedure, params });
+      return procedure === 'usp_Forecast_SelectFinal' ? [{ SelectionID: 7 }] : [];
+    },
+    async queryMulti(procedure: string, params: Record<string, { value: unknown }> = {}) {
+      calls.push({ procedure, params });
+      return [[{ TotalItems: 0 }], []];
+    },
+  };
+
+  it('truyền đúng tên tham số của từng SP; SelectFinal trả SelectionID', async () => {
+    const { SqlForecastVersionRepository } = await import('../../src/modules/import/repositories/sql-forecast-version.repository.js');
+    const repo = new SqlForecastVersionRepository(fake as never);
+    await repo.listVersions({ sort: 'periodMonth', order: 'desc', offset: 0, limit: null });
+    await repo.listSelections({});
+    expect(await repo.latestSnapshotDate()).toBeNull();
+    expect(await repo.selectFinal({ periodMonth: '2026-10-01', factoryId: 2, versionDate: null, effectiveDate: '2026-10-25', reason: null }, { userId: 3, username: 'u', ipAddress: null })).toBe(7);
+
+    const byName = Object.fromEntries(calls.map((c) => [c.procedure, Object.keys(c.params)]));
+    expect(byName.usp_Forecast_ListVersions).toEqual(paramsOf(text('usp_Forecast_ListVersions')));
+    expect(byName.usp_Forecast_ListSelections).toEqual(paramsOf(text('usp_Forecast_ListSelections')));
+    expect(byName.usp_Forecast_SelectFinal).toEqual(paramsOf(text('usp_Forecast_SelectFinal')));
+    expect(byName.usp_Position_ListSnapshotDates).toEqual([]);
+    expect(calls.find((c) => c.procedure === 'usp_Forecast_ListVersions')!.params.Limit.value).toBeNull();
+  });
+});
