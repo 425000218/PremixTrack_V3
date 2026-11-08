@@ -57,7 +57,7 @@ export function LevelStrip({
 export function StripStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div data-strip-stat className={TILE} title={hint}>
-      <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{label}</span>
+      <span className="min-w-0 flex-1 text-xs leading-tight text-fg-muted">{label}</span>
       <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{value}</span>
     </div>
   );

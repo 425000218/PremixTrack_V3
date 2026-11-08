@@ -822,8 +822,9 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(card).toContain('flex-col');
     const table = read('ui/DataTable.tsx');
     expect(table).toContain('toolbarCard?: boolean');
-    expect(table).toMatch(/props\.toolbarCard \? <FilterCard>\{toolbar\}<\/FilterCard> : <div className="flex flex-wrap items-end gap-2">\{toolbar\}<\/div>/);
-    expect(table).toContain('flex min-w-48 flex-1 flex-col');
+    expect(table).toContain('<FilterCard search={searchBox}');
+    expect(table).toContain('<div className="flex flex-wrap items-end gap-2">{toolbar}</div>');
+    expect(table).toContain("props.toolbarCard ? 'min-w-40' : 'min-w-48'");
     expect(table, 'nút Cột của bảng toolbarCard nằm ở thanh dưới, panel mở lên').toContain('{props.columnsId && props.toolbarCard && <ColumnPicker {...pickerProps} />}');
     expect(read('ui/columns/ColumnPicker.tsx')).toContain("'bottom-full mb-1'");
     const page = read('position/PositionPage.tsx');
@@ -853,5 +854,24 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(page, 'số thẻ không đếm lại từ các dòng của bảng').not.toMatch(/rows\.filter\(|rows\.reduce\(/);
     const vi = read('i18n/messages/position.ts');
     expect(vi.match(/levelStrip: \{/g)?.length, 'có chữ cho cả vi và en').toBe(2);
+  });
+
+  it('AC-POS-01.15: dưới 640px khối lọc thu gọn được (Tìm kiếm + nút "Bộ lọc (n)", aria-expanded/aria-controls, mặc định đóng); từ 640px mở sẵn một hàng', async () => {
+    const card = read('ui/FilterCard.tsx');
+    expect(card).toContain('useState(false)');
+    expect(card).toContain('aria-expanded={open}');
+    expect(card).toContain('aria-controls={panelId}');
+    expect(card, 'nút chỉ có ở màn hẹp').toContain('sm:hidden');
+    expect(card, 'từ sm các ô lọc luôn hiện, bất kể trạng thái mở').toContain("${open ? 'flex flex-col gap-2' : 'hidden'} sm:contents");
+    expect(read('ui/DataTable.tsx')).toContain('t.common.table.filters(fmt.int(props.activeFilterCount ?? 0))');
+    expect(read('position/PositionPage.tsx')).toContain("activeFilterCount={countActiveFilters(filters, ['snapshotDate'])}");
+    const { countActiveFilters } = await load<{ countActiveFilters: (f: object, ignore?: readonly string[]) => number }>('ui/filterCount.ts');
+    const none = { snapshotDate: '', factoryId: '', category: '', materialGroup: '', level: '', flag: '' };
+    expect(countActiveFilters(none, ['snapshotDate'])).toBe(0);
+    expect(countActiveFilters({ ...none, level: 'CRITICAL', factoryId: '2' }, ['snapshotDate'])).toBe(2);
+    expect(countActiveFilters({ ...none, snapshotDate: '2026-10-28' }, ['snapshotDate']), 'ngày chốt không tính').toBe(0);
+    expect(countActiveFilters({ ...none, snapshotDate: '2026-10-28' })).toBe(1);
+    expect(read('ui/LevelStrip.tsx'), 'nhãn thẻ khóa không bị cắt (…)').not.toMatch(/truncate/);
+    expect(read('i18n/messages/common.ts').match(/filters: \(n: string\)/g)?.length, 'có chữ vi và en').toBe(2);
   });
 });
