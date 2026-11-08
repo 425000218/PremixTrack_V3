@@ -7,9 +7,11 @@ import { ApiError, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
+import { MATERIAL_CELL_WIDTH, MaterialCell } from '../position/positionUi';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_ERROR, ALERT_WARN, CARD } from '../ui/styles';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
 import { Button } from '../ui/Button';
@@ -66,27 +68,37 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   }, [queryString, reloadKey, reloadToken]);
 
   const columns: Column<PurchaseNeed>[] = [
-    { key: 'factoryCode', label: pr.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode },
-    { key: 'materialCode', label: pr.col.materialCode, sortKey: 'materialCode', render: (r) => r.materialCode },
-    { key: 'materialName', label: pr.col.materialName, sortKey: 'materialName', render: (r) => r.materialName },
-    { key: 'shortageKg', label: pr.needs.shortage, sortKey: 'shortageKg', render: (r) => fmt.dec(r.shortageKg, 3), className: 'text-right' },
-    { key: 'snapshotDate', label: pr.col.snapshotDate, sortKey: 'snapshotDate', render: (r) => fmt.date(r.snapshotDate, timeZone) },
+    {
+      key: 'materialCode',
+      label: pr.col.materialCode,
+      sortKey: 'materialCode',
+      altSorts: [
+        { sortKey: 'materialName', label: pr.col.materialNameShort },
+        { sortKey: 'factoryCode', label: pr.col.factory },
+      ],
+      render: (r) => <MaterialCell name={r.materialName} code={r.materialCode} factory={r.factoryCode} factoryLabel={pr.col.factory} />,
+      pin: MATERIAL_CELL_WIDTH,
+    },
+    { key: 'shortageKg', label: pr.needs.shortage, sortKey: 'shortageKg', render: (r) => fmt.dec(r.shortageKg, 3), className: 'text-right whitespace-nowrap' },
+    { key: 'snapshotDate', label: pr.col.snapshotDate, sortKey: 'snapshotDate', render: (r) => fmt.date(r.snapshotDate, timeZone), className: 'whitespace-nowrap', minor: true },
     {
       key: 'status',
+      locked: true,
       label: pr.col.status,
       sortKey: 'status',
       render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{pr.needStatus[r.needStatus]}</span>,
     },
-    { key: 'createdByName', label: pr.col.addedBy, render: (r) => r.createdByName },
-    { key: 'createdAt', label: pr.col.at, sortKey: 'createdAt', render: (r) => fmt.dateTime(r.createdAt, timeZone) },
+    { key: 'createdByName', label: pr.col.addedBy, render: (r) => r.createdByName, className: 'whitespace-nowrap', minor: true },
+    { key: 'createdAt', label: pr.col.at, sortKey: 'createdAt', render: (r) => fmt.dateTime(r.createdAt, timeZone), className: 'whitespace-nowrap' },
     ...(canEdit
       ? [
           {
             key: 'actions',
+            locked: true,
             label: '',
             render: (r: PurchaseNeed) =>
               r.needStatus === 'WAITING' ? (
-                <Button onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
+                <Button size="sm" className="whitespace-nowrap" onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
               ) : null,
           } satisfies Column<PurchaseNeed>,
         ]
@@ -133,10 +145,13 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={`${CARD} p-4`}>
-        <DataTable
+      <DataTable
+          toolbarCard
+          activeFilterCount={countActiveFilters({ search: query.search.trim(), status, factoryId }, ['search'])}
           columns={columns}
           rows={rows}
+          wrap
+          columnsId="purchase-needs"
           rowKey={(r) => r.needId}
           meta={meta}
           query={query}
@@ -146,7 +161,6 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           emptyText={error ? pr.emptyError : filtered ? pr.needs.emptyFiltered : pr.needs.empty}
           filters={filterControls}
         />
-      </div>
       {changing && (
         <ChangeNeedDialog
           need={changing}

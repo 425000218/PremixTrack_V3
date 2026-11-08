@@ -817,7 +817,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(hook, 'không có tableId thì trả đủ cột đúng thứ tự khai báo').toContain('tableId ? applyPrefs(columns, prefs) : [...columns]');
     expect(hook).toContain('if (key) writePrefs(');
     const users = listFiles(clientSrc).filter((f) => read(path.relative(clientSrc, f)).includes('columnsId') && !/ui[\\/](columns|DataTable)/.test(f));
-    expect(users.map(rel).sort()).toEqual(['src/position/PositionPage.tsx', 'src/purchase-requests/SuggestionsTab.tsx']);
+    expect(users.map(rel).sort()).toEqual(['src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx']);
   });
 
   it('AC-POS-01.6: bộ chọn cột có aria đầy đủ, kéo-thả HTML5 thuần, nút ↑ ↓ cho bàn phím, Esc đóng, tấm sát đáy ở màn hẹp, không thêm thư viện', () => {
@@ -841,7 +841,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded border border-line">');
   });
 
-  it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); chỉ Vị thế bật, bảng khác giữ hàng trần', () => {
+  it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); Vị thế và Đề nghị mua bật, bảng khác giữ hàng trần', () => {
     const card = read('ui/FilterCard.tsx');
     expect(card).toContain('sm:flex-row sm:flex-wrap');
     expect(card).toContain('flex-col');
@@ -856,7 +856,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(page).toContain('toolbarCard');
     expect(page, 'bộ lọc Mức, Cờ vẫn còn').toContain("setFilter('level', e.target.value)");
     const users = listFiles(clientSrc).filter((f) => /.tsx$/.test(f) && readFileSync(f, 'utf8').includes('toolbarCard')).map(rel);
-    expect(users.sort(), 'chỉ Vị thế bật thanh lọc dạng thẻ').toEqual(['src/position/PositionPage.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
+    expect(users.sort(), 'Vị thế và Đề nghị mua (AC-SUP-07.7) bật thanh lọc dạng thẻ').toEqual(['src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/RequestListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
   });
 
   it('AC-POS-01.14: dải thẻ mức — 5 thẻ theo thứ tự mức, aria-pressed, số lấy từ API (không tính lại), thẻ Tồn bị khóa không nhấp', async () => {
@@ -898,5 +898,31 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(countActiveFilters({ ...none, snapshotDate: '2026-10-28' })).toBe(1);
     expect(read('ui/LevelStrip.tsx'), 'nhãn thẻ khóa không bị cắt (…)').not.toMatch(/truncate/);
     expect(read('i18n/messages/common.ts').match(/filters: \(n: string\)/g)?.length, 'có chữ vi và en').toBe(2);
+  });
+
+  it('AC-SUP-07.7: Đề nghị mua dùng khung mới — thẻ lọc gọn + "Bộ lọc (n)", bảng không khung bọc, cột gộp ô, cột phụ ẩn mặc định, nhãn VI/EN', () => {
+    const tabs: Record<string, string> = {
+      'SuggestionsTab.tsx': 'factoryId, level, snapshotDate',
+      'NeedListTab.tsx': 'status, factoryId',
+      'RequestListTab.tsx': 'status, factoryId, dateFrom, dateTo',
+    };
+    for (const [f, keys] of Object.entries(tabs)) {
+      const src = read('purchase-requests/' + f);
+      expect(src, f + ' bật thẻ lọc').toContain('toolbarCard');
+      expect(src, f + ' đếm bộ lọc bằng countActiveFilters, tìm kiếm không tính').toContain("activeFilterCount={countActiveFilters({ search: query.search.trim(), " + keys + " }, ['search'])}");
+      expect(src, f + ' bỏ khung CARD bọc ngoài bảng').not.toContain('${CARD}');
+    }
+    const sug = read('purchase-requests/SuggestionsTab.tsx');
+    for (const k of ['doi', 'dailyKg', 'poPendingKg', 'sentKg']) {
+      expect(sug, 'cột phụ ' + k + ' ẩn mặc định (hiện lại qua bộ chọn cột)').toMatch(new RegExp("key: '" + k + "'[^\r\n]*defaultHidden: true"));
+    }
+    expect(sug, 'số ngày bao phủ nằm dòng nhỏ dưới lượng BR-25, không tính lại ở UI').toContain('sg.col.coverCell(r.coverDays)');
+    const needs = read('purchase-requests/NeedListTab.tsx');
+    expect(needs, 'Danh sách cần mua gộp nhà máy + mã + tên vào một ô').toContain('<MaterialCell');
+    expect(needs).toContain('columnsId="purchase-needs"');
+    expect(needs).not.toContain("key: 'materialName'");
+    const msg = read('i18n/messages/purchaseRequests.ts');
+    expect(msg.split('coverCell: (days: number)').length - 1, 'coverCell có vi và en').toBe(2);
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<div className="overflow-x-auto rounded border border-line">');
   });
 });

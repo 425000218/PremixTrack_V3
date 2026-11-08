@@ -338,6 +338,7 @@ Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 - **AC-SUP-07.4 (Error):** Given đổi sang MATCHED không có số PO hoặc đổi từ trạng thái cuối; When lưu; Then từ chối.
 - **AC-SUP-07.5 (Happy):** Given đã chọn dòng ở tab Gợi ý; When bấm "Tạo đề nghị (N)"; Then mở hộp xác nhận tóm tắt số dòng, tổng kg, nhóm theo nhà máy và NCC, danh sách dòng sẽ gửi; chưa tạo đề nghị nào.
 - **AC-SUP-07.6 (Edge):** Given hộp xác nhận đang mở; When bấm "Hủy" hoặc Esc; Then đóng, không gọi API tạo, vẫn giữ các dòng đã chọn; chỉ "Xác nhận tạo" mới gọi API (lỗi server vẫn hiện nguyên văn, AC-ALL-04.4).
+- **AC-SUP-07.7 (Edge):** Given màn Đề nghị mua (ba tab: Gợi ý, Danh sách đề nghị, Danh sách cần mua) ở 1280, 1536 và 375 px; When mở và lọc; Then thanh tìm + bộ lọc nằm trong thẻ gọn (`FilterCard`, một hàng từ 1280px, dưới 640px gập thành nút "Bộ lọc (n)" như Vị thế, `AC-POS-01.13`, `.15`), bảng không còn khung bọc ngoài; tab Gợi ý không cuộn ngang ở 1280 và 1536 (cột DOI, tiêu hao/ngày, PO chưa giao, đang SENT ẩn mặc định, bật lại bằng nút Cột; số ngày bao phủ là dòng nhỏ dưới lượng BR-25), dòng ≤ 57px; tab Danh sách cần mua gộp nhà máy + mã NL + tên vào một ô như Vị thế; vùng chạm ≥ 40px ở 375px (`AC-ALL-07.15`), trang không cuộn ngang. Không đổi API, quyền, trạng thái, xác nhận tạo (`AC-SUP-07.5`, `.6`); giao diện không tính lại lượng gợi ý (G3).
 Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 
 #### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `ĐÃ CÓ`
