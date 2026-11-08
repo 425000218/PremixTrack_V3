@@ -51,6 +51,7 @@ export function buildPosition(snapshotDate: string, today: string, context: Posi
     sohKg: pair.sohKg,
     forecastMonthKg: pair.forecastMonthKg,
     forecastVersionDate: pair.forecastVersionDate,
+    forecastSource: pair.forecastSource,
     demandOverride,
     usage: actualUsage(snapshotDate, pair.wipIssueHistory),
     config,

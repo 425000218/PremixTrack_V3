@@ -133,6 +133,15 @@ describe('GET /position (US-POS-01)', () => {
     expect(row('BD', '3800208')).toMatchObject({ level: 'NO_DEMAND', doi: null, dataWarnings: ['MISSING_FORECAST'] });
   });
 
+  it('AC-POS-01.20 (BR-55): mỗi dòng và chi tiết cặp có forecastSource (DEFAULT khi có dự báo, null khi không có)', async () => {
+    const list = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200);
+    const row = (f: string, m: string) => (list.body.data as Row[]).find((r) => r.factoryCode === f && r.materialCode === m)! as Row & { forecastSource: string | null };
+    expect(row('BD2', '3300801').forecastSource).toBe('DEFAULT');
+    expect(row('BD', '3800208').forecastSource).toBeNull(); // không có dự báo
+    const detail = await http().get(`/api/v1/position/detail?${idOf('BD2', '3300801')}`).set(bearer(tok.admin)).expect(200);
+    expect(detail.body.data.position.forecastSource).toBe('DEFAULT');
+  });
+
   it('AC-POS-01.1: danh sách đã sắp "mức nặng trước" theo mặc định; mặc định 20 dòng/trang', async () => {
     const res = await http().get('/api/v1/position').set(bearer(tok.planner)).expect(200);
     expect(res.body.meta).toEqual({ page: 1, pageSize: 20, totalItems: 10, totalPages: 1 });

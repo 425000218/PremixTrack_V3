@@ -120,6 +120,7 @@ export class PositionRowView {
   @ApiProperty({ description: 'BR-03, BR-04a: SOH − khóa, không âm' }) availableKg: number;
   @ApiProperty({ type: Number, nullable: true }) forecastMonthKg: number | null;
   @ApiProperty({ type: String, format: 'date', nullable: true }) forecastVersionDate: string | null;
+  @ApiProperty({ enum: ['DEFAULT', 'SELECTED'], nullable: true, description: 'BR-55: dự báo theo file mặc định hay file chốt do người dùng chọn; null khi không có dự báo' }) forecastSource: 'DEFAULT' | 'SELECTED' | null;
   @ApiProperty({ type: Number, nullable: true }) demandOverrideKg: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Nhu cầu tháng dùng để tính: sửa tay, không có thì dự báo' }) demandMonthKg: number | null;
   @ApiProperty({ type: Number, nullable: true }) stdDailyKg: number | null;

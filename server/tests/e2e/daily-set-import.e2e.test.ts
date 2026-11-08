@@ -411,13 +411,17 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       '/api/v1/imports/daily-set/preview',
       '/api/v1/imports/forecast',
       '/api/v1/imports/forecast/preview',
+      '/api/v1/imports/forecast/selection',
+      '/api/v1/imports/forecast/selections',
+      '/api/v1/imports/forecast/versions',
       '/api/v1/imports/master-data',
       '/api/v1/imports/master-data/preview',
       '/api/v1/imports/{batch}',
     ]);
     for (const [p, ops] of Object.entries(paths)) {
       for (const op of Object.values(ops)) expect(op.security, p).toEqual([{ bearer: [] }]);
-      if (p === '/api/v1/imports' || p === '/api/v1/imports/{batch}') expect(Object.keys(ops)).toEqual(['get']);
+      if (p === '/api/v1/imports' || p === '/api/v1/imports/{batch}' || p.endsWith('/forecast/versions') || p.endsWith('/forecast/selections')) expect(Object.keys(ops)).toEqual(['get']);
+      else if (p.endsWith('/forecast/selection')) expect(Object.keys(ops)).toEqual(['put']);
       else expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['multipart/form-data']);
     }
   });
