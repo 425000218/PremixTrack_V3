@@ -68,7 +68,8 @@ const http = () => request(app.getHttpServer());
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Dòng lưới gửi lên: planned là 7 ô tấn (Thứ 2 → CN), mặc định NM HG, NL 401, NCC 7, không PO. */
-const line = (planned: (number | null)[], extra: Record<string, unknown> = {}) => ({ factoryId: HG, materialId: 401, supplierId: 7, planned, ...extra });
+// unknown[]: ca AC-LOC-01.4 cố ý gửi giá trị sai kiểu ('3') để kiểm tra 400; payload đi qua HTTP dạng JSON nên không ảnh hưởng runtime.
+const line = (planned: unknown[], extra: Record<string, unknown> = {}) => ({ factoryId: HG, materialId: 401, supplierId: 7, planned, ...extra });
 const cells = (monday: number | null, tuesday: number | null = null): (number | null)[] => [monday, tuesday, null, null, null, null, null];
 const put = (who: Who, body: Record<string, unknown>) => http().put('/api/v1/delivery-plans').set(bearer(tok[who])).send(body);
 const week = (who: Who, query = '') => http().get(`/api/v1/delivery-plans?weekStart=${WEEK}${query}`).set(bearer(tok[who]));
