@@ -16,6 +16,7 @@ import { StatusChip } from '../ui/StatusChip';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK } from '../ui/styles';
 import { ForecastGroupDialog, type GroupPending } from './ForecastGroupDialog';
 import { ForecastSelectionLog } from './ForecastSelectionLog';
+import { RowMenu } from './RowMenu';
 import { fileGroupOf, showGroupButton } from './forecastBatchLogic';
 import { actionOf, defaultEffectiveDate, defaultMonthFilter, disabledReason, isPin, monthLabel, selectionBody, type RowAction } from './forecastVersionLogic';
 import { useServerList } from './HistoryTab';
@@ -86,42 +87,38 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
       searching: query.search.trim() !== '',
       totalPages: meta?.totalPages ?? 1,
     });
-    const groupLabel = action === 'RESET' ? v.group.reset : v.group.select;
+    // Hành động theo CẢ FILE nằm trong menu "⋯" nhỏ cùng hàng (không thêm nút lớn ở mỗi dòng nhà máy: giữ dòng thấp, bảng không tràn).
     return (
-      <div className="flex flex-col items-start gap-1">
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <Button
-            size="sm"
-            variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
-            disabled={reason !== null}
-            title={hint ?? undefined}
-            aria-describedby={hint ? noteId : undefined}
-            aria-label={v.actionAria(label, r.factoryCode, monthLabel(r.periodMonth), date(r.versionDate))}
-            onClick={() => setPending({ row: r, action })}
-          >
-            {label}
-          </Button>
-          {hint && (
-            <>
-              <span role="img" aria-label={v.whyDisabled} title={hint} className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded border border-line-strong text-xs font-semibold text-fg-muted">
-                i
-              </span>
-              <span id={noteId} className="sr-only">
-                {hint}
-              </span>
-            </>
-          )}
-        </div>
+      <div className="flex items-center gap-1.5 whitespace-nowrap">
+        <Button
+          size="sm"
+          variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
+          disabled={reason !== null}
+          title={hint ?? undefined}
+          aria-describedby={hint ? noteId : undefined}
+          aria-label={v.actionAria(label, r.factoryCode, monthLabel(r.periodMonth), date(r.versionDate))}
+          onClick={() => setPending({ row: r, action })}
+        >
+          {label}
+        </Button>
+        {hint && (
+          <>
+            <span role="img" aria-label={v.whyDisabled} title={hint} className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded border border-line-strong text-xs font-semibold text-fg-muted">
+              i
+            </span>
+            <span id={noteId} className="sr-only">
+              {hint}
+            </span>
+          </>
+        )}
         {groupVisible && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="text-left"
-            aria-label={v.group.actionAria(groupLabel, monthLabel(r.periodMonth), date(r.versionDate))}
-            onClick={() => setGroupPending({ anchor: r, action })}
-          >
-            {groupLabel}
-          </Button>
+          <RowMenu
+            label={v.group.menu(monthLabel(r.periodMonth), date(r.versionDate))}
+            items={[
+              { key: 'select', label: v.group.select, onSelect: () => setGroupPending({ anchor: r, action: 'SELECT' }) },
+              { key: 'reset', label: v.group.reset, onSelect: () => setGroupPending({ anchor: r, action: 'RESET' }) },
+            ]}
+          />
         )}
       </div>
     );
@@ -142,7 +139,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
       label: v.col.file,
       sortKey: 'fileName',
       render: (r) => (
-        <span className="block max-w-44 truncate" title={r.fileName}>
+        <span className="block max-w-36 truncate" title={r.fileName}>
           {r.fileName}
         </span>
       ),

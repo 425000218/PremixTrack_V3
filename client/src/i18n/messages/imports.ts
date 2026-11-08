@@ -226,7 +226,7 @@ export const vi = {
       group: {
         select: 'Chọn cho mọi nhà máy của file',
         reset: 'Về mặc định cho mọi nhà máy của file',
-        actionAria: (verb: string, month: string, version: string) => `${verb}: tháng ${month}, file ngày ${version}`,
+        menu: (month: string, version: string) => `Hành động cho cả file: tháng ${month}, file ngày ${version}`,
         blocked: (factories: string, reason: string) => `Chưa chọn được cho cả file vì nhà máy ${factories} chưa chọn được. ${reason}`,
         nothingToChange: 'Mọi nhà máy của file này đã dùng file này làm file chốt, không còn gì để đổi.',
         nothingToReset: 'Không nhà máy nào của file này đang ở trạng thái “Đã chọn”, không có gì để đưa về mặc định.',
@@ -540,7 +540,7 @@ export const en: typeof vi = {
       group: {
         select: 'Use for all factories of this file',
         reset: 'Back to default for all factories of this file',
-        actionAria: (verb: string, month: string, version: string) => `${verb}: month ${month}, file dated ${version}`,
+        menu: (month: string, version: string) => `Actions for the whole file: month ${month}, file dated ${version}`,
         blocked: (factories: string, reason: string) => `Cannot be chosen for the whole file because factory ${factories} cannot be chosen. ${reason}`,
         nothingToChange: 'Every factory of this file already uses it as the final file, so there is nothing to change.',
         nothingToReset: 'No factory of this file is in the "Selected" state, so there is nothing to return to default.',

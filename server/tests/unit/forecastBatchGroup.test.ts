@@ -179,8 +179,15 @@ describe('AC-SUP-11.7: giao diện (mã nguồn) và i18n', () => {
     expect(dialog).toContain('aria-live="polite"');
     expect(dialog).toContain('<progress');
   });
-  it('bảng: nút theo nhóm kèm aria-label, tải lại bảng sau khi chạy (onChanged → version), quyền import.run lấy từ canRun', () => {
-    expect(panel).toContain('v.group.actionAria(');
+  it('hành động theo file nằm trong menu "⋯" (không nút lớn lặp ở từng dòng): aria-haspopup/expanded, Esc, mũi tên, vùng bấm ≥ 40px ở màn hẹp', () => {
+    const menu = read('imports/RowMenu.tsx');
+    expect(panel).toContain('<RowMenu');
+    expect(panel).toContain('v.group.menu(');
+    expect(panel).not.toMatch(/\{groupLabel\}/);
+    for (const k of ['aria-haspopup="menu"', 'aria-expanded={open}', 'role="menu"', 'role="menuitem"', "'Escape'", "'ArrowDown'", 'max-md:size-10', 'min-h-10', "position: 'fixed'"]) expect(menu).toContain(k);
+    expect(panel).toContain('max-w-36 truncate');
+  });
+  it('bảng: tải lại bảng sau khi chạy (onChanged → version), quyền import.run lấy từ canRun', () => {
     expect(panel).toContain('<ForecastGroupDialog');
     expect(panel).toMatch(/onChanged=\{\(\) => setVersion/);
     expect(dialog).toMatch(/planGroup\(group, action, latest, canRun\)/);
