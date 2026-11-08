@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
+import { FilterCard } from './FilterCard';
 import { ColumnPicker } from './columns/ColumnPicker';
 import type { ColumnSpec } from './columns/columnPrefs';
 import { useColumnPrefs } from './columns/useColumnPrefs';
@@ -64,6 +65,10 @@ interface DataTableProps<T> {
   columnsId?: string;
   /** Dòng đang chọn (khớp `rowKey`): tô nổi, aria-selected. */
   selectedKey?: string | number | null;
+  /** Bật: thanh tìm + lọc nằm trong thẻ riêng (FilterCard) thay vì một hàng trần, nút chọn cột chuyển xuống thanh dưới bảng (cạnh số dòng, panel mở lên); bảng không cần khung bọc ngoài. Mặc định tắt. */
+  toolbarCard?: boolean;
+  /** Khối đặt giữa thanh lọc và bảng (ví dụ dải thẻ mức LevelStrip). */
+  beforeTable?: ReactNode;
 }
 
 /** Phần tử con có việc riêng (link, nút, ô nhập): bấm vào đó không tính là bấm dòng. */
@@ -108,16 +113,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
   }
 
   const totalPages = meta?.totalPages ?? 0;
+  const pickerProps = { columns: props.columns, prefs: colPrefs.prefs, onChange: colPrefs.update, onReset: colPrefs.reset, placement: props.toolbarCard ? ('up' as const) : ('down' as const) };
+  const toolbar = (
+    <>
+      <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm">
+        {t.common.table.search}
+        <input className={INPUT} type="search" value={search} placeholder={props.searchPlaceholder} onChange={(e) => setSearch(e.target.value)} />
+      </label>
+      {props.filters}
+      {props.columnsId && !props.toolbarCard && <ColumnPicker {...pickerProps} />}
+    </>
+  );
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm">
-          {t.common.table.search}
-          <input className={INPUT} type="search" value={search} placeholder={props.searchPlaceholder} onChange={(e) => setSearch(e.target.value)} />
-        </label>
-        {props.filters}
-        {props.columnsId && <ColumnPicker columns={props.columns} prefs={colPrefs.prefs} onChange={colPrefs.update} onReset={colPrefs.reset} />}
-      </div>
+    <div className={`flex flex-col ${props.toolbarCard ? 'gap-2' : 'gap-3'}`}>
+      {props.toolbarCard ? <FilterCard>{toolbar}</FilterCard> : <div className="flex flex-wrap items-end gap-2">{toolbar}</div>}
+      {props.beforeTable}
 
       <div className="overflow-x-auto rounded border border-line">
         <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
@@ -238,6 +248,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
             ))}
           </select>
         </label>
+        {props.columnsId && props.toolbarCard && <ColumnPicker {...pickerProps} />}
         <span className="text-fg-muted">{meta ? t.common.table.rows(fmt.int(meta.totalItems)) : ''}</span>
         <div className="flex items-center gap-2">
           <Button disabled={query.page <= 1 || loading} onClick={() => onQueryChange({ ...query, page: query.page - 1 })}>

@@ -29,11 +29,13 @@ interface Props {
   prefs: ColumnPrefs;
   onChange(next: ColumnPrefs): void;
   onReset(): void;
+  /** Hướng mở panel: `up` khi nút nằm ở thanh dưới bảng (panel mở lên trên để không tràn khỏi trang). */
+  placement?: 'down' | 'up';
 }
 
 const ICON_BTN = `inline-flex size-8 items-center justify-center rounded border border-line-strong bg-surface text-primary hover:bg-primary-tint aria-disabled:cursor-not-allowed aria-disabled:opacity-40 max-md:size-10 ${FOCUS_RING}`;
 
-export function ColumnPicker({ columns, prefs, onChange, onReset }: Props) {
+export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'down' }: Props) {
   const { t, fmt } = useI18n();
   const c = t.common.table.columns;
   const [open, setOpen] = useState(false);
@@ -136,7 +138,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset }: Props) {
             const next = e.relatedTarget as Node | null;
             if (next && rootRef.current && !rootRef.current.contains(next)) setOpen(false);
           }}
-          className="absolute right-0 top-full z-30 mt-1 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
+          className={`absolute right-0 z-30 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
