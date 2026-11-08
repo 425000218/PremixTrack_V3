@@ -1,5 +1,5 @@
 // Thanh điều hướng bên trái (US-ALL-07). Hai dạng dùng chung một danh sách mục (NavList):
-//  - Sidebar (từ 768px): mở rộng (biểu tượng + nhãn) hoặc chỉ biểu tượng; trạng thái thu gọn chỉ ở React state, KHÔNG lưu trình duyệt (AC-ALL-07.4, AC-ALL-04.7).
+//  - Sidebar (từ 768px): ba trạng thái mở đầy đủ / dải biểu tượng / ẩn; trạng thái nhớ theo người dùng ở sidebar/sidebarMode.ts (AC-LAY-01.x, thay AC-ALL-07.4).
 //  - NavDrawer (dưới 768px): ngăn kéo từ trái, lớp phủ, khóa cuộn trang, giữ Tab trong ngăn kéo, đóng bằng Esc/lớp phủ/nút đóng/chọn mục/Back/đổi cỡ (AC-ALL-07.5, .12).
 // Chỉ dùng API trình duyệt sẵn có, không thêm thư viện.
 import { useEffect, useRef, type RefObject } from 'react';
@@ -7,6 +7,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { groupMenu, isActivePath, type MenuItem } from './menu';
 import { Icon } from './navIcons';
+import type { SidebarMode } from './sidebar/sidebarMode';
 
 export const DRAWER_ID = 'app-drawer';
 export const SIDEBAR_ID = 'app-sidebar';
@@ -40,9 +41,11 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                   onClick={onNavigate}
                   aria-label={newTabLabel}
                   title={collapsed ? newTabLabel : t.layout.opensInNewTab}
-                  className={`relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
-                    collapsed ? 'justify-center px-0' : ''
-                  }`}
+                  className={
+                    collapsed
+                      ? `flex h-[42px] w-[45px] items-center justify-center self-center rounded-md text-fg hover:bg-surface-muted ${FOCUS_RING}`
+                      : `relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING}`
+                  }
                 >
                   <Icon name={m.icon} />
                   {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
@@ -58,17 +61,25 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                 onClick={onNavigate}
                 // Thu gọn: không còn chữ nên tên truy cập và gợi ý nằm ở aria-label/title (AC-ALL-07.3, .8).
                 aria-label={collapsed ? label : undefined}
+                aria-current={active ? 'page' : undefined}
                 title={collapsed ? label : undefined}
-                className={`relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
-                  active ? 'bg-surface-muted font-semibold' : ''
-                } ${collapsed ? 'justify-center px-0' : ''}`}
+                className={
+                  collapsed
+                    ? // Dải biểu tượng (AC-LAY-01.3): ô bo góc 45×42 (rounded-md: AC-ALL-06.21 cấm bo lớn), mục chọn = nền nhạt + biểu tượng màu nhấn (primary), không còn vạch/điểm nhấn.
+                      `flex h-[42px] w-[45px] items-center justify-center self-center rounded-md text-fg hover:bg-surface-muted ${FOCUS_RING} ${
+                        active ? 'bg-surface-muted text-primary' : ''
+                      }`
+                    : `relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
+                        active ? 'bg-surface-muted font-semibold' : ''
+                      }`
+                }
               >
                 {/* Dấu nhận diện `accent` cạnh mục đang chọn (AC-ALL-07.7); mục chọn còn khác mục thường ở chữ đậm và nền, không chỉ ở màu. */}
-                {active && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-1 rounded-sm bg-accent" />}
+                {active && !collapsed && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-1 rounded-sm bg-accent" />}
                 <Icon name={m.icon} />
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
                 {/* Điểm nhấn vàng nhỏ (8px) bổ sung cho vạch accent; nền vàng luôn kèm highlight-fg (AC-ALL-06.8), không dùng vàng làm chữ. */}
-                {active && <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-highlight text-highlight-fg" />}
+                {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-highlight text-highlight-fg" />}
               </NavLink>
             );
           })}
@@ -78,30 +89,40 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
   );
 }
 
-/** Sidebar cố định từ 768px. `expanded` do AppLayout quyết (mặc định theo độ rộng, nút thu gọn đổi trong phiên). */
-export function Sidebar({ items, expanded, onToggle }: { items: MenuItem[]; expanded: boolean; onToggle: () => void }) {
+/** Nhãn của nút ở thanh trên: nói việc SẼ xảy ra khi bấm (full → thu gọn, rail → ẩn, hidden → hiện). */
+export function sidebarToggleLabel(mode: SidebarMode, t: { toRail: string; hide: string; show: string }): string {
+  return mode === 'full' ? t.toRail : mode === 'rail' ? t.hide : t.show;
+}
+
+/** Nút xoay vòng 3 trạng thái, đặt ở thanh trên (AC-LAY-01.1). `aria-expanded` = thanh bên đang mở đầy đủ. */
+export function SidebarToggle({ mode, onToggle, className }: { mode: SidebarMode; onToggle: () => void; className: string }) {
   const { t } = useI18n();
-  const toggleLabel = expanded ? t.layout.sidebar.collapse : t.layout.sidebar.expand;
+  const label = sidebarToggleLabel(mode, t.layout.sidebar);
   return (
-    <aside id={SIDEBAR_ID} className={`flex shrink-0 flex-col border-r border-line bg-surface ${expanded ? 'w-60' : 'w-[57px]'}`}>
-      {/* Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11); khung dính đỉnh khi cuộn trang. */}
-      <div className="sticky top-0 flex max-h-screen flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <NavList items={items} collapsed={!expanded} />
-        </div>
-        <div className="border-t border-line p-2">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-            aria-expanded={expanded}
-            aria-controls={SIDEBAR_ID}
-            className={`flex min-h-10 w-full items-center gap-3 rounded px-3 text-sm text-fg hover:bg-surface-muted ${FOCUS_RING} ${expanded ? '' : 'justify-center px-0'}`}
-          >
-            <Icon name={expanded ? 'panelLeftClose' : 'panelLeftOpen'} />
-            {expanded && <span className="min-w-0 truncate">{toggleLabel}</span>}
-          </button>
+    <button type="button" onClick={onToggle} aria-label={label} title={label} aria-expanded={mode === 'full'} aria-controls={SIDEBAR_ID} className={className}>
+      <Icon name={mode === 'hidden' ? 'panelLeftOpen' : 'panelLeftClose'} />
+    </button>
+  );
+}
+
+/**
+ * Sidebar cố định từ 768px, ba trạng thái do AppLayout quyết: full (rộng 256px), rail (80px, chỉ biểu tượng), hidden (rộng 0, không nhận tiêu điểm).
+ * Bề rộng chuyển 200ms (tắt khi người dùng chọn giảm chuyển động). Khung luôn có mặt trong DOM để `aria-controls` của nút luôn trỏ đúng.
+ */
+export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode }) {
+  const width = mode === 'full' ? 'w-64' : mode === 'rail' ? 'w-20' : 'w-0';
+  return (
+    <aside
+      id={SIDEBAR_ID}
+      inert={mode === 'hidden'}
+      className={`flex shrink-0 flex-col overflow-hidden bg-surface transition-[width] duration-200 ease-in-out motion-reduce:transition-none ${width} ${
+        mode === 'hidden' ? '' : 'border-r border-line'
+      }`}
+    >
+      {/* Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11); khung dính đỉnh khi cuộn trang. Bề rộng cố định theo trạng thái để nhãn không xuống dòng lúc đang co. */}
+      <div className={`sticky top-0 flex max-h-screen flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+          <NavList items={items} collapsed={mode !== 'full'} />
         </div>
       </div>
     </aside>
