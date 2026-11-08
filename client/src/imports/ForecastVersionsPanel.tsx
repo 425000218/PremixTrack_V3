@@ -14,7 +14,10 @@ import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
 import { StatusChip } from '../ui/StatusChip';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK } from '../ui/styles';
+import { ForecastGroupDialog, type GroupPending } from './ForecastGroupDialog';
 import { ForecastSelectionLog } from './ForecastSelectionLog';
+import { RowMenu } from './RowMenu';
+import { fileGroupOf, showGroupButton } from './forecastBatchLogic';
 import { actionOf, defaultEffectiveDate, defaultMonthFilter, disabledReason, isPin, monthLabel, selectionBody, type RowAction } from './forecastVersionLogic';
 import { useServerList } from './HistoryTab';
 import { describeError, ErrorAlert, useImportFormat } from './importUi';
@@ -36,6 +39,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
   const [latest, setLatest] = useState<string | null>(null);
   const [ready, setReady] = useState(false); // đã biết ngày chốt mới nhất (hoặc lỗi): chỉ khi đó mới tải bảng, để khỏi tải hai lần
   const [pending, setPending] = useState<Pending | null>(null);
+  const [groupPending, setGroupPending] = useState<GroupPending | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [version, setVersion] = useState(0); // tăng sau mỗi lần ghi để tải lại bảng và nhật ký
@@ -76,8 +80,16 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
     const hint = reason ? v.disabled[reason] : pin ? v.pinHint : null;
     // Lý do tắt nút (và gợi ý ghim) nằm trong tooltip + biểu tượng thông tin nhỏ, không chiếm chỗ trong dòng (dòng ≤ 2 dòng chữ);
     // nút tắt không nhận focus nên lý do còn được đọc qua aria-describedby (chữ ẩn với mắt, đọc được bằng trình đọc màn hình).
+    // Nút theo nhóm file (Q-075 phần 3): "Chọn cho mọi nhà máy của file" cho dòng chưa chọn, "Về mặc định cho mọi nhà máy của file" cho dòng đang "Đã chọn".
+    // Điều kiện bật/tắt và danh sách nhà máy tính trong hộp thoại sau khi tải đủ nhóm (bảng phân trang nên nhóm trên trang có thể thiếu).
+    const groupVisible = showGroupButton(fileGroupOf(rows, r).length, {
+      factoryFilter: factoryId !== '',
+      searching: query.search.trim() !== '',
+      totalPages: meta?.totalPages ?? 1,
+    });
+    // Hành động theo CẢ FILE nằm trong menu "⋯" nhỏ cùng hàng (không thêm nút lớn ở mỗi dòng nhà máy: giữ dòng thấp, bảng không tràn).
     return (
-      <div className="flex items-center gap-1.5 whitespace-nowrap">
+      <div className="relative flex items-center gap-1.5 whitespace-nowrap">
         <Button
           size="sm"
           variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
@@ -99,6 +111,15 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
             </span>
           </>
         )}
+        {groupVisible && (
+          <RowMenu
+            label={v.group.menu(monthLabel(r.periodMonth), date(r.versionDate))}
+            items={[
+              { key: 'select', label: v.group.select, onSelect: () => setGroupPending({ anchor: r, action: 'SELECT' }) },
+              { key: 'reset', label: v.group.reset, onSelect: () => setGroupPending({ anchor: r, action: 'RESET' }) },
+            ]}
+          />
+        )}
       </div>
     );
   }
@@ -118,7 +139,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
       label: v.col.file,
       sortKey: 'fileName',
       render: (r) => (
-        <span className="block max-w-44 truncate" title={r.fileName}>
+        <span className="block max-w-36 truncate" title={r.fileName}>
           {r.fileName}
         </span>
       ),
@@ -208,6 +229,15 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
         </Button>
       </div>
       {logOpen && <ForecastSelectionLog month={month} factoryId={factoryId} reloadKey={version + refreshKey} />}
+      {groupPending && (
+        <ForecastGroupDialog
+          pending={groupPending}
+          latest={latest}
+          canRun={canRun}
+          onClose={() => setGroupPending(null)}
+          onChanged={() => setVersion((n) => n + 1)}
+        />
+      )}
       {pending && (
         <ConfirmSelection
           pending={pending}

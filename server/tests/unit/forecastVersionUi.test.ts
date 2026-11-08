@@ -134,7 +134,7 @@ describe('AC-SUP-11.1: bảng File dự báo đã nạp (mã nguồn)', () => {
   });
 
   it('bố cục gọn: dòng không xuống dòng, tên file cắt bằng dấu … kèm title đủ tên, lý do nằm trong tooltip chứ không chiếm chỗ trong ô', () => {
-    expect(panel).toMatch(/max-w-44 truncate" title=\{r\.fileName\}/);
+    expect(panel).toMatch(/max-w-36 truncate" title=\{r\.fileName\}/);
     expect(panel).not.toMatch(/whitespace-normal|min-w-\d+/);
     expect(panel).not.toMatch(/<span id=\{noteId\} className="max-w/);
     expect(panel).toMatch(/<span id=\{noteId\} className="sr-only">/);

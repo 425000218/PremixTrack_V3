@@ -1,0 +1,119 @@
+// Menu "⋯" nhỏ ở cột Thao tác (hành động theo CẢ FILE chỉ nằm trong menu, không lặp thành nút lớn ở mỗi dòng nhà máy; AC-SUP-11.7).
+// Bảng nằm trong khung cuộn ngang nên popover dùng position: fixed theo tọa độ nút (không bị cắt). Bàn phím: Enter/Space/↓ mở và focus mục đầu,
+// ↑/↓ đổi mục, Esc đóng và trả focus về nút, Tab đóng, bấm ra ngoài hoặc cuộn/đổi cỡ cửa sổ thì đóng. Vùng bấm ≥ 40px ở màn hẹp.
+import { useEffect, useId, useRef, useState } from 'react';
+import { FOCUS_RING } from '../ui/styles';
+
+export interface RowMenuItem {
+  key: string;
+  label: string;
+  onSelect(): void;
+}
+
+export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const open = pos !== null;
+
+  const close = (refocus: boolean) => {
+    setPos(null);
+    if (refocus) buttonRef.current?.focus();
+  };
+
+  function openMenu() {
+    const r = buttonRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const right = Math.max(8, window.innerWidth - r.right);
+    // Gần mép dưới thì mở lên trên để không bị cắt.
+    setPos(r.bottom > window.innerHeight - 140 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onDown = (e: MouseEvent) => {
+      const n = e.target as Node;
+      if (!menuRef.current?.contains(n) && !buttonRef.current?.contains(n)) setPos(null);
+    };
+    const away = () => setPos(null);
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('resize', away);
+    window.addEventListener('scroll', away, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('resize', away);
+      window.removeEventListener('scroll', away, true);
+    };
+  }, [open]);
+
+  function onMenuKey(e: React.KeyboardEvent) {
+    const els = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const i = els.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length]?.focus();
+    } else if (e.key === 'Tab') {
+      setPos(null);
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => (open ? close(false) : openMenu())}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' && !open) {
+            e.preventDefault();
+            openMenu();
+          }
+        }}
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-fg hover:bg-surface-muted max-md:size-10 ${FOCUS_RING}`}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKey}
+          style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, right: pos.right }}
+          className="z-30 flex w-64 max-w-[calc(100vw-1rem)] flex-col rounded border border-line-strong bg-surface p-1"
+        >
+          {items.map((it) => (
+            <button
+              key={it.key}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close(false);
+                it.onSelect();
+              }}
+              className={`flex min-h-10 w-full items-center rounded px-3 py-1 text-left text-sm text-fg hover:bg-surface-muted ${FOCUS_RING}`}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
