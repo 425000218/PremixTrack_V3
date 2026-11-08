@@ -38,3 +38,15 @@ Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `trans
 
 ## 10. Phụ thuộc
 `auth`. Dữ liệu: ghi các bảng mà `position`, `blocks` (SOH), `delivery-plan` (PO, phiếu nhận), `transfer`, `data-freshness` đọc. Không import mã `position`.
+
+## 11. Đề xuất TASK-du-bao-chot (ĐÃ DUYỆT 08/11/2026, Q-068 → Q-075; sẵn sàng code PR-A/B/C)
+Đã được chủ dự án duyệt (Q-068 → Q-075), **chưa code**. Chi tiết: `docs/plans/TASK-du-bao-chot-plan.md`. Story/AC: `US-SUP-11` (`AC-SUP-11.1 → .6`), `AC-SUP-03.3`. BR: `BR-55`, `BR-56`, `BR-57` (thay BR-14 khi duyệt).
+
+| Chức năng | Input | Processing | Output (HTTP) |
+|---|---|---|---|
+| Ghi Forecast (đổi) | file RM Usage, có thể chỉ một nhà máy | BR-56: xóa theo (tháng, ngày lập, nhà máy trong file), không xóa nhà máy khác | 201 (thêm `factoryCount`); 400; 403 |
+| Danh sách file dự báo `GET /imports/forecast/versions` | month, factoryId, search, sort, page, pageSize | `usp_Forecast_ListVersions`; cột "Đang dùng" do `selectForecast` (hàm thuần ở `position/domain`) tại ngày chốt mới nhất | 200 + meta; 403 (`import.view`) |
+| Lịch sử chọn `GET /imports/forecast/selections` | month, factoryId | `usp_Forecast_ListSelections` | 200; 403 |
+| Chọn / về mặc định `PUT /imports/forecast/selection` | periodMonth, factoryId, versionDate hoặc null, effectiveDate?, reason? | BR-55, BR-57; `usp_Forecast_SelectFinal` (một transaction; 404 không có version, 400 ngày ngoài tháng); audit `forecast.select`, `forecast.reset` (JSON cũ/mới, BR-53) | 200; 400; 403 (`import.run`, phạm vi ALL); 404 |
+
+SP mới/đổi: `usp_Import_Forecast` (đổi), `usp_Forecast_ListVersions`, `usp_Forecast_ListSelections`, `usp_Forecast_SelectFinal`; bảng `cfg_Forecast_Selection` (migration 007, chưa tạo). Quyền: `import.view`, `import.run`, không thêm mã. Lệnh SQL cần chủ dự án duyệt chạy: plan mục 4.4.
