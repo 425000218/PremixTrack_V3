@@ -247,6 +247,15 @@ describe('BR-07 (Q-025), BR-06b (Q-031): tháng này dưới 3 ngày chạy máy
     expect(actualUsage('2027-01-03', [{ snapshotDate: '2026-12-31', wipIssueMtdKg: 70 }]).previousMonth).toEqual({ usageKg: 70, activeDays: 1 });
   });
 
+  it('AC-POS-01.17: prevMonthUsageKg = MTD cuối tháng trước (BR-06b); null khi không có Movement tháng trước; vẫn hiện khi không dùng nhịp tháng trước', () => {
+    const prev = calculatePosition(input({ usage: { mtdUsageKg: 500, activeDays: 5, previousMonth: { usageKg: 179.395, activeDays: 20 } } }));
+    expect(prev.prevMonthUsageKg).toBe(179.395); // thực tế/ngày 100 > nhịp tháng trước 8,97 → không dùng nhịp đó, số tháng trước vẫn hiển thị
+    expect(prev.dataWarnings).not.toContain('PREV_MONTH_USAGE');
+    expect(calculatePosition(input({ usage: { mtdUsageKg: 500, activeDays: 5, previousMonth: null } })).prevMonthUsageKg).toBeNull();
+    expect(calculatePosition(input({ usage: { mtdUsageKg: 500, activeDays: 5 } })).prevMonthUsageKg).toBeNull();
+    expect(calculatePosition(input({ usage: { mtdUsageKg: null, activeDays: 0, previousMonth: { usageKg: 0, activeDays: 4 } } })).prevMonthUsageKg).toBe(0);
+  });
+
   it('SOH 0, không dự báo, tháng này không Movement → CRITICAL theo nhịp tháng trước, cờ PREV_MONTH_USAGE (thay vì NO_DEMAND)', () => {
     const r = calculatePosition(input({ sohKg: null, forecastMonthKg: null, usage: actualUsage('2026-10-05', sep) }));
     expect(r).toMatchObject({ actualDailyKg: 100, dailyKg: 100, doi: 0, level: 'CRITICAL' });

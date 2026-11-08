@@ -132,6 +132,43 @@ describe('AC-POS-01.2: lọc, tìm, sắp xếp, phân trang sau khi tính', () 
   });
 });
 
+describe('AC-POS-01.17: cột tham khảo thêm — Cần hàng về trước, Đặt muộn nhất, Tiêu hao tháng trước', () => {
+  it('mốc của bảng là đúng số của chi tiết cặp (tầng 1 / tầng 2, BR-34a); NO_DEMAND không có mốc', async () => {
+    const r = repo();
+    const { items } = await list(r, { user: admin });
+    let withNeedBy = 0;
+    for (const row of items) {
+      const d = (await detail(r, admin, row.factoryCode, row.materialCode)).projection;
+      const label = `${row.factoryCode}/${row.materialCode}`;
+      expect({ label, needBy: row.needByDate }).toEqual({ label, needBy: d ? d.tier1.needByDate : null });
+      expect({ label, orderBy: row.orderByDate }).toEqual({ label, orderBy: d ? d.tier2.orderByDate : null });
+      expect(row.orderByMissing, label).toBe(d ? d.tier2.orderByMissing : null);
+      if (row.level === 'NO_DEMAND') expect([row.needByDate, row.orderByDate, row.orderByMissing]).toEqual([null, null, null]);
+      if (row.needByDate) withNeedBy += 1;
+    }
+    expect(withNeedBy, 'fixture phải có ít nhất một cặp chạm mức an toàn trong 28 ngày').toBeGreaterThan(0);
+  });
+
+  it('sắp xếp theo needByDate, orderByDate, prevMonthUsageKg, forecastMonthKg: tăng/giảm, giá trị rỗng luôn cuối', async () => {
+    for (const column of ['needByDate', 'orderByDate', 'prevMonthUsageKg', 'forecastMonthKg'] as const) {
+      for (const order of ['asc', 'desc'] as const) {
+        const { items } = await list(repo(), { user: admin, page: toPageRequest({ pageSize: 'all', sort: column, order }) });
+        const values = items.map((x) => x[column]);
+        const firstNull = values.findIndex((v) => v === null);
+        if (firstNull >= 0) expect(values.slice(firstNull).every((v) => v === null), `${column} ${order}: rỗng phải ở cuối`).toBe(true);
+        const filled = values.filter((v): v is string | number => v !== null);
+        const expected = [...filled].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        expect(filled, `${column} ${order}`).toEqual(order === 'asc' ? expected : expected.reverse());
+      }
+    }
+  });
+
+  it('loader không bật withSchedule (bảng điều khiển) thì không chạy dự phóng', async () => {
+    const loaded = await new LoadPositionRowsService(repo(), clock).execute({ user: admin });
+    expect(loaded!.schedules.size).toBe(0);
+  });
+});
+
 describe('AC-POS-01.4: FACTORY chỉ nhận dòng nhà máy được gán; nhà máy khác → 403', () => {
   it('danh sách của FACTORY gán HG chỉ có dòng HG (SP nhận @OnlyUserID)', async () => {
     const r = repo();

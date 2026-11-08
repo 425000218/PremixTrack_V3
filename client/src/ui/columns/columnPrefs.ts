@@ -24,6 +24,11 @@ export interface ColumnSpec {
   locked?: boolean;
   /** Cột phụ: bộ cột "Gọn" ẩn nó đi. */
   minor?: boolean;
+  /**
+   * Cột có trong bộ chọn nhưng TẮT mặc định (cột tham khảo thêm sau). Với lựa chọn đã lưu từ trước, cột này chỉ được
+   * bật khi người dùng tự bật: cột mới không tự hiện làm vỡ bố cục đã chỉnh.
+   */
+  defaultHidden?: boolean;
 }
 
 /** Lựa chọn của người dùng: thứ tự các cột KHÔNG cố định, và các cột đang ẩn. */
@@ -42,15 +47,16 @@ export function storageKey(userId: number | null, tableId: string): string {
   return `${COLUMNS_KEY_PREFIX}:u${userId ?? 0}:${tableId}`;
 }
 
-/** Mặc định: đủ cột, đúng thứ tự khai báo. */
+/** Mặc định: đúng thứ tự khai báo, ẩn các cột `defaultHidden`. */
 export function defaultPrefs(specs: readonly ColumnSpec[]): ColumnPrefs {
-  return { order: specs.filter((c) => !isPinned(c)).map((c) => c.key), hidden: [] };
+  return { order: specs.filter((c) => !isPinned(c)).map((c) => c.key), hidden: specs.filter((c) => c.defaultHidden && canHide(c)).map((c) => c.key) };
 }
 
 /**
  * Làm sạch một lựa chọn (đọc từ kho hoặc do người dùng sửa) theo danh sách cột HIỆN CÓ:
- * mã lạ/đã xóa bị bỏ; cột mới chưa có trong lựa chọn thêm vào cuối và hiện; cột cố định luôn ở đầu và hiện;
- * cột khóa không ẩn được; luôn còn ít nhất một cột hiện.
+ * mã lạ/đã xóa bị bỏ; cột mới chưa có trong lựa chọn thêm vào cuối và hiện (trừ cột `defaultHidden`: thêm vào cuối nhưng ẩn);
+ * cột cố định luôn ở đầu và hiện; cột khóa không ẩn được; luôn còn ít nhất một cột hiện.
+ * "Cột mới" = vắng trong `order` đã lưu: sanitize luôn ghi đủ mọi cột vào `order`, nên cột người dùng đã bật vẫn nằm trong `order`.
  */
 export function sanitizePrefs(raw: unknown, specs: readonly ColumnSpec[]): ColumnPrefs {
   const movable = specs.filter((c) => !isPinned(c));
@@ -61,10 +67,17 @@ export function sanitizePrefs(raw: unknown, specs: readonly ColumnSpec[]): Colum
 
   const order: string[] = [];
   for (const k of strings(r.order)) if (known.has(k) && !order.includes(k)) order.push(k);
-  for (const c of movable) if (!order.includes(c.key)) order.push(c.key);
+  const added: string[] = [];
+  for (const c of movable) {
+    if (order.includes(c.key)) continue;
+    order.push(c.key);
+    added.push(c.key);
+  }
 
   const hidden: string[] = [];
   for (const k of strings(r.hidden)) if (hideable.has(k) && !hidden.includes(k)) hidden.push(k);
+  // Lựa chọn rỗng/hỏng (chưa lưu gì) cũng đi đường này: mọi cột đều "mới", nên ra đúng mặc định.
+  for (const c of specs) if (added.includes(c.key) && c.defaultHidden && canHide(c) && !hidden.includes(c.key)) hidden.push(c.key);
 
   // Phải còn ít nhất một cột hiện: cột cố định và cột khóa không ẩn được nên chỉ xảy ra khi bảng toàn cột thường.
   if (specs.length > 0 && specs.every((c) => hidden.includes(c.key))) return { order, hidden: [] };
@@ -119,18 +132,19 @@ export function dropColumn(prefs: ColumnPrefs, specs: readonly ColumnSpec[], fro
   return { ...p, order };
 }
 
-/** Bộ cột gợi sẵn. "Đầy đủ" = mặc định; "Gọn" ẩn các cột phụ (`minor`), giữ thứ tự hiện tại. */
+/** Bộ cột gợi sẵn. "Đầy đủ" bật mọi cột (kể cả `defaultHidden`); "Gọn" ẩn cột phụ (`minor`) và cột `defaultHidden`, giữ thứ tự hiện tại. */
 export function presetPrefs(prefs: ColumnPrefs, specs: readonly ColumnSpec[], preset: ColumnPreset): ColumnPrefs {
   const p = sanitizePrefs(prefs, specs);
   if (preset === 'full') return { order: p.order, hidden: [] };
-  return sanitizePrefs({ order: p.order, hidden: specs.filter((c) => c.minor && canHide(c)).map((c) => c.key) }, specs);
+  return sanitizePrefs({ order: p.order, hidden: specs.filter((c) => (c.minor || c.defaultHidden) && canHide(c)).map((c) => c.key) }, specs);
 }
 
 /** Lựa chọn có khác mặc định không (để bật nút "Đặt lại"). */
 export function isCustomized(prefs: ColumnPrefs, specs: readonly ColumnSpec[]): boolean {
   const p = sanitizePrefs(prefs, specs);
   const d = defaultPrefs(specs);
-  return p.hidden.length > 0 || p.order.some((k, i) => k !== d.order[i]);
+  const sameHidden = p.hidden.length === d.hidden.length && p.hidden.every((k) => d.hidden.includes(k));
+  return !sameHidden || p.order.some((k, i) => k !== d.order[i]);
 }
 
 /** Bộ cột đang áp dụng khớp bộ nào (để tô nút), hoặc null khi tự chỉnh. */

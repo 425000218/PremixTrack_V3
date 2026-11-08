@@ -28,7 +28,7 @@ UF-09 (vị thế → chi tiết → sửa nhu cầu), UF-11a (thanh dữ liệu
 `position.view` (4 vai trò; FACTORY chỉ nhà máy gán); `demand-override.edit` (PLANNER, FACTORY nhà máy gán) sau bước 5a. Phạm vi lạ → từ chối (G5).
 
 ## 6. Danh sách (GV-08)
-Bảng vị thế: lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã, tên NL; sắp xếp DOI, mức...; phân trang Tất cả/50/20/10 (tại tầng ứng dụng sau khi tính, vì mức, DOI là kết quả của domain). Lịch sử nhu cầu sửa tay.
+Bảng vị thế: lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã, tên NL; sắp xếp DOI, mức...; phân trang Tất cả/50/20/10 (tại tầng ứng dụng sau khi tính, vì mức, DOI là kết quả của domain). Lịch sử nhu cầu sửa tay. Cột tham khảo thêm (AC-POS-01.17): Ngày được bảo vệ (`coverDoi`), Cần hàng về trước (`needByDate`, tầng 1, Q-065), Đặt muộn nhất (`orderByDate`, BR-34a), Tiêu hao tháng trước (`prevMonthUsageKg`), Tiêu hao MTD, Dự báo tháng; sắp xếp sau khi tính. Hai mốc ngày chạy `projectStock` cho cả danh sách (`LoadPositionRowsService` với `withSchedule`), SP không đổi. Chưa làm "Ngưỡng %", "Lịch giao 7N" (Q-066, Q-067).
 
 ## 7. Audit
 Sửa, bỏ nhu cầu tháng: giá trị cũ và mới ở `Detail` (JSON, ≤ 1000 ký tự; Q7). Xem không ghi.

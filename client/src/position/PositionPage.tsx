@@ -22,7 +22,7 @@ import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboa
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
-import { LEVELS, listPosition, listSnapshotDates, type PositionRow } from './positionApi';
+import { LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, useDisplay } from './positionUi';
 
 interface Filters {
@@ -190,6 +190,16 @@ export function PositionPage() {
     { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
     { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
     { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
+    { key: 'coverDoi', label: p.col.cover, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), className: right, minor: true },
+    { key: 'needByDate', label: p.col.needBy, sortKey: 'needByDate', render: (r) => date(r.needByDate), className: right, minor: true },
+    {
+      key: 'orderByDate',
+      label: p.col.orderBy,
+      sortKey: 'orderByDate',
+      render: (r) => <span title={r.orderByMissing ? t.position.projection.missing[r.orderByMissing] : undefined}>{date(r.orderByDate)}</span>,
+      className: right,
+      minor: true,
+    },
     {
       key: 'sohKg',
       label: p.col.soh,
@@ -203,6 +213,10 @@ export function PositionPage() {
     { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
     { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
     { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right, minor: true },
+    // Cột tham khảo, tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
+    { key: 'prevMonthUsageKg', label: p.col.prevMonth, sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
+    { key: 'mtdUsageKg', label: p.col.mtd, sortKey: 'mtdUsageKg', render: (r) => kg(r.mtdUsageKg), className: right, defaultHidden: true },
+    { key: 'forecastMonthKg', label: p.col.forecast, sortKey: 'forecastMonthKg', render: (r) => kg(r.forecastMonthKg), className: right, defaultHidden: true },
     { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-60' },
   ];
 

@@ -10,6 +10,7 @@ interface Spec {
   pin?: number;
   locked?: boolean;
   minor?: boolean;
+  defaultHidden?: boolean;
 }
 interface Prefs {
   order: string[];
@@ -218,5 +219,52 @@ describe('AC-POS-01.6: lưu theo người dùng và bảng ở localStorage (b�
     m.writePrefs(store, m.storageKey(1, 'position'), m.defaultPrefs(SPECS));
     const value = JSON.parse([...data.values()][0]);
     expect(Object.keys(value).sort()).toEqual(['hidden', 'order', 'v']);
+  });
+});
+
+// AC-POS-01.17: cột tham khảo tắt mặc định (defaultHidden): cột mới không tự hiện với người đã lưu cấu hình cũ.
+describe('AC-POS-01.17: cột defaultHidden', () => {
+  const WITH_REF: Spec[] = [...SPECS.slice(0, 7), { key: 'mtd', defaultHidden: true }, { key: 'forecast', defaultHidden: true }, SPECS[7]];
+
+  it('mặc định: ẩn cột defaultHidden, hiện các cột còn lại; cột cố định và cột khóa không bao giờ bị ẩn', () => {
+    expect(m.defaultPrefs(WITH_REF).hidden).toEqual(['mtd', 'forecast']);
+    expect(m.defaultPrefs([...WITH_REF, { key: 'pinnedRef', pin: 10, defaultHidden: true }, { key: 'lockedRef', locked: true, defaultHidden: true }]).hidden).toEqual(['mtd', 'forecast']);
+    expect(m.applyPrefs(WITH_REF, m.defaultPrefs(WITH_REF)).map((c) => c.key)).not.toContain('mtd');
+  });
+
+  it('cấu hình đã lưu trước khi có cột mới: cột mới vào cuối thứ tự nhưng ẨN, các cột cũ giữ nguyên', () => {
+    const old = { order: ['name', 'level', 'doi', 'soh', 'blocked', 'flags'], hidden: ['blocked'] };
+    const p = m.sanitizePrefs(old, WITH_REF);
+    expect(p.order).toEqual(['name', 'level', 'doi', 'soh', 'blocked', 'flags', 'mtd', 'forecast']);
+    expect(p.hidden).toEqual(['blocked', 'mtd', 'forecast']);
+    const { store } = memoryStore();
+    const k = m.storageKey(1, 'position');
+    m.writePrefs(store, k, old);
+    expect(m.readPrefs(store, k, WITH_REF).hidden).toEqual(['blocked', 'mtd', 'forecast']);
+  });
+
+  it('người dùng đã bật cột thì lần sau vẫn bật (cột nằm trong order đã lưu); tắt lại cũng nhớ', () => {
+    const { store } = memoryStore();
+    const k = m.storageKey(1, 'position');
+    const shown = m.setVisible(m.defaultPrefs(WITH_REF), WITH_REF, 'mtd', true);
+    expect(shown.hidden).toEqual(['forecast']);
+    m.writePrefs(store, k, shown);
+    expect(m.readPrefs(store, k, WITH_REF).hidden).toEqual(['forecast']);
+    expect(m.setVisible(shown, WITH_REF, 'mtd', false).hidden).toEqual(expect.arrayContaining(['mtd', 'forecast']));
+  });
+
+  it('bộ "Đầy đủ" bật tất cả; bộ "Gọn" ẩn cột phụ và cột defaultHidden; mặc định không tô nút bộ nào và chưa tính là đã tùy chỉnh', () => {
+    const d = m.defaultPrefs(WITH_REF);
+    expect(m.presetPrefs(d, WITH_REF, 'full').hidden).toEqual([]);
+    expect([...m.presetPrefs(d, WITH_REF, 'compact').hidden].sort()).toEqual(['blocked', 'forecast', 'mtd', 'soh']);
+    expect(m.isCustomized(d, WITH_REF)).toBe(false);
+    expect(m.activePreset(d, WITH_REF)).toBeNull();
+    expect(m.activePreset(m.presetPrefs(d, WITH_REF, 'full'), WITH_REF)).toBe('full');
+    expect(m.isCustomized(m.presetPrefs(d, WITH_REF, 'full'), WITH_REF)).toBe(true);
+  });
+
+  it('lựa chọn rỗng/hỏng (chưa lưu) ra đúng mặc định', () => {
+    expect(m.sanitizePrefs(null, WITH_REF)).toEqual(m.defaultPrefs(WITH_REF));
+    expect(m.sanitizePrefs('x', WITH_REF)).toEqual(m.defaultPrefs(WITH_REF));
   });
 });
