@@ -1,6 +1,6 @@
 # TASK-du-bao-chot — Chọn "file chốt" cho dự báo và nạp file dự báo riêng từng nhà máy (kế hoạch thiết kế, 08/11/2026)
 
-Trạng thái: **PROPOSED, chờ chủ dự án duyệt** (giai đoạn 1: chỉ thiết kế). Chưa có dòng code, chưa có file SQL chạy được, chưa chạy lệnh nào lên SQL Server. Mọi mã mới (`BR-55` → `BR-57`, `US-SUP-11`, `AC-SUP-11.x`, `AC-SUP-03.3`, `AC-POS-01.20`, `Q-068` → `Q-075`) đều `PROPOSED` hoặc `NEEDS_CONFIRMATION` cho tới khi chủ dự án duyệt.
+Trạng thái: **ĐÃ DUYỆT 08/11/2026 (chủ dự án đồng ý toàn bộ đề xuất, Q-068 → Q-075), sẵn sàng code PR-A/B/C.** Giai đoạn 1 chỉ thiết kế: chưa có dòng code, chưa có file SQL chạy được, chưa chạy lệnh ghi nào lên SQL Server (mọi lệnh ở mục 4.4 vẫn cần chủ dự án duyệt từng lệnh). Các mã BR-55 → BR-57, US-SUP-11, AC-SUP-11.x, AC-SUP-03.3, AC-POS-01.20 đã CONFIRMED. Q-072 (xem trước tác động) và nút "chọn cho mọi nhà máy của file" (Q-075) để bản sau (PR-D), không làm trong 3 PR đầu.
 
 Nguồn yêu cầu: chủ dự án, 08/11/2026 (qua phiên điều phối). Quy tắc hiện hành bị chạm: BR-14, BR-15b, BR-05a, BR-06b, BR-07, BR-12c, BR-37, BR-51, BR-54. Non-goal (đặc tả 2.3) không bị chạm: không JRP, không gom chuyến, không AI, không BOM (mục 9).
 
@@ -220,9 +220,9 @@ Quy ước chung của dự án: bảng có phân trang (Tất cả, 50, 20, 10)
   7. **Q-074** File chọn có ngày bản sau ngày chốt đang xem: bỏ qua (đề xuất) hay cho áp dụng?
   8. **Q-075** File riêng nhà máy: tên file và định dạng giống file toàn hệ thống? Cột nhà máy toàn ô rỗng có nghĩa "xóa dự báo nhà máy này"? Có nút "chọn cho mọi nhà máy của file" không?
 
-## 7. Kiểm tra tác động trên dữ liệu thật (soạn sẵn, **chưa chạy**)
+## 7. Kiểm tra tác động trên dữ liệu thật (đã chạy chỉ đọc 08/11/2026)
 
-Chỉ đọc, chờ chủ dự án duyệt. Đếm số cặp mà quy tắc mới cho kết quả khác quy tắc cũ ở ngày chốt mới nhất (cặp vắng trong version mới nhất của nhà máy):
+Phiên điều phối đã chạy câu truy vấn chỉ đọc dưới đây ngày 08/11/2026. Đếm số cặp mà quy tắc mới cho kết quả khác quy tắc cũ ở ngày chốt mới nhất (cặp vắng trong version mới nhất của nhà máy):
 
 ```sql
 -- Chỉ đọc: cặp có số ở version cũ nhưng vắng ở version mới nhất của cùng nhà máy trong tháng
@@ -240,7 +240,7 @@ Kết quả rỗng nghĩa là quy tắc mới không đổi số nào của dữ
 
 ## 8. Kế hoạch bước làm (SP → API → giao diện), dừng đối chiếu AC sau từng bước
 
-Điều kiện bắt đầu code: chủ dự án duyệt gói này và trả lời Q-068 (bắt buộc), Q-069, Q-073, Q-074; các Q còn lại có mặc định ở trên. Định nghĩa "sẵn sàng code" của `AGENTS.md`: Gói module M03 và M04 cập nhật khi duyệt (hiện ở trạng thái `PROPOSED`).
+Điều kiện bắt đầu code: chủ dự án đã duyệt gói này và chốt Q-068 → Q-075 (08/11/2026). Định nghĩa "sẵn sàng code" của `AGENTS.md`: Gói module M03 và M04 cập nhật khi duyệt (hiện ở trạng thái `PROPOSED`).
 
 | PR | Nội dung | Phụ thuộc | AC |
 |---|---|---|---|
@@ -284,3 +284,9 @@ Không JRP, không gom chuyến, không AI, không điều xe, không BOM. "File
 ## 11. Kiểm tra đã chạy ở giai đoạn này
 
 Chỉ viết tài liệu. `npm test` ở `server/`: xem mô tả PR. Không chạy lệnh SQL nào (`NOT_RUN`: truy vấn mục 7, mọi script mục 4.4). Không đổi `docs/tien-do.md` (theo yêu cầu của phiên điều phối).
+
+**Kết quả (điều phối chạy 08/11/2026, chỉ đọc):** 0 cặp đổi số trên dữ liệu đã nạp lúc đó (tháng 8: 1 version; tháng 9: 4 version, 66 cặp mỗi version), nên quy tắc theo nhà máy không làm đổi số nào của dữ liệu cũ. Sau đó chủ dự án nạp thêm dự báo tháng 10 (5 version: 02/10, 09/10, 16/10, 23/10, 30/10) và tháng 11 (06/11), đủ 6 nhà máy; truy vấn này chưa chạy lại trên các tháng mới.
+
+## 12. Quyết định đã chốt (chủ dự án, 08/11/2026, đồng ý toàn bộ đề xuất)
+
+Q-068 thay BR-14 bằng BR-55 → BR-57, chọn theo nhà máy. Q-069 nạp sau thắng, chỉ thay nhà máy có trong file. Q-070 chọn cho tháng của ngày chốt mới nhất và tháng sau, không cho tháng đã qua. Q-071 `import.run` (PLANNER), phạm vi ALL. Q-072 xem trước tác động để bản sau. Q-073 chỉ thêm kèm ngày hiệu lực. Q-074 giữ giới hạn ≤ C, bỏ qua lựa chọn khi file sau ngày chốt. Q-075 định dạng như file toàn hệ thống, cột nhà máy toàn ô rỗng không xóa dự báo, chưa làm nút "chọn cho cả file".

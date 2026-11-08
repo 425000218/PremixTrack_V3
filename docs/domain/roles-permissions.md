@@ -25,8 +25,8 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Tổng quan | `dashboard.view` | màn hình, `GET /dashboard/summary` | ✓ | ✓ | ✓ | ✓ |
 | Vị thế | `position.view` | `GET /position`, `/position/detail`, `GET /demand-overrides*` | ✓ | ✓ | ✓ (NM gán) | ✓ |
 | Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) |  | ✓ | ✓ (NM gán) |  |
-| Nạp dữ liệu | `import.view` | lịch sử nạp, cảnh báo của lần nạp; `PROPOSED` (Q-071): bảng file dự báo và lịch sử chọn file chốt, `GET /imports/forecast/versions`, `/selections` | ✓ | ✓ | | |
-| Nạp dữ liệu | `import.run` | nạp file (web, CLI); `PROPOSED` (Q-071): chọn file chốt dự báo, về mặc định, `PUT /imports/forecast/selection` (không thêm mã quyền) |  | ✓ |  |  |
+| Nạp dữ liệu | `import.view` | lịch sử nạp, cảnh báo của lần nạp; (đã duyệt 08/11/2026, Q-071): bảng file dự báo và lịch sử chọn file chốt, `GET /imports/forecast/versions`, `/selections` | ✓ | ✓ | | |
+| Nạp dữ liệu | `import.run` | nạp file (web, CLI); (đã duyệt 08/11/2026, Q-071): chọn file chốt dự báo, về mặc định, `PUT /imports/forecast/selection` (không thêm mã quyền) |  | ✓ |  |  |
 | Danh mục | `catalog.view` | màn hình Danh mục (API tra cứu vẫn mở, A5) | ✓ | ✓ | ✓ | ✓ |
 | Danh mục | `material.edit` | sửa thuộc tính NL | ✓ | | | |
 | Danh mục | `supplier.edit` | sửa lead time NCC | ✓ | | | |

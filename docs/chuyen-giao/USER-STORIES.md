@@ -210,7 +210,7 @@ Nguồn: `docs/operations/deploy.md` mục 3 (D1), 5; `docs/plans/PROMPT-ANTIGRA
 - **AC-POS-01.17 (Happy):** Given bảng Vị thế; When mở bộ chọn cột; Then có thêm cột tham khảo: "Ngày được bảo vệ" (BR-16a), "Cần hàng về trước" (mốc tầng 1 hàng đã lên lịch, BR-34a), "Đặt muộn nhất" (mốc tầng 2 trừ lead time NCC, BR-34a; ô trống có chú thích lý do khi di chuột), "Tiêu hao tháng trước (kg)" (MTD cuối tháng trước, BR-06b), "Tiêu hao MTD (kg)" (BR-06), "Dự báo tháng (kg)" (BR-14); ngày hiện dd/MM/yyyy, rỗng hiện "—"; mặc định hiện Ngày được bảo vệ, Cần hàng về trước, Đặt muộn nhất (cùng PO chưa giao), mặc định ẩn ba cột tiêu hao/dự báo; bộ "Đầy đủ" bật tất cả, bộ "Gọn" ẩn cả nhóm cột phụ và ba cột ẩn mặc định; người dùng đã lưu cấu hình cột cũ không thấy cột mới tự hiện; sắp xếp được theo cả sáu cột (server sắp sau khi tính). Số lấy từ API, giao diện không tính lại (G3). "Ngưỡng %" và "Lịch giao 7N" chưa làm: chờ chủ dự án chốt công thức (Q-066, Q-067). Nguồn: chủ dự án yêu cầu 08/11/2026.
 - **AC-POS-01.18 (Happy):** Given bảng Vị thế có Tiêu hao MTD và nhu cầu tháng; When bật cột "Ngưỡng %"; Then hiện Tiêu hao MTD ÷ nhu cầu tháng đang dùng × 100 (1 số lẻ, ví dụ 132,913 ÷ 177,596 = 74,8%), trống "—" khi không có MTD hoặc nhu cầu tháng ≤ 0; cột tắt mặc định, sắp xếp được, người dùng đã lưu cấu hình cũ không thấy nó tự hiện (BR-54). Nguồn: chủ dự án chốt 08/11/2026 (Q-066).
 - **AC-POS-01.19 (Happy):** Given cặp có kế hoạch giao sau ngày chốt C; When bật cột "Lịch giao 7N (kg)"; Then hiện tổng kế hoạch giao có ngày trong (C, C+7], gồm cả dòng không PO, không gồm ngày C, ngày C+8 trở đi hay TO đi đường; không có kế hoạch → 0; cột tắt mặc định, sắp xếp được (BR-54). Nguồn: chủ dự án chốt 08/11/2026 (Q-067).
-- **AC-POS-01.20 (Happy, `PROPOSED`, Q-068):** Given cặp có dự báo; When mở chi tiết cặp; Then ghi "Dự báo theo file ngày … (mặc định)" hoặc "(đã chọn)" theo nguồn `forecastSource` (BR-55); cặp không có dự báo hiện "Thiếu dự báo" như hiện nay; nhãn có trong VI và EN.
+- **AC-POS-01.20 (Happy, đã duyệt 08/11/2026, Q-068):** Given cặp có dự báo; When mở chi tiết cặp; Then ghi "Dự báo theo file ngày … (mặc định)" hoặc "(đã chọn)" theo nguồn `forecastSource` (BR-55); cặp không có dự báo hiện "Thiếu dự báo" như hiện nay; nhãn có trong VI và EN.
 Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04.03.
 
 #### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` (BR-48 ở bước 6; BR-19c, BR-49 → BR-51 ở bước 12, 27/10/2026)
@@ -298,7 +298,7 @@ Nguồn: đặc tả 5.2; BR-31, BR-52 (mới).
 **As a** PLANNER, **I want to** nạp file RM Usage mới nhất, **So that** mọi nhà máy tính DOI trên cùng một phiên bản dự báo.
 - **AC-SUP-03.1 (Happy):** Given file Forecast hợp lệ; When tải lên và nạp; Then lưu một version (mặc định tháng chứa ngày lập, đổi được), nạp lại cùng version thì thay (BR-15b); vị thế dùng dự báo mới.
 - **AC-SUP-03.2 (Error):** Given file có nhà máy hoặc nguyên liệu không có trong Master; When xem trước; Then lỗi dòng nêu rõ dòng vi phạm, từ chối ghi.
-- **AC-SUP-03.3 (Edge, `PROPOSED`, Q-068/Q-069/Q-075):** Given file Forecast chỉ có một nhà máy (ví dụ Bình Dương) với ngày lập bất kỳ; When ghi; Then chỉ thay dòng của nhà máy đó trong (tháng, ngày lập) ấy, **không xóa nhà máy khác**; từ khi ngày lập ≤ ngày chốt, nhà máy đó dùng file này, NL vắng trong file = không có dự báo, nhà máy khác giữ bản của họ (BR-56).
+- **AC-SUP-03.3 (Edge, đã duyệt 08/11/2026, Q-068/Q-069/Q-075):** Given file Forecast chỉ có một nhà máy (ví dụ Bình Dương) với ngày lập bất kỳ; When ghi; Then chỉ thay dòng của nhà máy đó trong (tháng, ngày lập) ấy, **không xóa nhà máy khác**; từ khi ngày lập ≤ ngày chốt, nhà máy đó dùng file này, NL vắng trong file = không có dự báo, nhà máy khác giữ bản của họ (BR-56).
 Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
 
 #### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `ĐÃ CÓ`
@@ -358,7 +358,7 @@ Nguồn: đặc tả 5.2; BR-12, BR-12a, BR-12c, BR-35, BR-36a.
 - **AC-SUP-10.3 (Happy):** Given dòng CHỜ; When đổi sang ĐÃ CHUYỂN hoặc BỎ; Then lưu trạng thái.
 Bảng `fact_Purchase_Need`; quyền `purchase-need.view` (ADMIN, PLANNER), `purchase-need.edit` (PLANNER). Nhật ký: BR-53 (`purchase-need.add/.update/.status`). Nguồn: đặc tả 5.9; Q-027, Q-028.
 
-#### US-SUP-11: Chọn file chốt cho dự báo (F03b) · `PROPOSED` (chủ dự án yêu cầu 08/11/2026; chờ duyệt Q-068; kế hoạch `docs/plans/TASK-du-bao-chot-plan.md`)
+#### US-SUP-11: Chọn file chốt cho dự báo (F03b) · `ĐÃ DUYỆT 08/11/2026` (Q-068 → Q-075; chưa code; kế hoạch `docs/plans/TASK-du-bao-chot-plan.md`)
 **As a** PLANNER, **I want to** chọn file dự báo nào là file chốt của từng nhà máy trong tháng, **So that** vị thế tính trên đúng bản dự báo mà bộ phận lập Forecast đã chốt, kể cả khi một nhà máy đổi dự báo giữa tháng.
 - **AC-SUP-11.1 (Happy):** Given tháng M có nhiều file dự báo và chưa ai chọn; When mở tab "Dự báo" ở Nạp dữ liệu; Then mỗi (tháng, nhà máy) hiện danh sách file đã nạp (ngày bản, ngày nạp, số cặp, tổng kg) và cột "Đang dùng" = **Mặc định** ở file có ngày bản lớn nhất **không sau ngày chốt đang xem** (BR-55). Bảng có phân trang (Tất cả, 50, 20, 10), sắp xếp, lọc, tìm.
 - **AC-SUP-11.2 (Happy):** Given PLANNER chọn một file cũ làm file chốt của (M, F) và xác nhận; When ghi; Then thêm một dòng chọn (không sửa dòng cũ) có ngày hiệu lực trong tháng, "Đang dùng" đổi thành **Đã chọn**, vị thế của nhà máy F từ ngày hiệu lực dùng số của file đó, các nhà máy khác không đổi, ngày chốt trước ngày hiệu lực không đổi số, có dòng nhật ký `forecast.select` cũ/mới (BR-55, BR-57, BR-53).
@@ -443,7 +443,7 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | SUP-01 | F03a Nạp Master | `import.run` | 4 (đã có) |
 | SUP-02 | F02 Theo dõi cặp | `factory-material.edit` | 9 |
 | SUP-03, SUP-04, SUP-08 | F03b Nạp ngày chốt, Forecast, lịch sử | `import.run`, `import.view` | 5 |
-| SUP-11 (`PROPOSED`) | F03b Chọn file chốt dự báo | `import.run`, `import.view` (không thêm mã) | 6 |
+| SUP-11 (đã duyệt, chưa code) | F03b Chọn file chốt dự báo | `import.run`, `import.view` (không thêm mã) | 6 |
 | SUP-05 | F07, F04c Đề xuất lịch | `delivery-plan.edit` | 13 |
 | SUP-06, LOC-01 | F07 Kế hoạch giao | `delivery-plan.view`, `delivery-plan.edit` | 10 |
 | SUP-07 | F08 Đề nghị mua | `purchase-request.*` | 11 |
