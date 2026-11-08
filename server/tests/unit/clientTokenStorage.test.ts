@@ -15,10 +15,12 @@ const clientSrc = path.resolve(__dirname, '../../../client/src');
 /** Chỉ hai khóa được phép trong localStorage (AC-ALL-04.7, AC-ALL-05.5). */
 const ALLOWED_KEYS = ['premixtrack_language', 'premixtrack_theme'];
 /** Họ khóa thứ ba (Q-064, chủ dự án yêu cầu 06/11/2026): lựa chọn cột bảng, khóa đầy đủ premixtrack_cols:u<userId>:<bảng>, chỉ ở ui/columns/. */
-const ALLOWED_PREFIXES = ['premixtrack_cols'];
+/** Họ khóa thứ tư (chủ dự án yêu cầu 08/11/2026, AC-LAY-01.5): chế độ thanh bên, khóa đầy đủ premixtrack_sidebar:u<userId>, chỉ ở layout/sidebar/. */
+const ALLOWED_PREFIXES = ['premixtrack_cols', 'premixtrack_sidebar'];
 const COLUMNS_DIR = path.join(clientSrc, 'ui', 'columns');
-/** Chỉ ba thư mục này được nhắc tới localStorage. */
-const LOCAL_STORAGE_DIRS = [path.join(clientSrc, 'i18n'), path.join(clientSrc, 'theme'), COLUMNS_DIR];
+const SIDEBAR_DIR = path.join(clientSrc, 'layout', 'sidebar');
+/** Chỉ bốn thư mục này được nhắc tới localStorage. */
+const LOCAL_STORAGE_DIRS = [path.join(clientSrc, 'i18n'), path.join(clientSrc, 'theme'), COLUMNS_DIR, SIDEBAR_DIR];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -91,7 +93,7 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
   it.each(files.map((f) => [path.relative(clientSrc, f), f]))('%s', (_rel, file) => {
     const text = code(readFileSync(file, 'utf8'));
     for (const [name, re] of ALWAYS_FORBIDDEN) expect(text, name).not.toMatch(re);
-    if (!mayUseLocalStorage(file)) expect(text, 'localStorage chỉ được dùng trong client/src/i18n/, theme/ và ui/columns/').not.toMatch(LOCAL_STORAGE);
+    if (!mayUseLocalStorage(file)) expect(text, 'localStorage chỉ được dùng trong client/src/i18n/, theme/, ui/columns/ và layout/sidebar/').not.toMatch(LOCAL_STORAGE);
     expect(text, 'localStorage.clear/key/length').not.toMatch(LOCAL_STORAGE_ENUMERATION);
   });
 
@@ -99,7 +101,8 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
     const allowedFiles = files.filter(mayUseLocalStorage);
     const inColumns = (f: string) => f.startsWith(COLUMNS_DIR + path.sep);
     // Hai khóa cố định của i18n/ và theme/; ui/columns/ có họ khóa riêng nên xét riêng ở dưới.
-    const fixedKeyFiles = allowedFiles.filter((f) => !inColumns(f));
+    const inSidebar = (f: string) => f.startsWith(SIDEBAR_DIR + path.sep);
+    const fixedKeyFiles = allowedFiles.filter((f) => !inColumns(f) && !inSidebar(f));
 
     it('mọi hằng *_STORAGE_KEY ở i18n/ và theme/ có giá trị thuộc đúng hai khóa', () => {
       const constants = fixedKeyFiles.flatMap((f) => keyConstants(code(readFileSync(f, 'utf8'))));
@@ -122,7 +125,7 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
     it('AC-POS-01.6: ui/columns/ chỉ ghi vào họ khóa premixtrack_cols (khóa ghép từ hằng COLUMNS_KEY_PREFIX qua storageKey), không khóa nào khác', () => {
       const text = code(readFileSync(path.join(COLUMNS_DIR, 'columnPrefs.ts'), 'utf8'));
       expect(keyConstants(text), 'không có hằng *_STORAGE_KEY ở đây').toEqual([]);
-      expect([...text.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual(ALLOWED_PREFIXES);
+      expect([...text.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual(['premixtrack_cols']);
       expect(text).toContain('`${COLUMNS_KEY_PREFIX}:u${userId ?? 0}:${tableId}`');
       // Mọi lời gọi kho nhận biến `key` (đã ghép bởi storageKey), không chuỗi tự do.
       for (const file of allowedFiles.filter(inColumns)) {
@@ -135,11 +138,23 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
       }
     });
 
+    it('AC-LAY-01.5: layout/sidebar/ chỉ ghi vào họ khóa premixtrack_sidebar (ghép từ hằng SIDEBAR_KEY_PREFIX qua sidebarKey), mọi lời gọi kho nhận biến key', () => {
+      const text = code(readFileSync(path.join(SIDEBAR_DIR, 'sidebarMode.ts'), 'utf8'));
+      expect(keyConstants(text)).toEqual([]);
+      expect([...text.matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)].map((m) => m[1])).toEqual(['premixtrack_sidebar']);
+      expect(text).toContain('`${SIDEBAR_KEY_PREFIX}:u${userId ?? 0}`');
+      for (const file of allowedFiles.filter(inSidebar)) {
+        for (const arg of storageCallKeys(code(readFileSync(file, 'utf8')))) expect(arg, path.relative(clientSrc, file)).toBe('key');
+        for (const k of ALLOWED_KEYS) expect(code(readFileSync(file, 'utf8')), `${file}: ${k}`).not.toContain(k);
+      }
+    });
+
     it('mọi chuỗi premixtrack_… ở toàn client/src là một trong hai khóa cố định hoặc họ khóa cột (không khóa lạ trá hình)', () => {
       for (const file of files) {
         for (const m of code(readFileSync(file, 'utf8')).matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)) {
           expect([...ALLOWED_KEYS, ...ALLOWED_PREFIXES], `${path.relative(clientSrc, file)}: ${m[1]}`).toContain(m[1]);
-          if (ALLOWED_PREFIXES.includes(m[1])) expect(inColumns(file), `${m[1]} chỉ được ở ui/columns/`).toBe(true);
+          if (m[1] === 'premixtrack_cols') expect(inColumns(file), `${m[1]} chỉ được ở ui/columns/`).toBe(true);
+          if (m[1] === 'premixtrack_sidebar') expect(inSidebar(file), `${m[1]} chỉ được ở layout/sidebar/`).toBe(true);
         }
       }
     });

@@ -1,6 +1,6 @@
 // Khung trang sau khi đăng nhập (US-ALL-07): Header một hàng (logo, tên hệ thống, tiện ích, tài khoản) + sidebar điều hướng theo quyền + nội dung.
 // Menu chỉ hiện mục người dùng có quyền (đặc tả 3.4: giao diện ẩn, server vẫn kiểm; mở thẳng đường dẫn cấm thì RouteGuards chặn).
-// Điểm gãy: ≥1024px sidebar mở rộng + tên/nút tài khoản trên Header; 768–1023px sidebar chỉ biểu tượng, tài khoản gom vào menu tài khoản;
+// Điểm gãy: ≥1024px sidebar mở rộng (mặc định) + tên/nút tài khoản trên Header; 768–1023px sidebar chỉ biểu tượng (mặc định), tài khoản gom vào menu tài khoản;
 // <768px không có sidebar cố định, nút menu mở ngăn kéo, cụm VI/EN + sáng/tối chuyển vào menu tài khoản (AC-ALL-05.6, AC-ALL-07.3, .6).
 import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
@@ -12,7 +12,8 @@ import { ALERT_OK, BUTTON } from '../ui/styles';
 import { BrandLogo } from './BrandLogo';
 import { MENU, visibleMenu } from './menu';
 import { Icon } from './navIcons';
-import { DRAWER_ID, NavDrawer, Sidebar } from './Sidebar';
+import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
+import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { UtilityCluster } from './UtilityCluster';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -30,8 +31,9 @@ export function AppLayout() {
   const [notice, setNotice] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // null = theo độ rộng (≥1024 mở rộng, 768–1023 chỉ biểu tượng). Chỉ giữ trong phiên, không ghi localStorage (AC-ALL-07.4).
-  const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
+  // null = chưa có lựa chọn → theo độ rộng (≥1024 mở rộng, 768–1023 chỉ biểu tượng). Lựa chọn được nhớ theo người dùng (AC-LAY-01.5).
+  const userId = user?.userId ?? null;
+  const [sidebarOverride, setSidebarOverride] = useState<SidebarMode | null>(() => readSidebarMode(sidebarStore(), userId));
   const accountRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -57,16 +59,21 @@ export function AppLayout() {
     if (isMd) setDrawerOpen(false);
   }, [isMd]);
 
-  // Qua mốc 1024px thì sidebar về mặc định theo độ rộng (lựa chọn tay chỉ có nghĩa trong dải độ rộng đang xem).
+  // Đổi người dùng (đăng xuất rồi đăng nhập tài khoản khác) thì nạp lựa chọn của người đó.
   useEffect(() => {
-    setSidebarOverride(null);
-  }, [isLg]);
+    setSidebarOverride(readSidebarMode(sidebarStore(), userId));
+  }, [userId]);
 
   if (!user) return null;
 
   const items = visibleMenu(MENU, (permission) => can(user, permission));
   const who = `${user.fullName} · ${user.roleName}`;
-  const sidebarExpanded = sidebarOverride ?? isLg;
+  const sidebarMode = sidebarOverride ?? defaultSidebarMode(isLg);
+  const cycleSidebar = () => {
+    const next = nextSidebarMode(sidebarMode);
+    setSidebarOverride(next);
+    writeSidebarMode(sidebarStore(), userId, next);
+  };
 
   const changePassword = () => {
     setAccountOpen(false);
@@ -101,6 +108,7 @@ export function AppLayout() {
               <Icon name="menu" />
             </button>
           )}
+          {isMd && <SidebarToggle mode={sidebarMode} onToggle={cycleSidebar} className={ICON_BUTTON} />}
           <BrandLogo />
           {isMd && <span className="min-w-0 truncate text-lg font-bold">{t.common.appName}</span>}
 
@@ -146,7 +154,7 @@ export function AppLayout() {
       </header>
 
       <div className="flex">
-        {isMd && <Sidebar items={items} expanded={sidebarExpanded} onToggle={() => setSidebarOverride(!sidebarExpanded)} />}
+        {isMd && <Sidebar items={items} mode={sidebarMode} />}
         <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 lg:px-6">
           {notice && (
             <p role="status" className={ALERT_OK}>
