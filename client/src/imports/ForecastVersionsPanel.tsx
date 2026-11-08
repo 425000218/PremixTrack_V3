@@ -14,7 +14,9 @@ import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
 import { StatusChip } from '../ui/StatusChip';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK } from '../ui/styles';
+import { ForecastGroupDialog, type GroupPending } from './ForecastGroupDialog';
 import { ForecastSelectionLog } from './ForecastSelectionLog';
+import { fileGroupOf, showGroupButton } from './forecastBatchLogic';
 import { actionOf, defaultEffectiveDate, defaultMonthFilter, disabledReason, isPin, monthLabel, selectionBody, type RowAction } from './forecastVersionLogic';
 import { useServerList } from './HistoryTab';
 import { describeError, ErrorAlert, useImportFormat } from './importUi';
@@ -36,6 +38,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
   const [latest, setLatest] = useState<string | null>(null);
   const [ready, setReady] = useState(false); // đã biết ngày chốt mới nhất (hoặc lỗi): chỉ khi đó mới tải bảng, để khỏi tải hai lần
   const [pending, setPending] = useState<Pending | null>(null);
+  const [groupPending, setGroupPending] = useState<GroupPending | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [version, setVersion] = useState(0); // tăng sau mỗi lần ghi để tải lại bảng và nhật ký
@@ -76,28 +79,49 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
     const hint = reason ? v.disabled[reason] : pin ? v.pinHint : null;
     // Lý do tắt nút (và gợi ý ghim) nằm trong tooltip + biểu tượng thông tin nhỏ, không chiếm chỗ trong dòng (dòng ≤ 2 dòng chữ);
     // nút tắt không nhận focus nên lý do còn được đọc qua aria-describedby (chữ ẩn với mắt, đọc được bằng trình đọc màn hình).
+    // Nút theo nhóm file (Q-075 phần 3): "Chọn cho mọi nhà máy của file" cho dòng chưa chọn, "Về mặc định cho mọi nhà máy của file" cho dòng đang "Đã chọn".
+    // Điều kiện bật/tắt và danh sách nhà máy tính trong hộp thoại sau khi tải đủ nhóm (bảng phân trang nên nhóm trên trang có thể thiếu).
+    const groupVisible = showGroupButton(fileGroupOf(rows, r).length, {
+      factoryFilter: factoryId !== '',
+      searching: query.search.trim() !== '',
+      totalPages: meta?.totalPages ?? 1,
+    });
+    const groupLabel = action === 'RESET' ? v.group.reset : v.group.select;
     return (
-      <div className="flex items-center gap-1.5 whitespace-nowrap">
-        <Button
-          size="sm"
-          variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
-          disabled={reason !== null}
-          title={hint ?? undefined}
-          aria-describedby={hint ? noteId : undefined}
-          aria-label={v.actionAria(label, r.factoryCode, monthLabel(r.periodMonth), date(r.versionDate))}
-          onClick={() => setPending({ row: r, action })}
-        >
-          {label}
-        </Button>
-        {hint && (
-          <>
-            <span role="img" aria-label={v.whyDisabled} title={hint} className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded border border-line-strong text-xs font-semibold text-fg-muted">
-              i
-            </span>
-            <span id={noteId} className="sr-only">
-              {hint}
-            </span>
-          </>
+      <div className="flex flex-col items-start gap-1">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <Button
+            size="sm"
+            variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
+            disabled={reason !== null}
+            title={hint ?? undefined}
+            aria-describedby={hint ? noteId : undefined}
+            aria-label={v.actionAria(label, r.factoryCode, monthLabel(r.periodMonth), date(r.versionDate))}
+            onClick={() => setPending({ row: r, action })}
+          >
+            {label}
+          </Button>
+          {hint && (
+            <>
+              <span role="img" aria-label={v.whyDisabled} title={hint} className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded border border-line-strong text-xs font-semibold text-fg-muted">
+                i
+              </span>
+              <span id={noteId} className="sr-only">
+                {hint}
+              </span>
+            </>
+          )}
+        </div>
+        {groupVisible && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="text-left"
+            aria-label={v.group.actionAria(groupLabel, monthLabel(r.periodMonth), date(r.versionDate))}
+            onClick={() => setGroupPending({ anchor: r, action })}
+          >
+            {groupLabel}
+          </Button>
         )}
       </div>
     );
@@ -208,6 +232,15 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
         </Button>
       </div>
       {logOpen && <ForecastSelectionLog month={month} factoryId={factoryId} reloadKey={version + refreshKey} />}
+      {groupPending && (
+        <ForecastGroupDialog
+          pending={groupPending}
+          latest={latest}
+          canRun={canRun}
+          onClose={() => setGroupPending(null)}
+          onChanged={() => setVersion((n) => n + 1)}
+        />
+      )}
       {pending && (
         <ConfirmSelection
           pending={pending}
