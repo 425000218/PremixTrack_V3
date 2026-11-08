@@ -16,6 +16,7 @@ import { Drawer } from '../ui/Drawer';
 import { stepIndex } from '../ui/drawerKeys';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
+import { countActiveFilters } from '../ui/filterCount';
 import { LevelStrip, StripStat } from '../ui/LevelStrip';
 import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboardApi';
 import { Field, Select } from '../ui/Field';
@@ -220,7 +221,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.factory} className="sm:w-20">
+      <Field label={p.filter.factory} className="sm:w-16">
         {(c) => (
           <Select {...c} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
           <option value="">{all}</option>
@@ -256,7 +257,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.level} className="sm:w-28">
+      <Field label={p.filter.level} className="sm:w-24">
         {(c) => (
           <Select {...c} value={filters.level} onChange={(e) => setFilter('level', e.target.value)}>
           <option value="">{all}</option>
@@ -336,6 +337,7 @@ export function PositionPage() {
           <div ref={tableRef}>
             <DataTable
               toolbarCard
+              activeFilterCount={countActiveFilters(filters, ['snapshotDate'])}
               beforeTable={
                 <LevelStrip
                   label={p.levelStrip.label}
