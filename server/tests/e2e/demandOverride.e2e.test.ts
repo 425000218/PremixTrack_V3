@@ -159,10 +159,10 @@ describe('đăng nhập và quyền', () => {
     await http().get(`/api/v1/demand-overrides/history?factoryId=${HG.factoryId}&materialId=${HG.materialId}`).set(bearer(tok.viewer)).expect(200);
   });
 
-  it('AC-LOC-03.5: ADMIN không có demand-override.edit (ma trận 5a) → 403, nhưng xem được', async () => {
-    await http().post('/api/v1/demand-overrides').set(bearer(tok.admin)).send(body(HG, 100)).expect(403);
+  it('AC-LOC-03.5: VIEWER không có demand-override.edit → 403, nhưng xem được (ADMIN có đủ quyền từ BR-58)', async () => {
+    await http().post('/api/v1/demand-overrides').set(bearer(tok.viewer)).send(body(HG, 100)).expect(403);
     expect(overrides.createCalls).toBe(0);
-    await http().get('/api/v1/demand-overrides').set(bearer(tok.admin)).expect(200);
+    await http().get('/api/v1/demand-overrides').set(bearer(tok.viewer)).expect(200);
   });
 });
 

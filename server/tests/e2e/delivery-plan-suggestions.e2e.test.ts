@@ -155,9 +155,9 @@ describe('quyền và tham số', () => {
     await http().get(`/api/v1/delivery-plans/suggestions?weekStart=${WEEK}`).expect(401);
   });
 
-  it('AC-SUP-05.1: PLANNER 200; ADMIN và VIEWER không có delivery-plan.edit → 403', async () => {
+  it('AC-SUP-05.1: PLANNER, ADMIN 200; VIEWER không có delivery-plan.edit → 403', async () => {
     await suggest('planner', `weekStart=${WEEK}`).expect(200);
-    await suggest('admin', `weekStart=${WEEK}`).expect(403);
+    await suggest('admin', `weekStart=${WEEK}`).expect(200);
     await suggest('viewer', `weekStart=${WEEK}`).expect(403);
   });
 

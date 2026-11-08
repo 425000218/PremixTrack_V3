@@ -171,13 +171,10 @@ describe('đăng nhập và quyền (ma trận 5a)', () => {
     }
   });
 
-  it('ADMIN chỉ xem: tạo, đổi trạng thái, xuất → 403, không ghi gì', async () => {
+  it('BR-58: ADMIN có purchase-request.view → danh sách, gợi ý 200 (không ghi gì)', async () => {
     const before = requests.requests.length;
     await http().get('/api/v1/purchase-requests').set(bearer(tok.admin)).expect(200);
     await http().get('/api/v1/purchase-requests/suggestions').set(bearer(tok.admin)).expect(200);
-    await http().post('/api/v1/purchase-requests').set(bearer(tok.admin)).send({ lines: [line(P_691, 1000)] }).expect(403);
-    await http().put('/api/v1/purchase-requests/1/status').set(bearer(tok.admin)).send({ status: 'CANCELLED' }).expect(403);
-    await http().post('/api/v1/purchase-requests/export').set(bearer(tok.admin)).send({ ids: [1] }).expect(403);
     expect(requests.requests).toHaveLength(before);
     expect(requests.requests.find((r) => r.requestId === 1)!.requestStatus).toBe('SENT');
   });

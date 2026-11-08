@@ -253,6 +253,8 @@ Nguồn: bảng `sys_Audit_Log`; đặc tả E.3 bước 14; G2a.
 - **AC-ADM-04.3 (Error):** Given mã vai trò sai mẫu, trùng mã hoặc tên, hoặc mã quyền lạ; When Lưu; Then 400 hoặc 409, không ghi gì.
 - **AC-ADM-04.4 (Security):** Given vai trò hệ thống ADMIN; When sửa quyền, phạm vi hoặc xóa; Then 403.
 - **AC-ADM-04.5 (Error):** Given vai trò còn người dùng; When xóa; Then 409 kèm số người.
+- **AC-ADM-04.6 (Happy):** Given vai trò ADMIN (chủ dự án quyết 08/11/2026, BR-58); When xem Phân quyền hoặc `GET /roles`, hoặc người ADMIN gọi API bất kỳ; Then ADMIN có đủ mọi mã trong danh mục (kể cả `import.run`, mã thêm sau), hiển thị đã chọn và khóa; vai trò khác vẫn sửa được.
+- **AC-ADM-04.7 (Security):** Given dòng `sys_Role_Permission` của ADMIN thiếu hoặc thừa mã lạ; When tính quyền; Then vẫn đủ mọi mã trong danh mục, mã lạ bị bỏ; mã quyền không có trong danh mục luôn bị từ chối (G5).
 Nguồn: đặc tả 3.3 (A1 → A4); AC-T39.02 → AC-T39.06, AC-T40.xx.
 
 #### US-ADM-05: Sửa cấu hình chung và thuộc tính danh mục (F02b) · `ĐÃ CÓ` (bước 9, 26/10/2026)

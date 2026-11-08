@@ -160,10 +160,10 @@ describe('đăng nhập và quyền', () => {
     expect(blocks.blocks.find((b) => b.blockId === 4)!.endDate).toBeNull();
   });
 
-  it('AC-LOC-02.5: ADMIN không có block.create, block.release (ma trận 5a) → 403, nhưng xem được danh sách', async () => {
-    await http().post('/api/v1/blocks').set(bearer(tok.admin)).send(body(HG, 100)).expect(403);
-    await http().post('/api/v1/blocks/4/release').set(bearer(tok.admin)).send({ endDate: FAKE_C }).expect(403);
-    await http().get('/api/v1/blocks').set(bearer(tok.admin)).expect(200);
+  it('AC-LOC-02.5: VIEWER không có block.create, block.release → 403, nhưng xem được danh sách (ADMIN có đủ quyền từ BR-58)', async () => {
+    await http().post('/api/v1/blocks').set(bearer(tok.viewer)).send(body(HG, 100)).expect(403);
+    await http().post('/api/v1/blocks/4/release').set(bearer(tok.viewer)).send({ endDate: FAKE_C }).expect(403);
+    await http().get('/api/v1/blocks').set(bearer(tok.viewer)).expect(200);
   });
 });
 

@@ -38,6 +38,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | ADM-04.3 | A1, A2 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.3" (mã sai mẫu, tên rỗng, phạm vi lạ, mã quyền lạ → 400; trùng mã, tên → 409; không thêm gì); `db/roles.db.test.ts` "AC-ADM-04.3" (50400, 50409); `unit/roleRules.test.ts` | |
 | ADM-04.4 | A4 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.4" (sửa, xóa ADMIN → 403 + nhật ký FAILURE `sys_Role`); `db/roles.db.test.ts` "AC-ADM-04.4" (50403); `unit/permissionMatrix.test.ts`; giao diện `kq-phanquyen-admin-xem-admin.png` (chỉ xem, 20 quyền) | |
 | ADM-04.5 | A4 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.5" (409 kèm số người, vai trò còn nguyên; 204 khi trống); `db/roles.db.test.ts` "AC-ADM-04.5" (trả `UserCount`, không xóa) | |
+| ADM-04.6 | BR-58 | Test thật: `unit/permissionMatrix.test.ts` "AC-ADM-04.6"; `e2e/auth.e2e.test.ts` "AC-ADM-04.4" (ADMIN đủ mọi quyền); `e2e/roles.e2e.test.ts` "AC-ADM-04.1" (31 mã cố định); `db/schema.db.test.ts` (ADMIN = toàn bộ mã) — `test:db` NOT_RUN | Rủi ro phân tách nhiệm vụ: roles-permissions.md mục 2 |
+| ADM-04.7 | BR-58, G5 | Test thật: `unit/permissionMatrix.test.ts` "AC-ADM-04.7"; `unit/authInfrastructure.test.ts` | |
 | SUP-01.1 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.02; `db/import.db.test.ts` AC-03a.02 | |
 | SUP-01.2 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.06, AC-03a.07; `unit/masterDataParser.test.ts` | |
 | SUP-01.3 | BR-31 (idempotent) | Test thật: `db/import.db.test.ts` AC-03a.03 (AC-03.01) | |

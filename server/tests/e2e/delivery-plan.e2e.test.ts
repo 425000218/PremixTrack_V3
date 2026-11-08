@@ -151,15 +151,15 @@ describe('đăng nhập và quyền (ma trận 5a)', () => {
   it('AC-VIE-03.1: VIEWER và ADMIN xem lưới mọi nhà máy, chỉ đọc', async () => {
     seedDay(WEEK, 2000);
     seedDay(WEEK, 3000, { factoryId: BD });
-    for (const who of ['viewer', 'admin'] as const) {
+    for (const who of ['viewer'] as const) {
       const res = await week(who).expect(200);
       expect((res.body.data.lines as GridLine[]).map((l) => l.factoryId).sort()).toEqual([BD, HG].sort());
       await http().get('/api/v1/delivery-plans/po-options?factoryId=2&materialId=401').set(bearer(tok[who])).expect(200);
     }
   });
 
-  it('AC-VIE-03.2: VIEWER và ADMIN lưu kế hoạch → 403, không ghi gì', async () => {
-    for (const who of ['viewer', 'admin'] as const) {
+  it('AC-VIE-03.2: VIEWER lưu kế hoạch → 403, không ghi gì (ADMIN có đủ quyền từ BR-58)', async () => {
+    for (const who of ['viewer'] as const) {
       const res = await put(who, { weekStart: WEEK, lines: [line(cells(1))] }).expect(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
     }

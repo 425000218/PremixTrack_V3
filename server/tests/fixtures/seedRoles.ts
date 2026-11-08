@@ -1,4 +1,4 @@
-// Đáp án dữ liệu khởi tạo 4 vai trò (đặc tả 3.3b, ma trận sau bước 5a: ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6 = 57 dòng; thêm purchase-need.* ở F08b).
+// Đáp án dữ liệu khởi tạo 4 vai trò (ADMIN 31 = đủ mọi mã từ 08/11/2026 BR-58, trước đó 21; PLANNER 20, FACTORY 10, VIEWER 6 = 67 dòng).
 // Đổi dữ liệu khởi tạo phải sửa cả docs/domain/roles-permissions.md, database/seed/02_sys_Role.sql, migration và đáp án này
 // (test permissionMatrix.test.ts so cả ba).
 import type { FactoryScope } from '../../src/modules/auth/domain/AuthUser.js';
@@ -11,26 +11,26 @@ export const SEED_ROLE_CODES: SeedRole[] = ['ADMIN', 'PLANNER', 'FACTORY', 'VIEW
 export const SEED_MATRIX: Record<Permission, SeedRole[]> = {
   'dashboard.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
   'position.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
-  'demand-override.edit': ['PLANNER', 'FACTORY'],
+  'demand-override.edit': ['ADMIN', 'PLANNER', 'FACTORY'],
   'import.view': ['ADMIN', 'PLANNER'],
-  'import.run': ['PLANNER'],
+  'import.run': ['ADMIN', 'PLANNER'],
   'catalog.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
   'material.edit': ['ADMIN'],
   'supplier.edit': ['ADMIN'],
-  'factory-material.edit': ['PLANNER'],
+  'factory-material.edit': ['ADMIN', 'PLANNER'],
   'threshold.edit': ['ADMIN', 'PLANNER'],
   'system-config.edit': ['ADMIN'],
   'block.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
-  'block.create': ['PLANNER', 'FACTORY'],
-  'block.release': ['PLANNER', 'FACTORY'],
+  'block.create': ['ADMIN', 'PLANNER', 'FACTORY'],
+  'block.release': ['ADMIN', 'PLANNER', 'FACTORY'],
   'delivery-plan.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
-  'delivery-plan.edit': ['PLANNER', 'FACTORY'],
+  'delivery-plan.edit': ['ADMIN', 'PLANNER', 'FACTORY'],
   'purchase-request.view': ['ADMIN', 'PLANNER'],
-  'purchase-request.create': ['PLANNER'],
-  'purchase-request.status': ['PLANNER'],
-  'purchase-request.export': ['PLANNER'],
+  'purchase-request.create': ['ADMIN', 'PLANNER'],
+  'purchase-request.status': ['ADMIN', 'PLANNER'],
+  'purchase-request.export': ['ADMIN', 'PLANNER'],
   'purchase-need.view': ['ADMIN', 'PLANNER'],
-  'purchase-need.edit': ['PLANNER'],
+  'purchase-need.edit': ['ADMIN', 'PLANNER'],
   'user.view': ['ADMIN'],
   'user.create': ['ADMIN'],
   'user.update': ['ADMIN'],

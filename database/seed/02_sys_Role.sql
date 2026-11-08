@@ -16,7 +16,7 @@ BEGIN TRY
     INSERT INTO dbo.sys_Role (RoleCode, RoleName, Description, FactoryScope, IsSystem)
     SELECT v.RoleCode, v.RoleName, v.Description, v.FactoryScope, v.IsSystem
     FROM (VALUES
-        (N'ADMIN',   N'Quản trị hệ thống', N'Vai trò hệ thống, bộ 21 quyền cố định (tính trong code), không sửa quyền, không xóa', N'ALL',      CAST(1 AS BIT)),
+        (N'ADMIN',   N'Quản trị hệ thống', N'Vai trò hệ thống, luôn có đủ mọi quyền (tính trong code), không sửa quyền, không xóa', N'ALL',      CAST(1 AS BIT)),
         (N'PLANNER', N'Kế hoạch cung ứng', N'Lập kế hoạch, mua hàng nội bộ',                           N'ALL',      CAST(0 AS BIT)),
         (N'FACTORY', N'Nhà máy',           N'Người dùng tại nhà máy, chỉ thấy nhà máy được gán',       N'ASSIGNED', CAST(0 AS BIT)),
         (N'VIEWER',  N'Chỉ xem',           N'Ban quản lý, chỉ xem',                                    N'ALL',      CAST(0 AS BIT))
@@ -27,10 +27,14 @@ BEGIN TRY
     INSERT INTO dbo.sys_Role_Permission (RoleCode, PermissionCode)
     SELECT v.RoleCode, v.PermissionCode
     FROM (VALUES
-        (N'ADMIN', N'dashboard.view'), (N'ADMIN', N'position.view'), (N'ADMIN', N'import.view'),
-        (N'ADMIN', N'catalog.view'), (N'ADMIN', N'material.edit'), (N'ADMIN', N'supplier.edit'),
+        (N'ADMIN', N'dashboard.view'), (N'ADMIN', N'position.view'), (N'ADMIN', N'demand-override.edit'),
+        (N'ADMIN', N'import.view'), (N'ADMIN', N'import.run'), (N'ADMIN', N'catalog.view'),
+        (N'ADMIN', N'material.edit'), (N'ADMIN', N'supplier.edit'), (N'ADMIN', N'factory-material.edit'),
         (N'ADMIN', N'threshold.edit'), (N'ADMIN', N'system-config.edit'), (N'ADMIN', N'block.view'),
-        (N'ADMIN', N'delivery-plan.view'), (N'ADMIN', N'purchase-request.view'), (N'ADMIN', N'purchase-need.view'), (N'ADMIN', N'transfer.view'),
+        (N'ADMIN', N'block.create'), (N'ADMIN', N'block.release'), (N'ADMIN', N'delivery-plan.view'),
+        (N'ADMIN', N'delivery-plan.edit'), (N'ADMIN', N'purchase-request.view'), (N'ADMIN', N'purchase-request.create'),
+        (N'ADMIN', N'purchase-request.status'), (N'ADMIN', N'purchase-request.export'), (N'ADMIN', N'purchase-need.view'),
+        (N'ADMIN', N'purchase-need.edit'), (N'ADMIN', N'transfer.view'),
         (N'ADMIN', N'user.view'), (N'ADMIN', N'user.create'), (N'ADMIN', N'user.update'),
         (N'ADMIN', N'user.delete'), (N'ADMIN', N'role.view'), (N'ADMIN', N'role.manage'),
         (N'ADMIN', N'api-docs.view'), (N'ADMIN', N'audit.view'),

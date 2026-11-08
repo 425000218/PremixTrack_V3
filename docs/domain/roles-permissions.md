@@ -6,7 +6,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 | Vai trò khởi tạo | Ai | Phạm vi nhà máy | Trạng thái |
 |---|---|---|---|
-| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: bộ quyền cố định (21 mã sau Q-028, từ 20 mã ngày 25/10/2026; tính trong code), không sửa quyền, không xóa; không làm nghiệp vụ điều phối hàng (Q2) | `ALL` | CONFIRMED (25/10/2026) |
+| ADMIN | Quản trị hệ thống. **Vai trò hệ thống**: luôn có **mọi** mã quyền trong danh mục (tính trong code, kể cả mã thêm sau này), không sửa quyền, không xóa. **Chủ dự án quyết 08/11/2026 (BR-58)**, thay Q2 (bộ 21 mã, ADMIN không làm nghiệp vụ điều phối) để thuận tiện cho vai trò thử nghiệm | `ALL` | CONFIRMED (08/11/2026) |
 | PLANNER | Người lập kế hoạch, mua hàng nội bộ | `ALL` | CONFIRMED |
 | FACTORY | Người dùng tại nhà máy | `ASSIGNED` (chỉ nhà máy trong `sys_User_Factory`) | CONFIRMED |
 | VIEWER | Người chỉ xem (ban quản lý) | `ALL` | CONFIRMED |
@@ -18,33 +18,35 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-31 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, `audit.view` mới và `purchase-need.view`, `purchase-need.edit` thêm ở F08b, migration 005), 11 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 21, PLANNER 20, FACTORY 10, VIEWER 6 (57 dòng; 54 dòng trước F08b). Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6. Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026).
+31 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, `audit.view` mới và `purchase-need.view`, `purchase-need.edit` thêm ở F08b, migration 005), 11 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 31 (đủ mọi mã, từ 08/11/2026; trước đó 21), PLANNER 20, FACTORY 10, VIEWER 6 (67 dòng; 57 dòng trước 08/11/2026). Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 (cột ADMIN sau đó đổi thành đủ mọi mã ngày 08/11/2026, xem dưới). Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026). **08/11/2026 (BR-58):** cột ADMIN có ✓ ở mọi dòng; DB đã dựng cần migration `008_admin_full_permissions.sql` (ADMIN 21 → 31 dòng, 57 → 67).
+
+> **Rủi ro phân tách nhiệm vụ (để chủ dự án nắm):** ADMIN nay vừa quản tài khoản, phân quyền, xem nhật ký, vừa nạp file, khóa tồn, sửa kế hoạch giao, tạo đề nghị mua. Một tài khoản ADMIN làm được cả việc nghiệp vụ lẫn việc tự cấp quyền cho mình hoặc người khác, nên nhật ký thao tác (`audit.view`) là nguồn đối soát duy nhất. Chấp nhận cho giai đoạn thử nghiệm; nếu lên sản xuất thật nên có ít nhất một vai trò tự tạo không phải ADMIN cho người làm nghiệp vụ, và giữ số tài khoản ADMIN ít.
 
 | Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
 |---|---|---|:-:|:-:|:-:|:-:|
 | Tổng quan | `dashboard.view` | màn hình, `GET /dashboard/summary` | ✓ | ✓ | ✓ | ✓ |
 | Vị thế | `position.view` | `GET /position`, `/position/detail`, `GET /demand-overrides*` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) |  | ✓ | ✓ (NM gán) |  |
+| Vị thế | `demand-override.edit` | sửa, bỏ nhu cầu tháng sửa tay (BR-05a) | ✓ | ✓ | ✓ (NM gán) |  |
 | Nạp dữ liệu | `import.view` | lịch sử nạp, cảnh báo của lần nạp; (đã duyệt 08/11/2026, Q-071): bảng file dự báo và lịch sử chọn file chốt, `GET /imports/forecast/versions`, `/selections` | ✓ | ✓ | | |
-| Nạp dữ liệu | `import.run` | nạp file (web, CLI); (đã duyệt 08/11/2026, Q-071): chọn file chốt dự báo, về mặc định, `PUT /imports/forecast/selection` (không thêm mã quyền) |  | ✓ |  |  |
+| Nạp dữ liệu | `import.run` | nạp file (web, CLI); (đã duyệt 08/11/2026, Q-071): chọn file chốt dự báo, về mặc định, `PUT /imports/forecast/selection` (không thêm mã quyền) | ✓ | ✓ |  |  |
 | Danh mục | `catalog.view` | màn hình Danh mục (API tra cứu vẫn mở, A5) | ✓ | ✓ | ✓ | ✓ |
 | Danh mục | `material.edit` | sửa thuộc tính NL | ✓ | | | |
 | Danh mục | `supplier.edit` | sửa lead time NCC | ✓ | | | |
-| Danh mục | `factory-material.edit` | bật, tắt theo dõi cặp NM–NL |  | ✓ |  |  |
+| Danh mục | `factory-material.edit` | bật, tắt theo dõi cặp NM–NL | ✓ | ✓ |  |  |
 | Danh mục | `threshold.edit` | ghi đè ngưỡng theo cặp | ✓ | ✓ | | |
 | Danh mục | `system-config.edit` | sửa `cfg_System` | ✓ | | | |
 | Tồn bị khóa | `block.view` | màn hình, `GET /blocks` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Tồn bị khóa | `block.create` | Khóa hàng |  | ✓ | ✓ (NM gán) |  |
-| Tồn bị khóa | `block.release` | Mở khóa |  | ✓ | ✓ (NM gán) |  |
+| Tồn bị khóa | `block.create` | Khóa hàng | ✓ | ✓ | ✓ (NM gán) |  |
+| Tồn bị khóa | `block.release` | Mở khóa | ✓ | ✓ | ✓ (NM gán) |  |
 | Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
-| Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) |  | ✓ | ✓ (NM gán) |  |
+| Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) | ✓ | ✓ | ✓ (NM gán) |  |
 | Điều chuyển | `transfer.view` | màn hình Điều chuyển, `GET /transfers`, chi tiết theo số TO (BR-42 → BR-47; migration 002, PR #8) | ✓ | ✓ | ✓ (NM gán: kho đi hoặc kho đến) | ✓ |
 | Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
-| Đề nghị mua | `purchase-request.create` | tạo đề nghị |  | ✓ |  |  |
-| Đề nghị mua | `purchase-request.status` | đổi trạng thái |  | ✓ |  |  |
-| Đề nghị mua | `purchase-request.export` | xuất Excel |  | ✓ |  |  |
+| Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ |  |  |
+| Đề nghị mua | `purchase-request.status` | đổi trạng thái | ✓ | ✓ |  |  |
+| Đề nghị mua | `purchase-request.export` | xuất Excel | ✓ | ✓ |  |  |
 | Danh sách cần mua | `purchase-need.view` | tab Danh sách cần mua, `GET /purchase-needs` (F08b, Q-028, 27/10/2026) | ✓ | ✓ | | |
-| Danh sách cần mua | `purchase-need.edit` | nút "Đưa vào danh sách cần mua", `POST /purchase-needs`, `PUT /purchase-needs/:id/status` (F08b, Q-028) |  | ✓ |  |  |
+| Danh sách cần mua | `purchase-need.edit` | nút "Đưa vào danh sách cần mua", `POST /purchase-needs`, `PUT /purchase-needs/:id/status` (F08b, Q-028) | ✓ | ✓ |  |  |
 | Người dùng, phân quyền | `user.view` | màn hình Tài khoản, `GET /users` | ✓ | | | |
 | Người dùng, phân quyền | `user.create` | tạo tài khoản | ✓ | | | |
 | Người dùng, phân quyền | `user.update` | sửa, gán vai trò, nhà máy, khóa, đặt lại mật khẩu (Q-052) | ✓ | | | |
@@ -69,9 +71,9 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Không có khách (không đăng nhập). `PROPOSED`
 
 ## 4. Cách code dùng quyền (TASK-038, TASK-039)
-- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `ADMIN_PERMISSIONS`: bộ 21 mã cố định của ADMIN (Q-028); `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL — A4 đổi 26/10/2026). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
+- Danh mục mã: `server/src/modules/auth/domain/permissions.ts` (`PERMISSIONS`, nhóm `PERMISSION_GROUPS`, `ADMIN_PERMISSIONS` = toàn bộ `PERMISSIONS` (BR-58, 08/11/2026); `resolvePermissions` trả đủ danh mục cho ADMIN, bỏ qua dòng CSDL — A4; API sửa quyền, phạm vi hoặc xóa vai trò ADMIN trả 403). Không so tên vai trò để quyết quyền ở chỗ khác (trừ quy tắc ADMIN ở `roleRules.ts`, `userRules.ts`).
 - Quyền của người dùng: `requireAuth` đọc người dùng + vai trò + quyền trong một truy vấn mỗi request (`MssqlUserRepository.findProfile`), gắn `AuthUser { role, factoryScope, factoryIds, permissions }`.
 - Route: `requirePermission('<mã>')` sau `requireAuth`; service, CLI kiểm lại bằng `hasPermission(user, '<mã>')`. Phạm vi nhà máy: `canAccessFactory`, `factoryScope`, `requireFactoryScope` theo `user.factoryScope`.
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.
 - `/auth/login`, `/auth/me` trả `role`, `roleName`, `factoryScope`, `permissions`; giao diện kiểm `can(user, '<mã>')`, menu và trang theo `TAB_PERMISSION` (`src/features/auth/permissions.ts`).
-- Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì ADMIN tick ở màn hình Phân quyền (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).
+- Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì tick ở màn hình Phân quyền (ADMIN có mã mới ngay, không cần tick; thêm dòng ADMIN vào seed `02_sys_Role.sql` và một migration để dữ liệu khớp) (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).

@@ -211,9 +211,9 @@ describe('Ghi', () => {
     expect(repo.calls).toHaveLength(0);
   });
 
-  it('AC-ADM-04.4: ADMIN không còn import.run (Q2) → nạp 403, không ghi gì', async () => {
+  it('AC-ADM-04.4: VIEWER không có import.run → nạp 403, không ghi gì (ADMIN có đủ quyền từ BR-58)', async () => {
     const before = repo.calls.length;
-    await upload(COMMIT, 'admin', toXlsx(masterWorkbookRows())).expect(403);
+    await upload(COMMIT, 'viewer', toXlsx(masterWorkbookRows())).expect(403);
     expect(repo.calls.length).toBe(before);
   });
 
