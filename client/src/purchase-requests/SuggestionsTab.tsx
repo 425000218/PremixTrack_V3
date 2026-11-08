@@ -7,8 +7,9 @@ import { ApiError, type PageMeta } from '../api/client';
 import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
 import { levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, useDisplay } from '../position/positionUi';
+import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, CARD } from '../ui/styles';
+import { ALERT_ERROR } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
 import { Button } from '../ui/Button';
@@ -197,11 +198,16 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       pin: MATERIAL_CELL_WIDTH,
     },
     { key: 'level', label: pr.filter.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
-    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true },
-    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true },
-    { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => sg.col.baseCell(kg(r.baseKg), r.coverDays), className: 'text-right whitespace-nowrap' },
-    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: 'text-right whitespace-nowrap', minor: true },
-    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: 'text-right whitespace-nowrap', minor: true },
+    { key: 'doi', label: sg.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
+    { key: 'dailyKg', label: sg.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
+    { key: 'baseKg', label: sg.col.base, sortKey: 'baseKg', render: (r) => (
+        <div className="flex flex-col leading-tight">
+          <span className="whitespace-nowrap">{kg(r.baseKg)}</span>
+          <span className="whitespace-nowrap text-xs text-fg-muted">{sg.col.coverCell(r.coverDays)}</span>
+        </div>
+      ), className: 'text-right' },
+    { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
+    { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
     { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong>{kg(r.suggestedKg)}</strong>, className: 'text-right whitespace-nowrap' },
     ...(canCreate
       ? [
@@ -213,7 +219,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
               const d = selected.get(keyOf(r));
               return (
                 <Input
-                  className="w-24! text-right"
+                  className="w-20! text-right"
                   type="number"
                   min={1}
                   step={1}
@@ -229,14 +235,14 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           {
             key: 'supplier',
             locked: true,
-            className: 'min-w-44',
+            className: 'min-w-32',
             label: pr.col.supplier,
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
               if (!d) return r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>;
               return (
-                <Select className="w-40!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
+                <Select className="w-32!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
                   <option value="">{sg.notChosen}</option>
                   {supplierOptions(r).map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
@@ -260,7 +266,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>), className: 'min-w-44' },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>), className: 'min-w-32' },
           { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate), className: 'whitespace-nowrap' },
         ]),
   ];
@@ -352,8 +358,9 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={`${CARD} p-4`}>
-        <DataTable
+      <DataTable
+          toolbarCard
+          activeFilterCount={countActiveFilters({ search: query.search.trim(), factoryId, level, snapshotDate }, ['search'])}
           columns={columns}
           rows={rows}
           wrap
@@ -367,7 +374,6 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           emptyText={error ? pr.emptyError : filtered ? sg.emptyFiltered : sg.empty}
           filters={filterControls}
         />
-      </div>
       {confirming && <ConfirmCreateDialog lines={summaryLines} busy={busy} onCancel={() => setConfirming(false)} onConfirm={create} />}
     </div>
   );

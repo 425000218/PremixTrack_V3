@@ -7,8 +7,9 @@ import { ApiError, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
+import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { ALERT_ERROR, CARD } from '../ui/styles';
+import { ALERT_ERROR } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest, type RequestStatus } from './purchaseRequestApi';
 import { ChangeStatusDialog } from './RequestDialogs';
@@ -161,7 +162,7 @@ export function RequestListTab({
       label: pr.list.statusCell,
       sortKey: 'status',
       render: (r) => (
-        <div className="flex flex-col items-start gap-0.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.requestStatus]}`}>{pr.requestStatus[r.requestStatus]}</span>
           {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
           {canStatus && r.requestStatus === 'SENT' && (
@@ -244,8 +245,9 @@ export function RequestListTab({
           <Button onClick={() => setReloadKey((k) => k + 1)}>{pr.retry}</Button>
         </div>
       )}
-      <div className={`${CARD} p-4`}>
-        <DataTable
+      <DataTable
+          toolbarCard
+          activeFilterCount={countActiveFilters({ search: query.search.trim(), status, factoryId, dateFrom, dateTo }, ['search'])}
           columns={columns}
           rows={rows}
           rowKey={(r) => r.requestId}
@@ -257,7 +259,6 @@ export function RequestListTab({
           emptyText={error ? pr.emptyError : filtered ? pr.list.emptyFiltered : pr.list.empty}
           filters={filterControls}
         />
-      </div>
       {changing && (
         <ChangeStatusDialog
           request={changing}
