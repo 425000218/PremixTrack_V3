@@ -138,7 +138,8 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect(pairs.map((p) => `${p.FactoryCode}/${p.MaterialCode}`).sort()).toEqual(['ZZP1/ZZ21', 'ZZP2/ZZ22']); // cặp IsTracked = 0 bị loại
     const p1 = pairs.find((p) => p.FactoryCode === 'ZZP1')!;
     expect(p1).toMatchObject({ SohQtyKg: 5000, HasThreshold: 1, OverrideWarningDays: 20, BagKg: 25 });
-    expect(p1).toMatchObject({ ForecastQtyKg: 2000 }); // cột chuyển tiếp BR-14 cũ cho mã cũ (FC-DROP-OLD-COLS); mã mới dùng tập 13 → 15
+    expect(p1).not.toHaveProperty('ForecastQtyKg'); // hai cột chuyển tiếp BR-14 cũ đã bỏ (FC-DROP-OLD-COLS)
+    expect(p1).not.toHaveProperty('ForecastVersionDate');
     expect(sets[12].map((r) => `${r.FactoryID}|${(r.VersionDate as Date).toISOString().slice(0, 10)}`).sort()).toHaveLength(2); // 03-01 và 03-08; 03-12 sau C không lấy
     expect(sets[13]).toHaveLength(2);
     const forecast = toSnapshot(sets, C).pairs.find((p) => p.factoryCode === 'ZZP1')!;
