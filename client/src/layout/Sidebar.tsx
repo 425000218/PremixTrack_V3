@@ -6,6 +6,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { groupMenu, isActivePath, type MenuItem } from './menu';
+import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
 import type { SidebarMode } from './sidebar/sidebarMode';
 
@@ -89,6 +90,23 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
   );
 }
 
+/** Khối thương hiệu đầu thanh bên (AC-LAY-02.3): cao bằng thanh trên, kẻ dưới. Đầy đủ = logo ngang + tên; dải biểu tượng = chỉ logo đứng thu nhỏ. */
+export function SidebarBrand({ collapsed }: { collapsed: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className={`flex h-[52px] shrink-0 items-center border-b border-line ${collapsed ? 'justify-center' : 'gap-2 px-3'}`}>
+      {collapsed ? (
+        <BrandLogo variant="vertical" height={36} />
+      ) : (
+        <>
+          <BrandLogo height={28} />
+          <span className="min-w-0 truncate text-base font-bold text-fg">{t.common.appName}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Nhãn của nút ở thanh trên: nói việc SẼ xảy ra khi bấm (full → thu gọn, rail → ẩn, hidden → hiện). */
 export function sidebarToggleLabel(mode: SidebarMode, t: { toRail: string; hide: string; show: string }): string {
   return mode === 'full' ? t.toRail : mode === 'rail' ? t.hide : t.show;
@@ -120,7 +138,8 @@ export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode 
       }`}
     >
       {/* Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11); khung dính đỉnh khi cuộn trang. Bề rộng cố định theo trạng thái để nhãn không xuống dòng lúc đang co. */}
-      <div className={`sticky top-0 flex max-h-screen flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
+      <div className={`sticky top-0 flex h-screen flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
+        <SidebarBrand collapsed={mode !== 'full'} />
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <NavList items={items} collapsed={mode !== 'full'} />
         </div>
@@ -206,7 +225,11 @@ export function NavDrawer({
         aria-label={t.layout.mainMenu}
         className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line-strong bg-surface"
       >
-        <div className="flex items-center justify-end border-b border-line p-2">
+        <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-line px-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <BrandLogo height={24} />
+            <span className="min-w-0 truncate text-sm font-bold text-fg">{t.common.appName}</span>
+          </div>
           <button
             ref={closeRef}
             type="button"
