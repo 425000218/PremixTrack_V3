@@ -18,14 +18,11 @@ export function ImportPage() {
   const { user } = useAuth();
   const { t } = useI18n();
   const canRun = can(user, 'import.run');
+  // Tab Forecast hiện cho mọi người có import.view (xem các file dự báo đã nạp); phần nạp file và chọn file chốt trong tab chỉ hiện khi có import.run.
   const tabs: { id: TabId; label: string }[] = [
-    ...(canRun
-      ? ([
-          { id: 'daily', label: t.imports.tab.daily },
-          { id: 'forecast', label: t.imports.tab.forecast },
-          { id: 'master', label: t.imports.tab.master },
-        ] as const)
-      : []),
+    ...(canRun ? ([{ id: 'daily', label: t.imports.tab.daily }] as const) : []),
+    { id: 'forecast', label: t.imports.tab.forecast },
+    ...(canRun ? ([{ id: 'master', label: t.imports.tab.master }] as const) : []),
     { id: 'history', label: t.imports.tab.history },
   ];
   const [active, setActive] = useState<TabId>(canRun ? 'daily' : 'history');
@@ -40,9 +37,9 @@ export function ImportPage() {
           <DailySetTab onOpenHistory={() => setActive('history')} />
         </TabPanel>
       )}
-      {active === 'forecast' && canRun && (
+      {active === 'forecast' && (
         <TabPanel idPrefix="imports" id="forecast">
-          <ForecastTab onOpenHistory={() => setActive('history')} />
+          <ForecastTab canRun={canRun} onOpenHistory={() => setActive('history')} />
         </TabPanel>
       )}
       {active === 'master' && canRun && (

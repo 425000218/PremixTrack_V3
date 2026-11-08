@@ -23,7 +23,7 @@ import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
-import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, useDisplay } from './positionUi';
+import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, ForecastCell, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -218,7 +218,7 @@ export function PositionPage() {
     { key: 'delivery7dKg', label: p.col.delivery7d, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), className: right, defaultHidden: true },
     { key: 'prevMonthUsageKg', label: p.col.prevMonth, sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
     { key: 'mtdUsageKg', label: p.col.mtd, sortKey: 'mtdUsageKg', render: (r) => kg(r.mtdUsageKg), className: right, defaultHidden: true },
-    { key: 'forecastMonthKg', label: p.col.forecast, sortKey: 'forecastMonthKg', render: (r) => kg(r.forecastMonthKg), className: right, defaultHidden: true },
+    { key: 'forecastMonthKg', label: p.col.forecast, sortKey: 'forecastMonthKg', render: (r) => <ForecastCell kg={kg(r.forecastMonthKg)} source={r.forecastSource} versionDate={r.forecastVersionDate} />, className: right, defaultHidden: true },
     { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-60' },
   ];
 

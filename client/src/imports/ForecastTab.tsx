@@ -8,6 +8,7 @@ import { Field, Input } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
 import { importForecast, previewForecast, type ForecastPreview, type ImportForecastResult } from './importsApi';
+import { ForecastVersionsPanel } from './ForecastVersionsPanel';
 import { IssueTable } from './IssueTable';
 
 type Busy = 'preview' | 'commit' | null;
@@ -15,7 +16,18 @@ type Busy = 'preview' | 'commit' | null;
 /** "2026-10-01" → "10/2026". */
 const monthLabel = (ymd: string) => `${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`;
 
-export function ForecastTab({ onOpenHistory }: { onOpenHistory(): void }) {
+/** Tab Forecast: khu nạp file (cần import.run) và khu "File dự báo đã nạp" (xem: import.view; chọn file chốt: import.run). */
+export function ForecastTab({ onOpenHistory, canRun }: { onOpenHistory(): void; canRun: boolean }) {
+  const [imports, setImports] = useState(0); // tăng sau mỗi lần nạp thành công để bảng file dự báo tải lại
+  return (
+    <div className="flex flex-col gap-4">
+      {canRun && <ForecastUpload onOpenHistory={onOpenHistory} onImported={() => setImports((n) => n + 1)} />}
+      <ForecastVersionsPanel canRun={canRun} refreshKey={imports} />
+    </div>
+  );
+}
+
+function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; onImported(): void }) {
   const { t } = useI18n();
   const { num, date, dateTime } = useImportFormat();
   const f = t.imports.forecast;
@@ -48,6 +60,7 @@ export function ForecastTab({ onOpenHistory }: { onOpenHistory(): void }) {
         setPreview(await previewForecast(file, periodMonth));
       } else {
         setResult(await importForecast(file, periodMonth));
+        onImported();
         setPreview(null);
         setFile(null);
         if (inputRef.current) inputRef.current.value = '';

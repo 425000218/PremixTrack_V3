@@ -189,3 +189,60 @@ export function listImportBatches(queryString: string, signal?: AbortSignal): Pr
 export function getImportBatch(batchId: number, queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ImportBatchDetail>> {
   return apiGet<ImportBatchDetail>(`/imports/${batchId}?${queryString}`, signal);
 }
+
+// ── File chốt dự báo (US-SUP-11; BR-55 → BR-57): GET /imports/forecast/versions, /selections, PUT /imports/forecast/selection.
+
+/** Một file dự báo của một nhà máy trong một tháng. `usage` và `selectable` do server tính (G3), giao diện không tự suy. */
+export interface ForecastVersion {
+  periodMonth: string;
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  versionDate: string;
+  forecastWeek: number | null;
+  batchId: number;
+  fileName: string;
+  importedAt: string;
+  importedByUsername: string;
+  importedByName: string;
+  pairCount: number;
+  totalKg: number;
+  usage: 'SELECTED' | 'DEFAULT' | null;
+  selectable: boolean;
+}
+
+export interface ForecastSelection {
+  selectionId: number;
+  periodMonth: string;
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  /** null = dòng "về mặc định". */
+  versionDate: string | null;
+  effectiveDate: string;
+  reason: string | null;
+  selectedByUsername: string;
+  selectedByName: string;
+  selectedAt: string;
+}
+
+export interface ForecastSelectionBody {
+  periodMonth: string;
+  factoryId: number;
+  /** null = về mặc định. */
+  versionDate: string | null;
+  reason?: string;
+}
+
+export function listForecastVersions(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ForecastVersion[]>> {
+  return apiGet<ForecastVersion[]>(`/imports/forecast/versions?${queryString}`, signal);
+}
+
+export function listForecastSelections(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ForecastSelection[]>> {
+  return apiGet<ForecastSelection[]>(`/imports/forecast/selections?${queryString}`, signal);
+}
+
+/** Chọn file chốt hoặc về mặc định (import.run, phạm vi tất cả nhà máy). Ngày hiệu lực do server quyết (BR-57). */
+export async function selectForecastFinal(body: ForecastSelectionBody): Promise<ForecastSelection> {
+  return (await apiRequest<ForecastSelection>('PUT', '/imports/forecast/selection', { body })).data;
+}
