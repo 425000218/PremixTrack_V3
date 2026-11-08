@@ -168,8 +168,7 @@ export const vi = {
         factory: 'Nhà máy',
         versionDate: 'Ngày bản',
         file: 'File',
-        importedAt: 'Ngày nạp',
-        importedBy: 'Người nạp',
+        imported: 'Nạp (ngày giờ, người)',
         pairs: 'Số cặp',
         totalKg: 'Tổng kg',
         usage: 'Đang dùng',
@@ -177,7 +176,10 @@ export const vi = {
       },
       usage: { DEFAULT: 'Mặc định', SELECTED: 'Đã chọn', NONE: '—' },
       select: 'Chọn làm file chốt',
+      pin: 'Ghim file này',
+      pinHint: 'File này đang là mặc định. Ghim để giữ nó làm file chốt kể cả khi sau này nạp file mới hơn.',
       reset: 'Về mặc định',
+      whyDisabled: 'Vì sao chưa chọn được',
       actionAria: (verb: string, factory: string, month: string, version: string) => `${verb}: nhà máy ${factory}, tháng ${month}, file ngày ${version}`,
       disabled: {
         NO_SNAPSHOT: 'Chưa nạp ngày chốt nào nên chưa chọn được file chốt.',
@@ -191,6 +193,9 @@ export const vi = {
       confirm: {
         selectTitle: 'Chọn file chốt dự báo',
         resetTitle: 'Đưa dự báo về mặc định',
+        pinTitle: 'Ghim file dự báo đang là mặc định',
+        pinBody: (factory: string, month: string, version: string, file: string) =>
+          `Nhà máy ${factory}, tháng ${month} sẽ giữ file dự báo ngày ${version} (${file}) làm file chốt, kể cả khi sau này nạp file mới hơn. Số dự báo hiện tại không đổi; muốn dùng file mới hơn thì bấm "Về mặc định".`,
         selectBody: (factory: string, month: string, version: string, file: string) =>
           `Nhà máy ${factory}, tháng ${month} sẽ dùng file dự báo ngày ${version} (${file}) làm file chốt.`,
         resetBody: (factory: string, month: string) =>
@@ -445,8 +450,7 @@ export const en: typeof vi = {
         factory: 'Factory',
         versionDate: 'Version date',
         file: 'File',
-        importedAt: 'Imported on',
-        importedBy: 'Imported by',
+        imported: 'Imported (date, by)',
         pairs: 'Pairs',
         totalKg: 'Total kg',
         usage: 'In use',
@@ -454,7 +458,10 @@ export const en: typeof vi = {
       },
       usage: { DEFAULT: 'Default', SELECTED: 'Selected', NONE: '—' },
       select: 'Use as final file',
+      pin: 'Pin this file',
+      pinHint: 'This file is the default now. Pin it to keep it as the final file even when a newer file is imported later.',
       reset: 'Back to default',
+      whyDisabled: 'Why it cannot be chosen',
       actionAria: (verb: string, factory: string, month: string, version: string) => `${verb}: factory ${factory}, month ${month}, file dated ${version}`,
       disabled: {
         NO_SNAPSHOT: 'No cut-off date has been imported yet, so a final file cannot be chosen.',
@@ -468,6 +475,9 @@ export const en: typeof vi = {
       confirm: {
         selectTitle: 'Choose the final forecast file',
         resetTitle: 'Return the forecast to default',
+        pinTitle: 'Pin the forecast file that is the default',
+        pinBody: (factory: string, month: string, version: string, file: string) =>
+          `Factory ${factory}, month ${month} will keep the forecast file dated ${version} (${file}) as its final file, even when a newer file is imported later. The current forecast does not change; to use a newer file, click "Back to default".`,
         selectBody: (factory: string, month: string, version: string, file: string) =>
           `Factory ${factory}, month ${month} will use the forecast file dated ${version} (${file}) as its final file.`,
         resetBody: (factory: string, month: string) =>

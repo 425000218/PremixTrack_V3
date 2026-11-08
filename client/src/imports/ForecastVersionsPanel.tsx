@@ -15,7 +15,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { StatusChip } from '../ui/StatusChip';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK } from '../ui/styles';
 import { ForecastSelectionLog } from './ForecastSelectionLog';
-import { actionOf, defaultEffectiveDate, disabledReason, monthLabel, selectionBody, type RowAction } from './forecastVersionLogic';
+import { actionOf, defaultEffectiveDate, defaultMonthFilter, disabledReason, isPin, monthLabel, selectionBody, type RowAction } from './forecastVersionLogic';
 import { useServerList } from './HistoryTab';
 import { describeError, ErrorAlert, useImportFormat } from './importUi';
 import { listForecastVersions, selectForecastFinal, type ForecastVersion } from './importsApi';
@@ -34,6 +34,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
   const [factoryId, setFactoryId] = useState('');
   const [factories, setFactories] = useState<Factory[]>([]);
   const [latest, setLatest] = useState<string | null>(null);
+  const [ready, setReady] = useState(false); // đã biết ngày chốt mới nhất (hoặc lỗi): chỉ khi đó mới tải bảng, để khỏi tải hai lần
   const [pending, setPending] = useState<Pending | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
@@ -43,10 +44,21 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listSnapshotDates().then((d) => setLatest(d[0] ?? null)).catch(() => setLatest(null));
+    listSnapshotDates()
+      .then((d) => {
+        setLatest(d[0] ?? null);
+        // Lần đầu: lọc sẵn tháng của ngày chốt mới nhất, để tháng chưa dùng được không chiếm đầu bảng. "Bỏ lọc" xem mọi tháng.
+        if (!ready) setMonth(defaultMonthFilter(d[0] ?? null));
+      })
+      .catch(() => setLatest(null))
+      .finally(() => setReady(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, refreshKey]);
 
-  const { rows, meta, loading, error, reload } = useServerList<ForecastVersion>((signal) => listForecastVersions(queryString, signal), [queryString, version, refreshKey]);
+  const { rows, meta, loading, error, reload } = useServerList<ForecastVersion>(
+    (signal) => (ready ? listForecastVersions(queryString, signal) : Promise.resolve({ data: [] as ForecastVersion[], meta: undefined })),
+    [queryString, version, refreshKey, ready],
+  );
 
   const setFilter = (apply: () => void) => {
     apply();
@@ -57,39 +69,74 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
 
   function renderAction(r: ForecastVersion) {
     const action = actionOf(r.usage);
+    const pin = action === 'SELECT' && isPin(r.usage);
     const reason = disabledReason(r, latest);
-    const label = action === 'RESET' ? v.reset : v.select;
+    const label = action === 'RESET' ? v.reset : pin ? v.pin : v.select;
     const noteId = `${noteBase}-${r.periodMonth}-${r.factoryId}-${r.versionDate}`;
+    const hint = reason ? v.disabled[reason] : pin ? v.pinHint : null;
+    // Lý do tắt nút (và gợi ý ghim) nằm trong tooltip + biểu tượng thông tin nhỏ, không chiếm chỗ trong dòng (dòng ≤ 2 dòng chữ);
+    // nút tắt không nhận focus nên lý do còn được đọc qua aria-describedby (chữ ẩn với mắt, đọc được bằng trình đọc màn hình).
     return (
-      <div className="flex min-w-44 flex-col items-start gap-1">
+      <div className="flex items-center gap-1.5 whitespace-nowrap">
         <Button
           size="sm"
-          variant={action === 'SELECT' ? 'primary' : 'secondary'}
+          variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
           disabled={reason !== null}
-          aria-describedby={reason ? noteId : undefined}
+          title={hint ?? undefined}
+          aria-describedby={hint ? noteId : undefined}
           aria-label={v.actionAria(label, r.factoryCode, monthLabel(r.periodMonth), date(r.versionDate))}
           onClick={() => setPending({ row: r, action })}
         >
           {label}
         </Button>
-        {reason && (
-          <span id={noteId} className="max-w-60 whitespace-normal text-xs text-fg-muted">
-            {v.disabled[reason]}
-          </span>
+        {hint && (
+          <>
+            <span role="img" aria-label={v.whyDisabled} title={hint} className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded border border-line-strong text-xs font-semibold text-fg-muted">
+              i
+            </span>
+            <span id={noteId} className="sr-only">
+              {hint}
+            </span>
+          </>
         )}
       </div>
     );
   }
 
   const columns: Column<ForecastVersion>[] = [
-    { key: 'periodMonth', label: v.col.month, sortKey: 'periodMonth', render: (r) => monthLabel(r.periodMonth) },
-    { key: 'factoryCode', label: v.col.factory, sortKey: 'factoryCode', render: (r) => factoryLabel(r) },
-    { key: 'versionDate', label: v.col.versionDate, sortKey: 'versionDate', render: (r) => date(r.versionDate) },
-    { key: 'fileName', label: v.col.file, sortKey: 'fileName', render: (r) => r.fileName, className: 'whitespace-normal min-w-56' },
-    { key: 'importedAt', label: v.col.importedAt, sortKey: 'importedAt', render: (r) => dateTime(r.importedAt) },
-    { key: 'importedBy', label: v.col.importedBy, render: (r) => r.importedByUsername },
-    { key: 'pairCount', label: v.col.pairs, sortKey: 'pairCount', render: (r) => num(r.pairCount), className: 'text-right' },
-    { key: 'totalKg', label: v.col.totalKg, sortKey: 'totalKg', render: (r) => num(r.totalKg), className: 'text-right' },
+    { key: 'periodMonth', label: v.col.month, sortKey: 'periodMonth', render: (r) => monthLabel(r.periodMonth), className: 'whitespace-nowrap' },
+    {
+      key: 'factoryCode',
+      label: v.col.factory,
+      sortKey: 'factoryCode',
+      render: (r) => <span title={factoryLabel(r)}>{r.factoryCode}</span>,
+      className: 'whitespace-nowrap',
+    },
+    { key: 'versionDate', label: v.col.versionDate, sortKey: 'versionDate', render: (r) => date(r.versionDate), className: 'whitespace-nowrap' },
+    {
+      key: 'fileName',
+      label: v.col.file,
+      sortKey: 'fileName',
+      render: (r) => (
+        <span className="block max-w-44 truncate" title={r.fileName}>
+          {r.fileName}
+        </span>
+      ),
+    },
+    {
+      key: 'importedAt',
+      label: v.col.imported,
+      sortKey: 'importedAt',
+      render: (r) => (
+        <span className="flex flex-col leading-tight">
+          <span>{dateTime(r.importedAt)}</span>
+          <span className="text-xs text-fg-muted">{r.importedByUsername}</span>
+        </span>
+      ),
+      className: 'whitespace-nowrap',
+    },
+    { key: 'pairCount', label: v.col.pairs, sortKey: 'pairCount', render: (r) => num(r.pairCount), className: 'whitespace-nowrap text-right' },
+    { key: 'totalKg', label: v.col.totalKg, sortKey: 'totalKg', render: (r) => num(r.totalKg), className: 'whitespace-nowrap text-right' },
     {
       key: 'usage',
       label: v.col.usage,
@@ -102,7 +149,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
           <span aria-label={v.usage.NONE}>—</span>
         ),
     },
-    ...(canRun ? [{ key: 'actions', label: v.col.actions, render: renderAction } satisfies Column<ForecastVersion>] : []),
+    ...(canRun ? [{ key: 'actions', label: v.col.actions, render: renderAction, className: 'whitespace-nowrap' } satisfies Column<ForecastVersion>] : []),
   ];
 
   return (
@@ -199,6 +246,7 @@ function ConfirmSelection({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ heading: string; message: string; details: string[] } | null>(null);
   const month = monthLabel(row.periodMonth);
+  const pin = action === 'SELECT' && isPin(row.usage);
   // Chỉ để HIỂN THỊ: server tự quyết ngày hiệu lực cùng quy tắc (BR-57) vì yêu cầu không gửi effectiveDate.
   const effective = latest ? defaultEffectiveDate(latest, row.periodMonth) : null;
 
@@ -226,13 +274,17 @@ function ConfirmSelection({
   }
 
   return (
-    <Dialog title={action === 'RESET' ? v.confirm.resetTitle : v.confirm.selectTitle} onClose={busy ? () => undefined : onClose}>
+    <Dialog title={action === 'RESET' ? v.confirm.resetTitle : pin ? v.confirm.pinTitle : v.confirm.selectTitle} onClose={busy ? () => undefined : onClose}>
       <div className="flex flex-col gap-3 text-sm">
-        <p>{action === 'RESET' ? v.confirm.resetBody(row.factoryCode, month) : v.confirm.selectBody(row.factoryCode, month, date(row.versionDate), row.fileName)}</p>
+        <p>
+          {action === 'RESET'
+            ? v.confirm.resetBody(row.factoryCode, month)
+            : (pin ? v.confirm.pinBody : v.confirm.selectBody)(row.factoryCode, month, date(row.versionDate), row.fileName)}
+        </p>
         {effective && (
           <>
             <p className="font-semibold">{v.confirm.effective(date(effective))}</p>
-            <p className={ALERT_INFO}>{v.confirm.impact(row.factoryCode, date(effective))}</p>
+            {!pin && <p className={ALERT_INFO}>{v.confirm.impact(row.factoryCode, date(effective))}</p>}
           </>
         )}
         <Field label={v.confirm.reasonLabel}>{(c) => <Input {...c} maxLength={200} value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)} />}</Field>

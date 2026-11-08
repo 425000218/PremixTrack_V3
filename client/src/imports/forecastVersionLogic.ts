@@ -47,6 +47,15 @@ export type RowAction = 'SELECT' | 'RESET';
 /** Dòng đang "Đã chọn" thì nút là "Về mặc định"; mọi dòng khác là "Chọn làm file chốt". */
 export const actionOf = (usage: ForecastUsage): RowAction => (usage === 'SELECTED' ? 'RESET' : 'SELECT');
 
+/**
+ * Chọn đúng file đang là MẶC ĐỊNH không đổi số dự báo hiện tại, chỉ "ghim" nó để file mới nạp sau không thay được: nút ghi "Ghim file này"
+ * (vẫn gọi cùng API chọn file chốt, hộp xác nhận nói rõ là giữ số hiện tại).
+ */
+export const isPin = (usage: ForecastUsage): boolean => usage === 'DEFAULT';
+
+/** Tháng lọc mặc định của bảng = tháng của ngày chốt mới nhất (YYYY-MM); rỗng khi chưa nạp ngày chốt nào. */
+export const defaultMonthFilter = (latestSnapshotDate: string | null): string => (latestSnapshotDate ? latestSnapshotDate.slice(0, 7) : '');
+
 /** Thân yêu cầu PUT /imports/forecast/selection: về mặc định = versionDate null; không gửi effectiveDate (server tự quyết). */
 export function selectionBody(row: { periodMonth: string; factoryId: number; versionDate: string }, action: RowAction) {
   return { periodMonth: row.periodMonth.slice(0, 7), factoryId: row.factoryId, versionDate: action === 'RESET' ? null : row.versionDate };

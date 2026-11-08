@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
 import {
   actionOf,
   defaultEffectiveDate,
+  defaultMonthFilter,
   disabledReason,
   isEditableMonth,
+  isPin,
   monthLabel,
   nextMonthStart,
   selectionBody,
@@ -60,6 +62,14 @@ describe('AC-SUP-11.2: ngày hiệu lực hiển thị trong hộp xác nhận (
     expect(actionOf('DEFAULT')).toBe('SELECT');
     expect(actionOf(null)).toBe('SELECT');
   });
+  it('dòng đang Mặc định: nút là "Ghim file này" (giữ số hiện tại, file nạp sau không thay được); dòng khác: "Chọn làm file chốt"', () => {
+    expect(isPin('DEFAULT')).toBe(true);
+    expect(isPin('SELECTED')).toBe(false);
+    expect(isPin(null)).toBe(false);
+    expect(viImports.forecast.versions.pin).toBe('Ghim file này');
+    expect(viImports.forecast.versions.confirm.pinBody('BD', '10/2026', '30/10/2026', 'f.xlsx')).toContain('kể cả khi sau này nạp file mới hơn');
+    expect(enImports.forecast.versions.pin).toBe('Pin this file');
+  });
   it('nhãn tháng MM/YYYY', () => expect(monthLabel('2026-10-01')).toBe('10/2026'));
 });
 
@@ -98,8 +108,8 @@ describe('AC-SUP-11.1: bảng File dự báo đã nạp (mã nguồn)', () => {
     expect(read('imports/importsApi.ts')).toMatch(/\/imports\/forecast\/versions\?\$\{queryString\}/);
   });
 
-  it('có đủ cột Tháng, Nhà máy, Ngày bản, Ngày nạp, Người nạp, Số cặp, Tổng kg, Đang dùng', () => {
-    for (const k of ['month', 'factory', 'versionDate', 'importedAt', 'importedBy', 'pairs', 'totalKg', 'usage']) expect(panel).toContain(`v.col.${k}`);
+  it('có đủ cột Tháng, Nhà máy, Ngày bản, File, Nạp (ngày + người), Số cặp, Tổng kg, Đang dùng', () => {
+    for (const k of ['month', 'factory', 'versionDate', 'file', 'imported', 'pairs', 'totalKg', 'usage']) expect(panel).toContain(`v.col.${k}`);
   });
 
   it('"Đang dùng" và "bật được" lấy nguyên từ API (G3): giao diện không tự chọn file, không đọc VersionDate để suy usage', () => {
@@ -117,10 +127,27 @@ describe('AC-SUP-11.1: bảng File dự báo đã nạp (mã nguồn)', () => {
     expect(read('imports/ForecastTab.tsx')).toMatch(/\{canRun && <ForecastUpload/);
   });
 
-  it('AC-SUP-11.6: nút tắt kèm lời giải thích hiển thị và liên kết aria-describedby (nút tắt không nhận focus)', () => {
+  it('AC-SUP-11.6: nút tắt kèm lời giải thích trong tooltip + biểu tượng thông tin, liên kết aria-describedby (nút tắt không nhận focus)', () => {
     expect(panel).toMatch(/disabled=\{reason !== null\}/);
-    expect(panel).toMatch(/aria-describedby=\{reason \? noteId : undefined\}/);
+    expect(panel).toMatch(/aria-describedby=\{hint \? noteId : undefined\}/);
     expect(panel).toMatch(/v\.disabled\[reason\]/);
+  });
+
+  it('bố cục gọn: dòng không xuống dòng, tên file cắt bằng dấu … kèm title đủ tên, lý do nằm trong tooltip chứ không chiếm chỗ trong ô', () => {
+    expect(panel).toMatch(/max-w-44 truncate" title=\{r\.fileName\}/);
+    expect(panel).not.toMatch(/whitespace-normal|min-w-\d+/);
+    expect(panel).not.toMatch(/<span id=\{noteId\} className="max-w/);
+    expect(panel).toMatch(/<span id=\{noteId\} className="sr-only">/);
+    expect(panel).toMatch(/title=\{hint \?\? undefined\}/);
+    expect(panel).toMatch(/role="img" aria-label=\{v\.whyDisabled\} title=\{hint\}/);
+    expect(panel).toMatch(/dateTime\(r\.importedAt\)[\s\S]{0,200}r\.importedByUsername/); // ngày nạp + người nạp gộp một ô hai dòng
+  });
+
+  it('mặc định lọc tháng của ngày chốt mới nhất; chỉ tải bảng khi đã biết ngày chốt (khỏi tải hai lần)', () => {
+    expect(defaultMonthFilter('2026-10-25')).toBe('2026-10');
+    expect(defaultMonthFilter(null)).toBe('');
+    expect(panel).toMatch(/setMonth\(defaultMonthFilter\(d\[0\] \?\? null\)\)/);
+    expect(panel).toMatch(/ready \? listForecastVersions\(queryString, signal\)/);
   });
 });
 
