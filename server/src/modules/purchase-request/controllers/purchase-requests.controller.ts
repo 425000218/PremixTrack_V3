@@ -36,7 +36,7 @@ export class PurchaseRequestsController {
   @ApiOperation({
     summary: 'Gợi ý mua: các cặp có lượng gợi ý > 0',
     description:
-      'Quyền purchase-request.view (ADMIN, PLANNER). Dùng kết quả vị thế đã tính (không tính lại): DOI < Critical → 10 ngày tiêu hao, Critical ≤ DOI ≤ Warning → 8 ngày (BR-25), trừ PO đang về và đề nghị SENT của cặp (BR-25a); bằng 0 thì không hiện. Kèm NCC và ngày cần điền sẵn. Lọc nhà máy, mức; tìm mã, tên NL; sắp xếp; phân trang (all / 50 / 20 / 10).',
+      'Quyền purchase-request.view (ADMIN, PLANNER). Dùng kết quả vị thế đã tính (không tính lại): DOI < Critical → 10 ngày tiêu hao, Critical ≤ DOI ≤ Warning → 8 ngày (BR-25), trừ PO chưa giao và đề nghị SENT của cặp (BR-25a); bằng 0 thì không hiện. Kèm NCC và ngày cần điền sẵn. Lọc nhà máy, mức; tìm mã, tên NL; sắp xếp; phân trang (all / 50 / 20 / 10).',
   })
   @ApiListEnvelope(200, 'Dòng gợi ý của trang + meta phân trang', SuggestionView)
   @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')

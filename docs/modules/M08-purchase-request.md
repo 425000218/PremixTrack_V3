@@ -11,7 +11,7 @@ UF-08 (đề nghị mua); UF-14 (danh sách cần mua, F08b).
 ## 3. I-P-O (HTTP)
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|
-| Gợi ý `PROPOSED` (`GET /purchase-requests/suggestions`) | snapshotDate, factoryId, level, search | Dùng kết quả `position`; `suggestPurchaseQty` BR-25, BR-25a; trừ đề nghị SENT đang có | 200 + meta (gợi ý > 0, kèm mức, DOI, tiêu hao/ngày, PO đang về, đang SENT); 403 |
+| Gợi ý `PROPOSED` (`GET /purchase-requests/suggestions`) | snapshotDate, factoryId, level, search | Dùng kết quả `position`; `suggestPurchaseQty` BR-25, BR-25a; trừ đề nghị SENT đang có | 200 + meta (gợi ý > 0, kèm mức, DOI, tiêu hao/ngày, PO chưa giao, đang SENT); 403 |
 | Tạo `PROPOSED` (`POST /purchase-requests`) | Các dòng: factoryId, materialId, supplierId, kg > 0, needDate ≥ ngày tạo | NCC điền sẵn = NCC của dòng PO Pending gần nhất; mã tự sinh duy nhất (khóa); trạng thái SENT; một dòng lỗi → không ghi dòng nào | 201 + mã; 400; 403; 409 trùng mã |
 | Danh sách `PROPOSED` (`GET /purchase-requests`) | page, pageSize, sort, trạng thái, factoryId, khoảng ngày, search (mã) | `usp_PurchaseRequest_List` | 200 + meta; 403 |
 | Đổi trạng thái `PROPOSED` (`PUT /purchase-requests/:id/status`) | status, poNumber | BR-27a, đặc tả 6.4: MATCHED bắt buộc số PO; EXPIRED, CANCELLED đổi tay; trạng thái cuối bất biến | 200; 400 thiếu số PO; 409 từ trạng thái cuối; 404; 403 |
