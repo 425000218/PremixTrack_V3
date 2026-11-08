@@ -817,7 +817,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(hook, 'không có tableId thì trả đủ cột đúng thứ tự khai báo').toContain('tableId ? applyPrefs(columns, prefs) : [...columns]');
     expect(hook).toContain('if (key) writePrefs(');
     const users = listFiles(clientSrc).filter((f) => read(path.relative(clientSrc, f)).includes('columnsId') && !/ui[\\/](columns|DataTable)/.test(f));
-    expect(users.map(rel).sort()).toEqual(['src/position/PositionPage.tsx', 'src/purchase-requests/SuggestionsTab.tsx']);
+    expect(users.map(rel).sort()).toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/transfers/TransferListPage.tsx']);
   });
 
   it('AC-POS-01.6: bộ chọn cột có aria đầy đủ, kéo-thả HTML5 thuần, nút ↑ ↓ cho bàn phím, Esc đóng, tấm sát đáy ở màn hẹp, không thêm thư viện', () => {
@@ -856,7 +856,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(page).toContain('toolbarCard');
     expect(page, 'bộ lọc Mức, Cờ vẫn còn').toContain("setFilter('level', e.target.value)");
     const users = listFiles(clientSrc).filter((f) => /.tsx$/.test(f) && readFileSync(f, 'utf8').includes('toolbarCard')).map(rel);
-    expect(users.sort(), 'chỉ Vị thế bật thanh lọc dạng thẻ').toEqual(['src/position/PositionPage.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
+    expect(users.sort(), 'Vị thế, Tồn bị khóa, Điều chuyển bật thanh lọc dạng thẻ').toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/transfers/TransferListPage.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
   });
 
   it('AC-POS-01.14: dải thẻ mức — 5 thẻ theo thứ tự mức, aria-pressed, số lấy từ API (không tính lại), thẻ Tồn bị khóa không nhấp', async () => {
@@ -898,5 +898,40 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(countActiveFilters({ ...none, snapshotDate: '2026-10-28' })).toBe(1);
     expect(read('ui/LevelStrip.tsx'), 'nhãn thẻ khóa không bị cắt (…)').not.toMatch(/truncate/);
     expect(read('i18n/messages/common.ts').match(/filters: \(n: string\)/g)?.length, 'có chữ vi và en').toBe(2);
+  });
+
+  it('AC-ALL-06.26: Tồn bị khóa và Điều chuyển dùng thanh lọc thẻ, bộ chọn cột, ô NL gộp, dòng không xuống dòng thừa', () => {
+    const cell = read('ui/MaterialCell.tsx');
+    expect(cell, 'tên NL một dòng + tooltip đủ tên').toContain('line-clamp-1');
+    expect(cell).toContain('title={name}');
+    const blocks = read('blocks/BlocksPage.tsx');
+    expect(blocks).toContain('toolbarCard');
+    expect(blocks).toContain('columnsId="blocks"');
+    expect(blocks).toContain('<MaterialCell');
+    expect(blocks, 'giữ đủ khóa sắp xếp cũ trong ô gộp').toContain("sortKey: 'materialName'");
+    expect(blocks).toContain("sortKey: 'factoryCode'");
+    expect(blocks, 'hành động Mở khóa giữ nguyên').toContain('setReleasing(r)');
+    expect(blocks).toContain("activeFilterCount={countActiveFilters({ factoryId, status })}");
+    const list = read('transfers/TransferListPage.tsx');
+    expect(list).toContain('toolbarCard');
+    expect(list).toContain('columnsId="transfers"');
+    expect(list).toContain('<MaterialCell');
+    expect(list, 'ô "Chỉ đang đi đường" (false) không được đếm là bộ lọc').toContain("inTransitOnly: filters.inTransitOnly ? 'true' : ''");
+    for (const k of ['transferNumber', 'materialCode', 'fromFactoryCode', 'toFactoryCode', 'shippedDate', 'receivedDate', 'shippedQtyKg', 'receivedQtyKg']) expect(list, k).toContain("sortKey: '" + k + "'");
+    expect(read('transfers/TransferDetailPage.tsx')).toContain('<MaterialCell');
+    for (const f of ['i18n/messages/blocks.ts', 'i18n/messages/transfers.ts']) expect(read(f).match(/route:|materialNameShort:/g)?.length, f + ' có chữ vi và en').toBeGreaterThanOrEqual(2);
+  });
+
+  it('AC-SUP-06.8: Kế hoạch giao dùng FilterCard (tuần luôn hiện, nút hành động luôn hiện, lọc gập ở màn hẹp), ô NL hiện đủ tên (2 dòng + tooltip), hành vi Q-062 giữ nguyên', () => {
+    const card = read('ui/FilterCard.tsx');
+    expect(card, 'nút hành động nằm ngoài khối gập, luôn hiện').toContain('{actions && <div className="flex flex-wrap items-end gap-2 sm:ml-auto">{actions}</div>}');
+    const page = read('delivery-plans/DeliveryPlanPage.tsx');
+    expect(page).toContain('<FilterCard');
+    expect(page).toContain('className="z-30 md:sticky md:top-0"');
+    expect(page, 'đếm lọc gồm nhà máy, NL, NCC, tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, search })');
+    expect(page, 'tên NL hai dòng, tooltip mã + tên').toContain('line-clamp-2');
+    expect(page).toContain('title={`${line.materialCode} — ${line.materialName}`}');
+    expect(page, 'tên NL không còn bị truncate một dòng').not.toMatch(/truncate`} title={line.materialName}/);
+    expect(page, 'lọc NCC và tìm vẫn chỉ ẩn dòng, Lưu gửi cả nháp (Q-062)').toContain('buildSaveLines(draft)');
   });
 });
