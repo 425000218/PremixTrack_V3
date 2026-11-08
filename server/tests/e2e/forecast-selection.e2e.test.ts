@@ -169,7 +169,7 @@ describe('AC-SUP-11.1: GET /imports/forecast/versions', () => {
     const found = await versionsOf('?search=BD%2020102026&pageSize=all');
     expect(found.items.map((v) => `${v.factoryCode}/${v.versionDate}`)).toEqual(['BD/2026-10-20']);
     const byKg = await versionsOf('?sort=totalKg&order=asc&pageSize=all');
-    expect(byKg.items.map((v) => v.totalKg)).toEqual([...byKg.items.map((v) => v.totalKg)].sort((a, b) => a - b));
+    expect(byKg.items.map((v) => v.totalKg)).toEqual(byKg.items.map((v) => v.totalKg).sort((a, b) => a - b));
   });
 
   it('tham số sai → 400: cột sắp xếp lạ, tháng sai, kích thước trang, factoryId', async () => {
