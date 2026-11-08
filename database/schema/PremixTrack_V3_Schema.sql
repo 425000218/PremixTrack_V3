@@ -688,6 +688,27 @@ CREATE TABLE dbo.fact_Purchase_Need (
 CREATE UNIQUE NONCLUSTERED INDEX UX_Need_Waiting ON dbo.fact_Purchase_Need (FactoryID, MaterialID)
     WHERE NeedStatus = N'WAITING';
 
+-- 6.6 File chốt dự báo theo (tháng, nhà máy) (F03b, BR-55, BR-57, US-SUP-11; thêm ở bản 3, migration 007). CHỈ THÊM DÒNG:
+--     mỗi lần chọn hoặc "về mặc định" (VersionDate NULL) là một dòng mới, không sửa, không xóa. Số dự báo áp dụng tại C chọn ở
+--     Domain (position/domain/forecastSelection.ts): dòng có EffectiveDate <= C lớn nhất (bằng nhau: SelectionID lớn nhất).
+--     Không có UNIQUE: cho phép nhiều dòng cùng (tháng, nhà máy, ngày hiệu lực), dòng sau thắng (cùng kiểu BR-05b).
+--     Không FK tới fact_Demand_Forecast (không có khóa duy nhất theo (tháng, version)); usp_Forecast_SelectFinal kiểm version có dòng.
+CREATE TABLE dbo.cfg_Forecast_Selection (
+    SelectionID    INT IDENTITY(1,1) NOT NULL,
+    PeriodMonth    DATE          NOT NULL,
+    FactoryID      INT           NOT NULL,
+    VersionDate    DATE          NULL,
+    EffectiveDate  DATE          NOT NULL,
+    Reason         NVARCHAR(200) NULL,
+    SelectedBy     INT           NOT NULL,
+    SelectedAt     DATETIME2(0)  NOT NULL CONSTRAINT DF_FcSel_At DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_cfg_Forecast_Selection PRIMARY KEY (SelectionID),
+    CONSTRAINT FK_FcSel_Factory   FOREIGN KEY (FactoryID)  REFERENCES dbo.dim_Factory(FactoryID),
+    CONSTRAINT FK_FcSel_User      FOREIGN KEY (SelectedBy) REFERENCES dbo.sys_User(UserID),
+    CONSTRAINT CK_FcSel_Month     CHECK (DAY(PeriodMonth) = 1),
+    CONSTRAINT CK_FcSel_Effective CHECK (EffectiveDate >= PeriodMonth AND EffectiveDate < DATEADD(MONTH, 1, PeriodMonth))
+);
+
 COMMIT TRANSACTION;
 PRINT N'>>> Đã tạo xong schema PremixTrack_V3 (chưa có seed: chạy database/seed/).';
 END TRY

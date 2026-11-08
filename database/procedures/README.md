@@ -12,7 +12,7 @@ Mọi thao tác dữ liệu của ứng dụng đi qua stored procedure. Login �
 - Chỉ đọc, ghi dữ liệu thô. Công thức nằm ở `server/src/modules/*/domain/`, không có `/ 30`, `* 30`, `ISNULL(LeadTimeDays, 7)` (G3).
 - "Hôm nay" do ứng dụng truyền vào qua tham số `@Today DATE` (G9). Không dùng `GETDATE()` để lấy ngày nghiệp vụ.
 - Chỗ đọc rồi ghi (kiểm tổng rồi chèn, cấp mã) dùng khóa `WITH (UPDLOCK, HOLDLOCK)` trong transaction.
-- Bảng chỉ thêm dòng `sys_Audit_Log` và `fact_Demand_Override`: không SP nào được UPDATE, DELETE, TRUNCATE hay MERGE hai bảng này (cũng do `sqlGuards.test.ts` kiểm).
+- Bảng chỉ thêm dòng `sys_Audit_Log`, `fact_Demand_Override` và `cfg_Forecast_Selection`: không SP nào được UPDATE, DELETE, TRUNCATE hay MERGE ba bảng này (cũng do `sqlGuards.test.ts` kiểm).
 - Không dùng hàm chỉ có ở SQL Server 2022 (G10). Test `server/tests/unit/sqlGuards.test.ts` quét thư mục này.
 - Chạy bằng `database/scripts/run-sql.ps1 -Step procedures`, script này luôn dùng `sqlcmd -f 65001`.
 

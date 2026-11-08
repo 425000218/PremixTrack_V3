@@ -5,6 +5,7 @@ import type { DemandOverrideLine } from './domain/demandOverride.js';
 import type { DeliveryPlanLine, PurchaseOrderLine } from './domain/calculatePosition.js';
 import type { WipIssueMtd } from './domain/actualUsage.js';
 import type { StockFlagConfig } from './domain/stockFlags.js';
+import type { ForecastSource } from './domain/forecastSelection.js';
 
 /** Một dòng nhu cầu sửa tay kèm người sửa (BR-05a). */
 export interface DemandOverrideRecord extends DemandOverrideLine {
@@ -64,8 +65,11 @@ export interface PositionPairData {
   bagKg: number | null;
   /** null: không có dòng On Hand của cặp tại C (BR-15c). */
   sohKg: number | null;
+  /** Dự báo tháng của cặp theo BR-55 (domain/forecastSelection.ts chọn); null khi không có dự báo. */
   forecastMonthKg: number | null;
   forecastVersionDate: string | null;
+  /** Nguồn của dự báo: file chốt người dùng chọn hay mặc định (BR-55); null khi không có dự báo. */
+  forecastSource: ForecastSource | null;
   demandOverrides: DemandOverrideRecord[];
   override: ThresholdOverride | null;
   /** Số ngày an toàn riêng của cặp (BR-35); dùng ở bước 13. */

@@ -186,7 +186,10 @@ describe('ràng buộc cấu trúc của SP ghi (G3, G7, đặc tả 8.3) đọc
     expect(readSql(findFile('usp_Import_Movement')!)).toMatch(/DELETE\s+FROM\s+dbo\.fact_Inventory_Movement\s+WHERE\s+SnapshotDate\s*=\s*@SnapshotDate/i);
     expect(readSql(findFile('usp_Import_PoPending')!)).toMatch(/DELETE\s+FROM\s+dbo\.fact_PO_Pending\s+WHERE\s+SnapshotDate\s*=\s*@SnapshotDate/i);
     expect(readSql(findFile('usp_Import_PoReceipt')!)).toMatch(/DELETE\s+FROM\s+dbo\.fact_PO_Receipt\s+WHERE\s+InventoryDate\s+BETWEEN\s+@FromDate\s+AND\s+@ToDate/i);
-    expect(readSql(findFile('usp_Import_Forecast')!)).toMatch(/DELETE\s+FROM\s+dbo\.fact_Demand_Forecast\s+WHERE\s+PeriodMonth\s*=\s*@PeriodMonth\s+AND\s+VersionDate\s*=\s*@VersionDate/i);
+    // AC-SUP-03.3 (BR-56): xóa theo (tháng, version, nhà máy có trong @Rows), không xóa nhà máy khác
+    expect(readSql(findFile('usp_Import_Forecast')!)).toMatch(
+      /DELETE\s+f\s+FROM\s+dbo\.fact_Demand_Forecast\s+f\s+WHERE\s+f\.PeriodMonth\s*=\s*@PeriodMonth\s+AND\s+f\.VersionDate\s*=\s*@VersionDate\s+AND\s+f\.FactoryID\s+IN\s*\(\s*SELECT\s+r\.FactoryID\s+FROM\s+@Rows\s+r\s*\)/i,
+    );
   });
 
   it('BR-19a: usp_Import_Transfer không DELETE fact_Internal_Transfer; chỉ ghi đè khi ngày chốt lần nạp >= ngày chốt đã ghi dòng', () => {

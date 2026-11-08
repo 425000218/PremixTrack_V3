@@ -100,9 +100,9 @@ describe('stored procedure (database/procedures/)', () => {
   });
 });
 
-// Bảng CHỈ THÊM DÒNG: nhật ký thao tác (GV-09) và nhu cầu sửa tay (BR-05a, DM-24). Login ứng dụng chỉ có EXECUTE nên
+// Bảng CHỈ THÊM DÒNG: nhật ký thao tác (GV-09), nhu cầu sửa tay (BR-05a, DM-24) và lựa chọn file chốt dự báo (BR-57). Login ứng dụng chỉ có EXECUTE nên
 // đường duy nhất để sửa, xóa là qua SP; test này chặn SP, seed, migration UPDATE / DELETE / TRUNCATE / MERGE các bảng đó.
-export const APPEND_ONLY_TABLES = ['sys_Audit_Log', 'fact_Demand_Override'] as const;
+export const APPEND_ONLY_TABLES = ['sys_Audit_Log', 'fact_Demand_Override', 'cfg_Forecast_Selection'] as const;
 
 /** Câu lệnh bắt đầu một lệnh mới (không gồm SET, SELECT, WITH, FROM vì chúng có thể là một phần của UPDATE / DELETE). */
 const STATEMENT_START = /\b(?:INSERT|UPDATE|DELETE|MERGE|TRUNCATE|IF|WHILE|BEGIN|END|COMMIT|ROLLBACK|EXEC|EXECUTE|DECLARE|RETURN|THROW|PRINT|CREATE|ALTER|GO)\b/gi;
@@ -119,7 +119,7 @@ export function writeStatementsTouching(sql: string, table: string): string[] {
   return hits;
 }
 
-describe('bảng chỉ thêm dòng (sys_Audit_Log, fact_Demand_Override)', () => {
+describe('bảng chỉ thêm dòng (sys_Audit_Log, fact_Demand_Override, cfg_Forecast_Selection)', () => {
   it('nhận ra sửa, xóa trực tiếp và qua bí danh; không bắt nhầm INSERT nhật ký sau UPDATE bảng khác', () => {
     expect(writeStatementsTouching('UPDATE dbo.sys_Audit_Log SET Result = 1', 'sys_Audit_Log')).toHaveLength(1);
     expect(writeStatementsTouching('DELETE FROM dbo.fact_Demand_Override WHERE OverrideID = @Id', 'fact_Demand_Override')).toHaveLength(1);
