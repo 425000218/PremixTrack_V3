@@ -187,6 +187,10 @@ describe('AC-SUP-11.7: giao diện (mã nguồn) và i18n', () => {
     for (const k of ['aria-haspopup="menu"', 'aria-expanded={open}', 'role="menu"', 'role="menuitem"', "'Escape'", "'ArrowDown'", 'max-md:size-10', 'min-h-10', "position: 'fixed'"]) expect(menu).toContain(k);
     expect(panel).toContain('max-w-36 truncate');
   });
+  it('hồi quy 375px: ô Thao tác có `relative` vì span `sr-only` (position: absolute) trong khung cuộn ngang sẽ thoát cắt và kéo rộng trang (đo: 558px)', () => {
+    expect(panel).toMatch(/<div className="relative flex items-center gap-1\.5 whitespace-nowrap">/);
+    expect(panel).toContain('className="sr-only"');
+  });
   it('bảng: tải lại bảng sau khi chạy (onChanged → version), quyền import.run lấy từ canRun', () => {
     expect(panel).toContain('<ForecastGroupDialog');
     expect(panel).toMatch(/onChanged=\{\(\) => setVersion/);

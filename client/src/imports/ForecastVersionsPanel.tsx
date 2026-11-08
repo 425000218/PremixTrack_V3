@@ -89,7 +89,7 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
     });
     // Hành động theo CẢ FILE nằm trong menu "⋯" nhỏ cùng hàng (không thêm nút lớn ở mỗi dòng nhà máy: giữ dòng thấp, bảng không tràn).
     return (
-      <div className="flex items-center gap-1.5 whitespace-nowrap">
+      <div className="relative flex items-center gap-1.5 whitespace-nowrap">
         <Button
           size="sm"
           variant={action === 'SELECT' && !pin ? 'primary' : 'secondary'}
