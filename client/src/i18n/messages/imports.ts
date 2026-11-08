@@ -155,6 +155,10 @@ export const vi = {
     done: (batchId: string, version: string, week: string, month: string, inserted: string) =>
       `Đã nạp Forecast (lần nạp #${batchId}): version ${version}, tuần ${week}, nhu cầu tháng ${month}. Ghi ${inserted} ô`,
     replacedCells: (n: string) => `, thay ${n} ô của version cũ`,
+    replaceScope: (factories: string, rows: string, version: string, n: number) =>
+      n > 0
+        ? `File này có nhà máy ${factories}; sẽ thay ${rows} dòng của ${factories} trong version ngày ${version}, không đụng nhà máy khác.`
+        : `File này có nhà máy ${factories}; version ngày ${version} chưa có dòng của ${factories} nên sẽ thêm mới, không đụng nhà máy khác.`,
     resultWarnings: (n: string) => `${n} cảnh báo cặp ngoài Plant Items, xem ở lịch sử nạp.`,
     openHistory: 'Xem lịch sử nạp',
     versions: {
@@ -437,6 +441,10 @@ export const en: typeof vi = {
     done: (batchId: string, version: string, week: string, month: string, inserted: string) =>
       `Forecast imported (import #${batchId}): version ${version}, week ${week}, demand for ${month}. Wrote ${inserted} cells`,
     replacedCells: (n: string) => `, replaced ${n} cells of the old version`,
+    replaceScope: (factories: string, rows: string, version: string, n: number) =>
+      n > 0
+        ? `This file has factory ${factories}; it will replace ${rows} rows of ${factories} in the version dated ${version}, leaving other factories untouched.`
+        : `This file has factory ${factories}; the version dated ${version} has no rows for ${factories} yet, so they will be added, leaving other factories untouched.`,
     resultWarnings: (n: string) => `${n} warnings for pairs not in Plant Items; see the import history.`,
     openHistory: 'View import history',
     versions: {

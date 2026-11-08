@@ -103,8 +103,20 @@ export class ImportDailySetResultView {
   @ApiProperty({ type: QualityResultView }) quality!: QualityResultView;
 }
 
+export class ForecastPreviewFactoryView {
+  @ApiProperty() factoryId!: number;
+  @ApiProperty({ description: 'Mã nhà máy có dòng trong file' }) factoryCode!: string;
+  @ApiProperty({ description: 'Số dòng hiện có của nhà máy này ở version (tháng, ngày lập) của file; sẽ bị thay khi ghi, 0 = chưa có (BR-56)' })
+  replacedRows!: number;
+}
+
 export class ForecastPreviewView extends FilePreviewView {
   @ApiProperty({ type: Number, nullable: true, description: 'Tuần trong tên file' }) week!: number | null;
+  @ApiProperty({
+    type: [ForecastPreviewFactoryView],
+    description: 'Nhà máy có trong file và số dòng sẽ thay của từng nhà máy; rỗng khi file còn lỗi hoặc thiếu ngày lập (Q-077, AC-SUP-03.4)',
+  })
+  factories!: ForecastPreviewFactoryView[];
 }
 
 export class ImportForecastResultView {

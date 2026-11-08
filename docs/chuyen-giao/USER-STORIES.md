@@ -301,6 +301,7 @@ Nguồn: đặc tả 5.2; BR-31, BR-52 (mới).
 - **AC-SUP-03.1 (Happy):** Given file Forecast hợp lệ; When tải lên và nạp; Then lưu một version (mặc định tháng chứa ngày lập, đổi được), nạp lại cùng version thì thay (BR-15b); vị thế dùng dự báo mới.
 - **AC-SUP-03.2 (Error):** Given file có nhà máy hoặc nguyên liệu không có trong Master; When xem trước; Then lỗi dòng nêu rõ dòng vi phạm, từ chối ghi.
 - **AC-SUP-03.3 (Edge, đã duyệt 08/11/2026, Q-068/Q-069/Q-075):** Given file Forecast chỉ có một nhà máy (ví dụ Bình Dương) với ngày lập bất kỳ; When ghi; Then chỉ thay dòng của nhà máy đó trong (tháng, ngày lập) ấy, **không xóa nhà máy khác**; từ khi ngày lập ≤ ngày chốt, nhà máy đó dùng file này, NL vắng trong file = không có dự báo, nhà máy khác giữ bản của họ (BR-56).
+- **AC-SUP-03.4 (Happy, đã duyệt 08/11/2026, Q-077):** Given file Forecast hợp lệ chỉ có một (hoặc vài) nhà máy; When xem trước; Then bản xem trước nêu nhà máy có trong file và số dòng hiện có của từng nhà máy ở version (tháng, ngày lập) của file, giao diện hiện "File này có nhà máy BD; sẽ thay N dòng của BD trong version ngày D, không đụng nhà máy khác" (VI/EN); file còn lỗi hoặc thiếu ngày lập thì không hiện (không bịa số); không ghi gì.
 Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
 
 #### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `ĐÃ CÓ`

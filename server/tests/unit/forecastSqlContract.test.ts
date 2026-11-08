@@ -70,6 +70,35 @@ describe('AC-SUP-11.1: usp_Forecast_ListSelections', () => {
   });
 });
 
+describe('AC-SUP-03.4: usp_Forecast_PreviewReplace (Q-077)', () => {
+  const text = proc('usp_Forecast_PreviewReplace');
+  it('khai báo đúng hai tham số ngày; chỉ đọc, đếm thô theo nhà máy, không công thức (G3)', () => {
+    expect(paramsOf(text)).toEqual(['PeriodMonth', 'VersionDate']);
+    expect(text).not.toMatch(/\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b/i);
+    expect(text).toMatch(/COUNT\(\*\)\s+AS\s+ExistingRows/i);
+    expect(text).toMatch(/GROUP BY d\.FactoryID, f\.FactoryCode/i);
+    expect(text).toMatch(/d\.PeriodMonth\s*=\s*@PeriodMonth\s+AND\s+d\.VersionDate\s*=\s*@VersionDate/i);
+  });
+  it('TRY/CATCH + THROW; lỗi nghiệp vụ chỉ THROW 50400 (G7)', () => {
+    expect(text).toMatch(/BEGIN TRY[\s\S]*BEGIN CATCH[\s\S]*THROW;/i);
+    expect(text).not.toMatch(/RAISERROR/i);
+    expect([...text.matchAll(/THROW\s+(\d{5})\s*,/g)].map((m) => m[1])).toEqual(['50400']);
+  });
+  it('repository truyền đúng tên tham số và đổi cột SQL sang trường API', async () => {
+    const { SqlForecastVersionRepository } = await import('../../src/modules/import/repositories/sql-forecast-version.repository.js');
+    let seen: { procedure: string; keys: string[] } | null = null;
+    const fake = {
+      async query(procedure: string, params: Record<string, unknown>) {
+        seen = { procedure, keys: Object.keys(params) };
+        return [{ FactoryID: 2, FactoryCode: 'BD', ExistingRows: '36' }];
+      },
+    };
+    const rows = await new SqlForecastVersionRepository(fake as never).previewReplace('2026-10-01', '2026-10-20');
+    expect(seen).toEqual({ procedure: 'usp_Forecast_PreviewReplace', keys: paramsOf(text) });
+    expect(rows).toEqual([{ factoryId: 2, factoryCode: 'BD', existingRows: 36 }]);
+  });
+});
+
 describe('AC-SUP-03.3: usp_Import_Forecast chỉ xóa nhà máy có trong file (BR-56)', () => {
   const text = noComments(read('procedures/import/usp_Import_Forecast.sql'));
   it('xóa theo (tháng, version, nhà máy trong @Rows) và trả FactoryCount', () => {

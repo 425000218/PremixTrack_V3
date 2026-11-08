@@ -287,6 +287,20 @@ describe('Forecast', () => {
     expect(fakes.uow.runs).toBe(0);
   });
 
+  it('AC-SUP-03.4: xem trước trả factories (nhà máy trong file, số dòng sẽ thay theo nhà máy theo version/tháng của file)', async () => {
+    const saved = fakes.forecastVersions.versions;
+    fakes.forecastVersions.versions = [{ ...saved[0], periodMonth: '2026-10-01', versionDate: '2026-10-09', factoryId: 2, pairCount: 9 }];
+    try {
+      const res = await postForecast(FC_PREVIEW, 'planner').expect(200);
+      expect(res.body.data.factories).toEqual([
+        { factoryId: 1, factoryCode: 'ZZF1', replacedRows: 0 },
+        { factoryId: 2, factoryCode: 'ZZF2', replacedRows: 9 },
+      ]);
+    } finally {
+      fakes.forecastVersions.versions = saved;
+    }
+  });
+
   it('AC-SUP-03.1: ghi → 201; periodMonth đổi được (2026-11); thay version đã nạp', async () => {
     fakes.uow.replaced = 2;
     try {

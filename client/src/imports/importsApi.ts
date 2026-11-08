@@ -89,6 +89,8 @@ export interface ImportDailySetResult {
 
 export interface ForecastPreview extends FilePreview {
   week: number | null;
+  /** Nhà máy có trong file và số dòng hiện có sẽ bị thay của từng nhà máy (rỗng khi file còn lỗi). */
+  factories: { factoryId: number; factoryCode: string; replacedRows: number }[];
 }
 
 export interface ImportForecastResult {

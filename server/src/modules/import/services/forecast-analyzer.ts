@@ -11,6 +11,8 @@ export interface ForecastAnalysis extends ImportAnalysis {
   periodMonth: string | null;
   week: number | null;
   records: ForecastRecord[];
+  /** Nhà máy có dòng trong file (theo mã đã tra Master), sắp theo mã. */
+  factories: { factoryId: number; factoryCode: string }[];
 }
 
 @Injectable()
@@ -34,8 +36,13 @@ export class ForecastAnalyzer {
 
     const file = this.reader.readForecast(content);
     errors.push(...file.issues);
-    const resolved = resolveForecastRows(file.rows, (await this.lookup.loadReference()).data);
+    const reference = (await this.lookup.loadReference()).data;
+    const resolved = resolveForecastRows(file.rows, reference);
     errors.push(...resolved.errors);
+    const codeById = new Map([...reference.factoryIdByCode].map(([code, id]) => [id, code]));
+    const factories = [...new Set(resolved.records.map((r) => r.factoryId))]
+      .map((factoryId) => ({ factoryId, factoryCode: codeById.get(factoryId) ?? String(factoryId) }))
+      .sort((a, b) => a.factoryCode.localeCompare(b.factoryCode));
 
     return {
       batchType: 'FORECAST',
@@ -52,6 +59,7 @@ export class ForecastAnalyzer {
       errors,
       warnings: resolved.warnings,
       records: resolved.records,
+      factories,
     };
   }
 }
