@@ -1,10 +1,12 @@
 // Lớp 3: đọc dữ liệu thô của vị thế qua usp_Position_ListSnapshotDates và usp_Position_LoadSnapshot (GV-03), tham số khai kiểu.
 // Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
-// Thứ tự 12 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
+// Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô cuối (13 → 15), không chọn trong SQL.
+// Thứ tự 15 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
+import { selectForecast } from '../domain/forecastSelection.js';
 import {
   type DemandOverrideRecord,
   type LastSupplier,
@@ -57,9 +59,23 @@ function toConfig(row: Row | undefined): SystemConfig {
   };
 }
 
-/** Ghép 12 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). */
-export function toSnapshot(sets: Row[][]): PositionSnapshot {
-  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage] = sets;
+/** Ghép 15 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C. */
+export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapshot {
+  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections] = sets;
+
+  const forecastVersions = (fcVersions ?? []).map((r) => ({ factoryId: Number(r.FactoryID), versionDate: requiredDate(r.VersionDate) }));
+  const forecastRows = (fcRows ?? []).map((r) => ({
+    factoryId: Number(r.FactoryID),
+    materialId: Number(r.MaterialID),
+    versionDate: requiredDate(r.VersionDate),
+    qtyKg: Number(r.ForecastQtyKg),
+  }));
+  const forecastSelections = (fcSelections ?? []).map((r) => ({
+    selectionId: Number(r.SelectionID),
+    factoryId: Number(r.FactoryID),
+    versionDate: sqlDate(r.VersionDate),
+    effectiveDate: requiredDate(r.EffectiveDate),
+  }));
 
   const history = groupBy(movement ?? [], (r) => ({ snapshotDate: requiredDate(r.SnapshotDate), wipIssueMtdKg: Number(r.WipIssueQtyKg) }));
   const overrideLines = groupBy<DemandOverrideRecord>(overrides ?? [], (r) => ({
@@ -129,6 +145,7 @@ export function toSnapshot(sets: Row[][]): PositionSnapshot {
     poPendingLoaded: Number(poBatch?.[0]?.PoBatchCount ?? 0) > 0,
     pairs: (pairs ?? []).map((p): PositionPairData => {
       const k = pairKey(p.FactoryID, p.MaterialID);
+      const forecast = selectForecast(Number(p.FactoryID), Number(p.MaterialID), snapshotDate, forecastVersions, forecastRows, forecastSelections);
       return {
         factoryId: Number(p.FactoryID),
         factoryCode: String(p.FactoryCode),
@@ -140,8 +157,9 @@ export function toSnapshot(sets: Row[][]): PositionSnapshot {
         materialGroup: String(p.MaterialGroup),
         bagKg: num(p.BagKg),
         sohKg: num(p.SohQtyKg),
-        forecastMonthKg: num(p.ForecastQtyKg),
-        forecastVersionDate: sqlDate(p.ForecastVersionDate),
+        forecastMonthKg: forecast.qtyKg,
+        forecastVersionDate: forecast.versionDate,
+        forecastSource: forecast.source,
         demandOverrides: overrideLines.get(k) ?? [],
         override: Number(p.HasThreshold) === 1 ? { warningDays: num(p.OverrideWarningDays), overstockDays: num(p.OverrideOverstockDays) } : null,
         safetyDays: num(p.SafetyDays),
@@ -175,6 +193,6 @@ export class SqlPositionRepository implements PositionRepository {
       OnlyUserID: { type: sql.Int, value: filter.onlyUserId },
     };
     const sets = await this.procedures.queryMulti('usp_Position_LoadSnapshot', params);
-    return toSnapshot(sets as unknown as Row[][]);
+    return toSnapshot(sets as unknown as Row[][], snapshotDate);
   }
 }

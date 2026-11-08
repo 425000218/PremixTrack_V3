@@ -129,23 +129,27 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect([...dates].sort().reverse()).toEqual(dates);
   }));
 
-  it('AC-POS-01.1: LoadSnapshot trả 12 tập, cặp theo dõi có SOH, dự báo version đúng, ghi đè ngưỡng', () => withRollback(pool, async (tx) => {
+  it('AC-POS-01.1: LoadSnapshot trả 15 tập, cặp theo dõi có SOH, ghi đè ngưỡng; dự báo do domain chọn từ tập 13 → 15 (BR-55)', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const sets = await load(tx);
-    expect(sets).toHaveLength(12);
+    expect(sets).toHaveLength(15);
     expect(sets[0]).toHaveLength(1); // Config
     const pairs = sets[1].filter((p) => String(p.FactoryCode).startsWith('ZZ'));
     expect(pairs.map((p) => `${p.FactoryCode}/${p.MaterialCode}`).sort()).toEqual(['ZZP1/ZZ21', 'ZZP2/ZZ22']); // cặp IsTracked = 0 bị loại
     const p1 = pairs.find((p) => p.FactoryCode === 'ZZP1')!;
-    expect(p1).toMatchObject({ SohQtyKg: 5000, ForecastQtyKg: 2000, HasThreshold: 1, OverrideWarningDays: 20, BagKg: 25 });
-    expect((p1.ForecastVersionDate as Date).toISOString().slice(0, 10)).toBe('2099-03-08');
+    expect(p1).toMatchObject({ SohQtyKg: 5000, HasThreshold: 1, OverrideWarningDays: 20, BagKg: 25 });
+    expect(p1).toMatchObject({ ForecastQtyKg: 2000 }); // cột chuyển tiếp BR-14 cũ cho mã cũ (FC-DROP-OLD-COLS); mã mới dùng tập 13 → 15
+    expect(sets[12].map((r) => `${r.FactoryID}|${(r.VersionDate as Date).toISOString().slice(0, 10)}`).sort()).toHaveLength(2); // 03-01 và 03-08; 03-12 sau C không lấy
+    expect(sets[13]).toHaveLength(2);
+    const forecast = toSnapshot(sets, C).pairs.find((p) => p.factoryCode === 'ZZP1')!;
+    expect(forecast).toMatchObject({ forecastMonthKg: 2000, forecastVersionDate: '2099-03-08', forecastSource: 'DEFAULT' });
     const p2 = pairs.find((p) => p.FactoryCode === 'ZZP2')!;
-    expect(p2).toMatchObject({ SohQtyKg: null, ForecastQtyKg: null, HasThreshold: 0 }); // không có dòng On Hand → SOH rỗng (BR-15c)
+    expect(p2).toMatchObject({ SohQtyKg: null, HasThreshold: 0 }); // không có dòng On Hand → SOH rỗng (BR-15c)
   }));
 
   it('AC-POS-01.3: Movement từ đầu tháng của (C − N ngày của BR-49) tới C; sửa tay ≤ C; khóa hiệu lực; TO đi đường; PO FIFO; phiếu nhận sau C; kế hoạch sau C', () => withRollback(pool, async (tx) => {
     await seed(tx);
-    const snap = toSnapshot(await load(tx));
+    const snap = toSnapshot(await load(tx), C);
     const p1 = snap.pairs.find((p) => p.factoryCode === 'ZZP1')!;
     expect(p1.wipIssueHistory.map((h) => h.snapshotDate).sort()).toEqual(['2099-01-20', '2099-02-27', '2099-03-05', '2099-03-10']);
     expect(p1.demandOverrides.map((o) => o.demandKg)).toEqual([3000]);
@@ -161,18 +165,18 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
   it('AC-POS-01.5: ngày chưa nạp PO Pending → PoBatchCount = 0, không PO nào', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const sets = await new sql.Request(tx).input('SnapshotDate', sql.Date, '2099-03-11').execute('dbo.usp_Position_LoadSnapshot');
-    const snap = toSnapshot(sets.recordsets as unknown as Sets);
+    const snap = toSnapshot(sets.recordsets as unknown as Sets, '2099-03-11');
     expect(snap.poPendingLoaded).toBe(false);
     expect(snap.pairs.every((p) => p.purchaseOrders.length === 0)).toBe(true);
   }));
 
   it('AC-POS-01.4: @OnlyUserID chỉ trả nhà máy gán; @FactoryID, @MaterialID thu hẹp về một cặp', () => withRollback(pool, async (tx) => {
     const { user, f1, m1 } = await seed(tx);
-    const scoped = toSnapshot(await load(tx, { OnlyUserID: [sql.Int, user] }));
+    const scoped = toSnapshot(await load(tx, { OnlyUserID: [sql.Int, user] }), C);
     expect(scoped.pairs.map((p) => p.factoryCode)).toEqual(['ZZP2']);
-    const one = toSnapshot(await load(tx, { FactoryID: [sql.Int, f1], MaterialID: [sql.Int, m1] }));
+    const one = toSnapshot(await load(tx, { FactoryID: [sql.Int, f1], MaterialID: [sql.Int, m1] }), C);
     expect(one.pairs.map((p) => `${p.factoryCode}/${p.materialCode}`)).toEqual(['ZZP1/ZZ21']);
-    const none = toSnapshot(await load(tx, { OnlyUserID: [sql.Int, user], FactoryID: [sql.Int, f1] }));
+    const none = toSnapshot(await load(tx, { OnlyUserID: [sql.Int, user], FactoryID: [sql.Int, f1] }), C);
     expect(none.pairs).toEqual([]); // nhà máy ngoài phạm vi của tài khoản
   }));
 

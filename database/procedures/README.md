@@ -12,7 +12,7 @@ Mọi thao tác dữ liệu của ứng dụng đi qua stored procedure. Login �
 - Chỉ đọc, ghi dữ liệu thô. Công thức nằm ở `server/src/modules/*/domain/`, không có `/ 30`, `* 30`, `ISNULL(LeadTimeDays, 7)` (G3).
 - "Hôm nay" do ứng dụng truyền vào qua tham số `@Today DATE` (G9). Không dùng `GETDATE()` để lấy ngày nghiệp vụ.
 - Chỗ đọc rồi ghi (kiểm tổng rồi chèn, cấp mã) dùng khóa `WITH (UPDLOCK, HOLDLOCK)` trong transaction.
-- Bảng chỉ thêm dòng `sys_Audit_Log` và `fact_Demand_Override`: không SP nào được UPDATE, DELETE, TRUNCATE hay MERGE hai bảng này (cũng do `sqlGuards.test.ts` kiểm).
+- Bảng chỉ thêm dòng `sys_Audit_Log`, `fact_Demand_Override` và `cfg_Forecast_Selection`: không SP nào được UPDATE, DELETE, TRUNCATE hay MERGE ba bảng này (cũng do `sqlGuards.test.ts` kiểm).
 - Không dùng hàm chỉ có ở SQL Server 2022 (G10). Test `server/tests/unit/sqlGuards.test.ts` quét thư mục này.
 - Chạy bằng `database/scripts/run-sql.ps1 -Step procedures`, script này luôn dùng `sqlcmd -f 65001`.
 
@@ -66,3 +66,7 @@ GO
 | factory | `usp_Factory_List` | Nhà máy: lọc, tìm, sắp xếp, phân trang, giới hạn theo nhà máy gán | 2 |
 
 Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau đó theo tên đường dẫn (`audit/`, `auth/`, `factory/`, `role/`, `user/`). SQL Server cho phép tạo SP gọi SP chưa có (chỉ báo cảnh báo), nhưng giữ thứ tự này để không có cảnh báo.
+
+## Cột chuyển tiếp của usp_Position_LoadSnapshot (FC-DROP-OLD-COLS)
+
+Từ TASK-du-bao-chot PR-A, `usp_Position_LoadSnapshot` trả 15 tập: dự báo của cặp do `position/domain/forecastSelection.ts` chọn từ tập 13 → 15 (BR-55). Tập 2 **tạm thời** vẫn trả `ForecastQtyKg`, `ForecastVersionDate` theo BR-14 cũ (`OUTER APPLY`) **chỉ để mã cũ trên production** (đọc 12 tập đầu theo vị trí) chạy đúng khi SP được chạy trước lúc deploy mã mới. Hai cột này **không dùng để tính** (`selectForecast` bỏ qua). Xóa ở PR-B/PR-C khi mã cũ hết (việc FC-DROP-OLD-COLS, `docs/plans/TASK-du-bao-chot-plan.md` mục 8). Không thêm chỗ dùng mới cho hai cột này.

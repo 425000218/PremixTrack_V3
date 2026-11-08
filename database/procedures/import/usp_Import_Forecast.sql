@@ -1,8 +1,9 @@
 -- ============================================================================
 -- usp_Import_Forecast — ghi một version Forecast (RM Usage; F03b, BR-14, BR-15b, đặc tả 8.3).
--- Một file = một version (PeriodMonth, VersionDate): xóa mọi dòng của version rồi chèn bản mới, nên nạp lại cùng version
--- là THAY (AC-SUP-03.1). PeriodMonth và VersionDate lấy từ lần nạp (@BatchID); @Week chỉ để hiển thị.
--- Trả số đếm thô: ReplacedRows, InsertedRows.
+-- Một file = một version (PeriodMonth, VersionDate) CỦA CÁC NHÀ MÁY CÓ TRONG FILE (BR-56): xóa dòng của version thuộc các nhà máy có trong
+-- @Rows rồi chèn bản mới, nên nạp lại cùng version là THAY (AC-SUP-03.1) còn file chỉ có một nhà máy KHÔNG xóa nhà máy khác
+-- (AC-SUP-03.3). PeriodMonth và VersionDate lấy từ lần nạp (@BatchID); @Week chỉ để hiển thị.
+-- Trả số đếm thô: ReplacedRows, InsertedRows, FactoryCount (số nhà máy có dòng trong file).
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Import_Forecast
     @BatchID INT,
@@ -21,7 +22,9 @@ BEGIN
 
         BEGIN TRANSACTION;
 
-        DELETE FROM dbo.fact_Demand_Forecast WHERE PeriodMonth = @PeriodMonth AND VersionDate = @VersionDate;
+        DELETE f FROM dbo.fact_Demand_Forecast f
+        WHERE f.PeriodMonth = @PeriodMonth AND f.VersionDate = @VersionDate
+          AND f.FactoryID IN (SELECT r.FactoryID FROM @Rows r);
         DECLARE @Replaced INT = @@ROWCOUNT;
 
         INSERT INTO dbo.fact_Demand_Forecast (PeriodMonth, VersionDate, ForecastWeek, FactoryID, MaterialID, ForecastQtyKg, BatchID)
@@ -31,7 +34,7 @@ BEGIN
 
         COMMIT TRANSACTION;
 
-        SELECT @Replaced AS ReplacedRows, @Inserted AS InsertedRows;
+        SELECT @Replaced AS ReplacedRows, @Inserted AS InsertedRows, (SELECT COUNT(DISTINCT r.FactoryID) FROM @Rows r) AS FactoryCount;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;

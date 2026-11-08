@@ -1,5 +1,5 @@
 // Hợp đồng giữa repository vị thế và SQL của F04a, kiểm TĨNH (không cần CSDL): vì SP chưa chạy trên SQL Server khi viết,
-// test này bắt lệch tên SP, tên tham số, thứ tự và tên cột của 12 tập kết quả giữa repository và file .sql.
+// test này bắt lệch tên SP, tên tham số, thứ tự và tên cột của 15 tập kết quả giữa repository và file .sql.
 // (Hành vi thật của SP kiểm ở tests/db/position.db.test.ts.) Kèm test ghép tập kết quả → snapshot (hàm thuần toSnapshot).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,7 @@ function resultSetSections(sqlText: string): Record<string, string> {
 /** Cột mà repository đọc ở từng tập (theo thứ tự tập kết quả của SP). */
 const COLUMNS_READ: Record<string, string[]> = {
   '1.Config': ['StandardMonthDays', 'CriticalDays', 'WarningDays', 'OverstockDays', 'OverstockDaysLowUsage', 'LowUsageKgPerMonth', 'MinActiveDays', 'ActualWindowDays', 'PoLateMonths', 'PoAgeReference', 'DeliveryDays', 'BulkDeliveryKg', 'UnusedStockDays', 'ReorderCoverDays', 'UsageDeviationPct'],
-  '2.Pairs': ['FactoryID', 'FactoryCode', 'FactoryName', 'MaterialID', 'MaterialCode', 'MaterialName', 'Category', 'MaterialGroup', 'BagKg', 'SohQtyKg', 'ForecastQtyKg', 'ForecastVersionDate', 'HasThreshold', 'OverrideWarningDays', 'OverrideOverstockDays', 'SafetyDays'],
+  '2.Pairs': ['FactoryID', 'FactoryCode', 'FactoryName', 'MaterialID', 'MaterialCode', 'MaterialName', 'Category', 'MaterialGroup', 'BagKg', 'SohQtyKg', 'HasThreshold', 'OverrideWarningDays', 'OverrideOverstockDays', 'SafetyDays'],
   '3.Movement': ['FactoryID', 'MaterialID', 'SnapshotDate', 'WipIssueQtyKg'],
   '4.DemandOverride': ['OverrideID', 'FactoryID', 'MaterialID', 'PeriodMonth', 'EffectiveDate', 'DemandQtyKg', 'Reason', 'CreatedByName', 'CreatedAt'],
   '5.Blocks': ['BlockID', 'FactoryID', 'MaterialID', 'BlockedQtyKg', 'Reason', 'StartDate', 'EndDate'],
@@ -34,13 +34,16 @@ const COLUMNS_READ: Record<string, string[]> = {
   '10.DeliveryPlans': ['FactoryID', 'MaterialID', 'PlanDate', 'PONumber', 'SupplierID', 'PlannedQtyKg'],
   '11.LastSupplier': ['FactoryID', 'MaterialID', 'SupplierID', 'SupplierCode', 'SupplierName', 'LeadTimeDays'],
   '12.MovementCoverage': ['MovementFirstDate'],
+  '13.ForecastVersions': ['FactoryID', 'VersionDate'],
+  '14.ForecastRows': ['FactoryID', 'MaterialID', 'VersionDate', 'ForecastQtyKg'],
+  '15.ForecastSelections': ['SelectionID', 'FactoryID', 'VersionDate', 'EffectiveDate'],
 };
 
 describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả E.2)', () => {
   const text = read('usp_Position_LoadSnapshot');
   const sections = resultSetSections(text);
 
-  it('có đúng 12 tập kết quả theo thứ tự repository đọc', () => {
+  it('có đúng 15 tập kết quả theo thứ tự repository đọc', () => {
     expect(Object.keys(sections)).toEqual(Object.keys(COLUMNS_READ));
   });
 
@@ -68,6 +71,17 @@ describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả 
     expect(calls[0].params.OnlyUserID.value).toBe(9);
   });
 
+  it('AC-POS-01.20 (chuyển tiếp, FC-DROP-OLD-COLS): tập 2 vẫn trả hai cột cũ ForecastQtyKg, ForecastVersionDate cho mã cũ; repository mới không đọc chúng; 15 tập đủ thứ tự', () => {
+    expect(sections['2.Pairs']).toMatch(/fc\.ForecastQtyKg,\s*fc\.VersionDate\s+AS\s+ForecastVersionDate/);
+    expect(noComments(text)).toMatch(/OUTER\s+APPLY\s*\(\s*SELECT\s+TOP\s*\(\s*1\s*\)\s+d\.ForecastQtyKg,\s*d\.VersionDate/i);
+    expect(COLUMNS_READ['2.Pairs']).not.toContain('ForecastQtyKg'); // mã mới chọn dự báo bằng domain từ tập 13 → 15
+    expect(COLUMNS_READ['2.Pairs']).not.toContain('ForecastVersionDate');
+    expect(Object.keys(sections).slice(0, 12)).toEqual(Object.keys(COLUMNS_READ).slice(0, 12)); // 12 tập đầu giữ nguyên thứ tự cho mã cũ
+    expect(sections['13.ForecastVersions']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
+    expect(sections['14.ForecastRows']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
+    expect(sections['15.ForecastSelections']).toMatch(/EffectiveDate\s*<=\s*@SnapshotDate/);
+  });
+
   it('SP chỉ đọc: không INSERT/UPDATE/DELETE/MERGE vào bảng thật và không tính công thức (G3)', () => {
     const code = noComments(text);
     expect(code).not.toMatch(/\b(UPDATE|DELETE|MERGE|TRUNCATE)\b/i);
@@ -88,13 +102,13 @@ describe('usp_Position_ListSnapshotDates khớp repository', () => {
   });
 });
 
-describe('toSnapshot: ghép 12 tập kết quả theo cặp (nhà máy, NL)', () => {
+describe('toSnapshot: ghép 15 tập kết quả theo cặp (nhà máy, NL)', () => {
   const d = (s: string) => new Date(`${s}T00:00:00Z`);
   const sets = [
     [{ StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: 1000, MinActiveDays: 3, ActualWindowDays: 14, PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000, UnusedStockDays: 60, ReorderCoverDays: '20.0', UsageDeviationPct: '30.0' }],
     [
-      { FactoryID: 1, FactoryCode: 'DN', FactoryName: 'Đồng Nai', MaterialID: 10, MaterialCode: 'A1', MaterialName: 'Vitamin A', Category: 'Vitamin', MaterialGroup: 'Premix', BagKg: 25, SohQtyKg: 1000, ForecastQtyKg: 2800, ForecastVersionDate: d('2026-10-01'), HasThreshold: 1, OverrideWarningDays: 20, OverrideOverstockDays: null, SafetyDays: null },
-      { FactoryID: 1, FactoryCode: 'DN', FactoryName: null, MaterialID: 11, MaterialCode: 'A2', MaterialName: 'Khoáng B', Category: 'Khoáng', MaterialGroup: 'Ngoài premix', BagKg: null, SohQtyKg: null, ForecastQtyKg: null, ForecastVersionDate: null, HasThreshold: 0, OverrideWarningDays: null, OverrideOverstockDays: null, SafetyDays: null },
+      { FactoryID: 1, FactoryCode: 'DN', FactoryName: 'Đồng Nai', MaterialID: 10, MaterialCode: 'A1', MaterialName: 'Vitamin A', Category: 'Vitamin', MaterialGroup: 'Premix', BagKg: 25, SohQtyKg: 1000, HasThreshold: 1, OverrideWarningDays: 20, OverrideOverstockDays: null, SafetyDays: null },
+      { FactoryID: 1, FactoryCode: 'DN', FactoryName: null, MaterialID: 11, MaterialCode: 'A2', MaterialName: 'Khoáng B', Category: 'Khoáng', MaterialGroup: 'Ngoài premix', BagKg: null, SohQtyKg: null, HasThreshold: 0, OverrideWarningDays: null, OverrideOverstockDays: null, SafetyDays: null },
     ],
     [{ FactoryID: 1, MaterialID: 10, SnapshotDate: d('2026-10-05'), WipIssueQtyKg: '300' }],
     [{ OverrideID: '5', FactoryID: 1, MaterialID: 10, PeriodMonth: d('2026-10-01'), EffectiveDate: d('2026-10-02'), DemandQtyKg: 3500, Reason: 'Tăng đơn', CreatedByName: 'plan', CreatedAt: new Date('2026-10-02T03:00:00Z') }],
@@ -106,14 +120,22 @@ describe('toSnapshot: ghép 12 tập kết quả theo cặp (nhà máy, NL)', ()
     [{ FactoryID: 1, MaterialID: 10, PlanDate: d('2026-10-08'), PONumber: null, SupplierID: 7, PlannedQtyKg: 100 }],
     [{ FactoryID: 1, MaterialID: 10, SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC 7', LeadTimeDays: null }],
     [{ MovementFirstDate: d('2026-08-10') }],
+    [{ FactoryID: 1, VersionDate: d('2026-09-24') }, { FactoryID: 1, VersionDate: d('2026-10-01') }],
+    [
+      { FactoryID: 1, MaterialID: 10, VersionDate: d('2026-09-24'), ForecastQtyKg: 2000 },
+      { FactoryID: 1, MaterialID: 10, VersionDate: d('2026-10-01'), ForecastQtyKg: 2800 },
+      { FactoryID: 1, MaterialID: 11, VersionDate: d('2026-09-24'), ForecastQtyKg: 500 },
+    ],
+    [],
   ];
+  const C = '2026-10-05';
 
   it('mỗi cặp nhận đúng dòng của mình; ngày thành YYYY-MM-DD; số thành number; NULL giữ NULL', () => {
-    const snap = toSnapshot(sets);
+    const snap = toSnapshot(sets, C);
     expect(snap.config).toMatchObject({ criticalDays: 7, standardMonthDays: 28, poAgeReference: 'SNAPSHOT' });
     expect(snap.poPendingLoaded).toBe(true);
     const [a, b] = snap.pairs;
-    expect(a).toMatchObject({ materialCode: 'A1', sohKg: 1000, forecastMonthKg: 2800, forecastVersionDate: '2026-10-01', override: { warningDays: 20, overstockDays: null } });
+    expect(a).toMatchObject({ materialCode: 'A1', sohKg: 1000, forecastMonthKg: 2800, forecastVersionDate: '2026-10-01', forecastSource: 'DEFAULT', override: { warningDays: 20, overstockDays: null } });
     expect(a.wipIssueHistory).toEqual([{ snapshotDate: '2026-10-05', wipIssueMtdKg: 300 }]);
     expect(a.demandOverrides[0]).toMatchObject({ overrideId: 5, periodMonth: '2026-10-01', effectiveDate: '2026-10-02', demandKg: 3500, createdBy: 'plan', createdAt: '2026-10-02T03:00:00.000Z' });
     expect(a.blocks).toEqual([{ blockId: 3, blockedKg: 100, reason: null, startDate: '2026-10-01', endDate: null }]);
@@ -123,15 +145,29 @@ describe('toSnapshot: ghép 12 tập kết quả theo cặp (nhà máy, NL)', ()
     expect(a.deliveryPlans).toEqual([{ planDate: '2026-10-08', poNumber: null, supplierId: 7, plannedKg: 100 }]);
     expect(a.lastSupplier).toMatchObject({ supplierCode: 'S7', leadTimeDays: null });
     // Cặp thứ hai không có dòng thô nào.
-    expect(b).toMatchObject({ sohKg: null, forecastMonthKg: null, override: null, factoryName: null, bagKg: null });
+    expect(b).toMatchObject({ sohKg: null, forecastMonthKg: null, forecastVersionDate: null, forecastSource: null, override: null, factoryName: null, bagKg: null });
     expect([b.wipIssueHistory, b.demandOverrides, b.blocks, b.transit, b.purchaseOrders, b.receiptsAfter, b.deliveryPlans].every((x) => x.length === 0)).toBe(true);
     expect(b.lastSupplier).toBeNull();
   });
 
   it('PoBatchCount = 0 → chưa nạp PO Pending; thiếu dòng cấu hình → lỗi', () => {
     const noPo = [...sets.slice(0, 8), [{ PoBatchCount: 0 }], ...sets.slice(9)];
-    expect(toSnapshot(noPo).poPendingLoaded).toBe(false);
-    expect(() => toSnapshot([[], ...sets.slice(1)])).toThrow('cfg_System');
+    expect(toSnapshot(noPo, C).poPendingLoaded).toBe(false);
+    expect(() => toSnapshot([[], ...sets.slice(1)], C)).toThrow('cfg_System');
+  });
+
+  it('AC-POS-01.20: dự báo của cặp do domain chọn từ 3 tập thô; NL vắng ở version mới nhất của nhà máy thì không có dự báo (BR-55)', () => {
+    const [a, b] = toSnapshot(sets, C).pairs;
+    expect([a.forecastMonthKg, a.forecastVersionDate, a.forecastSource]).toEqual([2800, '2026-10-01', 'DEFAULT']);
+    expect([b.forecastMonthKg, b.forecastVersionDate, b.forecastSource]).toEqual([null, null, null]); // có số ở 24/09 nhưng vắng ở 01/10: không lấy bản cũ
+  });
+
+  it('AC-SUP-11.2: dòng chọn file chốt (tập 15) có hiệu lực thì cặp dùng đúng version đã chọn, nguồn SELECTED; ngày hiệu lực sau C thì bỏ qua', () => {
+    const withSelection = (effective: string) => [...sets.slice(0, 14), [{ SelectionID: 4, FactoryID: 1, VersionDate: d('2026-09-24'), EffectiveDate: d(effective) }]];
+    const [a, b] = toSnapshot(withSelection('2026-10-02'), C).pairs;
+    expect([a.forecastMonthKg, a.forecastVersionDate, a.forecastSource]).toEqual([2000, '2026-09-24', 'SELECTED']);
+    expect([b.forecastMonthKg, b.forecastSource]).toEqual([500, 'SELECTED']);
+    expect(toSnapshot(withSelection('2026-10-06'), C).pairs[0].forecastSource).toBe('DEFAULT');
   });
 
   it('sqlDate chấp nhận Date (nửa đêm UTC) và chuỗi', () => {

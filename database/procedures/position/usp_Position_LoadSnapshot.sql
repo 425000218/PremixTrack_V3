@@ -2,16 +2,20 @@
 -- usp_Position_LoadSnapshot — dữ liệu THÔ để tính vị thế tại ngày chốt @SnapshotDate (F04a, đặc tả 5.4, E.2), chỉ đọc.
 -- Dùng cho bảng vị thế (mọi cặp trong phạm vi), chi tiết cặp (truyền @FactoryID + @MaterialID) và về sau cho F05, F07, F08.
 -- SP KHÔNG tính tồn khả dụng, DOI, mức, tiêu hao/ngày, tuổi PO, ngưỡng hiệu lực (G3, DEC-04): chỉ chọn dòng đúng điều kiện
--- của quy tắc (BR-04, BR-14, BR-16, BR-20) và trả từng dòng; cộng dồn, công thức, mức ở domain/calculatePosition.ts.
+-- của quy tắc (BR-04, BR-14 chỉ cho cột chuyển tiếp ở tập 2, BR-16, BR-20) và trả từng dòng; cộng dồn, công thức, mức ở domain/calculatePosition.ts.
 -- Lọc: @FactoryID, @MaterialID (NULL = tất cả); @OnlyUserID khác NULL → chỉ nhà máy gán cho tài khoản đó (phạm vi ASSIGNED,
 -- G5, cùng mẫu usp_Transfer_List). Lớp Service vẫn kiểm lại quyền theo nhà máy.
 -- Cặp trong kết quả: dim_Factory_Material đang theo dõi (IsTracked = 1) và còn dùng (IsActive = 1), nhà máy và NL còn dùng.
 -- Bước 12 (F04b) mở rộng: tập 1 thêm 3 tham số BR-49 → BR-51; tập 3 lùi ngày đầu về đầu tháng của (C − UnusedStockDays) khi cần để
 -- domain/stockFlags.ts đếm được ngày chạy máy trong N ngày; thêm tập 12. Vẫn chỉ trả dữ liệu thô, không tính cờ (G3).
--- Trả 12 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
+-- Chọn dự báo (TASK-du-bao-chot, BR-55 thay BR-14; PR-A): dự báo của cặp do domain/forecastSelection.ts chọn từ tập 13 → 15 (mặc định,
+-- file chốt do người dùng chọn, giới hạn <= C). TẠM THỜI (giai đoạn chuyển tiếp, việc FC-DROP-OLD-COLS ở plan mục 8): tập 2 vẫn trả hai cột
+-- ForecastQtyKg, ForecastVersionDate theo BR-14 cũ CHỈ để mã cũ trên production đọc 12 tập đầu vẫn chạy đúng khi SP này được chạy trước
+-- khi deploy mã mới. Mã mới KHÔNG dùng hai cột này để tính (selectForecast bỏ qua); sẽ xóa ở PR-B/PR-C khi mã cũ đã hết.
+-- Trả 15 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
 --   1 Config        : một dòng cfg_System (ConfigID = 1), gồm UnusedStockDays, ReorderCoverDays, UsageDeviationPct
---   2 Pairs         : mỗi cặp một dòng + SOH tại C (NULL nếu không có dòng On Hand, BR-15c), dự báo tháng của C
---                     (version mới nhất có VersionDate <= C, BR-14), ghi đè ngưỡng cfg_Stock_Threshold, BagKg
+--   2 Pairs         : mỗi cặp một dòng + SOH tại C (NULL nếu không có dòng On Hand, BR-15c), ghi đè ngưỡng cfg_Stock_Threshold, BagKg;
+--                     ForecastQtyKg, ForecastVersionDate = cột CHUYỂN TIẾP theo BR-14 cũ (không dùng để tính, xem ghi chú trên)
 --   3 Movement      : Wip Issue MTD các ngày chốt từ ngày 1 tháng trước (hoặc đầu tháng của C − UnusedStockDays nếu sớm hơn) đến C
 --                     (BR-06, BR-06b, BR-07, BR-49)
 --   4 DemandOverride: dòng nhu cầu sửa tay của tháng C có EffectiveDate <= C (BR-05b; domain chọn dòng áp dụng)
@@ -23,6 +27,9 @@
 --  10 DeliveryPlans : kế hoạch giao có PlanDate > C (BR-34; dùng cho dự phóng ở bước 13, không vào DOI hay mức)
 --  11 LastSupplier  : NCC của dòng PO Pending gần nhất tính đến C của từng cặp, kèm LeadTimeDays (BR-34a; dùng ở bước 13)
 --  12 MovementCoverage: một dòng MovementFirstDate = ngày chốt sớm nhất đã nạp file Movement (NULL: chưa nạp; BR-49 "chưa đủ dữ liệu")
+--  13 ForecastVersions : (FactoryID, VersionDate) có ít nhất một dòng dự báo của nhà máy trong tháng của C, VersionDate <= C (BR-55)
+--  14 ForecastRows     : dòng dự báo (FactoryID, MaterialID, VersionDate, ForecastQtyKg) của cặp trong phạm vi, tháng của C, VersionDate <= C
+--  15 ForecastSelections: dòng chọn file chốt (SelectionID, FactoryID, VersionDate hoặc NULL = về mặc định, EffectiveDate) của tháng C, EffectiveDate <= C (BR-57)
 -- LeadTimeDays giữ nguyên NULL, mặc định lead time do domain quyết định.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Position_LoadSnapshot
@@ -79,6 +86,7 @@ BEGIN
                ON s.SnapshotDate = @SnapshotDate AND s.FactoryID = p.FactoryID AND s.MaterialID = p.MaterialID
         LEFT JOIN dbo.cfg_Stock_Threshold t
                ON t.FactoryID = p.FactoryID AND t.MaterialID = p.MaterialID
+        -- Cột chuyển tiếp cho mã cũ (BR-14 cũ); bỏ ở FC-DROP-OLD-COLS. Mã mới chọn dự báo bằng domain từ tập 13 → 15.
         OUTER APPLY (
             SELECT TOP (1) d.ForecastQtyKg, d.VersionDate
             FROM dbo.fact_Demand_Forecast d
@@ -165,6 +173,24 @@ BEGIN
         SELECT MIN(SnapshotDate) AS MovementFirstDate
         FROM dbo.sys_Import_Batch
         WHERE BatchType = N'MOVEMENT';
+
+        -- 13. ForecastVersions
+        SELECT DISTINCT d.FactoryID, d.VersionDate
+        FROM dbo.fact_Demand_Forecast d
+        WHERE d.PeriodMonth = @MonthStart AND d.VersionDate <= @SnapshotDate
+          AND d.FactoryID IN (SELECT FactoryID FROM #Pairs);
+
+        -- 14. ForecastRows
+        SELECT d.FactoryID, d.MaterialID, d.VersionDate, d.ForecastQtyKg
+        FROM #Pairs p
+        JOIN dbo.fact_Demand_Forecast d ON d.FactoryID = p.FactoryID AND d.MaterialID = p.MaterialID
+        WHERE d.PeriodMonth = @MonthStart AND d.VersionDate <= @SnapshotDate;
+
+        -- 15. ForecastSelections
+        SELECT s.SelectionID, s.FactoryID, s.VersionDate, s.EffectiveDate
+        FROM dbo.cfg_Forecast_Selection s
+        WHERE s.PeriodMonth = @MonthStart AND s.EffectiveDate <= @SnapshotDate
+          AND s.FactoryID IN (SELECT FactoryID FROM #Pairs);
     END TRY
     BEGIN CATCH
         THROW;

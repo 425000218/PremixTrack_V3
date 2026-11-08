@@ -318,16 +318,44 @@ describe.skipIf(!dbConfigured)('usp_Import_* (F03b: bộ 5 file, Forecast, lịc
       expect(await t.writeForecast(await t.createBatch(fc('2031-03-05', '2031-03-01')), 10, rows)).toEqual({ replacedRows: 0, insertedRows: 2 });
       await t.writeForecast(await t.createBatch(fc('2031-03-12', '2031-03-01')), 11, rows); // version khác cùng tháng
       await t.writeForecast(await t.createBatch(fc('2031-03-05', '2031-04-01')), 10, rows); // cùng ngày lập, tháng khác
-      // Nạp lại version (2031-03, 2031-03-05) → thay đúng 2 dòng của nó.
-      expect(await t.writeForecast(await t.createBatch(fc('2031-03-05', '2031-03-01')), 10, [{ factoryId: s.f1, materialId: s.m1, qtyKg: 999 }])).toEqual({ replacedRows: 2, insertedRows: 1 });
+      // Nạp lại version (2031-03, 2031-03-05) chỉ có nhà máy f1 → thay đúng dòng của f1; dòng f2 của version đó giữ nguyên (BR-56).
+      expect(await t.writeForecast(await t.createBatch(fc('2031-03-05', '2031-03-01')), 10, [{ factoryId: s.f1, materialId: s.m1, qtyKg: 999 }])).toEqual({ replacedRows: 1, insertedRows: 1 });
       expect(await q(tx, `
         SELECT CONVERT(char(10), PeriodMonth, 23) AS PeriodMonth, CONVERT(char(10), VersionDate, 23) AS VersionDate, COUNT(*) AS n, MAX(ForecastWeek) AS wk
         FROM dbo.fact_Demand_Forecast WHERE FactoryID IN (${s.f1}, ${s.f2}) AND PeriodMonth >= '2031-03-01' AND PeriodMonth < '2031-05-01'
         GROUP BY PeriodMonth, VersionDate ORDER BY PeriodMonth, VersionDate`)).toEqual([
-        { PeriodMonth: '2031-03-01', VersionDate: '2031-03-05', n: 1, wk: 10 },
+        { PeriodMonth: '2031-03-01', VersionDate: '2031-03-05', n: 2, wk: 10 },
         { PeriodMonth: '2031-03-01', VersionDate: '2031-03-12', n: 2, wk: 11 },
         { PeriodMonth: '2031-04-01', VersionDate: '2031-03-05', n: 2, wk: 10 },
       ]);
+      // Nạp lại ĐÚNG file đủ hai nhà máy → thay cả hai dòng, không nhân đôi.
+      expect(await t.writeForecast(await t.createBatch(fc('2031-03-05', '2031-03-01')), 10, rows)).toEqual({ replacedRows: 2, insertedRows: 2 });
+    });
+  });
+
+  it('AC-SUP-03.3 (BR-56): file chỉ có một nhà máy cùng ngày lập chỉ thay nhà máy đó; nhà máy khác giữ dòng; NL vắng trong file riêng không còn dòng', async () => {
+    await withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const t = new SqlImportTransaction(executorOn(tx));
+      const fc = (version: string) => batch(s, 'FORECAST', { snapshotDate: version, periodMonth: '2031-03-01', cutoffDate: null });
+      const full = [
+        { factoryId: s.f1, materialId: s.m1, qtyKg: 100 }, { factoryId: s.f1, materialId: s.m2, qtyKg: 110 },
+        { factoryId: s.f2, materialId: s.m1, qtyKg: 200 }, { factoryId: s.f2, materialId: s.m2, qtyKg: 210 },
+      ];
+      await t.writeForecast(await t.createBatch(fc('2031-03-05')), 10, full);
+      // File riêng nhà máy f1, cùng ngày lập, chỉ có NL m1.
+      const onlyF1 = await t.writeForecast(await t.createBatch(fc('2031-03-05')), 10, [{ factoryId: s.f1, materialId: s.m1, qtyKg: 150 }]);
+      expect(onlyF1).toEqual({ replacedRows: 2, insertedRows: 1 });
+      expect(await q(tx, `
+        SELECT FactoryID, MaterialID, CAST(ForecastQtyKg AS int) AS qty FROM dbo.fact_Demand_Forecast
+        WHERE FactoryID IN (${s.f1}, ${s.f2}) AND PeriodMonth = '2031-03-01' AND VersionDate = '2031-03-05' ORDER BY FactoryID, MaterialID`)).toEqual([
+        { FactoryID: s.f1, MaterialID: s.m1, qty: 150 },
+        { FactoryID: s.f2, MaterialID: s.m1, qty: 200 },
+        { FactoryID: s.f2, MaterialID: s.m2, qty: 210 },
+      ]);
+      // File riêng có ngày lập mới hơn: thêm version, không đụng version cũ của ai.
+      await t.writeForecast(await t.createBatch(fc('2031-03-12')), 11, [{ factoryId: s.f1, materialId: s.m1, qtyKg: 170 }]);
+      expect((await q<{ n: number }>(tx, `SELECT COUNT(*) AS n FROM dbo.fact_Demand_Forecast WHERE FactoryID IN (${s.f1}, ${s.f2}) AND PeriodMonth = '2031-03-01'`))[0].n).toBe(4);
     });
   });
 

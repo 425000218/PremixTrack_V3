@@ -534,3 +534,26 @@ cd server; $env:DB_TEST_ALLOW_COMMIT = '1'; npx vitest run --project db tests/db
 
 7. Hoàn tác (chỉ khi bảng còn rỗng): khôi phục bản sao lưu hoặc `DROP TABLE dbo.sys_Refresh_Token`; 4 SP bỏ bằng `DROP PROCEDURE`.
 8. Lưu ý đã biết: bảng có khóa ngoại tới `sys_User` (không `CASCADE`). Người có refresh token chắc chắn đã đăng nhập nên đã có dòng `sys_Audit_Log`, tức đã bị `usp_User_Delete` coi là "có dữ liệu" (D3); hai ràng buộc không mâu thuẫn. Dọn dòng hết hạn: chưa làm (chưa có số đo, `.agent/rules.md`).
+
+## 23. TASK-du-bao-chot PR-A: bảng cfg_Forecast_Selection và SP file chốt dự báo (soạn xong, **chờ chủ dự án duyệt và chạy**)
+
+Thiết kế đã duyệt 08/11/2026 (`docs/plans/TASK-du-bao-chot-plan.md`, BR-55 → BR-57). PR-A thêm 1 bảng (migration 007), đổi 2 SP (`usp_Import_Forecast`, `usp_Position_LoadSnapshot`), thêm 3 SP (`usp_Forecast_ListVersions`, `usp_Forecast_ListSelections`, `usp_Forecast_SelectFinal`, thư mục `database/procedures/forecast/`). Không đổi bảng sẵn có. **SQL chạy trước, deploy mã sau, không có cửa sổ lỗi**: `usp_Position_LoadSnapshot` mới trả 15 tập nhưng vẫn giữ hai cột dự báo cũ ở tập 2, nên mã cũ (đọc 12 tập đầu theo vị trí) chạy đúng; hai cột này xóa ở việc FC-DROP-OLD-COLS (plan mục 8).
+
+```powershell
+# 1. Sao lưu DB trước (BACKUP DATABASE PremixTrack_V3 ...)
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/007_cfg_Forecast_Selection.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/import/usp_Import_Forecast.sql
+foreach ($f in 'ListVersions','ListSelections','SelectFinal') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/forecast/usp_Forecast_$f.sql" }
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/position/usp_Position_LoadSnapshot.sql
+cd server; npm run test:db
+```
+
+Hoàn tác: chạy lại bản SP cũ lấy từ git (commit `2c2b66f`, trước PR-A) rồi bỏ bảng nếu cần; bảng chỉ chứa lựa chọn, không chứa dự báo:
+
+```powershell
+git show 2c2b66f:database/procedures/position/usp_Position_LoadSnapshot.sql | Out-File -Encoding utf8 $env:TEMPold_LoadSnapshot.sql
+git show 2c2b66f:database/procedures/import/usp_Import_Forecast.sql | Out-File -Encoding utf8 $env:TEMPold_ImportForecast.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i $env:TEMPold_LoadSnapshot.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i $env:TEMPold_ImportForecast.sql
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP TABLE dbo.cfg_Forecast_Selection"   # tùy chọn; 3 SP forecast có thể để nguyên
+```

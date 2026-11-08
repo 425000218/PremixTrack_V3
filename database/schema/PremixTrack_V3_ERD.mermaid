@@ -288,6 +288,16 @@ erDiagram
         DATETIME2 CreatedAt "UTC"
     }
 
+    cfg_Forecast_Selection {
+        INT SelectionID PK
+        DATE PeriodMonth "ngay 1"
+        INT FactoryID FK
+        DATE VersionDate "NULL = ve mac dinh"
+        DATE EffectiveDate "trong thang PeriodMonth"
+        NVARCHAR Reason
+        INT SelectedBy FK
+        DATETIME2 SelectedAt "UTC"
+    }
     fact_Purchase_Need {
         INT NeedID PK
         INT FactoryID FK "FK cap -> dim_Factory_Material"
@@ -355,6 +365,8 @@ erDiagram
     sys_User ||--o{ fact_Purchase_Need : "them vao danh sach"
     sys_User |o--o{ sys_Audit_Log : "thao tac (ban 3)"
     sys_User ||--o{ sys_Refresh_Token : "phien dang nhap (Q-012)"
+    dim_Factory ||--o{ cfg_Forecast_Selection : "chon file chot du bao (BR-55)"
+    sys_User ||--o{ cfg_Forecast_Selection : "nguoi chon"
     sys_Import_Batch ||--o{ sys_Data_Quality_Issue : "kiem tra chat luong"
     sys_Import_Batch ||--o{ fact_Inventory_SOH : "thuoc lan nap"
     sys_Import_Batch ||--o{ fact_Demand_Forecast : "thuoc lan nap"

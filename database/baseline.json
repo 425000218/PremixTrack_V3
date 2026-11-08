@@ -265,16 +265,17 @@
     }
   },
   "v3": {
-    "tables": 26,
-    "columns": 241,
-    "check": 68,
-    "foreignKey": 56,
+    "tables": 27,
+    "columns": 249,
+    "check": 70,
+    "foreignKey": 58,
     "unique": 18,
     "added": {
       "tables": [
         "sys_Audit_Log",
         "fact_Purchase_Need",
-        "sys_Refresh_Token"
+        "sys_Refresh_Token",
+        "cfg_Forecast_Selection"
       ],
       "columns": [
         "dim_Factory_Material.IsActive",
@@ -294,13 +295,17 @@
         "CK_cfg_TransitAlert",
         "CK_Need_Qty",
         "CK_Need_Status",
-        "CK_Refresh_Expiry"
+        "CK_Refresh_Expiry",
+        "CK_FcSel_Month",
+        "CK_FcSel_Effective"
       ],
       "foreignKey": [
         "FK_Audit_User",
         "FK_Need_Pair",
         "FK_Need_User",
-        "FK_Refresh_User"
+        "FK_Refresh_User",
+        "FK_FcSel_Factory",
+        "FK_FcSel_User"
       ],
       "unique": [
         "UX_Need_Waiting",
@@ -376,7 +381,9 @@
         "CK_cfg_TransitAlert",
         "CK_Need_Qty",
         "CK_Need_Status",
-        "CK_Refresh_Expiry"
+        "CK_Refresh_Expiry",
+        "CK_FcSel_Month",
+        "CK_FcSel_Effective"
       ],
       "foreignKey": [
         "FK_FacMat_Factory",
@@ -434,7 +441,9 @@
         "FK_DemOv_User",
         "FK_Need_Pair",
         "FK_Need_User",
-        "FK_Refresh_User"
+        "FK_Refresh_User",
+        "FK_FcSel_Factory",
+        "FK_FcSel_User"
       ],
       "unique": [
         "UQ_dim_Factory_Code",
@@ -750,6 +759,16 @@
         "UsedAt",
         "RevokedAt",
         "IpAddress"
+      ],
+      "cfg_Forecast_Selection": [
+        "SelectionID",
+        "PeriodMonth",
+        "FactoryID",
+        "VersionDate",
+        "EffectiveDate",
+        "Reason",
+        "SelectedBy",
+        "SelectedAt"
       ]
     }
   }

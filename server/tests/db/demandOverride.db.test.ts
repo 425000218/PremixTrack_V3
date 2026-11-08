@@ -177,24 +177,24 @@ describe.skipIf(!dbConfigured)('stored procedure nhu cầu sửa tay trên Premi
     await create(tx, s, { f: s.f1, m: s.m1, month: '2099-04-01', effective: '2099-04-01', kg: 9 }); // tháng sau: không vào tập 4 của C
     const sets = (await new sql.Request(tx).input('SnapshotDate', sql.Date, C).input('FactoryID', sql.Int, s.f1).input('MaterialID', sql.Int, s.m1).input('OnlyUserID', sql.Int, null)
       .execute('dbo.usp_Position_LoadSnapshot')).recordsets as unknown as Record<string, unknown>[][];
-    const snapshot = toSnapshot(sets);
+    const snapshot = toSnapshot(sets, C);
     const pair = snapshot.pairs.find((p) => p.factoryId === s.f1)!;
     expect(pair.demandOverrides.map((o) => o.demandKg)).toEqual(expect.arrayContaining([4000, 6000]));
     expect(pair.demandOverrides).toHaveLength(2);
     expect(pickDemandOverride(pair.demandOverrides, C)?.demandKg).toBe(6000);
   }));
 
-  it('AC-POS-02.4: usp_Position_LoadSnapshot trả thêm 3 tham số BR-49 → BR-51 ở tập 1 (mặc định 60, 20, 30) và tập 12 ngày chốt Movement sớm nhất', () => withRollback(pool, async (tx) => {
+  it('AC-POS-02.4: usp_Position_LoadSnapshot trả thêm 3 tham số BR-49 → BR-51 ở tập 1 (mặc định 60, 20, 30) và tập 12 ngày chốt Movement sớm nhất (tập 13 → 15 là dữ liệu thô dự báo, TASK-du-bao-chot)', () => withRollback(pool, async (tx) => {
     const s = await seed(tx);
     await run(tx, `INSERT INTO dbo.sys_Import_Batch (BatchType, SnapshotDate, FileName, ImportedBy) VALUES (N'MOVEMENT', '2099-01-02', N'zz_mov.xlsx', ${s.user})`);
     const sets = (await new sql.Request(tx).input('SnapshotDate', sql.Date, C).input('FactoryID', sql.Int, s.f1).input('MaterialID', sql.Int, s.m1).input('OnlyUserID', sql.Int, null)
       .execute('dbo.usp_Position_LoadSnapshot')).recordsets as unknown as Record<string, unknown>[][];
-    expect(sets).toHaveLength(12);
+    expect(sets).toHaveLength(15);
     const config = sets[0][0];
     expect(config).toHaveProperty('UnusedStockDays');
     expect(config).toHaveProperty('ReorderCoverDays');
     expect(config).toHaveProperty('UsageDeviationPct');
-    const snapshot = toSnapshot(sets);
+    const snapshot = toSnapshot(sets, C);
     expect(snapshot.stockFlags.config.unusedStockDays).toBeGreaterThanOrEqual(1);
     // Ngày chốt Movement sớm nhất toàn hệ thống: không muộn hơn ngày thử 2099-01-02 (DB có thể đã có file thật sớm hơn).
     expect(snapshot.stockFlags.movementFirstDate! <= '2099-01-02').toBe(true);
