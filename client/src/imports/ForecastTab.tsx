@@ -145,6 +145,16 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
               {t.imports.common.alreadyImportedAt(dateTime(preview.alreadyImported.importedAt), String(preview.alreadyImported.batchId))} {f.reimportNote}
             </p>
           )}
+          {preview.canCommit && preview.snapshotDate && preview.factories.length > 0 && (
+            <p role="status" className="text-sm">
+              {f.replaceScope(
+                preview.factories.map((x) => x.factoryCode).join(', '),
+                num(preview.factories.reduce((sum, x) => sum + x.replacedRows, 0)),
+                date(preview.snapshotDate),
+                preview.factories.reduce((sum, x) => sum + x.replacedRows, 0),
+              )}
+            </p>
+          )}
           {preview.warnings.length > 0 && <p className="text-sm text-fg-muted">{f.pairWarnings(num(preview.warnings.length))}</p>}
           {preview.canCommit ? (
             <p className={ALERT_OK}>{f.noErrors(num(preview.validRows))}</p>

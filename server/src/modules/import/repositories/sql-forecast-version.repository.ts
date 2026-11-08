@@ -112,6 +112,14 @@ export class SqlForecastVersionRepository implements ForecastVersionRepository {
     return dateOnly(rows[0]?.SnapshotDate);
   }
 
+  async previewReplace(periodMonth: string, versionDate: string) {
+    const rows = await this.procedures.query<{ FactoryID: number; FactoryCode: string; ExistingRows: number | string }>('usp_Forecast_PreviewReplace', {
+      PeriodMonth: { type: sql.Date, value: periodMonth },
+      VersionDate: { type: sql.Date, value: versionDate },
+    });
+    return rows.map((r) => ({ factoryId: Number(r.FactoryID), factoryCode: r.FactoryCode, existingRows: Number(r.ExistingRows) }));
+  }
+
   async selectFinal(selection: NewForecastSelection, actor: AuditActor): Promise<number> {
     const rows = await this.procedures.query<{ SelectionID: number | string }>('usp_Forecast_SelectFinal', {
       PeriodMonth: { type: sql.Date, value: selection.periodMonth },

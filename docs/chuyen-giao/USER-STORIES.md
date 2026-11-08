@@ -302,6 +302,7 @@ Nguồn: đặc tả 5.2; BR-31, BR-52 (mới).
 - **AC-SUP-03.1 (Happy):** Given file Forecast hợp lệ; When tải lên và nạp; Then lưu một version (mặc định tháng chứa ngày lập, đổi được), nạp lại cùng version thì thay (BR-15b); vị thế dùng dự báo mới.
 - **AC-SUP-03.2 (Error):** Given file có nhà máy hoặc nguyên liệu không có trong Master; When xem trước; Then lỗi dòng nêu rõ dòng vi phạm, từ chối ghi.
 - **AC-SUP-03.3 (Edge, đã duyệt 08/11/2026, Q-068/Q-069/Q-075):** Given file Forecast chỉ có một nhà máy (ví dụ Bình Dương) với ngày lập bất kỳ; When ghi; Then chỉ thay dòng của nhà máy đó trong (tháng, ngày lập) ấy, **không xóa nhà máy khác**; từ khi ngày lập ≤ ngày chốt, nhà máy đó dùng file này, NL vắng trong file = không có dự báo, nhà máy khác giữ bản của họ (BR-56).
+- **AC-SUP-03.4 (Happy, đã duyệt 08/11/2026, Q-077):** Given file Forecast hợp lệ chỉ có một (hoặc vài) nhà máy; When xem trước; Then bản xem trước nêu nhà máy có trong file và số dòng hiện có của từng nhà máy ở version (tháng, ngày lập) của file, giao diện hiện "File này có nhà máy BD; sẽ thay N dòng của BD trong version ngày D, không đụng nhà máy khác" (VI/EN); file còn lỗi hoặc thiếu ngày lập thì không hiện (không bịa số); không ghi gì.
 Nguồn: đặc tả 5.3, 8.4; BR-14, BR-15b.
 
 #### US-SUP-04: Nạp bộ 5 file ngày chốt (F03b) · `ĐÃ CÓ`
@@ -339,6 +340,7 @@ Nguồn: đặc tả 5.7; BR-26 → BR-26d; AC-07.01, AC-07.04.
 - **AC-SUP-07.4 (Error):** Given đổi sang MATCHED không có số PO hoặc đổi từ trạng thái cuối; When lưu; Then từ chối.
 - **AC-SUP-07.5 (Happy):** Given đã chọn dòng ở tab Gợi ý; When bấm "Tạo đề nghị (N)"; Then mở hộp xác nhận tóm tắt số dòng, tổng kg, nhóm theo nhà máy và NCC, danh sách dòng sẽ gửi; chưa tạo đề nghị nào.
 - **AC-SUP-07.6 (Edge):** Given hộp xác nhận đang mở; When bấm "Hủy" hoặc Esc; Then đóng, không gọi API tạo, vẫn giữ các dòng đã chọn; chỉ "Xác nhận tạo" mới gọi API (lỗi server vẫn hiện nguyên văn, AC-ALL-04.4).
+- **AC-SUP-07.7 (Edge):** Given màn Đề nghị mua (ba tab: Gợi ý, Danh sách đề nghị, Danh sách cần mua) ở 1280, 1536 và 375 px; When mở và lọc; Then thanh tìm + bộ lọc nằm trong thẻ gọn (`FilterCard`, một hàng từ 1280px, dưới 640px gập thành nút "Bộ lọc (n)" như Vị thế, `AC-POS-01.13`, `.15`), bảng không còn khung bọc ngoài; tab Gợi ý không cuộn ngang ở 1280 và 1536 (cột DOI, tiêu hao/ngày, PO chưa giao, đang SENT ẩn mặc định, bật lại bằng nút Cột; số ngày bao phủ là dòng nhỏ dưới lượng BR-25), dòng ≤ 57px; tab Danh sách cần mua gộp nhà máy + mã NL + tên vào một ô như Vị thế; vùng chạm ≥ 40px ở 375px (`AC-ALL-07.15`), trang không cuộn ngang. Không đổi API, quyền, trạng thái, xác nhận tạo (`AC-SUP-07.5`, `.6`); giao diện không tính lại lượng gợi ý (G3).
 Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 
 #### US-SUP-08: Lịch sử nạp và cảnh báo của từng lần nạp (F03b) · `ĐÃ CÓ`

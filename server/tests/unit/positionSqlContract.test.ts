@@ -71,12 +71,11 @@ describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả 
     expect(calls[0].params.OnlyUserID.value).toBe(9);
   });
 
-  it('AC-POS-01.20 (chuyển tiếp, FC-DROP-OLD-COLS): tập 2 vẫn trả hai cột cũ ForecastQtyKg, ForecastVersionDate cho mã cũ; repository mới không đọc chúng; 15 tập đủ thứ tự', () => {
-    expect(sections['2.Pairs']).toMatch(/fc\.ForecastQtyKg,\s*fc\.VersionDate\s+AS\s+ForecastVersionDate/);
-    expect(noComments(text)).toMatch(/OUTER\s+APPLY\s*\(\s*SELECT\s+TOP\s*\(\s*1\s*\)\s+d\.ForecastQtyKg,\s*d\.VersionDate/i);
-    expect(COLUMNS_READ['2.Pairs']).not.toContain('ForecastQtyKg'); // mã mới chọn dự báo bằng domain từ tập 13 → 15
-    expect(COLUMNS_READ['2.Pairs']).not.toContain('ForecastVersionDate');
-    expect(Object.keys(sections).slice(0, 12)).toEqual(Object.keys(COLUMNS_READ).slice(0, 12)); // 12 tập đầu giữ nguyên thứ tự cho mã cũ
+  it('AC-POS-01.20 (dọn FC-DROP-OLD-COLS): tập 2 KHÔNG còn hai cột cũ ForecastQtyKg, ForecastVersionDate và SP không còn OUTER APPLY chọn version; dự báo chọn bằng domain từ tập 13 → 15', () => {
+    expect(sections['2.Pairs']).not.toMatch(/ForecastQtyKg|ForecastVersionDate/);
+    expect(noComments(text)).not.toMatch(/OUTER\s+APPLY/i);
+    expect(noComments(text)).not.toMatch(/TOP\s*\(\s*1\s*\)\s+d\.ForecastQtyKg/i);
+    expect(Object.keys(sections)).toHaveLength(15); // vẫn đủ 15 tập, thứ tự giữ nguyên
     expect(sections['13.ForecastVersions']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['14.ForecastRows']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['15.ForecastSelections']).toMatch(/EffectiveDate\s*<=\s*@SnapshotDate/);

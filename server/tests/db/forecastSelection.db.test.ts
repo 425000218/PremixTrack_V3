@@ -70,12 +70,30 @@ describe.skipIf(!dbConfigured)('SP file chốt dự báo trên PremixTrack_V3 (T
     await pool?.close();
   });
 
-  it('đủ bảng cfg_Forecast_Selection và 4 SP mới/đổi', async () => {
+  it('đủ bảng cfg_Forecast_Selection và 5 SP mới/đổi', async () => {
     const r = await pool.request().query<{ name: string }>(
-      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Forecast_ListVersions', N'usp_Forecast_ListSelections', N'usp_Forecast_SelectFinal', N'usp_Position_LoadSnapshot') ORDER BY name`,
+      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Forecast_ListVersions', N'usp_Forecast_ListSelections', N'usp_Forecast_SelectFinal', N'usp_Forecast_PreviewReplace', N'usp_Position_LoadSnapshot') ORDER BY name`,
     );
-    expect(r.recordset).toHaveLength(4);
+    expect(r.recordset).toHaveLength(5);
     expect((await pool.request().query(`SELECT OBJECT_ID(N'dbo.cfg_Forecast_Selection') AS id`)).recordset[0].id).not.toBeNull();
+  });
+
+  it('AC-SUP-03.4: PreviewReplace đếm dòng hiện có của version theo nhà máy; version không có dòng → rỗng; thiếu tham số → 50400', async () => {
+    await withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const preview = async (version: string) =>
+        (await new sql.Request(tx).input('PeriodMonth', sql.Date, MONTH).input('VersionDate', sql.Date, version).execute('dbo.usp_Forecast_PreviewReplace')).recordset as unknown as Record<string, unknown>[];
+      expect(await preview('2099-04-02')).toEqual([
+        { FactoryID: s.f1, FactoryCode: 'ZZF31', ExistingRows: 2 },
+        { FactoryID: s.f2, FactoryCode: 'ZZF32', ExistingRows: 2 },
+      ]);
+      expect(await preview('2099-04-20')).toEqual([{ FactoryID: s.f2, FactoryCode: 'ZZF32', ExistingRows: 1 }]); // file riêng nhà máy 2
+      expect(await preview('2099-04-30')).toEqual([]);
+    });
+    await withRollback(pool, async (tx) => {
+      const err = await new sql.Request(tx).input('PeriodMonth', sql.Date, null).input('VersionDate', sql.Date, null).execute('dbo.usp_Forecast_PreviewReplace').catch((e) => e);
+      expect(sqlNumbers(err)).toContain(50400);
+    });
   });
 
   it('AC-SUP-11.1: ListVersions trả version theo (tháng, nhà máy, ngày bản) với số cặp, tổng kg, file nạp; lọc, tìm, sắp xếp, phân trang', () => withRollback(pool, async (tx) => {

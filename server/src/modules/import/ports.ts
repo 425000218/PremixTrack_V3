@@ -401,6 +401,8 @@ export interface ForecastVersionRepository {
   latestSnapshotDate(): Promise<string | null>;
   /** usp_Forecast_SelectFinal: thêm MỘT dòng chọn + nhật ký trong một transaction; trả SelectionID. 404 (50404) khi không có nhà máy / version. */
   selectFinal(selection: NewForecastSelection, actor: AuditActor): Promise<number>;
+  /** usp_Forecast_PreviewReplace (chỉ đọc): số dòng đang có của version (tháng, ngày lập), theo nhà máy; nhà máy chưa có dòng không có mặt (Q-077). */
+  previewReplace(periodMonth: string, versionDate: string): Promise<{ factoryId: number; factoryCode: string; existingRows: number }[]>;
 }
 
 export const FORECAST_VERSION_REPOSITORY = Symbol('ForecastVersionRepository');

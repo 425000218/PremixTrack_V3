@@ -91,6 +91,13 @@ export class FakeForecastVersionRepository implements ForecastVersionRepository 
       .sort((a, b) => (b.periodMonth < a.periodMonth ? -1 : b.periodMonth > a.periodMonth ? 1 : 0) || a.factoryCode.localeCompare(b.factoryCode) || (b.effectiveDate < a.effectiveDate ? -1 : b.effectiveDate > a.effectiveDate ? 1 : 0) || b.selectionId - a.selectionId);
   }
 
+  /** Dòng hiện có theo nhà máy cho (tháng, ngày lập): đặt tay để giả lập SP; mặc định dùng pairCount của `versions`. */
+  async previewReplace(periodMonth: string, versionDate: string) {
+    return this.versions
+      .filter((v) => v.periodMonth === periodMonth && v.versionDate === versionDate)
+      .map((v) => ({ factoryId: v.factoryId, factoryCode: v.factoryCode, existingRows: v.pairCount }));
+  }
+
   async latestSnapshotDate() {
     return this.latest;
   }
