@@ -804,4 +804,15 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const deps = JSON.parse(readFileSync(path.resolve(clientSrc, '../package.json'), 'utf8')).dependencies as Record<string, string>;
     expect(Object.keys(deps).sort()).toEqual(['react', 'react-dom', 'react-router-dom']);
   });
+
+  it('AC-POS-01.12: vùng nội dung chính giãn hết bề ngang cạnh thanh bên, bảng không bị bọc giới hạn; trang chữ giữ giới hạn đọc cục bộ', () => {
+    const main = /<main className="([^"]*)"/.exec(read('layout/AppLayout.tsx'))?.[1] ?? '';
+    expect(main).toContain('min-w-0');
+    expect(main).toContain('flex-1');
+    expect(main).toContain('lg:px-6');
+    expect(main, 'không còn khối căn giữa giới hạn bề ngang').not.toMatch(/max-w-|mx-auto/);
+    expect(read('layout/RouteGuards.tsx')).toContain('flex max-w-3xl flex-col gap-4');
+    expect(read('home/HomePage.tsx')).toContain('flex max-w-xl flex-col gap-4');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded border border-line">');
+  });
 });

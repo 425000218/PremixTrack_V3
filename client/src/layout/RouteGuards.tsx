@@ -17,7 +17,7 @@ export function RequirePermission({ permission, children }: { permission: string
 function MessagePage({ title, text }: { title: string; text: string }) {
   const { t } = useI18n();
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex max-w-3xl flex-col gap-4">
       <PageHeader title={title} />
       <Card bodyClassName="flex flex-col items-start gap-3 p-5">
         <p className="text-sm text-fg-muted">{text}</p>

@@ -147,7 +147,7 @@ export function AppLayout() {
 
       <div className="flex">
         {isMd && <Sidebar items={items} expanded={sidebarExpanded} onToggle={() => setSidebarOverride(!sidebarExpanded)} />}
-        <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-4 px-4 py-6">
+        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 lg:px-6">
           {notice && (
             <p role="status" className={ALERT_OK}>
               {notice}
