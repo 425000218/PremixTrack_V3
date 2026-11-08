@@ -41,3 +41,6 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 
 ## 10. Phụ thuộc
 `import` (dữ liệu ngày chốt), `master-data` (danh mục, ngưỡng, cặp theo dõi), `demand-override` import `position` và `import` (đo ở README mục 3). Dữ liệu từ `blocks`, `delivery-plan` (qua SP). Được dùng bởi M05, M07, M08.
+
+## Đề xuất TASK-du-bao-chot (`PROPOSED`, 08/11/2026, chờ Q-068)
+Chưa là yêu cầu chính thức, chưa code. Nếu duyệt: `usp_Position_LoadSnapshot` bỏ `OUTER APPLY` chọn version dự báo, thêm 3 tập kết quả thô ở cuối (`ForecastVersions`, `ForecastRows`, `ForecastSelections`); hàm thuần `domain/forecastSelection.ts` (`selectForecast`, BR-55) điền `forecastMonthKg`, `forecastVersionDate`, `forecastSource` cho từng cặp; chi tiết cặp ghi "Dự báo theo file ngày … (mặc định/đã chọn)" (`AC-POS-01.20`). Mọi chỗ khác dùng dự báo (BR-05a, 06b, 07, 12c, 37, 51, 54, gợi ý, bảng điều khiển) đi qua cùng đường này. Kế hoạch: `docs/plans/TASK-du-bao-chot-plan.md`.
