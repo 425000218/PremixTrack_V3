@@ -15,10 +15,14 @@ export const POSITION_SORT_COLUMNS = [
   'availableKg',
   'demandMonthKg',
   'mtdUsageKg',
+  'prevMonthUsageKg',
+  'forecastMonthKg',
   'dailyKg',
   'doi',
   'coverDoi',
   'stockoutDate',
+  'needByDate',
+  'orderByDate',
   'inTransitKg',
   'poPendingKg',
 ] as const;
@@ -39,7 +43,7 @@ export interface PositionFilter {
 
 const lower = (s: string) => s.toLocaleLowerCase('vi');
 
-export function filterRows(rows: PositionRow[], f: PositionFilter): PositionRow[] {
+export function filterRows<T extends PositionRow>(rows: T[], f: PositionFilter): T[] {
   const search = f.search ? lower(f.search) : null;
   return rows.filter(
     (r) =>
@@ -53,7 +57,8 @@ export function filterRows(rows: PositionRow[], f: PositionFilter): PositionRow[
 }
 
 function sortValue(r: PositionRow, column: PositionSortColumn): string | number | null {
-  return column === 'level' ? levelRank(r.level) : (r[column] as string | number | null);
+  // needByDate, orderByDate chỉ có ở dòng của GET /position (ListedPosition); dòng thiếu mốc coi là rỗng, xếp cuối.
+  return column === 'level' ? levelRank(r.level) : (((r as unknown as Record<string, unknown>)[column] ?? null) as string | number | null);
 }
 
 function compareValues(a: string | number, b: string | number): number {
@@ -61,7 +66,7 @@ function compareValues(a: string | number, b: string | number): number {
 }
 
 /** Giá trị rỗng (DOI, ngày hết hàng của NO_DEMAND...) luôn xếp cuối, bất kể chiều sắp xếp. Cùng giá trị: mức, nhà máy, mã NL. */
-export function sortRows(rows: PositionRow[], column: PositionSortColumn, order: 'asc' | 'desc'): PositionRow[] {
+export function sortRows<T extends PositionRow>(rows: T[], column: PositionSortColumn, order: 'asc' | 'desc'): T[] {
   const dir = order === 'desc' ? -1 : 1;
   return [...rows].sort((x, y) => {
     const a = sortValue(x, column);

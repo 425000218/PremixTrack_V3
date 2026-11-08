@@ -7,7 +7,7 @@ import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swa
 import { toPageRequest } from '../../../common/pagination/pagination.js';
 import { CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
-import { ListPositionQueryDto, PositionDetailQueryDto, PositionDetailView, PositionRowView } from '../dto/position.dto.js';
+import { ListPositionQueryDto, PositionDetailQueryDto, PositionDetailView, PositionListRowView } from '../dto/position.dto.js';
 import { GetPositionDetailService, type PositionDetail } from '../services/get-position-detail.service.js';
 import { ListPositionService } from '../services/list-position.service.js';
 import { ListSnapshotDatesService } from '../services/list-snapshot-dates.service.js';
@@ -31,7 +31,7 @@ export class PositionController {
     description:
       'Quyền position.view. Ngày chốt mặc định là ngày mới nhất đã nạp. Mọi đại lượng tính một lần ở domain (DOI, mức, ngày hết hàng); lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã và tên NL; sắp xếp; phân trang (all / 50 / 20 / 10) làm SAU khi tính. FACTORY chỉ thấy nhà máy được gán.',
   })
-  @ApiListEnvelope(200, 'Dòng vị thế của trang + meta phân trang', PositionRowView)
+  @ApiListEnvelope(200, 'Dòng vị thế của trang + meta phân trang', PositionListRowView)
   @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
   @ApiError(403, 'Thiếu quyền position.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
   @ApiError(404, 'Ngày chốt chưa nạp (hoặc chưa nạp lần nào)', 'NOT_FOUND')

@@ -124,6 +124,7 @@ export class PositionRowView {
   @ApiProperty({ type: Number, nullable: true, description: 'Nhu cầu tháng dùng để tính: sửa tay, không có thì dự báo' }) demandMonthKg: number | null;
   @ApiProperty({ type: Number, nullable: true }) stdDailyKg: number | null;
   @ApiProperty({ type: Number, nullable: true }) mtdUsageKg: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Tiêu hao cả tháng liền trước (BR-06b); null khi không có Movement tháng trước' }) prevMonthUsageKg: number | null;
   @ApiProperty() activeDays: number;
   @ApiProperty() actualDailyKg: number;
   @ApiProperty() dailyKg: number;
@@ -138,6 +139,13 @@ export class PositionRowView {
   @ApiProperty({ type: PoAgeView, nullable: true, description: 'BR-19c: tuổi dòng PO trễ hạn nhận cũ nhất' }) poLateAge: PoAgeView | null;
   @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
   @ApiProperty({ type: UsageDeviationView, nullable: true, description: 'BR-51: có khi cặp mang cờ USAGE_DEVIATION' }) usageDeviation: UsageDeviationView | null;
+}
+
+/** Dòng của GET /position: thêm hai mốc dự phóng (BR-34a) để bảng hiện mà không gọi chi tiết từng cặp. */
+export class PositionListRowView extends PositionRowView {
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'BR-34a, tầng 1 (hàng đã lên lịch): mốc cần hàng về trước; null = không chạm trong 28 ngày hoặc NO_DEMAND (Q-065)' }) needByDate: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'BR-34a, tầng 2: mốc cần hàng về trước − lead time của NCC; có thể trước ngày chốt (đã trễ)' }) orderByDate: string | null;
+  @ApiProperty({ type: String, enum: ['NO_SUPPLIER', 'NO_LEAD_TIME', 'BEYOND_HORIZON'], nullable: true, description: 'Lý do khi orderByDate null (NO_DEMAND: null)' }) orderByMissing: string | null;
 }
 
 export class DemandOverrideInEffectView {

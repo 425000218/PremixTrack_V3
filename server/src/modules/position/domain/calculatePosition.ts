@@ -120,6 +120,8 @@ export interface PositionResult {
   demandMonthKg: number | null;
   stdDailyKg: number | null;
   mtdUsageKg: number | null;
+  /** Tiêu hao cả tháng liền trước (MTD ngày chốt cuối tháng trước, BR-06b); null khi không có dòng Movement tháng trước. Chỉ hiển thị. */
+  prevMonthUsageKg: number | null;
   activeDays: number;
   actualDailyKg: number;
   dailyKg: number;
@@ -229,6 +231,7 @@ export function calculatePosition(input: PositionInput): PositionResult {
     demandMonthKg,
     stdDailyKg: stdDailyKg === null ? null : round(stdDailyKg, 2),
     mtdUsageKg: usage.mtdUsageKg,
+    prevMonthUsageKg: prev ? prev.usageKg : null,
     activeDays: usage.activeDays,
     actualDailyKg: round(actualDailyKg, 2),
     dailyKg: round(dailyKg, 2),
