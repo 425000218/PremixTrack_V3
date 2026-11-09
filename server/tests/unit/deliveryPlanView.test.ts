@@ -293,9 +293,9 @@ describe('AC-SUP-06.6: banner "Vượt PO còn lại" gọn, ưu tiên cảnh b�
 
 describe('AC-SUP-06.7: lưới vừa khung, nút Xóa luôn thấy đủ', () => {
   const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
-  it('tổng bề rộng cột cố định ở lg+ không vượt vùng cuộn 976px ở màn 1280px (1280 − thanh bên 240 − lề 32 − viền 2 − thanh cuộn dọc 15 − dự phòng)', () => {
-    const col1 = Number(/const COL1 = '[^']*lg:w-([0-9]+)/.exec(page)![1]) * 4; // px
-    const col2 = Number(/const COL2 = '[^']*lg:w-([0-9]+)/.exec(page)![1]) * 4;
+  it('tổng bề rộng cột cố định ở xl+ không vượt vùng cuộn 976px ở màn 1280px (1280 − thanh bên 240 − lề 32 − viền 2 − thanh cuộn dọc 15 − dự phòng)', () => {
+    const col1 = Number(/const COL1 = '[^']*xl:w-([0-9]+)/.exec(page)![1]) * 4; // px
+    const col2 = Number(/const COL2 = '[^']*xl:w-([0-9]+)/.exec(page)![1]) * 4;
     const act = Number(/const ACT = '[^']*min-w-([0-9]+)/.exec(page)![1]) * 4;
     const dayInput = Number(/h-10 min-w-([0-9]+)/.exec(page)![1]) * 4 + 8; // ô ngày: input + px-1 của td
     const total = 96; // cột Tổng (đo thực tế 96px ở 1280px)
@@ -304,36 +304,36 @@ describe('AC-SUP-06.7: lưới vừa khung, nút Xóa luôn thấy đủ', () =>
   it('hàng nhận/thiếu và chân bảng không dùng colSpan trên cột dính (mỗi cột tự giữ bề rộng, COL2 ẩn được ở md)', () => {
     expect(page).not.toMatch(/colSpan=[{]2[}]/);
   });
-  it('cột hành động chỉ dính phải từ lg, cột trái vẫn dính trái', () => {
-    expect(page).toMatch(/const ACT = 'lg:sticky lg:right-0/);
+  it('cột hành động chỉ dính phải từ xl, cột trái vẫn dính trái', () => {
+    expect(page).toMatch(/const ACT = 'xl:sticky xl:right-0/);
     expect(page).toMatch(/const COL1 = 'sticky left-0/);
     expect(page).not.toContain('min-w-[60rem]');
   });
 });
 
-describe('AC-SUP-06.9: lưới ở 768–1023px (md) chỉ ghim một cột trái, Xóa không ghim phải', () => {
+describe('AC-SUP-06.9: lưới ở dưới 1280px chỉ ghim một cột trái, Xóa không ghim phải', () => {
   const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
   const col1 = /const COL1 = '([^']*)'/.exec(page)![1];
   const col2 = /const COL2 = '([^']*)'/.exec(page)![1];
   const act = /const ACT = '([^']*)'/.exec(page)![1];
-  it('COL2 chỉ ghim trái từ lg, không còn md:sticky; ở md bị ẩn', () => {
+  it('COL2 chỉ ghim trái từ xl, không còn md:sticky; dưới xl bị ẩn', () => {
     expect(col2).not.toMatch(/(^|\s)(md:sticky|sticky)(\s|$)/);
-    expect(col2).toContain('lg:sticky');
-    expect(col2).toContain('max-lg:md:hidden');
+    expect(col2).toContain('xl:sticky');
+    expect(col2).toContain('max-xl:hidden');
   });
   it('COL1 là cột ghim duy nhất ở md và rộng 160–180px', () => {
     const w = Number(/md:w-([0-9]+)/.exec(col1)![1]) * 4;
     expect(w).toBeGreaterThanOrEqual(160);
     expect(w).toBeLessThanOrEqual(180);
   });
-  it('cột Xóa không sticky right dưới lg (cả ô thân, đầu, chân)', () => {
+  it('cột Xóa không sticky right dưới xl (cả ô thân, đầu, chân)', () => {
     expect(act).not.toMatch(/(^|\s)sticky(\s|$)/);
     expect(act).not.toMatch(/(^|\s)right-0/);
-    expect(act).toContain('lg:sticky');
+    expect(act).toContain('xl:sticky');
     expect(page).not.toMatch(/max-md:right-0|"sticky right-0/);
     expect(page).not.toMatch(/sticky bottom-0 right-0/);
   });
   it('NCC/PO/ghi chú gộp vào dòng phụ của COL1 chỉ ở md', () => {
-    expect(page).toContain('hidden truncate max-lg:md:block');
+    expect(page).toContain('hidden truncate max-xl:block');
   });
 });
