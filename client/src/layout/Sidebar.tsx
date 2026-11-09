@@ -192,7 +192,7 @@ export function NavDrawer({
   }, [pathname]);
 
   return (
-    <div className="fixed inset-0 z-40 md:hidden">
+    <div className="fixed inset-0 z-50 md:hidden">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-overlay" />
       <div
         ref={panelRef}

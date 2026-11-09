@@ -368,6 +368,20 @@ Không có BR, mã quyền, SP, schema, API mới. Test: `e2e/serve-web.e2e.test
 
 TVT (trình duyệt tích hợp, `http://localhost`, cổng 3000, `WEB_DIST_DIR=../client/dist`): giao diện nạp đủ (Roboto 400/500/700, logo, `theme-init.js`), 0 yêu cầu ngoài origin, đăng nhập thành công, F5 ở `/position` vẫn đăng nhập (cookie `pt_refresh` hoạt động ở HTTP localhost); ảnh `docs/playwright-mcp/deploy-serve-spa-position.jpg`, `deploy-serve-spa-dang-nhap.jpg`. `NOT_RUN` (3k): chạy thật qua HTTPS/Cloudflare và `TRUST_PROXY` (cần máy chủ thật, mục 6 của deploy.md); Docker (việc 2).
 
+## 3l. Thứ tự lớp hộp thoại và panel (US-ALL-07; nhánh `feat/ui-z-index-hop-thoai`, 09/11/2026)
+
+Lỗi chủ dự án báo 09/11/2026: hộp "Thêm dòng kế hoạch" (Kế hoạch giao) bị thanh lọc dính (`z-30`) che đầu hộp, vì `Dialog`/`Drawer` đang `z-20`. Thang chốt: sticky nội dung ≤ z-30, popover/menu z-40, ngăn kéo menu và `Drawer` z-50, `Dialog` z-[60] (hộp xác nhận mở từ panel, ví dụ `ChangeNeedDialog` ở Đề nghị mua). Không đổi bố cục, màu, kích thước; không đổi API, SQL, quyền.
+
+| Story, AC | Test | Bằng chứng (09/11/2026) | Trạng thái |
+|---|---|---|---|
+| ALL-07.17.1 | `unit/uiLayering.test.ts` (mọi dòng sticky ≤ z-30) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17.2 | `unit/uiLayering.test.ts` (Dialog > sticky, không còn z-20) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17.3 | `unit/uiLayering.test.ts` (Drawer > sticky; Dialog > Drawer) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17.4 | `unit/uiLayering.test.ts` (UserMenu, RowMenu, ColumnPicker đều z-40) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17.5 | `unit/uiLayering.test.ts` (thanh bên mobile ≥ Drawer, > sticky) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17.6 | `unit/uiLayering.test.ts` (thanh lọc Kế hoạch giao giữ z-30) | `npm test` xanh | `ĐÃ CÓ` |
+| ALL-07.17 (TVT) | Mở "Thêm dòng" ở Kế hoạch giao, `elementFromPoint` ở đầu, giữa, cuối hộp | Trình duyệt thật: xem mô tả PR | `NOT_RUN` (xem mô tả PR) |
+
 ## 4. Kết quả rà (WP3)
 
 | Chỉ tiêu | Kết quả |

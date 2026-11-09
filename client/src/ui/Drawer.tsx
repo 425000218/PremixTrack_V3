@@ -83,7 +83,7 @@ export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg'
   }, [opener]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-20 flex justify-end">
+    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex justify-end">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-overlay" />
       <div
         ref={panelRef}
