@@ -22,7 +22,7 @@ export function OverPoBanner({ result, timeZone }: { result: OrderedWarnings; ti
 
   if (items.length === 0) return null;
   return (
-    <div ref={ref} role="status" className={`${ALERT_WARN} scroll-mt-4 md:scroll-mt-40`}>
+    <div ref={ref} role="status" className={`${ALERT_WARN} scroll-mt-4 md:scroll-mt-[calc(var(--topbar-h)+10rem)]`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-semibold">{o.summary(fmt.int(items.length))}</p>
