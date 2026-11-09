@@ -57,7 +57,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   }, [opener]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-20 flex items-center justify-center overflow-y-auto bg-overlay px-4 py-6">
+    <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-overlay px-4 py-6">
       <div
         ref={panelRef}
         tabIndex={-1}

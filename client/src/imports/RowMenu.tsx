@@ -96,7 +96,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
           aria-label={label}
           onKeyDown={onMenuKey}
           style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, right: pos.right }}
-          className="z-30 flex w-64 max-w-[calc(100vw-1rem)] flex-col rounded border border-line-strong bg-surface p-1"
+          className="z-40 flex w-64 max-w-[calc(100vw-1rem)] flex-col rounded border border-line-strong bg-surface p-1"
         >
           {items.map((it) => (
             <button

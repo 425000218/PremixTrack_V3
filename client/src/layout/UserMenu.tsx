@@ -74,7 +74,7 @@ export function UserMenu({ fullName, roleName, showText, onChangePassword, onLog
         {showText && <Icon name="chevronDown" />}
       </button>
       {open && (
-        <div id={menuId} className="absolute right-0 top-full z-30 mt-1 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded border border-line-strong bg-surface p-2">
+        <div id={menuId} className="absolute right-0 top-full z-40 mt-1 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded border border-line-strong bg-surface p-2">
           <p className="break-words border-b border-line px-3 pb-2 pt-1 text-sm text-fg-muted">{who}</p>
           {extra && <div className="flex flex-wrap items-center gap-2 px-1 py-1">{extra}</div>}
           <button

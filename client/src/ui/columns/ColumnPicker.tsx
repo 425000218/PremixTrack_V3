@@ -138,7 +138,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
             const next = e.relatedTarget as Node | null;
             if (next && rootRef.current && !rootRef.current.contains(next)) setOpen(false);
           }}
-          className={`absolute right-0 z-30 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+          className={`absolute right-0 z-40 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
