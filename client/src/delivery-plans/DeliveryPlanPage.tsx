@@ -57,12 +57,15 @@ function fromServer(line: PlanLine, i: number): DraftLine {
   };
 }
 
-// Cột trái dính khi cuộn ngang: nhà máy/NL (luôn dính), NCC/PO/ghi chú (chỉ từ 768px để màn hẹp còn chỗ cho ô ngày). Cột NL rộng 192px (md+) để tên NL
-// hiện 2 dòng; tổng COL1 + COL2 = 304px, vẫn đủ chỗ cho 7 ô ngày + Tổng + Xóa trong 976px (test AC-SUP-06.7).
-const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-48 md:min-w-48 md:max-w-48 bg-surface-raised';
-const COL2 = 'md:sticky md:left-48 md:z-[1] md:w-28 md:min-w-28 md:max-w-28 bg-surface-raised';
-// Cột hành động (Xóa) dính phải: màn hẹp cuộn ngang vẫn bấm được; rộng đủ cho nút nên không bị cắt mép.
-const ACT = 'sticky right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
+// Cột trái dính khi cuộn ngang theo điểm gãy (AC-SUP-06.9):
+// - dưới xl (<1280px): chỉ MỘT cột dính COL1 (144px dưới md, 160px từ md); COL2 ẩn, NCC · PO · ghi chú gộp vào dòng phụ của COL1;
+//   Xóa không dính, nằm cuối hàng và cuộn cùng. Khung cuộn hẹp (375px: 326px; 768px: ≈ 460px; 1024px có thanh bên mở: ≈ 700px) nên
+//   vẫn thấy ≥ 2 / 3 / 4 ô ngày không cuộn;
+// - xl+ (≥1280px): COL1 192px + COL2 112px = 304px đều dính, vẫn đủ chỗ cho 7 ô ngày + Tổng + Xóa trong 976px (test AC-SUP-06.7).
+const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-40 md:min-w-40 md:max-w-40 xl:w-48 xl:min-w-48 xl:max-w-48 bg-surface-raised';
+const COL2 = 'max-xl:hidden xl:sticky xl:left-48 xl:w-28 xl:min-w-28 xl:max-w-28 bg-surface-raised';
+// Cột hành động (Xóa) chỉ dính phải từ xl: dưới 1280px nó nằm cuối hàng và cuộn cùng, vì dính phải sẽ đè ô ngày (đo 375, 768, 1024px).
+const ACT = 'xl:sticky xl:right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
 
 export function DeliveryPlanPage() {
   const { user } = useAuth();
@@ -409,7 +412,7 @@ export function DeliveryPlanPage() {
               <thead className="text-left text-primary">
                 <tr>
                   <th className={`${COL1} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.factoryMaterial}</th>
-                  <th className={`${COL2} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.supplierPoNote}</th>
+                  <th className={`${COL2} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold xl:z-20`}>{dp.grid.supplierPoNote}</th>
                   {days.map((d, i) => (
                     <th
                       key={d}
@@ -424,7 +427,7 @@ export function DeliveryPlanPage() {
                     </th>
                   ))}
                   <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold">{dp.grid.total}</th>
-                  {editable && <th className="sticky right-0 top-0 z-20 w-18 min-w-18 border-b border-line bg-primary-tint px-2 py-2" />}
+                  {editable && <th className="sticky top-0 z-20 xl:right-0 w-18 min-w-18 border-b border-line bg-primary-tint px-2 py-2" />}
                 </tr>
               </thead>
               <tbody>
@@ -446,10 +449,11 @@ export function DeliveryPlanPage() {
               </tbody>
               <tfoot>
                 <tr className="font-semibold">
-                  <th scope="row" colSpan={2} className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left md:w-76 md:min-w-76 md:max-w-76`}>
+                  <th scope="row" className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left`}>
                     {dp.grid.dayTotal}
                     {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
                   </th>
+                  <td className={`${COL2} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint`} />
                   {totals.planned.map((v, d) => (
                     <td key={d} className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
                       {tons(v)}
@@ -460,7 +464,7 @@ export function DeliveryPlanPage() {
                     {tons(totals.planned.reduce((s, v) => s + v, 0))}
                     <span className="block text-xs font-normal text-fg-muted">{tons(totals.received.reduce((s, v) => s + v, 0))}</span>
                   </td>
-                  {editable && <td className="sticky bottom-0 right-0 z-20 w-18 min-w-18 border-t-2 border-line-strong bg-primary-tint" />}
+                  {editable && <td className="sticky bottom-0 z-20 xl:right-0 w-18 min-w-18 border-t-2 border-line-strong bg-primary-tint" />}
                 </tr>
               </tfoot>
             </table>
@@ -525,8 +529,12 @@ function PlanRows({
           <div className={`${muted} line-clamp-2 leading-tight`} title={`${line.materialCode} — ${line.materialName}`}>
             {line.materialName}
           </div>
+          {/* Chỉ ở md (768–1023px): COL2 ẩn nên NCC · PO · ghi chú gộp thành dòng phụ của cột dính duy nhất. */}
+          <div className={`${muted} hidden truncate max-xl:block`} title={line.supplierName}>
+            {[line.supplierCode, line.poNumber ? g.po(line.poNumber) : g.noPo, line.note].filter(Boolean).join(' · ')}
+          </div>
         </td>
-        <td className={`${COL2} border-t border-line px-3 py-2 align-top`}>
+        <td className={`${COL2} xl:z-[1] border-t border-line px-3 py-2 align-top`}>
           <div className="truncate" title={line.supplierName}>
             {line.supplierCode}
           </div>
@@ -578,9 +586,8 @@ function PlanRows({
         )}
       </tr>
       <tr className={muted}>
-        <td className={`${COL1} ${draftEdge} px-3 pb-1`} colSpan={2}>
-          {g.received}
-        </td>
+        <td className={`${COL1} ${draftEdge} px-3 pb-1`}>{g.received}</td>
+        <td className={`${COL2} xl:z-[1]`} />
         {line.received.map((v, d) => (
           <td key={d} className={`px-2 pb-1 text-right ${todayCol(d)}`}>
             {v === 0 ? '' : tons(v)}
@@ -590,9 +597,8 @@ function PlanRows({
         {editable && <td className={ACT} />}
       </tr>
       <tr className={muted}>
-        <td className={`${COL1} ${draftEdge} px-3 pb-2`} colSpan={2}>
-          {g.short}
-        </td>
+        <td className={`${COL1} ${draftEdge} px-3 pb-2`}>{g.short}</td>
+        <td className={`${COL2} xl:z-[1]`} />
         {line.cells.map((_, d) => (
           <td key={d} className={`px-2 pb-2 text-right ${todayCol(d)} ${shortOk && line.short![d] < 0 ? 'text-warning' : ''}`}>
             {shortOk && line.short![d] !== 0 ? tons(line.short![d]) : ''}
