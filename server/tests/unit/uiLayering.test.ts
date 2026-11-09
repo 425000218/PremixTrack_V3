@@ -31,7 +31,8 @@ const stickyLines = sourceFiles(clientSrc).flatMap((file) =>
     .filter((l) => /\bsticky\b/.test(l))
     .map((l) => ({ file: rel(file), line: l.trim(), z: zValues(l) })),
 );
-const stickyMax = Math.max(...stickyLines.flatMap((s) => s.z));
+// Thanh trên (AppLayout) là tầng menu nổi z-40, không tính vào "sticky nội dung" (xem AC-LAY-05.1).
+const stickyMax = Math.max(...stickyLines.filter((s) => s.file !== 'layout/AppLayout.tsx').flatMap((s) => s.z));
 
 // Z của lớp phủ: dòng `fixed inset-0 z-…` đầu tiên trong file.
 function overlayZ(file: string): number {
@@ -43,7 +44,8 @@ function overlayZ(file: string): number {
 describe('AC-ALL-07.17: thang z-index, hộp thoại và panel nằm trên phần tử dính', () => {
   it('AC-ALL-07.17.1: phần tử sticky (bảng, lưới, thanh lọc, tiêu đề) đều ≤ z-30 và có ít nhất vài phần tử được quét', () => {
     expect(stickyLines.length).toBeGreaterThan(5);
-    expect(stickyLines.filter((s) => s.z.some((z) => z > STICKY_CEILING))).toEqual([]);
+    // Ngoại lệ duy nhất: thanh trên z-40 (tầng menu nổi, xem AC-LAY-05.1), kiểm riêng bên dưới.
+    expect(stickyLines.filter((s) => s.file !== 'layout/AppLayout.tsx' && s.z.some((z) => z > STICKY_CEILING))).toEqual([]);
   });
 
   it('AC-ALL-07.17.2: Dialog nằm trên mọi phần tử sticky và không còn z-20', () => {
@@ -78,7 +80,46 @@ describe('AC-ALL-07.17: thang z-index, hộp thoại và panel nằm trên phầ
   });
 
   it('AC-ALL-07.17.6: thanh lọc dính của Kế hoạch giao giữ z-30 (không hạ để nhường hộp thoại)', () => {
-    const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /z-30 md:sticky md:top-0/.test(l));
+    const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /z-30 md:sticky md:top-\(--topbar-h\)/.test(l));
     expect(filter).toBeDefined();
+  });
+});
+
+describe('AC-LAY-05: thanh trên đứng yên khi cuộn', () => {
+  const header = codeLines(read('layout/AppLayout.tsx')).find((l) => /<header\b/.test(l));
+
+  it('AC-LAY-05.1: thanh trên sticky top-0, nền đặc theo token, viền dưới, cao bằng biến chung, z-40 (trên sticky nội dung, dưới Drawer z-50)', () => {
+    expect(header).toBeDefined();
+    expect(header).toMatch(/\bsticky\b/);
+    expect(header).toMatch(/\btop-0\b/);
+    expect(header).toMatch(/\bbg-surface\b/);
+    expect(header).not.toMatch(/bg-(transparent|surface\/)/);
+    expect(header).toMatch(/\bborder-b\b/);
+    expect(header).toMatch(/\bh-\(--topbar-h\)/);
+    const z = zValues(header!);
+    expect(z).toEqual([40]);
+    expect(z[0]).toBeGreaterThan(stickyMax);
+    expect(z[0]).toBeLessThan(overlayZ('ui/Drawer.tsx'));
+  });
+
+  it('AC-LAY-05.2: chiều cao thanh trên khai báo MỘT lần ở index.css (52px) kèm scroll-padding-top của html', () => {
+    const css = read('index.css');
+    expect(css.match(/--topbar-h:\s*52px/g)).toHaveLength(1);
+    expect(css).toMatch(/html\s*\{[^}]*scroll-padding-top:\s*var\(--topbar-h\)/);
+  });
+
+  it('AC-LAY-05.3: phần tử dính cấp trang (không nằm trong khung cuộn riêng) có top đọc biến chung, không top-0 cứng', () => {
+    const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /md:sticky/.test(l) && /md:top-/.test(l));
+    expect(filter).toMatch(/md:top-\(--topbar-h\)/);
+    // Mọi `top-0` dính còn lại phải nằm trong khung cuộn riêng (bảng, lưới, hộp thoại) hoặc chính thanh trên / thanh bên.
+    const topZero = stickyLines.filter((s) => /(?<![\w-])(?:md:)?top-0\b/.test(s.line)).map((s) => s.file);
+    const allowed = new Set([
+      'layout/AppLayout.tsx',
+      'layout/Sidebar.tsx',
+      'delivery-plans/DeliveryPlanPage.tsx', // đầu lưới trong vùng cuộn riêng max-h-[75vh]
+      'purchase-requests/ConfirmCreateDialog.tsx', // trong hộp thoại
+      'position/ProjectionSection.tsx', // trong vùng max-h-96 overflow-auto
+    ]);
+    expect(topZero.filter((f) => !allowed.has(f))).toEqual([]);
   });
 });

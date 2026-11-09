@@ -927,7 +927,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(card, 'nút hành động nằm ngoài khối gập, luôn hiện').toContain('{actions && <div className="flex flex-wrap items-end gap-2 sm:ml-auto">{actions}</div>}');
     const page = read('delivery-plans/DeliveryPlanPage.tsx');
     expect(page).toContain('<FilterCard');
-    expect(page).toContain('className="z-30 md:sticky md:top-0"');
+    expect(page).toContain('className="z-30 md:sticky md:top-(--topbar-h)"');
     expect(page, 'đếm lọc gồm nhà máy, NL, NCC, tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, search })');
     expect(page, 'tên NL hai dòng, tooltip mã + tên').toContain('line-clamp-2');
     expect(page).toContain('title={`${line.materialCode} — ${line.materialName}`}');
