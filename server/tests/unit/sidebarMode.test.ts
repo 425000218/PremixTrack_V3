@@ -81,6 +81,17 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
     expect(sidebar).toContain('transition-[width] duration-200 ease-in-out motion-reduce:transition-none');
     expect(sidebar).toContain("inert={mode === 'hidden'}"); // ẩn hẳn thì không nhận tiêu điểm
   });
+  it('AC-LAY-03.1, .2: aside tự dính đỉnh + cao khung nhìn; nav cuộn riêng; logo ở đầu cố định', () => {
+    const aside = sidebar.match(/<aside[\s\S]*?>/)?.[0] ?? '';
+    expect(aside).toContain('sticky top-0');
+    expect(aside).toContain('h-dvh');
+    expect(aside).toContain('self-start'); // không bị flex kéo cao bằng nội dung trang
+    // `sticky` ở phần tử con bị `overflow-hidden` của aside vô hiệu: không được quay lại cấu trúc cũ.
+    expect(sidebar).not.toContain('sticky top-0 flex h-screen');
+    expect(sidebar).toMatch(/<SidebarBrand[\s\S]*min-h-0 flex-1 overflow-y-auto[\s\S]*<NavList/);
+    expect(sidebar).toContain('shrink-0 items-center border-b border-line'); // khối logo shrink-0
+    expect(layout).not.toMatch(/overflow-(y-)?(auto|hidden|scroll)/); // khung ngoài không tạo vùng cuộn thứ hai
+  });
   it('AC-LAY-01.3: rail — mọi mục có aria-label + title, aria-current cho mục đang chọn, ô 45×42 bo góc nhỏ', () => {
     expect(sidebar).toContain('aria-label={collapsed ? label : undefined}');
     expect(sidebar).toContain('title={collapsed ? label : undefined}');
