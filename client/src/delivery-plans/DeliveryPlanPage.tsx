@@ -287,7 +287,7 @@ export function DeliveryPlanPage() {
       {/* Khung lọc dùng chung với Vị thế (AC-SUP-06.8): tuần luôn hiện; nhà máy, NL, NCC, tìm gập sau "Bộ lọc (n)" dưới 640px; nút hành động luôn hiện. Dính đầu trang từ md. */}
       <FilterCard
         label={dp.filter.bar}
-        className="z-30 md:sticky md:top-0"
+        className="z-30 md:sticky md:top-(--topbar-h)"
         toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, search })))}
         search={
           <div className="flex min-w-0 flex-1 items-end gap-1 sm:flex-none">

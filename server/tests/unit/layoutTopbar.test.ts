@@ -80,7 +80,7 @@ describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
   const sidebar = strip(read('layout/Sidebar.tsx'));
   it('một thanh trên 52px; thanh xanh tiện ích và nút Đổi mật khẩu/Đăng xuất rời cũ không còn; không ô tìm nhanh, toàn màn hình, Xuất Excel (G6)', () => {
     expect(layout.match(/<header\b/g)?.length).toBe(1);
-    expect(layout).toContain('h-[52px]');
+    expect(layout).toContain('h-(--topbar-h)');
     expect(layout).not.toMatch(/utility-bar|h-9\b|h-14\b/);
     expect(layout).not.toMatch(/Ctrl|fullscreen|requestFullscreen|Excel/i);
     expect(layout).toContain('<Breadcrumb />');

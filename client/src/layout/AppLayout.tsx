@@ -61,7 +61,9 @@ export function AppLayout() {
       {isMd && <Sidebar items={items} mode={sidebarMode} />}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
-        <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
+        {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
+            ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
+        <header className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
           {!isMd && (
             <button
               ref={menuButtonRef}

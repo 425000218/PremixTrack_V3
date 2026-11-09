@@ -9,6 +9,13 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Chiều cao thanh trên (AppLayout) — MỘT nguồn: thanh trên, phần tử dính cấp trang (top) và cuộn tới neo đều đọc biến này (AC-LAY-05). */
+    --topbar-h: 52px;
+  }
+
+  /* Neo, scrollIntoView, Tab tới ô ngoài khung nhìn không bị thanh trên dính che. */
+  html {
+    scroll-padding-top: var(--topbar-h);
   }
 
   :root.dark {
