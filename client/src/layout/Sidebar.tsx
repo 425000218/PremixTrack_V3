@@ -110,12 +110,13 @@ export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode 
     <aside
       id={SIDEBAR_ID}
       inert={mode === 'hidden'}
-      className={`flex shrink-0 flex-col overflow-hidden bg-surface transition-[width] duration-200 ease-in-out motion-reduce:transition-none ${width} ${
+      className={`sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-hidden bg-surface transition-[width] duration-200 ease-in-out motion-reduce:transition-none ${width} ${
         mode === 'hidden' ? '' : 'border-r border-line'
       }`}
     >
-      {/* Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11); khung dính đỉnh khi cuộn trang. Bề rộng cố định theo trạng thái để nhãn không xuống dòng lúc đang co. */}
-      <div className={`sticky top-0 flex h-screen flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
+      {/* AC-LAY-03.1: chính `aside` dính đỉnh và cao đúng khung nhìn. Không đặt `sticky` ở phần tử con: `overflow-hidden` của `aside` biến nó thành vùng cuộn nên `sticky` con không bám cửa sổ.
+          Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11, AC-LAY-03.2). Bề rộng cố định theo trạng thái để nhãn không xuống dòng lúc đang co. */}
+      <div className={`flex h-full min-h-0 flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
         <SidebarBrand collapsed={mode !== 'full'} />
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <NavList items={items} collapsed={mode !== 'full'} />
