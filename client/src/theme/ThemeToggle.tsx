@@ -1,15 +1,19 @@
-// Nút ba trạng thái Theo máy / Sáng / Tối (AC-ALL-05.2), đặt cạnh nút VI/EN. aria-pressed cho biết nút đang chọn; tên truy cập theo ngôn ngữ đang chọn.
+// Nút ba trạng thái Theo máy / Sáng / Tối (AC-ALL-05.2), đặt cạnh nút VI/EN ở chân thanh bên/ngăn kéo (AC-LAY-06.1); `vertical` xếp dọc cho dải biểu tượng 80px. aria-pressed cho biết nút đang chọn; tên truy cập theo ngôn ngữ đang chọn.
 import { useI18n } from '../i18n';
 import { useTheme } from './ThemeProvider';
 import { THEME_CHOICES, type ThemeChoice } from './themeStorage';
 
 const ICONS: Record<ThemeChoice, string> = { system: '◐', light: '☀', dark: '☾' };
 
-export function ThemeToggle({ onBar = false }: { onBar?: boolean }) {
+export function ThemeToggle({ onBar = false, vertical = false }: { onBar?: boolean; vertical?: boolean }) {
   const { choice, setChoice } = useTheme();
   const { t } = useI18n();
   return (
-    <div role="group" aria-label={t.layout.theme.group} className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}>
+    <div
+      role="group"
+      aria-label={t.layout.theme.group}
+      className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${vertical ? 'flex-col' : ''} ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}
+    >
       {THEME_CHOICES.map((c) => (
         <button
           key={c}

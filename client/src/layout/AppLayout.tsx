@@ -1,7 +1,7 @@
 // Khung trang sau khi đăng nhập (US-ALL-07, AC-LAY-02): thanh bên cao hết màn (logo + menu theo quyền) và cột phải gồm MỘT thanh trên mỏng 52px + nội dung.
-// Thanh trên: nút thanh bên + breadcrumb "Nhóm › Trang" bên trái; VI/EN, sáng/tối, menu người dùng bên phải. Thay thanh xanh tiện ích 36px + header 56px cũ.
+// Thanh trên: nút thanh bên + breadcrumb "Nhóm › Trang" bên trái; menu người dùng bên phải. VI/EN và sáng/tối nằm ở chân thanh bên (và chân ngăn kéo trên màn hẹp).
 // Menu chỉ hiện mục người dùng có quyền (đặc tả 3.4: giao diện ẩn, server vẫn kiểm; mở thẳng đường dẫn cấm thì RouteGuards chặn).
-// Điểm gãy: ≥1024px thanh bên đầy đủ (mặc định), cụm VI/EN + sáng/tối và tên người dùng trên thanh trên; 768–1023px dải biểu tượng (mặc định), cụm chuyển vào menu người dùng;
+// Điểm gãy: ≥1024px thanh bên đầy đủ (mặc định), tên người dùng trên thanh trên; 768–1023px dải biểu tượng (mặc định);
 // <768px không có thanh bên cố định, nút menu mở ngăn kéo (AC-ALL-05.6, AC-ALL-07.3, .6).
 import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
@@ -17,7 +17,6 @@ import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { UserMenu } from './UserMenu';
-import { UtilityCluster } from './UtilityCluster';
 import { useMediaQuery } from './useMediaQuery';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
@@ -84,12 +83,10 @@ export function AppLayout() {
           <Breadcrumb />
 
           <div className="flex shrink-0 items-center gap-2">
-            {isLg && <UtilityCluster />}
             <UserMenu
               fullName={user.fullName}
               roleName={user.roleName}
               showText={isLg}
-              extra={isLg ? undefined : <UtilityCluster />}
               apiDocsHref={can(user, API_DOCS_LINK.permission) ? API_DOCS_LINK.to : undefined}
               onChangePassword={() => setDialog(true)}
               onLogout={() => void logout()}

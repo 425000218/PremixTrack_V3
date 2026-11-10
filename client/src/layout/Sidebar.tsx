@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import { groupMenu, isActivePath, type MenuItem } from './menu';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
+import { UtilityCluster } from './UtilityCluster';
 import type { SidebarMode } from './sidebar/sidebarMode';
 
 export const DRAWER_ID = 'app-drawer';
@@ -121,6 +122,10 @@ export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode 
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           <NavList items={items} collapsed={mode !== 'full'} />
         </div>
+        {/* Chân thanh bên: VI/EN và Sáng/Tối/Theo máy (như bản FE). Dải biểu tượng chỉ rộng 80px nên các nút xếp dọc. */}
+        <div className="flex shrink-0 justify-center border-t border-line p-2">
+          <UtilityCluster vertical={mode !== 'full'} />
+        </div>
       </div>
     </aside>
   );
@@ -221,6 +226,9 @@ export function NavDrawer({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <NavList items={items} collapsed={false} />
+        </div>
+        <div className="flex shrink-0 justify-center border-t border-line p-2">
+          <UtilityCluster />
         </div>
       </div>
     </div>

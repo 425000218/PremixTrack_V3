@@ -140,10 +140,18 @@ describe('AC-LAY-02.4, .5: menu người dùng', () => {
     expect(menu).toContain('buttonRef.current?.focus()');
     expect(menu).toContain("addEventListener('mousedown'");
   });
-  it('cụm VI/EN + sáng/tối ở thanh trên từ 1024px, dưới đó nằm trong popover; tên chỉ hiện từ 1024px (dưới đó là icon)', () => {
-    expect(layout).toContain('{isLg && <UtilityCluster />}');
-    expect(layout).toContain('extra={isLg ? undefined : <UtilityCluster />}');
+  it('AC-LAY-06.1: thanh trên không còn cụm VI/EN + sáng/tối (chuyển xuống chân thanh bên); tên chỉ hiện từ 1024px (dưới đó là icon)', () => {
+    expect(layout).not.toContain('UtilityCluster');
     expect(layout).toContain('showText={isLg}');
+  });
+  it('AC-LAY-06.1: chân thanh bên có cụm (xếp dọc khi không đầy đủ) và chân ngăn kéo có cụm; mỗi nút giữ aria-pressed', () => {
+    const sidebar = read('layout/Sidebar.tsx');
+    expect(sidebar).toContain("import { UtilityCluster } from './UtilityCluster'");
+    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} />");
+    expect(sidebar.match(/<UtilityCluster\b/g)?.length).toBe(2); // Sidebar + NavDrawer
+    expect(read('layout/UtilityCluster.tsx')).toContain('vertical');
+    expect(read('i18n/LanguageSwitch.tsx')).toContain('aria-pressed');
+    expect(read('theme/ThemeToggle.tsx')).toContain('aria-pressed');
   });
   it('không mã màu thô trong các file mới', () => {
     for (const f of ['layout/UserMenu.tsx', 'layout/Breadcrumb.tsx', 'layout/AppLayout.tsx', 'layout/Sidebar.tsx']) {
