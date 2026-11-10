@@ -1,13 +1,13 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 10/11/2026 (lịch sử mục 3z8: PR #76 → #109, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c0f101e`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 10/11/2026 (lịch sử mục 3z8 và L1: PR #76 → #111, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c0f101e`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
 ## 1. Đang ở đâu
 
 - Chức năng F01 → F08 (bước 0 → 15), tra cứu Điều chuyển (TO), BR-48, ma trận quyền mới, refresh token, song ngữ VI/EN, nhận diện LHU, khung giao diện mới, file chốt dự báo (BR-55 → BR-57) đã ở `dev`.
-- `dev` đang ở `d085042` (PR #110 là merge cuối). Production LXC 101 chạy `dev` `c0f101e` (`:prev` = `ccd5028`).
+- `dev` đang ở `7b456b4` (PR #111 là merge cuối; #110, #111 chỉ tài liệu). Production LXC 101 chạy `dev` `c0f101e` (`:prev` = `ccd5028`).
 - `npm run test:db` 263 PASS, 1 skipped, 0 FAIL (10/11/2026, `dev` `c0f101e`, DB NUC, sau migration 008). Migration 008 đã chạy trên `PremixTrack_V3` (ADMIN 21 → 31 dòng quyền, lịch sử mục 3z8).
 - Q-052 làm xong ở #109 (BR-59: quyền cấp hoặc gán phải nằm trong quyền của người thao tác); chưa kiểm BR-59 trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11. Báo cáo, slide, deploy chạy song song.
@@ -47,6 +47,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | UI2 | Đợt 06 → 08/11: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, BR-58 | `DONE` | #76 – #95 | 3z8 |
 | UI3 | Dọn nợ kỹ thuật, khung Đề nghị mua / Kế hoạch giao, chọn cả file, z-index, thanh cố định, BR-59 | `DONE` | #97 – #109 | 3z8 |
 | TD | Cập nhật tiến độ 10/11 (`c0f101e`, test:db xanh, migration 008) | `DONE` | #108, #110 | 3z8 |
+| TD2 | Tách `tien-do.md` (186 KB → 9 KB), đổi quy trình ghi tiến độ, bỏ qua `.claude/worktrees/` | `DONE` | #111 | L1 |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
@@ -60,15 +61,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 
 ## 4. Việc chờ chủ dự án
 
-Chỉ giữ mục chưa xong (các mục đã gạch nằm trong file lịch sử, mục 4 cũ). Mục bỏ vì đã có bằng chứng xong (PR đã merge, `test:db` 263 PASS 10/11) liệt kê trong mô tả PR của task tách tiến độ.
+Chỉ giữ mục chưa xong (các mục đã gạch nằm trong file lịch sử, mục 4 cũ). Đã bỏ ngày 10/11/2026 vì xong: Q-003 (`RESOLVED` 27/10), Q-026 và Q-028 (`CONFIRMED` 27/10, đặc tả 5.9 đã sửa 28/10), nạp file Master thật (DB có Master và 72 cặp, ngày chốt 30/10). Chi tiết: lịch sử mục L1.
 
-1. Trả lời trong `docs/open-questions.md`: Q-003 (chống ghi đè lưới F07; bước 10 đã xong, đối chiếu xem đã chốt chưa).
-2. Câu hỏi gửi giảng viên vẫn đang treo (chủ dự án đã chốt phương án nhóm 28/10/2026, **chờ giảng viên xác nhận**): Q-N02, Q-N03, Q-N04, R1, R2, Q-023, Q-005. ~~Q-N05~~ đã chốt: chủ dự án chọn Hybrid 01/11/2026 (Q-012) và báo giảng viên đã chốt đúng phương án này (chưa có văn bản, nếu có thì dán vào `open-questions.md`).
-3. Trả lời Q-058 (deploy LXC 101: thư mục import/export, tên thư mục hoa/thường, HĐH và Node, reverse proxy/HTTPS, vị trí DB và chuỗi kết nối, systemd/pm2, cách cập nhật).
-4. Quy trình PR (lịch sử mục 2b PR-4): đặt ruleset cho `dev` (Settings → Rules → Rulesets) nếu chưa đặt; `rules.md` chỉ yêu cầu CI xanh.
-5. Bước 4: sao lưu DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
-6. Bước 14: trả lời Q-026 (không chặn).
-7. Bước 15: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
-8. Triển khai LXC 101/102 (lịch sử mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`): đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11; báo cáo, slide, deploy song song từ nay.
-9. Giao diện LHU: còn `ui-de-nghi-mua` (chờ xác nhận); kiểm BR-59 trên bản chạy thật (xem 3l).
-10. Nhập lead time NCC nhập khẩu nếu cần (4 NCC IMPORT đang để trống; lịch sử mục 3z8).
+1. Câu hỏi gửi giảng viên vẫn đang treo (chủ dự án đã chốt phương án nhóm 28/10/2026, **chờ giảng viên xác nhận**): Q-N02, Q-N03, Q-N04, R1, R2, Q-023, Q-005. ~~Q-N05~~ đã chốt: chủ dự án chọn Hybrid 01/11/2026 (Q-012) và báo giảng viên đã chốt đúng phương án này (chưa có văn bản, nếu có thì dán vào `open-questions.md`).
+2. Trả lời Q-058 (deploy LXC 101: thư mục import/export, tên thư mục hoa/thường, HĐH và Node, reverse proxy/HTTPS, vị trí DB và chuỗi kết nối, systemd/pm2, cách cập nhật).
+3. Quy trình PR (lịch sử mục 2b PR-4): đặt ruleset cho `dev` (Settings → Rules → Rulesets) nếu chưa đặt; `rules.md` chỉ yêu cầu CI xanh.
+4. Triển khai LXC 101/102 (lịch sử mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`): đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11; báo cáo, slide, deploy song song từ nay.
+5. Giao diện LHU: còn `ui-de-nghi-mua` (chờ xác nhận); kiểm BR-59 trên bản chạy thật (xem 3l).
+6. Nhập lead time NCC nhập khẩu nếu cần (4 NCC IMPORT đang để trống; lịch sử mục 3z8).
