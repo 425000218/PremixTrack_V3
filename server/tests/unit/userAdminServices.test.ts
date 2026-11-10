@@ -16,6 +16,7 @@ import { ASSIGN_FACTORIES_FIRST, UpdateUserService } from '../../src/modules/aut
 import type { UserAdminActor } from '../../src/modules/auth/services/user-admin.support.js';
 import { ListFactoriesService } from '../../src/modules/master-data/services/list-factories.service.js';
 import { toAuthUser } from '../../src/modules/auth/ports.js';
+import { seedPermissions } from '../fixtures/seedRoles.js';
 import { FakeAuthUserRepository, FakeClock, FakeHasher, FakeRefreshTokenRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { fakeFactories, FakeFactoryRepository, FakeRoleRepository, FakeUserAccountRepository } from '../support/userAdminFakes.js';
 
@@ -79,7 +80,8 @@ function setup(): Ctx {
     fakeUser(ADMIN2_ID, 'thu.admin2', 'ADMIN', 'h:x'),
   ]);
   const roles = new FakeRoleRepository();
-  roles.addRole('USER_ADMIN', ['user.view', 'user.create', 'user.update', 'user.delete']);
+  // BR-59: helper có thêm 6 quyền của VIEWER để gán được VIEWER; PLANNER (20 quyền) vượt tập quyền của helper.
+  roles.addRole('USER_ADMIN', ['user.view', 'user.create', 'user.update', 'user.delete', ...seedPermissions('VIEWER')]);
   const helperRole = roles.find('USER_ADMIN')!;
   auth.users.set(HELPER_ID, {
     passwordHash: 'h:x',
@@ -169,6 +171,17 @@ describe('CreateUserService', () => {
     await expect(service.execute({ actor: c.helper, username: 'nm.d', fullName: 'D', role: 'VIEWER', password: 'tam-thoi-1' })).resolves.toMatchObject({ role: 'VIEWER' });
   });
 
+  it('AC-ADM-04.9: gán vai trò có quyền ngoài tập quyền của mình (PLANNER, 20 quyền) → 403 + nhật ký FAILURE, không tạo; ADMIN không bị chặn', async () => {
+    const err = await service.execute({ actor: c.helper, username: 'nm.e', fullName: 'E', role: 'PLANNER', password: 'tam-thoi-1' }).catch((e) => e);
+    expect(err).toBeInstanceOf(ForbiddenError);
+    const missing = c.roles.find('PLANNER')!.permissions.filter((p) => !c.helper.user.permissions.includes(p));
+    expect(missing.length).toBeGreaterThan(0);
+    expect(err.details).toEqual(missing.map((p) => ({ field: 'permissions', message: `Bạn không có quyền ${p}` })));
+    expect(c.audit.entries).toEqual([expect.objectContaining({ action: 'user.create', result: 'FAILURE', entityKey: 'nm.e', userId: HELPER_ID })]);
+    expect(c.accounts.calls).toEqual([]);
+    await expect(service.execute({ actor: c.admin, username: 'nm.f', fullName: 'F', role: 'PLANNER', password: 'tam-thoi-1' })).resolves.toMatchObject({ role: 'PLANNER' });
+  });
+
   it('trùng username: lỗi 50409 của SP đi thẳng lên (Exception Filter đổi 409)', async () => {
     await expect(service.execute({ actor: c.admin, username: 'thu.planner', fullName: 'P', role: 'VIEWER', password: 'tam-thoi-1' })).rejects.toMatchObject({ number: 50409 });
   });
@@ -210,6 +223,18 @@ describe('UpdateUserService', () => {
     await expect(service.execute({ actor: c.helper, userId: ADMIN2_ID, ...base, role: 'ADMIN', isActive: false })).rejects.toThrow(ADMIN_ONLY_MESSAGE);
     await expect(service.execute({ actor: c.helper, userId: PLANNER_ID, ...base, role: 'ADMIN' })).rejects.toThrow(ADMIN_ONLY_MESSAGE);
     await expect(service.execute({ actor: c.helper, userId: PLANNER_ID, ...base, isActive: false })).resolves.toMatchObject({ isActive: false });
+  });
+
+  it('AC-ADM-04.9: đổi sang vai trò mạnh hơn mình → 403 + nhật ký FAILURE; sang vai trò trong tập quyền của mình được; giữ vai trò cũ thì sửa tên, khóa không bị kiểm', async () => {
+    // helper (quyền user.* + 6 quyền VIEWER) đổi FACTORY_ID (FACTORY, 10 quyền) sang PLANNER (20 quyền) → vượt.
+    await expect(service.execute({ actor: c.helper, userId: FACTORY_ID, ...base, role: 'PLANNER' })).rejects.toThrow(ForbiddenError);
+    expect(c.audit.entries).toEqual([expect.objectContaining({ action: 'user.update', result: 'FAILURE', entityKey: String(FACTORY_ID), userId: HELPER_ID })]);
+    expect(c.accounts.calls).toEqual([]);
+    // PLANNER_ID đang giữ PLANNER (mạnh hơn helper): sửa tên và khóa không phải "gán" nên qua.
+    await expect(service.execute({ actor: c.helper, userId: PLANNER_ID, ...base, fullName: 'Tên khác' })).resolves.toMatchObject({ role: 'PLANNER', fullName: 'Tên khác' });
+    // Sang VIEWER (6 quyền ⊆ quyền của helper) được; ADMIN đổi sang PLANNER không bị chặn.
+    await expect(service.execute({ actor: c.helper, userId: PLANNER_ID, ...base, role: 'VIEWER' })).resolves.toMatchObject({ role: 'VIEWER' });
+    await expect(service.execute({ actor: c.admin, userId: FACTORY_ID, ...base, role: 'PLANNER', factoryIds: undefined })).resolves.toMatchObject({ role: 'PLANNER' });
   });
 
   it('AC-T39.03: sang vai trò ASSIGNED khi chưa có nhà máy → 400; đã có nhà máy thì được', async () => {

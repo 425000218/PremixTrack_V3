@@ -15,6 +15,7 @@ import { AppConfigModule } from '../../src/config/config.module.js';
 import { DatabaseModule } from '../../src/database/database.module.js';
 import { REFRESH_TOKEN_REPOSITORY } from '../../src/modules/auth/ports.js';
 import { FakeRefreshTokenRepository } from '../support/authFakes.js';
+import { seedPermissions } from '../fixtures/seedRoles.js';
 import { AUTH_SERVICES, USER_ADMIN_SERVICES } from '../../src/modules/auth/auth.module.js';
 import { AuthController } from '../../src/modules/auth/controllers/auth.controller.js';
 import { RolesController } from '../../src/modules/auth/controllers/roles.controller.js';
@@ -63,7 +64,8 @@ async function createApp(): Promise<TestApp> {
   ]);
   const roles = new FakeRoleRepository();
   // Vai trò tự tạo có user.* nhưng KHÔNG có role.view và không phải ADMIN (A7).
-  roles.addRole('USER_ADMIN', ['user.view', 'user.create', 'user.update', 'user.delete']);
+  // BR-59: kèm 6 quyền của VIEWER để gán được VIEWER; PLANNER (20 quyền) vượt tập quyền của USER_ADMIN.
+  roles.addRole('USER_ADMIN', ['user.view', 'user.create', 'user.update', 'user.delete', ...seedPermissions('VIEWER')]);
   const helperRole = roles.find('USER_ADMIN')!;
   auth.users.set(ID.helper, {
     passwordHash: hashes.helper,
@@ -272,6 +274,19 @@ describe('POST /users (AC-01.05, AC-01b.C1, C2, A7)', () => {
     await t.http().post('/api/v1/users').set(bearer(helper)).send({ username: 'nm.len', fullName: 'L', role: 'ADMIN', password: 'tam-thoi-1' }).expect(403);
     expect(t.audit.entries.filter((e) => e.action === 'user.create' && e.result === 'FAILURE')).toHaveLength(1);
     await t.http().post('/api/v1/users').set(bearer(helper)).send({ username: 'nm.thuong', fullName: 'T', role: 'VIEWER', password: 'tam-thoi-1' }).expect(201);
+  });
+});
+
+describe('AC-ADM-04.9: POST /users chặn gán vai trò mạnh hơn người gọi (BR-59)', () => {
+  it('USER_ADMIN gán PLANNER → 403 kèm mã vượt, nhật ký FAILURE, không tạo; ADMIN gán PLANNER → 201', async () => {
+    const t = await createApp();
+    const [admin, helper] = await Promise.all([loginAs(t, 'admin'), loginAs(t, 'helper')]);
+    const res = await t.http().post('/api/v1/users').set(bearer(helper)).send({ username: 'nm.leo', fullName: 'L', role: 'PLANNER', password: 'tam-thoi-1' }).expect(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(res.body.error.details.length).toBeGreaterThan(0);
+    expect(res.body.error.details.every((d: { field: string }) => d.field === 'permissions')).toBe(true);
+    expect(t.audit.entries.filter((e) => e.action === 'user.create' && e.result === 'FAILURE' && e.entityKey === 'nm.leo')).toHaveLength(1);
+    await t.http().post('/api/v1/users').set(bearer(admin)).send({ username: 'nm.leo', fullName: 'L', role: 'PLANNER', password: 'tam-thoi-1' }).expect(201);
   });
 });
 

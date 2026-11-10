@@ -262,6 +262,8 @@ Nguồn: bảng `sys_Audit_Log`; đặc tả E.3 bước 14; G2a.
 - **AC-ADM-04.5 (Error):** Given vai trò còn người dùng; When xóa; Then 409 kèm số người.
 - **AC-ADM-04.6 (Happy):** Given vai trò ADMIN (chủ dự án quyết 08/11/2026, BR-58); When xem Phân quyền hoặc `GET /roles`, hoặc người ADMIN gọi API bất kỳ; Then ADMIN có đủ mọi mã trong danh mục (kể cả `import.run`, mã thêm sau), hiển thị đã chọn và khóa; vai trò khác vẫn sửa được.
 - **AC-ADM-04.7 (Security):** Given dòng `sys_Role_Permission` của ADMIN thiếu hoặc thừa mã lạ; When tính quyền; Then vẫn đủ mọi mã trong danh mục, mã lạ bị bỏ; mã quyền không có trong danh mục luôn bị từ chối (G5).
+- **AC-ADM-04.8 (Security, BR-59):** Given người có `role.manage` nhưng không phải ADMIN (vd PLANNER được thêm `role.manage`, có 20 quyền); When tạo hoặc sửa vai trò (kể cả vai trò của chính mình) với mã quyền ngoài tập quyền của mình; Then 403 `FORBIDDEN`, `details` nêu các mã vượt, nhật ký FAILURE, vai trò không đổi. Chỉ chọn trong quyền của mình thì được; ADMIN (đủ mọi mã) không bị chặn.
+- **AC-ADM-04.9 (Security, BR-59):** Given người có `user.update` (hoặc `user.create`) nhưng không phải ADMIN; When tạo tài khoản với vai trò, hoặc đổi vai trò của tài khoản sang vai trò, có quyền ngoài tập quyền của mình; Then 403, nhật ký FAILURE, tài khoản không đổi. Vai trò có tập quyền nằm trong quyền của mình thì gán được; sửa họ tên, khóa người giữ nguyên vai trò không bị kiểm; A7 (AC-ADM-01.3) vẫn áp dụng.
 Nguồn: đặc tả 3.3 (A1 → A4); AC-T39.02 → AC-T39.06, AC-T40.xx.
 
 #### US-ADM-05: Sửa cấu hình chung và thuộc tính danh mục (F02b) · `ĐÃ CÓ` (bước 9, 26/10/2026)
