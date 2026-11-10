@@ -47,12 +47,16 @@ Bạn là Full-stack Senior Software Architect và Developer (NestJS, SQL Server
 ## Lệnh đã xác minh (15/10/2026)
 `server/`: `npm install`, `npm run build`, `npm test`, `npm run start:dev`. `client/`: `npm install`, `npm run build`, `npm run dev`. CSDL: `database/scripts/run-sql.ps1` (chờ chủ dự án duyệt trước khi chạy lên SQL Server). Chi tiết: `docs/operations/local-development.md`.
 
-## Phiên làm việc
-- **Mỗi task một phiên** (một cuộc trò chuyện), **mỗi task một nhánh + một PR**. Xong task (bàn giao, mở PR) thì mở phiên mới cho task kế tiếp.
-- Đầu phiên: đọc `docs/tien-do.md` thay vì dựa vào lịch sử trò chuyện cũ; `git switch dev && git pull`, rồi tạo nhánh con `feat/bNN-<mô-tả>` (việc quy trình, tài liệu: `chore/<mô-tả>`).
-- Cuối task: chạy skill `verify-change`, rồi làm theo `.agent/rules.md` mục Git (commit, push, PR, điều kiện merge). Đó là nơi duy nhất ghi quy trình PR.
-- Cuối phiên: cập nhật `docs/tien-do.md` (bước, ngày, kết quả, `NOT_RUN` kèm lý do).
-- Chỉ compact khi một task kéo dài quá dung lượng; trước khi compact, ghi phần đang làm dở vào `docs/tien-do.md`.
+## Quy trình một task
+1. Mỗi task một phiên (một cuộc trò chuyện), một nhánh, một PR. Xong bàn giao (mở PR) thì mở phiên mới cho task kế tiếp.
+2. Đầu phiên: đọc `docs/tien-do.md` (bản gọn, không phải lịch sử), `.agent/rules.md` và task; `git switch dev && git pull`; tạo nhánh con `feat/bNN-<mô-tả>` (việc quy trình, tài liệu: `chore/<mô-tả>`).
+3. Kiểm "Sẵn sàng code" (5 điều kiện ở mục Bắt đầu). Thiếu điều kiện nào thì dừng, báo.
+4. Lập plan `docs/plans/TASK-xxx-plan.md` chỉ khi đổi nhiều thành phần, dữ liệu, quyền hoặc API.
+5. Làm theo thứ tự stored procedure → API → giao diện, dùng skill đúng trigger, đối chiếu AC sau từng bước.
+6. Cuối task: chạy skill `verify-change`, mở PR theo `.agent/rules.md` mục Git (nơi duy nhất ghi quy trình PR). Mô tả PR là bản bàn giao, có dòng "Đề xuất cập nhật tiến độ".
+7. Phiên task **không sửa** `docs/tien-do.md` hay `docs/lich-su/*`, để hai PR chạy song song không xung đột. Phiên điều phối cập nhật: một dòng trạng thái trong bảng mục 1, mục 4 nếu có việc chờ, và chép tóm tắt ≤ 10 dòng thành mục L<n> ở cuối `docs/lich-su/tien-do-lich-su.md`.
+8. `docs/tien-do.md` không vượt 20 KB; quá thì phiên điều phối chuyển các dòng `DONE` lâu sang file lịch sử.
+9. Chỉ compact khi một task vượt dung lượng; trước khi compact, ghi phần dở dang vào mô tả PR nháp hoặc báo phiên điều phối.
 
 ## Bàn giao
 Viết theo mẫu bàn giao của skill `verify-change` (thay đổi, AC kèm bằng chứng, kiểm tra đã chạy, `NOT_RUN` kèm lý do, G1–G10, docs đã cập nhật, vấn đề còn lại, `READY_FOR_REVIEW` hoặc `BLOCKED`). Bản này là mô tả PR; khi báo lại chủ dự án kèm link PR và trạng thái CI.

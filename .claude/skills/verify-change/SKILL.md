@@ -37,10 +37,10 @@ Task và AC; đặc tả E.4 (mỗi module phải nộp gì); diff hiện tại;
    - Không có secret, IP nội bộ, chuỗi kết nối, dữ liệu thật trong diff.
    - Không có thay đổi ngoài phạm vi task; không có module nghiệp vụ, SP, schema, seed chép từ `Premix_GE`.
 8. Đối chiếu E.4 (User Story, AC, SP, DTO, Guard, phân trang, audit, Swagger, test) cho module của task.
-9. Kiểm docs bị ảnh hưởng đã cập nhật (`docs/tien-do.md` luôn cập nhật; `docs/chuyen-giao/TRUY-VET-AC.md` cập nhật dòng AC của task: test, trạng thái; `USER-STORIES.md` đổi nhãn `CHƯA LÀM` → `ĐÃ CÓ` khi story xong).
+9. Kiểm docs bị ảnh hưởng đã cập nhật (tiến độ ghi trong mô tả PR (dòng "Đề xuất cập nhật tiến độ"), không sửa `docs/tien-do.md`; `docs/chuyen-giao/TRUY-VET-AC.md` cập nhật dòng AC của task: test, trạng thái; `USER-STORIES.md` đổi nhãn `CHƯA LÀM` → `ĐÃ CÓ` khi story xong).
 10. Viết bàn giao theo mẫu dưới. Bản bàn giao chính là **mô tả PR** (quy trình PR ở `.agent/rules.md` mục Git); lưu tạm ở thư mục nháp, không commit.
 11. Mở PR: commit lên nhánh con (`feat/bNN-<mô-tả>` hoặc `chore/<mô-tả>`, không phải `dev`), `git push -u origin <nhánh>`, rồi `gh pr create --base dev --title "Bước NN (Fxx): <tóm tắt>" --body-file <file bàn giao>`. Không approve, không bật auto-merge, không push thẳng `dev`. Chỉ merge khi CI xanh và các AC đã PASS hoặc NOT_RUN có lý do (`.agent/rules.md` mục Git).
-12. Đọc CI của PR (`gh pr checks <số PR>`); CI đỏ thì sửa nguyên nhân trên nhánh con rồi push lại. Ghi link PR và trạng thái CI vào `docs/tien-do.md`, báo chủ dự án.
+12. Đọc CI của PR (`gh pr checks <số PR>`); CI đỏ thì sửa nguyên nhân trên nhánh con rồi push lại. Ghi link PR và trạng thái CI vào mô tả PR (dòng "Đề xuất cập nhật tiến độ"), báo chủ dự án.
 
 ## Mẫu bàn giao (dùng làm mô tả PR)
 ```
@@ -53,6 +53,7 @@ SP thay đổi: <từng `usp_…`: thêm / sửa tham số, cột trả về gì
 Kiểm tra chưa chạy: <NOT_RUN và lý do; test:db không chạy trên CI>
 Chốt chặn G1–G10: <từng dòng PASS / FAIL / NOT_RUN / không áp dụng>
 Docs cập nhật: <đường dẫn>
+Đề xuất cập nhật tiến độ: <dòng trạng thái mới cho bảng + tóm tắt ≤ 10 dòng cho file lịch sử>
 Vấn đề còn lại: <Q-xxx, rủi ro, hoặc không có>
 Trạng thái đề xuất: READY_FOR_REVIEW hoặc BLOCKED
 Việc chủ dự án làm sau khi merge: <chạy SP, test:db, kiểm tay… hoặc không có>
