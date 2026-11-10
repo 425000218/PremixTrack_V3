@@ -847,3 +847,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. ~~Còn: khóa hoặc đổi mật khẩu `demo_*` và `FULL` trước khi mở ngoài; dọn dữ liệu thử; thu hồi token GitHub `LXC101`, `GitRepo`~~ (chủ dự án báo đã làm xong 08/11/2026). Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11 (chủ dự án xác nhận 06/11); báo cáo, slide, deploy song song từ nay.
 22. Giao diện LHU (mục 3z5, 3z7, 3z8): M0 → M4, đợt 05/11 (#68, #71–#75) và đợt 06 → 08/11 (#76 → #95: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, ADMIN đủ quyền) đã merge và deploy tới `10c91d1`; Q-061 làm xong ở #77. Còn: `ui-de-nghi-mua` (chờ xác nhận), áp khung mới cho Đề nghị mua và Kế hoạch giao.
 23. Sau đợt 08/11 (mục 3z8): chạy lại `npm run test:db` (xác nhận ca vai trò đã qua); duyệt lệnh SQL cho PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`; migration 008 (tùy chọn); nhập lead time NCC nhập khẩu nếu cần; ~~khóa/đổi mật khẩu `admin`, `demo_*`, `FULL` trước khi mở cho người ngoài~~ (chủ dự án báo đã làm 08/11/2026, kèm dọn dữ liệu thử và thu hồi token GitHub).
+
+## L1. 10/11/2026: tách tiến độ, đổi quy trình ghi tiến độ (PR #111, `7b456b4`)
+
+- `docs/tien-do.md` 186.788 B → 8.903 B; bản gốc nguyên văn ở đầu file này (chỉ thêm 6 dòng đầu). Con trỏ "tien-do mục ..." ở 9 file đổi sang file này.
+- Quy trình mới (`AGENTS.md` mục "Quy trình một task"): phiên task không sửa `tien-do.md` và file này; ghi dòng "Đề xuất cập nhật tiến độ" trong mô tả PR; phiên điều phối cập nhật. Trần 20 KB cho `tien-do.md`.
+- `.gitignore` thêm `.claude/worktrees/`. `CLAUDE.md` và `.skill/*` không đổi (khung giảng viên giữ nguyên).
+- Ngoài phạm vi, làm sau: cảnh báo CI khi `tien-do.md` > 20 KB; dọn trùng lặp `rules.md`/skill/`AGENTS.md` sau khi nộp; `.claude/rules/` (cần kiểm phiên bản và Antigravity).
+- Cùng ngày: BR-59 (Q-052, #109), migration 008 chạy trên DB NUC, `test:db` 263 PASS, deploy `c0f101e`; Q-004 (a), Q-001 (i) `CONFIRMED`.
