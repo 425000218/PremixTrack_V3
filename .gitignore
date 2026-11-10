@@ -43,3 +43,6 @@ docs/MOCK_DT/
 # Playwright MCP (công cụ hỗ trợ code, chỉ cục bộ)
 .playwright-mcp/
 .mcp.json
+
+# Worktree cục bộ của Claude Code
+.claude/worktrees/

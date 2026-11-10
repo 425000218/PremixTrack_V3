@@ -114,7 +114,7 @@ Mỗi nhóm một commit trong cùng một PR vào `dev`, tên ca test có mã R
 3. Cấu hình `TRUST_PROXY` (RS-03) hoặc ghi tài liệu vận hành.
 4. `server/package-lock.json` bằng `npm audit fix` (RS-04), chạy lại build và test.
 5. Giao diện: RS-09, RS-14.
-6. Tài liệu: RS-11, ghi nhận RS-05, 06, 08, 10, 13, 15 vào `docs/open-questions.md`/`tien-do.md` mục "Rà soát chéo 28/10/2026".
+6. Tài liệu: RS-11, ghi nhận RS-05, 06, 08, 10, 13, 15 vào `docs/open-questions.md`/`docs/lich-su/tien-do-lich-su.md` mục 3y.
 
 Không có bước nào đụng SP hay schema.
 

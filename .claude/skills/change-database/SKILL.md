@@ -12,7 +12,7 @@ Giữ CSDL đúng thiết kế (tên bảng, tên cột của FE — K3), không
 - Viết hoặc sửa repository ghi nhiều bảng, xóa rồi chèn theo phạm vi, cập nhật theo khóa.
 
 ## Điều kiện trước
-- Thay đổi schema phải có quyết định đã chốt (đặc tả Phụ lục A, task, hoặc chủ dự án đồng ý trong phiên) và ghi vào `docs/tien-do.md` hoặc task.
+- Thay đổi schema phải có quyết định đã chốt (đặc tả Phụ lục A, task, hoặc chủ dự án đồng ý trong phiên) và ghi trong mô tả PR (dòng "Đề xuất cập nhật tiến độ") hoặc task.
 - **Mọi lệnh ghi lên SQL Server** (tạo DB, login, chạy schema, seed, SP, migration) phải được chủ dự án duyệt từng lần; agent soạn sẵn lệnh, chủ dự án chạy hoặc cho phép chạy.
 - Chỉ chạy trên DB `PremixTrack_V3`. Không đụng `PremixTrackDB` (bản deploy cũ, LXC 102) và `PremixTrack_DB` (của GE). Không dùng database thật của doanh nghiệp.
 - Thông tin kết nối lấy từ biến môi trường (`SQLCMDSERVER`, `SQLCMDUSER`, `SQLCMDPASSWORD`) hoặc `server/.env`; không ghi vào lệnh trong docs, log, chat.
@@ -35,7 +35,7 @@ Giữ CSDL đúng thiết kế (tên bảng, tên cột của FE — K3), không
    e. Đọc rồi ghi đồng thời: `WITH (UPDLOCK, HOLDLOCK)` trong transaction. Ghi nhiều dòng: table-valued parameter (`database/procedures/_types/`).
 4. Chạy: `database/scripts/run-sql.ps1` (luôn `sqlcmd -f 65001 -b -I`) — chỉ sau khi chủ dự án duyệt. Kiểm số bảng, FK, CHECK, UNIQUE bằng `npm run test:db` (G2) và quét `sys.sql_modules` không có chữ hỏng (G1).
 5. Với code ghi dữ liệu: nhiều bảng trong một transaction; tham số khai kiểu; test tích hợp chạy trong transaction rồi hoàn tác: nạp lại không trùng, lỗi giữa chừng không để dữ liệu dở dang.
-6. Cập nhật docs: đặc tả (nếu được duyệt), feature liên quan, `docs/operations/local-development.md` nếu có lệnh mới, `docs/tien-do.md`.
+6. Cập nhật docs: đặc tả (nếu được duyệt), feature liên quan, `docs/operations/local-development.md` nếu có lệnh mới; tiến độ ghi trong mô tả PR (dòng "Đề xuất cập nhật tiến độ"), phiên điều phối cập nhật `docs/tien-do.md`.
 
 ## Khi thất bại
 - Lỗi khi chạy script: đọc thông báo SQL Server, sửa đúng chỗ, soạn lại lệnh cho chủ dự án chạy lại.

@@ -1,6 +1,6 @@
 # TASK-UI-BRAND — Giao diện thương hiệu ĐH Lạc Hồng, phẳng, sidebar (kế hoạch, 03/11/2026)
 
-Nguồn: `docs/open-questions.md` Q-060 (chủ dự án chốt 03/11/2026), `docs/tien-do.md` mục 3z5 (yêu cầu gốc), `docs/chuyen-giao/USER-STORIES.md` (`US-ALL-06`, `US-ALL-07`), `docs/modules/M13-giao-dien-thuong-hieu.md`, đặc tả mục 9 và 11, `docs/chuyen-giao/TRUY-VET-AC.md` mục 3d, `docs/flows/USER-FLOWS.md` UF-16, `.agent/rules.md`.
+Nguồn: `docs/open-questions.md` Q-060 (chủ dự án chốt 03/11/2026), `docs/lich-su/tien-do-lich-su.md` mục 3z5 (yêu cầu gốc), `docs/chuyen-giao/USER-STORIES.md` (`US-ALL-06`, `US-ALL-07`), `docs/modules/M13-giao-dien-thuong-hieu.md`, đặc tả mục 9 và 11, `docs/chuyen-giao/TRUY-VET-AC.md` mục 3d, `docs/flows/USER-FLOWS.md` UF-16, `.agent/rules.md`.
 Hạn: đóng băng code 09/11/2026 (Q-019). Một mốc = một nhánh = một PR vào `dev`; **M0 (nhánh `chore/story-ui-brand`, PR chứa file này) chỉ có tài liệu**, M1 → M4 là mốc code. Mỗi mốc chủ dự án duyệt rồi mới sang mốc sau.
 
 ## 1. Vì sao làm, làm gì
@@ -34,7 +34,7 @@ Thư viện: **không thêm** (`DANH-SACH-CONG-NGHE-XIN-DUYET.md` không đổi;
 
 ### M2 — Khung: header, logo, sidebar · nhánh `feat/b25-ui-khung` (sau M1)
 - **Chạm:** `client/src/layout/` (`AppLayout.tsx`, `Sidebar.tsx`, `menu.ts`, `navIcons.tsx`, `BrandLogo.tsx`, `UtilityCluster.tsx`, `RouteGuards.tsx` chỉ nếu cần bố cục), `client/src/auth/LoginPage.tsx` (logo, cụm tiện ích), `client/public/brand/` (logo), `client/src/i18n/messages/layout.ts` và `auth.ts` (nhãn nhóm, `alt`, `aria-label`, đủ `vi` và `en`), test `uiShellMenu`. **Trước khi sửa:** đo số mục menu của bốn vai trò bằng tài khoản thật, ghi làm đáp án (QA T4 ghi 12/9/7/7).
-- **Logo:** chủ dự án chỉ có hai ảnh webp (bản ngang, bản dọc) gửi trong chat; M2 chép vào `client/public/brand/logo-lhu.*` (tên dự kiến). Nếu chủ dự án cung cấp SVG hoặc PNG nền trong suốt thì dùng bản đó; `alt` song ngữ; kích thước theo breakpoint; rà quyền dùng logo trường trước khi public (tien-do mục 3).
+- **Logo:** chủ dự án chỉ có hai ảnh webp (bản ngang, bản dọc) gửi trong chat; M2 chép vào `client/public/brand/logo-lhu.*` (tên dự kiến). Nếu chủ dự án cung cấp SVG hoặc PNG nền trong suốt thì dùng bản đó; `alt` song ngữ; kích thước theo breakpoint; rà quyền dùng logo trường trước khi public (`docs/lich-su/tien-do-lich-su.md` mục 3).
 - **AC kiểm:** `AC-ALL-06.9`, `AC-ALL-07.1 → .12`, `AC-ALL-06.12`, `.13`; `AC-ALL-05.6` siết thành `AC-ALL-07.6`.
 
 ### M3 — Component · nhánh `feat/b26-ui-component` (sau M1; làm sau M2 vì cùng Header/Dialog dễ lẫn, không chung file nên có thể đổi thứ tự nếu chủ dự án muốn)
@@ -49,7 +49,7 @@ Thư mục (số file, số dòng, `slate-`/`sky-`, đo 03/11/2026): `dashboard/
 Thư mục: `catalog/` (6, 1.555, 42/3), `imports/` (8, 1.215, 80/3), `blocks/` (3, 445, 6/0), `transfers/` (3, 409, 16/8), `users/` (3, 654, 15/0), `roles/` (3, 529, 30/6), `audit/` (3, 355, 20/0), `data-freshness/` (2, 52), `home/` (1, 50), `health/` (1, 108, 16/0), phần còn lại của `auth/`. Khối miễn trừ "quản trị" về 0; **xóa ghi đè `sky`/`slate`** (M4b là mốc cuối nên làm sau cùng khi M4a đã vào `dev`; nếu hai PR vào `dev` lệch nhau thì xóa ghi đè ở PR sau). Ma trận quyền (`roles/`) giữ cuộn trong khung.
 
 ## 5. Kiểm giao diện thật cho từng mốc (không có test tự động thay thế)
-**Ma trận:** trang × {VI, EN} × {Sáng, Tối} × {375×812, 768×1024, 1280×800}. Trang (theo ma trận 13 màn của QA T4): Đăng nhập, Bảng điều khiển `/`, Vị thế `/position`, Chi tiết cặp, Tồn bị khóa, Kế hoạch giao, Đề nghị mua, Danh mục, Nạp dữ liệu, Điều chuyển, Tài khoản, Phân quyền, Nhật ký, Tài khoản của tôi (`/home`), trang "không có quyền". Tài khoản thử: `admin`, `demo_planner`, một tài khoản FACTORY và một VIEWER. Dùng tài khoản có sẵn; nếu phải tạo thêm (màn Tài khoản) thì ghi vào `docs/tien-do.md` mục 4 (tài khoản đã có nhật ký không xóa được, chỉ khóa; D3), vì tien-do mục 22 đã nhắc dọn các tài khoản thử còn lại.
+**Ma trận:** trang × {VI, EN} × {Sáng, Tối} × {375×812, 768×1024, 1280×800}. Trang (theo ma trận 13 màn của QA T4): Đăng nhập, Bảng điều khiển `/`, Vị thế `/position`, Chi tiết cặp, Tồn bị khóa, Kế hoạch giao, Đề nghị mua, Danh mục, Nạp dữ liệu, Điều chuyển, Tài khoản, Phân quyền, Nhật ký, Tài khoản của tôi (`/home`), trang "không có quyền". Tài khoản thử: `admin`, `demo_planner`, một tài khoản FACTORY và một VIEWER. Dùng tài khoản có sẵn; nếu phải tạo thêm (màn Tài khoản) thì ghi vào `docs/tien-do.md` mục 4 (tài khoản đã có nhật ký không xóa được, chỉ khóa; D3), vì `docs/lich-su/tien-do-lich-su.md` mục 4 (dòng 22 cũ) đã nhắc dọn các tài khoản thử còn lại.
 | Mốc | Phạm vi trình duyệt thật | Đo bắt buộc |
 |---|---|---|
 | M1 | **Mọi màn** (vì ghi đè thang màu đổi cả ứng dụng), chụp ảnh tập con: Đăng nhập, Vị thế, Danh mục, Phân quyền | tương phản mọi phần tử chữ ở hai chủ đề; `scrollWidth ≤ clientWidth`; request font toàn cùng nguồn; `document.fonts.check` ký tự có dấu; đổi `--brand-blue` rồi `--primary` ngay trong trình duyệt, đo màu nút/liên kết/focus ở ≥ 3 trang (AC-ALL-06.2) |
@@ -100,4 +100,4 @@ Cắt từ cuối: **M4 chỉ làm các màn dùng nhiều** (Vị thế, Dashbo
 13. Mermaid `UF-16` chưa chạy `mermaid.parse` (`NOT_RUN`, CI không kiểm).
 
 ## 10. Việc ngoài kế hoạch (ghi lại, không làm)
-Thêm ngôn ngữ; lưu độ rộng/trạng thái sidebar ở trình duyệt hay server; ảnh nền, hoạt ảnh, gradient; chế độ tương phản cao riêng; thay đổi bố cục nghiệp vụ của từng màn hình; dịch lỗi server; sửa bản FE hoặc `Premix_GE`; các việc nhỏ từ QA T4 chưa có PR (xem tien-do mục 3z4): làm khi tình cờ chạm đúng file ở M4, không mở rộng phạm vi.
+Thêm ngôn ngữ; lưu độ rộng/trạng thái sidebar ở trình duyệt hay server; ảnh nền, hoạt ảnh, gradient; chế độ tương phản cao riêng; thay đổi bố cục nghiệp vụ của từng màn hình; dịch lỗi server; sửa bản FE hoặc `Premix_GE`; các việc nhỏ từ QA T4 chưa có PR (xem `docs/lich-su/tien-do-lich-su.md` mục 3z4): làm khi tình cờ chạm đúng file ở M4, không mở rộng phạm vi.
