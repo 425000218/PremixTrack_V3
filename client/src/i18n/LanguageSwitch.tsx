@@ -1,11 +1,15 @@
-// Nút VI/EN nhỏ gọn, đặt ở Header (AppLayout) và góc trên màn Đăng nhập (AC-ALL-04.2). Hai nút bấm đổi, aria-pressed cho biết nút đang bật.
+// Nút VI/EN nhỏ gọn, đặt ở chân thanh bên/ngăn kéo (qua UtilityCluster, AC-LAY-06.1) và góc trên màn Đăng nhập (AC-ALL-04.2). `vertical` xếp dọc cho dải biểu tượng 80px. Hai nút bấm đổi, aria-pressed cho biết nút đang bật.
 import { useI18n } from './I18nProvider';
 import { LANGUAGES, type Language } from './storage';
 
-export function LanguageSwitch({ onBar = false }: { onBar?: boolean }) {
+export function LanguageSwitch({ onBar = false, vertical = false }: { onBar?: boolean; vertical?: boolean }) {
   const { language, setLanguage, t } = useI18n();
   return (
-    <div role="group" aria-label={t.common.language.group} className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}>
+    <div
+      role="group"
+      aria-label={t.common.language.group}
+      className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${vertical ? 'flex-col' : ''} ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}
+    >
       {LANGUAGES.map((l: Language) => (
         <button
           key={l}

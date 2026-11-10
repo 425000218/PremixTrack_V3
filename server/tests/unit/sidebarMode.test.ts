@@ -106,7 +106,8 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
     expect(sidebar).toContain("aria-expanded={mode === 'full'}");
     expect(sidebar).toContain('aria-controls={SIDEBAR_ID}');
     expect(sidebar).toContain("mode === 'full' ? t.toRail : mode === 'rail' ? t.hide : t.show");
-    expect(sidebar).not.toContain('border-t border-line p-2'); // nút cũ ở chân sidebar đã bỏ
+    // Nút thu gọn cũ ở chân sidebar đã bỏ; từ 10/11/2026 chân chỉ chứa cụm VI/EN + sáng/tối (AC-LAY-06.1), không có nút thu gọn.
+    expect(sidebar).not.toMatch(/border-t border-line p-2">\s*<(SidebarToggle|button)/);
   });
   it('AC-LAY-01.4: main giữ min-w-0 để co theo; dưới 768px vẫn là ngăn kéo, không đổi menu/quyền', () => {
     expect(layout).toContain('<main className="flex w-full min-w-0 flex-1');
