@@ -48,7 +48,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   - Log truy cập chuyển thành middleware ghi khi response kết thúc.
   - Hàm "hôm nay" thay bằng `todayIn` của bản FE.
   - Bỏ CORS mở cho mọi origin vì client dùng proxy.
-- **Bằng chứng:** commit `3d18848` (Bước 0); bảng review ở `docs/tien-do.md` mục 2; test `procedure-name.test.ts`, `configuration.test.ts`; chạy thử server với `DB_NAME` của DB cũ → từ chối khởi động.
+- **Bằng chứng:** commit `3d18848` (Bước 0); bảng review ở `docs/lich-su/tien-do-lich-su.md` mục 2; test `procedure-name.test.ts`, `configuration.test.ts`; chạy thử server với `DB_NAME` của DB cũ → từ chối khởi động.
 
 ## Prompt 2 — Exception Filter đổi THROW 504xx sang HTTP, lỗi 500 không lộ SQL
 
@@ -62,7 +62,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** Filter có bảng ánh xạ mã → HTTP, nhận diện lỗi trùng khóa, thêm 429 (`TooManyRequestsError`) ở bước 1.
 - **AI sai hoặc yếu ở đâu:** Thói quen mặc định của AI (thấy ở khung GE) là lấy trường `error` của Nest làm mã lỗi và trả thẳng `message` của lỗi gốc. Với lỗi từ driver `mssql`, `message` chứa nguyên văn lỗi SQL Server.
 - **Sinh viên sửa thế nào:** Yêu cầu test riêng: lỗi SQL lạ phải ra 500 với thông báo chung; kiểm chạy thật với DB cấu hình nhưng không tới được → `/health` báo `DOWN` kèm mã `ESOCKET`, **không lộ host**.
-- **Bằng chứng:** `server/tests/unit/http-exception.filter.test.ts`; `docs/tien-do.md` mục 3 bảng "Kiểm tra đã chạy" (dòng DB không tới được, route không có → 404 gói lỗi chuẩn).
+- **Bằng chứng:** `server/tests/unit/http-exception.filter.test.ts`; `docs/lich-su/tien-do-lich-su.md` mục 3 bảng "Kiểm tra đã chạy" (dòng DB không tới được, route không có → 404 gói lỗi chuẩn).
 
 ## Prompt 3 — Chép hàm domain từ bản FE kèm test, không viết lại
 
@@ -78,7 +78,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   - NestJS 12 là ESM thuần, nên mọi import tương đối phải có đuôi `.js`. Bản chép đầu không chạy được cho tới khi thêm đuôi vào cả 35 file.
   - Lint báo 2 cảnh báo `no-new-array` trong `suggestDeliveries.ts`; cách "dễ" là sửa code cho hết cảnh báo, tức là sửa domain.
 - **Sinh viên sửa thế nào:** Chấp nhận việc thêm `.js` là thay đổi cơ học (ghi rõ trong tiến độ). **Giữ nguyên 2 cảnh báo lint**, không sửa domain chép từ FE. Yêu cầu diff: cả 35 file giống bản FE nếu bỏ phần đổi import.
-- **Bằng chứng:** commit `3d18848`; `docs/tien-do.md` mục 3 "Nguồn đã chép"; `npm test` sau bước 0: 263 test từ 19 file chép của FE PASS; `architecture.test.ts` kiểm `domain/` không import framework.
+- **Bằng chứng:** commit `3d18848`; `docs/lich-su/tien-do-lich-su.md` mục 3 "Nguồn đã chép"; `npm test` sau bước 0: 263 test từ 19 file chép của FE PASS; `architecture.test.ts` kiểm `domain/` không import framework.
 
 ## Prompt 4 — Chốt chặn tĩnh cho file SQL (G1, G3, G7, G10, bảng chỉ thêm dòng)
 
@@ -92,7 +92,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** Bộ test quét file, cùng test so số bảng, CHECK, FK, UNIQUE với `database/baseline.json` (G2).
 - **AI sai hoặc yếu ở đâu:** Quét bằng biểu thức chính quy dễ bỏ sót (sửa bảng qua bí danh `UPDATE a … FROM sys_Audit_Log a`) hoặc bắt nhầm (`INSERT` nhật ký đứng ngay sau `UPDATE` một bảng khác).
 - **Sinh viên sửa thế nào:** Yêu cầu thêm đúng hai ca biên đó vào test. Bắt AI làm "đột biến": tạo tạm một SP có `GREATEST`, `/ 30`, `RAISERROR` và chữ hỏng, xác nhận test báo FAIL, rồi xóa file tạm.
-- **Bằng chứng:** commit `16ea4b0`; test "nhận ra sửa, xóa trực tiếp và qua bí danh; không bắt nhầm INSERT nhật ký sau UPDATE bảng khác" trong `sqlGuards.test.ts`; `docs/tien-do.md` mục 3: đột biến làm 4 test FAIL như mong đợi.
+- **Bằng chứng:** commit `16ea4b0`; test "nhận ra sửa, xóa trực tiếp và qua bí danh; không bắt nhầm INSERT nhật ký sau UPDATE bảng khác" trong `sqlGuards.test.ts`; `docs/lich-su/tien-do-lich-su.md` mục 3: đột biến làm 4 test FAIL như mong đợi.
 
 ## Prompt 5 — Stored procedure có TRY/CATCH, transaction, THROW 504xx (bước 1)
 
@@ -166,7 +166,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   - Chọn cách sửa: `LoginService` phát token với `iat` là giây kế tiếp khi mốc thu hồi nằm trong cùng giây (`issuedAfterForLogin`). `TokenRevocationStore` thêm `revokedUpTo`.
   - Yêu cầu AI chứng minh `exp` vẫn đúng 8 giờ (thư viện tính `exp` từ chính `iat` này), có test unit kiểm.
   - Ghi hai phương án thay thế vào plan: miễn thu hồi riêng `jti` của token mới; hoặc bắt đăng nhập lại.
-- **Bằng chứng:** commit `ac8b4b6` (Bước 2); plan TASK-B01 mục D10 (`git show 6efc713:docs/plans/TASK-B01-plan.md`); `docs/tien-do.md` mục 3c "Sửa lỗi bước 1 lộ ra ở bước này"; `server/tests/unit/jwtTokenService.test.ts`, `authServices.test.ts`.
+- **Bằng chứng:** commit `ac8b4b6` (Bước 2); plan TASK-B01 mục D10 (`git show 6efc713:docs/plans/TASK-B01-plan.md`); `docs/lich-su/tien-do-lich-su.md` mục 3c "Sửa lỗi bước 1 lộ ra ở bước này"; `server/tests/unit/jwtTokenService.test.ts`, `authServices.test.ts`.
 
 ## Prompt 9 — Phân trang, sắp xếp, lọc, tìm kiếm cho mọi bảng danh sách
 
@@ -183,7 +183,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** `common/pagination/pagination.ts` (`PAGE_SIZES = ['all','50','20','10']`); SP sắp xếp bằng `CASE`; thoát `%`, `_`, `[` khi tìm; `DataTable` dùng lại ở màn hình Tài khoản và Danh mục.
 - **AI sai hoặc yếu ở đâu:** Khung GE (AI sinh) nhận `pageSize` bất kỳ và có bí danh `limit` gây rối. Nếu chỉ yêu cầu "có phân trang" mà không nêu tập giá trị, AI giữ cách làm đó.
 - **Sinh viên sửa thế nào:** Nêu cứng tập giá trị và cấm SQL động trong prompt. Yêu cầu e2e 7 kiểu tham số sai → 400. Kiểm trên trình duyệt: số dòng/trang, sắp xếp, sang trang 2 gửi đúng query; bề rộng 375px không cuộn ngang trang.
-- **Bằng chứng:** commit `ac8b4b6`, `c99c298`; `server/tests/unit/pagination.test.ts`; `users.e2e.test.ts`, `catalog.e2e.test.ts`; `docs/tien-do.md` mục 3c, 3d.
+- **Bằng chứng:** commit `ac8b4b6`, `c99c298`; `server/tests/unit/pagination.test.ts`; `users.e2e.test.ts`, `catalog.e2e.test.ts`; `docs/lich-su/tien-do-lich-su.md` mục 3c, 3d.
 
 ## Prompt 10 — Xóa tài khoản khi đã có nhật ký (quy tắc mâu thuẫn với ràng buộc dữ liệu)
 
@@ -225,7 +225,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** `withRollback(pool, work)` mở transaction, chạy, luôn hoàn tác; ca lỗi chạy trong `withRollback` riêng. Từ bước 0 đến 3, `test:db` báo `skipped` có lý do.
 - **AI sai hoặc yếu ở đâu:** AI không có DB nên không tự kiểm được; mọi SP viết ở bước 1–3 chỉ được kiểm tĩnh tới ngày 17/10/2026.
 - **Sinh viên sửa thế nào:** Tự dựng DB `PremixTrack_V3` bằng SSMS. Tạo login test riêng (không dùng login của dự án cũ). Chạy `test:db` lần đầu: 38/40 (xem Prompt 13).
-- **Bằng chứng:** `server/tests/db/dbSandbox.ts`, `sandbox.db.test.ts`; `docs/tien-do.md` mục 3e: G1 (`sys.sql_modules`), G2, G8, G10 chạy thật trên DB đều PASS.
+- **Bằng chứng:** `server/tests/db/dbSandbox.ts`, `sandbox.db.test.ts`; `docs/lich-su/tien-do-lich-su.md` mục 3e: G1 (`sys.sql_modules`), G2, G8, G10 chạy thật trên DB đều PASS.
 
 ## Prompt 13 — Sửa test nhạy collation tiếng Việt
 
@@ -241,7 +241,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
   2. Test "đủ 5 SP của bước 1" so thứ tự tên. Collation tiếng Việt xếp "Ch" là một chữ, đứng sau "C", nên `CreateInitialAdmin` đứng trước `ChangePassword`.
 - **AI sai ở đâu:** Viết truy vấn kiểm tra mà ngầm giả định collation nhị phân kiểu tiếng Anh. Lỗi không thể lộ ra trước khi có DB thật.
 - **Sinh viên sửa thế nào:** Thêm `COLLATE Latin1_General_BIN` vào 4 truy vấn tên SP / quét G1, thêm mẫu `Ä‘` vào quét G1. Bắt kiểm hai chiều: chuỗi hỏng mẫu vẫn bị bắt (1 dòng), chuỗi đúng không bị bắt (0 dòng). So nhị phân: 0 SP hỏng.
-- **Bằng chứng:** commit `dcd76c4` (PR #4); `docs/tien-do.md` mục 3e; sau sửa `test:db` 5 file / 40 test PASS, `npm test` 687 PASS.
+- **Bằng chứng:** commit `dcd76c4` (PR #4); `docs/lich-su/tien-do-lich-su.md` mục 3e; sau sửa `test:db` 5 file / 40 test PASS, `npm test` 687 PASS.
 
 ## Prompt 14 — CI GitHub Actions và test quét bí mật
 
@@ -255,7 +255,7 @@ Sinh viên: Đặng Bắc Nam · Cập nhật: 17/10/2026 · Công cụ: Claude 
 - **AI trả về gì:** Workflow 2 job `server (build, test, lint)`, `client (build)`; test quét 3 mẫu: biến bí mật có giá trị ở đầu dòng, mật khẩu trong chuỗi kết nối, khóa riêng PEM; cấm file `.env` thật.
 - **AI sai hoặc yếu ở đâu:** Biểu thức quét ban đầu dễ bắt nhầm code hợp lệ (gán biến môi trường trong test, đọc mật khẩu từ biến môi trường) hoặc bắt nhầm chỗ giữ chỗ trong tài liệu hướng dẫn.
 - **Sinh viên sửa thế nào:** Yêu cầu ca "tự kiểm" trong chính test: các chuỗi phải bị bắt và các chuỗi hợp lệ không bị bắt. Thử đột biến: thêm bí mật giả → test FAIL. `npm audit` để `continue-on-error`, vì lỗ hổng ở thư viện phụ thuộc không nên chặn mọi PR. Ghi CI vào danh sách công nghệ, chờ giảng viên duyệt.
-- **Bằng chứng:** commit `15569fe`, `98b97b2` (PR #1); `docs/tien-do.md` mục 2b PR-3, PR-4; chính file nhật ký này cũng đi qua test quét khi mở PR.
+- **Bằng chứng:** commit `15569fe`, `98b97b2` (PR #1); `docs/lich-su/tien-do-lich-su.md` mục 2b PR-3, PR-4; chính file nhật ký này cũng đi qua test quét khi mở PR.
 
 ---
 

@@ -1,0 +1,849 @@
+# Lịch sử tiến độ (lưu trữ, không nạp tự động)
+
+Tách khỏi `docs/tien-do.md` ngày 10/11/2026. Phần dưới đường kẻ là bản sao nguyên văn của `docs/tien-do.md` tại `dev` `d085042` (không sửa một byte). Trạng thái hiện hành ở `docs/tien-do.md`; mục mới đánh số L1, L2... ở cuối file (xem AGENTS.md).
+
+---
+
+# Tiến độ PremixTrack bản 3
+
+Cập nhật: 10/11/2026 (mục 3z8: PR #76 → #109, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c0f101e`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+
+## 1. Đang ở đâu
+
+**Đã ở `dev`: bước 0–4, tra cứu Điều chuyển (TO), đồng bộ nghiệp vụ từ FE, quy trình 6 bước (WP0 → WP8), bước 5a (ma trận quyền), bước 5 (F03b). Bước 6 (F04a Vị thế) xong ở PR #33, mục 3n. Bước 10 (F07 kế hoạch giao tuần) xong ở PR #39, mục 3t. Bước 13 (F04c dự phóng 28 ngày, đề xuất lịch giao): xong trên nhánh `feat/b16-du-phong-de-xuat`, chờ PR, mục 3u (không đổi SP).** DB `PremixTrack_V3` đã dựng và có dữ liệu demo (mục 3g). `npm run test:db` PASS 65/65 (25/10/2026, đã gồm bước BR-48). **Trạng thái mới nhất (08/11/2026): xem mục 3z8** (PR #76 → #95, deploy `10c91d1`; `test:db` 261 PASS, 1 FAIL do vai trò tự tạo `FULL`, đã sửa ở #94, chờ chạy lại).
+
+PR đã merge vào `dev` (GitHub `425000218/PremixTrack_V3`):
+
+| PR | Nội dung | Ngày |
+|---|---|---|
+| #1 – #4 | Quy trình PR bản nhẹ + CI, bước 2 F01b (#1); tài liệu tham khảo (#2); bước 3 F02a (#3); sửa 2 test `test:db` nhạy collation (#4) | 17/10 |
+| #5 | Bước 4 F03a: nạp Master Data | 18/10 |
+| #6 | Quy trình PR cho dự án một người: tác giả tự merge khi CI xanh | 24/10 |
+| #7 | Đồng bộ nghiệp vụ từ FE: BR-48 → BR-51 (đổi mã "Dữ liệu cũ" thành BR-48, cảnh báo tồn BR-49 → BR-51), 4 cột `cfg_System` | 24/10 |
+| #8 | Tra cứu Điều chuyển nội bộ (TO), BR-42 → BR-47; chốt BR-47; sửa BR-20a theo `ReceivedQtyKg` (Q-015) | 25/10 |
+| #9 | Rule: phản biện thẳng, đo trước khi tối ưu; gộp quy trình PR | 25/10 |
+| #10 | Rule: agent tự merge PR khi CI xanh và `verify-change` đạt | 25/10 |
+| #11 | Thêm `docs/nhat-ky-prompt.md` (nhật ký prompt, bước 0 → 3; chưa bổ sung bước 4 trở đi) | 25/10 |
+| #12 | BR-48 "Dữ liệu cũ": `GET /data-freshness`, SP `usp_DataFreshness_Get`, thanh cảnh báo; cập nhật tiến độ | 25/10 |
+| #13 | Dọn file thừa (việc F): bỏ `TASK-B01..B04-plan.md`, `docs/references/skill.md`, `Architechture.md`; link sang lịch sử git (`git show 6efc713:...`) | 25/10 |
+| #14 | Rà quy trình 6 bước: `USER-STORIES.md` 1.1, đặc tả 1.3, ma trận quyền mới, BR-52, BR-53 (chỉ tài liệu; mục 3i) | 25/10 |
+| #15 | Plan quy trình 6 bước (`TASK-QUY-TRINH-6-BUOC-plan.md`) | 25/10 |
+| #16 | Cài Playwright MCP cục bộ (kiểm giao diện bằng Chrome thật) | 25/10 |
+| #17 – #25 | Quy trình 6 bước WP0 → WP8: chốt đầu vào, khả thi, actor và quyền, truy vết AC, User Flow, Gói module (I-P-O), SRS và mẫu prompt, điều kiện sẵn sàng code, nghiệm thu (chỉ tài liệu; mục 3j) | 25/10 |
+| #26 | Chủ dự án duyệt 11 Gói module, SRS, flow, bảng truy vết (Q-022) | 25/10 |
+| #27 | Bước 5a: ma trận quyền mới (seed 54 dòng, migration 003, ADMIN bộ 20 quyền cố định, `audit.view`; mục 3k) | 25/10 |
+| #28 | Quy tắc gộp việc nhỏ vào PR của task kế tiếp; ghi Playwright MCP đã chạy | 25/10 |
+
+**BR-48 "Dữ liệu cũ"** xong, PR #12 (nhánh `feat/b06-du-lieu-cu`, mục 3h). Bước kế tiếp theo kế hoạch: F03b (bộ 5 file ngày chốt + Forecast + lịch sử nạp); V3 chưa có bộ nạp TO, dữ liệu TO demo đang nạp tay.
+
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Khung NestJS + client, baseline CSDL, seed, test DB trong transaction, chép domain + test domain | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
+| 1 | F01a: đăng nhập, xem mình, đổi mật khẩu, đăng xuất, Guard toàn cục, rate limit, audit, CLI tạo ADMIN, giao diện đăng nhập | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026) |
+| 2 | F01b: danh sách tài khoản (phân trang, sắp xếp, lọc, tìm), tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa khi chưa có dữ liệu, A7, nhật ký; `GET /roles`, `GET /factories`; router, bảng dùng chung, màn hình Tài khoản | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #1) |
+| 3 | F02a: danh mục chỉ xem — `GET /materials` (+ `/categories`), `/suppliers`, `/factory-materials`, mở rộng `/factories`; 4 SP mới; màn hình "Danh mục" 4 tab | `READY_FOR_REVIEW` (`test:db` PASS 17/10/2026; ở `dev` qua PR #3) |
+| 4 | F03a: nạp Master Data — xem trước, ghi (BR-31, BR-31a), lưu file gốc; 4 kiểu TVP + 2 SP; màn hình "Nạp dữ liệu" tab Master Data | `DONE` (ở `dev` qua PR #5; `test:db` PASS 46/46 18/10/2026) |
+| TO | Tra cứu Điều chuyển nội bộ: `GET /transfers`, chi tiết; 2 SP; migration 001, 002; màn hình "Điều chuyển" | `DONE` (PR #8; `test:db` PASS 62/62 25/10/2026) |
+| BR-48 | Dữ liệu cũ: `GET /data-freshness`, SP `usp_DataFreshness_Get`; thanh cảnh báo | `READY_FOR_REVIEW` (PR #12; `test:db` PASS 65/65 25/10/2026; mục 3h) |
+| 5a | Ma trận quyền mới: seed 54 dòng, migration 003, `audit.view`, ADMIN bộ 20 quyền cố định | `DONE` (PR #27; `test:db` PASS 65/65 sau migration 26/10/2026; mục 3k) |
+| 5 | F03b: bộ 5 file ngày chốt (một transaction, nạp bù BR-38), Forecast, lịch sử nạp; 9 kiểu TVP + 15 SP mới; 4 tab giao diện | `READY_FOR_REVIEW` (PR #29; `test:db` PASS 77/77 ngày 26/10/2026, mục 3m) |
+| 6 | F04a: bảng vị thế, chi tiết cặp, ngày chốt; 2 SP mới; màn hình "Vị thế" | `DONE` (PR #33; `test:db` PASS 84/84 ngày 26/10/2026, mục 3n) |
+| 7 | F05: Bảng điều khiển (`GET /dashboard/summary`, màn hình trang chủ); không SP mới | `READY_FOR_REVIEW` (PR #34; kiểm giao diện Playwright 4 vai trò + 375px PASS 26/10/2026, mục 3o) |
+| 8 | F06: Tồn bị khóa (`GET /blocks`, `POST /blocks`, `POST /blocks/:id/release`; 3 SP mới; màn hình "Tồn bị khóa") | `READY_FOR_REVIEW` khi PR mở (SP chưa chạy lên DB; mục 3p) |
+| 9 | F02b: cấu hình chung, ngưỡng theo cặp, thuộc tính NL / NCC, bật/tắt theo dõi cặp (BR-52); 8 SP mới; 6 tab Danh mục | `READY_FOR_REVIEW` khi PR mở (SP chưa chạy lên DB; mục 3q) |
+| 11 | F08: Đề nghị mua (`GET /purchase-requests/suggestions`, `GET`, `POST`, `PUT /:id/status`, `POST /export`; 4 SP + 1 TVP mới; màn hình "Đề nghị mua") | `READY_FOR_REVIEW` (PR #37; `test:db` PASS 147/147 ngày 27/10/2026, giao diện DB thật 4 vai trò PASS; mục 3r) |
+| 12 | F04b: nhu cầu tháng sửa tay (`GET /demand-overrides`, `/history`, `POST`), cờ PO trễ, cờ BR-49 → BR-51 trên bảng vị thế; 3 SP mới + sửa `usp_Position_LoadSnapshot` (12 tập); mục "Nhu cầu tháng" ở chi tiết cặp | `READY_FOR_REVIEW` (PR #38; SP đã chạy, `test:db` PASS 163/163 ngày 27/10/2026; giao diện DB thật 4 vai trò PASS; mục 3s) |
+| 13 | F04c: dự phóng 28 ngày ở chi tiết cặp (`projection`), `GET /delivery-plans/suggestions`, nút "Đề xuất" trên lưới tuần, khung thiếu nguồn; không SP mới | `DONE` (PR #40 đã merge, merge commit 9aaa22c, CI xanh; mục 3u). `NOT_RUN` còn lại: giao diện sau Lưu của AC-LOC-01.1 và AC-SUP-06.1 (không ghi DB), nền tối, ADMIN trên giao diện (kiểm bằng API: 403), execution plan `usp_Position_LoadSnapshot` |
+| 14 | F01c + M09: vai trò và ma trận quyền (`GET/POST/PUT/DELETE /roles`, `GET /permissions`), xem nhật ký (`GET /audit-logs`, quyền `audit.view`); 5 SP + 1 kiểu TVP mới, sửa `usp_Role_List`; màn hình "Phân quyền" (danh sách, ma trận) và "Nhật ký" | `READY_FOR_REVIEW` khi PR mở (`test:db` PASS 216/216 ngày 27/10/2026 sau khi sửa SP; giao diện DB thật 4 vai trò, 375px, nền tối PASS; mục 3v) |
+| Auth | Refresh token HttpOnly (Q-012 Hybrid, US-ALL-03): migration 006, `sys_Refresh_Token`, 4 SP, `POST /auth/refresh`, giao diện tự làm mới phiên | `DONE` ([PR #49](https://github.com/425000218/PremixTrack_V3/pull/49) đã merge 01/11/2026; `test:db` PASS 253/253 + ca reuse 16/16; mục 3z3) |
+| 15 | F08b: danh sách cần mua (bảng `fact_Purchase_Need`, mã `purchase-need.*`, 3 SP; sau đó API và tab ở Đề nghị mua) | Đã duyệt 27/10/2026 (Q-027, Q-028). `READY_FOR_REVIEW` (CSDL, API, giao diện; `test:db` PASS 235/235; mục 3w) |
+
+## 2. Quyết định trong bước 0 (15/10/2026)
+
+| # | Quyết định | Ai chốt |
+|---|---|---|
+| C4 | Tiền tố SP là `usp_<Module>_<HànhĐộng>`. Bản sao đặc tả 1.2 trong repo đã đổi mọi `sp_` → `usp_` (dòng 4 của đặc tả ghi lý do) | Chủ dự án |
+| C5 | Chép phần khung từ `Premix_GE`, có review từng file; không chép module nghiệp vụ, SP, schema, seed của GE | Chủ dự án |
+| — | Giữ cách xếp thư mục hiện tại; không theo cây "Express / LeanDB" được đề xuất trong phiên. Đã lấy các phần hợp lý: `README.md` và `package.json` ở gốc, `.gitignore` chặn `~$*`, `database/scripts/`, `docs/operations/` | Agent đề xuất, chủ dự án xem lại |
+| — | NestJS 12 là ESM thuần, nên import tương đối trong 35 file domain phải thêm đuôi `.js`. Đây là thay đổi cơ học, không đổi logic | Bắt buộc theo stack |
+| — | Login ứng dụng chỉ có `EXECUTE` trên schema `dbo` + `VIEW DEFINITION`. Như vậy GV-03 được ép ở mức quyền CSDL | Agent đề xuất |
+| — | Server chạy được khi chưa có DB: kết nối TypeORM mở muộn (`manualInitialization`), health báo `NOT_RUN` | Agent đề xuất |
+
+### Review phần khung của `Premix_GE` (C5)
+
+| File GE | Kết quả review | Cách đem sang |
+|---|---|---|
+| `database/procedure.service.ts` | **Lỗi:** khi có QueryRunner vẫn lấy pool của driver, nên SP "trong transaction" thực ra chạy ngoài transaction. Không khai kiểu tham số. Nhận tên SP bất kỳ | Viết lại: `server/src/database/procedure.service.ts` (tạo Request trên Transaction, bắt buộc khai kiểu, chỉ nhận tên `usp_…`) |
+| `config/database.config.ts`, `database.module.ts` | **Có mật khẩu mặc định trong code**, DB mặc định `PremixTrack_DB`, sập khi không kết nối được DB | Viết lại: `config/configuration.ts` (không có mặc định cho bí mật, chặn DB cũ), `database/database.module.ts`, `database-connection.ts` |
+| `common/interceptors/response-transform.interceptor.ts` | Đoán gói phản hồi theo tên trường `data`/`meta`: dữ liệu nghiệp vụ có trường `data` sẽ bị gói sai | Viết lại: `common/http/api-response.ts` (`ok()`, `paginated()` dùng `instanceof`), `response-envelope.interceptor.ts` |
+| `common/filters/http-exception.filter.ts` | Chưa đổi `THROW 504xx` sang HTTP. Lấy chữ `error` của Nest ("Bad Request") làm mã lỗi | Viết lại: `common/http/http-exception.filter.ts` (G7, trùng khóa → 409, 500 không lộ SQL) |
+| `common/interceptors/logging.interceptor.ts` | Chỉ ghi request thành công, request lỗi bị bỏ sót | Viết lại thành middleware `common/http/access-log.middleware.ts` (ghi khi response kết thúc) |
+| `common/dto/pagination.dto.ts` | Chấp nhận pageSize bất kỳ. Bí danh `limit` gây rối | Viết lại: `common/pagination/pagination.ts` (đúng Tất cả / 50 / 20 / 10) |
+| `common/utils/app-date.util.ts` | Đọc `process.env` trong hàm. `diffDays` dùng `Math.abs` | Thay bằng `todayIn` của FE (`common/time/today.ts`) + `AppClock` |
+| `main.ts` (Swagger, helmet, prefix) | Dùng được. CORS mở cho mọi origin là không cần (client dùng proxy) | Lấy ý tưởng vào `app.setup.ts`, bỏ CORS |
+| `client/vite.config.ts`, `index.css` | Vite + Tailwind 4 + proxy dùng được. `tsconfig` của GE thiếu `strict`. CSS khóa cứng nền sáng | Lấy cấu hình Vite. Bật `strict`. Sáng/tối theo máy |
+
+## 2b. Quyết định 17/10/2026 — quy trình Pull Request bản nhẹ
+
+| # | Quyết định | Ai chốt |
+|---|---|---|
+| PR-1 | Từ bước 3, mỗi task một nhánh con cắt từ `dev` (`feat/bNN-<mô-tả>`; việc quy trình, tài liệu: `chore/<mô-tả>`) và một PR vào `dev`. Mô tả PR là phần bàn giao theo mẫu của skill `verify-change`. Ghi ở `.agent/rules.md` mục Git, `AGENTS.md` mục "Phiên làm việc", `.claude/skills/verify-change/SKILL.md` | Chủ dự án |
+| PR-2 | Agent được commit, push nhánh con, mở PR cuối task. Agent không push thẳng `dev`, không approve, không bật auto-merge. (Đã sửa ở PR-5: tác giả tự merge khi CI xanh.) Không bắt approve, vì tác giả PR không tự approve được trên GitHub | Chủ dự án |
+| PR-3 | Thêm GitHub Actions `.github/workflows/ci.yml`: khi có PR vào `dev`, chạy trên `ubuntu-latest`, Node 24: `server/`: `npm ci`, `build`, `npm test`, `lint`; `client/`: `npm ci`, `build`; cả hai chạy `npm audit --audit-level=high` chỉ để cảnh báo (`continue-on-error`). Không chạy `test:db`, không dùng secret. Không gitleaks, không coverage (chưa có trong danh sách công nghệ); thay bằng test tĩnh `server/tests/unit/noSecretsInRepo.test.ts` (không file `.env`, không `JWT_SECRET=`/`DB_PASSWORD=` có giá trị, không `Password=`/`PWD=` trong chuỗi kết nối, không khóa PEM; đã thử đột biến, test báo FAIL). Mô tả PR thêm mục "SP thay đổi". Đã ghi vào danh sách công nghệ (dòng 22), chờ thầy duyệt | Chủ dự án duyệt ("ok, duyệt qua phiên mới Thêm quy trình PR + CI cho PremixTrack V3") |
+| PR-4 | Tài khoản `425000218` là tài khoản sinh viên (Copilot Student đang bật) và **bật được bảo vệ nhánh** cho repo private: ngày 17/10/2026, `gh api …/branches/dev/protection` trả 404 "Branch not protected" (gói Free sẽ trả 403 "Upgrade to GitHub Pro"). Sau khi PR đầu tiên chạy CI, đặt ruleset cho `dev`: bắt qua PR, bắt 2 check `server (build, test, lint)` và `client (build)` xanh, chặn force-push và xóa nhánh, **không** bắt approve (tác giả PR không tự approve được). Tên check là `name:` của job trong `ci.yml`, đổi tên job thì phải sửa ruleset | Chủ dự án tự đặt (mục 4) |
+| PR-5 | Dự án một người: sửa PR-2. Tác giả tự merge PR vào `dev` khi CI xanh và `verify-change` đạt (merge thường). Vẫn giữ nhánh con và PR (CI gate, điểm quay lui, mô tả bàn giao). Không đặt yêu cầu approval cho `dev`; ruleset ở PR-4 chỉ bắt CI xanh. Sửa ở `.agent/rules.md`, `AGENTS.md`, `.claude/skills/verify-change/SKILL.md` | Chủ dự án (24/10/2026, chọn phương án 1) |
+
+Áp dụng lần đầu: nhánh `chore/quy-trinh-pr`. Nhánh này cắt từ `dev` ở máy, nên **có cả 2 commit bước 2 chưa push** (`ac8b4b6`, `1f4f443`). PR đầu tiên vì thế hiện cả diff bước 2. Merge PR này cũng là đưa bước 2 lên `origin/dev`.
+
+## 3. Kết quả bước 0
+
+### Đã làm
+- `git init`, nhánh `dev`. `.gitignore` chặn `.env`, `node_modules`, `dist`, `*.bak`, dữ liệu thật, file tạm Office.
+- Quy trình: `AGENTS.md`, `CLAUDE.md` (nạp `@.skill/skill.md`, `@.skill/Architechture.md`), `.agent/rules.md`, 3 skill (đã sửa phần stack; `verify-change` có bảng chốt G1–G10). Đã chép `.skill/`, `docs/references/`, `docs/domain/`, `docs/features/`, đặc tả 1.2, kế hoạch và danh sách công nghệ vào `docs/chuyen-giao/`.
+- `server/`: NestJS 12 + `@nestjs/typeorm` (`synchronize: false`) + `mssql`, `@nestjs/config`, `@nestjs/swagger` (`/api/docs`), `class-validator`, `helmet`. Tiền tố `/api/v1`. Gói phản hồi `{ success, message, data, meta }` và lỗi `{ success:false, error }`. Exception Filter đổi THROW 50400/401/403/404/409. Có log truy cập, helper phân trang, `AppClock` theo `APP_TIMEZONE`, `GET /api/v1/health` (có kiểm DB và mức tương thích 150).
+- `client/`: React 19 + Vite 8 + Tailwind 4, proxy `/api` → 3000, trang gọi health.
+- `database/`: schema V3 (chép từ FE, áp Phụ lục A.4–A.12), ERD đã cập nhật, seed tách thành 2 file, script tạo login, `scripts/run-sql.ps1`, `baseline.json`, README cho `procedures/` và `migrations/`.
+- Domain: 35 file từ FE vào `server/src/modules/<module>/domain/`, cùng 19 file test (17 test domain + `today` + `architecture` đã chỉnh), 2 fixture JSON.
+
+### Nguồn đã chép (chỉ đọc, không sửa nguồn)
+| Đích | Nguồn |
+|---|---|
+| `server/src/modules/*/domain/*.ts` (35 file) | `PremixTrack-FE/server/src/modules/{auth,blocks,dashboard,delivery-plan,demand-override,import,master-data,position,purchase-request}/domain/*.ts`. Chỉ đổi import `core/errors` → `common/errors.js` và thêm đuôi `.js`. Đã diff: cả 35 file giống FE nếu bỏ phần đổi import |
+| `server/src/common/errors.ts` | `PremixTrack-FE/server/src/core/errors.ts` (chỉ sửa 2 dòng chú thích) |
+| `server/src/common/time/today.ts` | `PremixTrack-FE/server/src/shared/time/today.ts` |
+| `server/tests/unit/` (19 file) | `PremixTrack-FE/server/tests/unit/`: `auth-domain`, `blockRules`, `deliveryPlanRules`, `importDates`, `masterDataValidate`, `movementDomain`, `onHandDomain`, `poAge`, `poPendingDomain`, `positionDomain`, `positionExpected`, `projectStock`, `purchaseRequestRules`, `suggestDeliveries`, `suggestDeliveriesExpected`, `suggestPurchaseQty`, `userRules`, `today`, `architecture` (đã chỉnh cho `common/errors.ts`) |
+| `server/tests/fixtures/*.json` | `PremixTrack-FE/server/tests/fixtures/position-expected.json`, `suggest-deliveries-expected.json` (sinh từ mock, dữ liệu ảo) |
+| `database/schema/PremixTrack_V3_Schema.sql`, `…_ERD.mermaid` | `PremixTrack-FE/database/lean/PremixTrack_Lean_Schema.sql`, `PremixTrack_Lean_ERD.mermaid` |
+| `database/seed/*.sql` | Phần INSERT cuối file schema của FE (55 dòng quyền: đã đối chiếu, khớp) |
+| `.skill/` | `C:\Premix_GE\.skill\` |
+
+### Kiểm tra đã chạy (15/10/2026, máy dev Windows 11, Node 24.18)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build` | PASS |
+| `server/`: `npx tsc --noEmit` (src + tests) | PASS |
+| `server/`: `npm test` | **PASS — 26 file, 358 test** (16/10/2026, sau khi thêm chốt chặn bảng chỉ thêm dòng; 15/10: 353). Trong đó 263 test từ 19 file chép của FE (domain + `today` + `architecture`). Phần còn lại là test khung và test tĩnh SQL: Exception Filter, phân trang + ValidationPipe, cấu hình, tên SP, e2e health, `schemaBaseline` (G2), `sqlGuards` (G1/G3/G7/G10, bảng chỉ thêm dòng `sys_Audit_Log`, `fact_Demand_Override`) |
+| `server/`: `npm run test:db` | `NOT_RUN`: 2 file / 9 test báo `skipped` vì chưa có DB `PremixTrack_V3` và chưa có `server/.env` |
+| `server/`: `npm run lint` (oxlint) | PASS, có 2 cảnh báo `no-new-array` trong `position/domain/suggestDeliveries.ts` chép từ FE (giữ nguyên, G4) |
+| `client/`: `npm run build` | PASS |
+| Gốc: `npm run build`, `npm test` | PASS |
+| Server bản build, `GET /api/v1/health` (không có DB) | 200, `database.status = NOT_RUN`, `reason = "Chưa cấu hình kết nối CSDL (server/.env)"` |
+| Server với DB cấu hình nhưng không tới được | 200, `database.status = DOWN`, lý do `ESOCKET` (không lộ host) |
+| Server với `DB_NAME=PremixTrackDB` | Từ chối khởi động |
+| Route không có | 404, gói lỗi chuẩn. Có header của helmet. Log truy cập ghi cả request lỗi |
+| Trình duyệt: client 5173 → proxy → server 3000 | Trang hiện "Ứng dụng chạy, CSDL chưa sẵn sàng", CSDL `NOT_RUN` kèm lý do |
+| Thử chốt chặn: tạo tạm SP có `GREATEST`, `/ 30`, `RAISERROR`, chữ hỏng | `sqlGuards` báo 4 test FAIL như mong đợi. Đã xóa file tạm |
+| `database/scripts/run-sql.ps1` (xem trước) | In đúng thứ tự schema → login → seed (procedures: chưa có file) |
+
+### Chưa chạy (`NOT_RUN`)
+- **Tạo DB, login, chạy schema và seed trên SQL Server:** chờ chủ dự án duyệt (ràng buộc của task). Lệnh đã soạn sẵn ở `docs/operations/local-development.md` mục 3.
+- **Script schema chưa chạy thử trên SQL Server lần nào.** Phần chép từ FE đã từng chạy, nhưng phần mới thêm (sys_Audit_Log, 4 cột, IsActive, đoạn THROW chặn chạy lại, COMPATIBILITY_LEVEL) chưa được SQL Server kiểm cú pháp.
+- `npm run test:db` (G2 trên DB, G1 trên `sys.sql_modules`, G8 sandbox, login ứng dụng không SELECT được bảng): chạy sau khi tạo DB.
+- `GET /api/v1/health` với DB thật (UP, compat 150).
+
+### Ghi chú cho các bước sau
+- Có 13 file domain không có test domain riêng, vì ở FE chúng được kiểm qua test service hoặc parser (sẽ viết lại theo NestJS ở bước của module đó): `auth/permissions`, `dashboard/summarizeByLevel`, `demand-override/overrideRules`, `import/{dailySet,forecast,poReceipt,qualityChecks,rowIssue,transfer}`, `master-data/{catalogRules,systemConfigRules,thresholdRules}`, `position/demandOverride`.
+- `systemConfigRules.ts` của FE mới kiểm 12 tham số. 4 tham số BR-49 → BR-51, BR-48 sẽ thêm ở bước 12, kèm test tính tay.
+- Swagger `/api/docs` vẫn mở cho mọi người: Bearer chỉ trong bộ nhớ nên không giới hạn được bằng `api-docs.view` khi mở thẳng trang (Q-005).
+- Thư viện mới đều nằm trong danh sách công nghệ: NestJS, TypeORM, mssql, @nestjs/config, @nestjs/swagger, class-validator, class-transformer, helmet, vitest, supertest, oxlint, prettier, @nestjs/cli, vite, typescript, React, Tailwind. Đã cài ở bước 1: `@nestjs/jwt`, `bcryptjs`. Chưa cài: `multer`, `xlsx`, `axios`, `react-router-dom`, `lucide-react`; sẽ cài khi tới bước cần.
+- Backup DB `PremixTrack_V3` trước khi chạy migration đổi schema hoặc nạp dữ liệu thật. Chạy procedures (`CREATE OR ALTER`) không cần backup.
+- Sau bước 4–5 (nạp Master Data, bộ file thật): chạy lại `npm run test:db` và kiểm tay SP trên dữ liệu thật trước khi merge PR. Không chép dữ liệu thật vào `tests/`.
+- PR có đổi SP: chủ dự án chạy `npm run test:db` ở máy và dán kết quả vào mục "SP thay đổi" của mô tả PR (CI không có SQL Server).
+- **Khi chuyển public (sau khi nộp)** — chủ dự án chốt 17/10/2026:
+  - `docs/references/Swagger_OpenAPI_json.md` là tài liệu tham khảo của một dự án khác. Đã bỏ khỏi repo bằng commit mới và thêm vào `.gitignore`, nhưng file **vẫn còn trong lịch sử** (commit đầu tiên của bước 0, PR #1). Vì vậy **không chuyển repo này sang public**.
+  - Cách public: tạo một repo public mới từ bản code cuối, chỉ có một commit đầu tiên, không mang lịch sử cũ. Repo private hiện tại giữ nguyên làm bằng chứng quá trình (GV-16).
+  - Trước khi public, rà lại `docs/references/` (tài liệu của giảng viên) và đặc tả nghiệp vụ (thông tin doanh nghiệp).
+
+## 3b. Kết quả bước 1 — F01a (16/10/2026)
+
+Plan, quyết định D1–D10, User Story, AC Given-When-Then: plan TASK-B01 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B01-plan.md`).
+
+### Quyết định chủ dự án chốt trong phiên
+| Quyết định | Nội dung |
+|---|---|
+| Lưu token ở client | Chỉ trong bộ nhớ. Không dùng localStorage, sessionStorage hay cookie. F5 là phải đăng nhập lại |
+| Hạn token | `JWT_EXPIRES_IN` trong `.env`, mặc định `8h`, để đổi về sau không cần sửa code |
+| Đổi mật khẩu | Thu hồi mọi token phát trước lúc đổi (kể cả máy khác), trả token mới cho phiên hiện tại |
+
+### Đã làm
+- **SP** (5 file):
+  - `database/procedures/audit/usp_Audit_Write.sql`: chỉ INSERT.
+  - `database/procedures/auth/usp_Auth_GetUserForLogin.sql`: là SP duy nhất trả hash, và hash chỉ dùng trong server.
+  - `usp_Auth_GetCurrentUser`: người dùng + vai trò + phạm vi + nhà máy + quyền trong một lần gọi, không có hash.
+  - `usp_Auth_ChangePassword`: nhận hash, ghi kèm nhật ký trong một transaction.
+  - `usp_Auth_CreateInitialAdmin`: dùng `UPDLOCK, HOLDLOCK` để không tạo hai ADMIN.
+  - Tất cả có TRY/CATCH và chỉ THROW 504xx.
+- **Server, module `modules/auth/` theo 3 lớp:**
+  - Controller + DTO.
+  - Guard toàn cục mặc định từ chối; route công khai phải gắn `@Public()`. Kiểm 401 trước, 403 sau.
+  - 5 service.
+  - Domain mới `loginThrottle.ts`: 5 lần sai / 15 phút / IP, có test đáp án tính tay.
+  - `ports.ts`, repository gọi SP.
+  - Hạ tầng: bcrypt 12 vòng, JWT HS256 cố định khi ký và khi kiểm, payload chỉ có `sub` và `jti`, kho thu hồi trong bộ nhớ.
+- **Dùng chung:**
+  - `common/audit/` (cổng `AuditWriter` + `usp_Audit_Write`).
+  - `TooManyRequestsError` → 429 kèm `Retry-After`.
+  - `common/http/swagger.ts` (mô tả gói phản hồi).
+  - `config/config.module.ts`.
+  - Cấu hình `JWT_SECRET`, `JWT_EXPIRES_IN`.
+- **API:**
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/auth/me`
+  - `POST /api/v1/auth/change-password`
+  - `POST /api/v1/auth/logout`
+- **CLI:** `npm run create-admin` (hỏi mật khẩu không hiện chữ, nhập 2 lần).
+- **Client:**
+  - Trang đăng nhập; trang "Tài khoản của tôi" gọi `/auth/me`; hộp đổi mật khẩu; đăng xuất.
+  - API trả 401 → về trang đăng nhập kèm thông báo. 403 → chỉ báo lỗi, không chuyển trang.
+- **Thư viện mới:** `@nestjs/jwt` 12.0.3, `bcryptjs` 3.0.3. Cả hai đều có trong danh sách công nghệ.
+
+### Kiểm tra đã chạy (16/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 32 file, 482 test. Tất cả là unit, test tĩnh trên file và e2e với repository giả; không test nào chạm SQL Server** (trước bước 1 có 358 test) |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` chép từ FE |
+| `client/`: `npm run build` | PASS |
+| e2e `tests/e2e/auth.e2e.test.ts` (30 test) | **Chạy qua HTTP thật.** Controller, DTO, Guard, Service, bcrypt, JWT, Exception Filter là code thật. **Repository tài khoản và nhật ký là bản giả trong bộ nhớ.** Người dùng giả của 4 vai trò lấy quyền từ fixture `tests/fixtures/seedRoles.ts`. Fixture này khớp với **file** `database/seed/02_sys_Role.sql`: đã có test tĩnh đọc file seed và so. Tức là kiểm được logic phân quyền theo ma trận seed, **chưa** kiểm SP `usp_Auth_GetCurrentUser` trên DB. PASS các ca: (1) sai mật khẩu, tên không có, tài khoản khóa → cùng một thông báo 401; (2) 400 khi dữ liệu sai; (3) 401 khi không token, token rác, hết hạn, HS512, `alg: none`, sai khóa; (4) 403 khi thiếu quyền (qua `ProbeController`, chỉ có trong file test); (5) A6; (6) đăng xuất → 401; (7) đổi mật khẩu sai → 400, đúng → token cũ 401, token mới 200; (8) lần sai thứ 6 → 429 kèm `Retry-After`; (9) `X-Forwarded-For` giả không né được 429; (10) log và nhật ký không chứa mật khẩu, token, hash; (11) Swagger có 4 endpoint `/auth`; (12) ứng dụng thật không có route `/probe` |
+| Test tĩnh `tests/unit/clientTokenStorage.test.ts` | PASS: `client/src` không dùng localStorage, sessionStorage, `document.cookie`, IndexedDB, Cache Storage. Dùng thay cho kiểm bằng trình duyệt tự động, vì Playwright chưa có trong danh sách công nghệ |
+| Thử "đột biến" code, mỗi lần một chỗ rồi khôi phục: (1) bỏ `algorithms: ['HS256']`; (2) tắt chặn 429; (3) `console.log` mật khẩu; (4) ghi mật khẩu qua `Logger` của Nest; (5) thêm `sessionStorage` vào client | Mỗi đột biến đều làm test liên quan báo FAIL, đúng như mong đợi. Code đã khôi phục |
+| CLI không có DB: thiếu tham số; nhập mật khẩu qua ống dẫn | In cách dùng (mã 2); báo "Chưa cấu hình kết nối CSDL (server/.env)" (mã 1) |
+| Trình duyệt, kiểm tay một lần: client 5173 → server 3000, chưa có DB | Trang đăng nhập hiện ra. Bấm đăng nhập khi form trống thì báo lỗi ngay ở giao diện. Gửi đăng nhập thì nhận 500 với thông báo chung (vì không có DB), không lộ chi tiết. Storage và cookie trống. Hai điểm này nay đã có test tự động ở hai dòng trên |
+
+### Chốt chặn G1–G10 (bước 1)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (quét `.sql`). Quét `sys.sql_modules` trên DB: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | PASS: SP chỉ INSERT vào `sys_Audit_Log` (`sqlGuards`) |
+| G3 | PASS: SP chỉ trả dữ liệu thô |
+| G4 | PASS: không sửa domain chép từ FE; domain mới `loginThrottle.ts` có test đáp án tính tay |
+| G5 | PASS: Guard toàn cục mặc định từ chối; tài khoản khóa, phạm vi nhà máy lạ → 401 (unit, e2e với repository giả) |
+| G6 | PASS: không thêm chức năng ngoài đặc tả |
+| G7 | PASS: chỉ THROW 50400/50401/50409; 429 có gói lỗi chuẩn |
+| G8 | Phần tĩnh PASS: test DB mới dùng `withRollback`, không có script ghi thẳng. Phần chạy thật: `NOT_RUN` (test đã viết, chờ DB) |
+| G9 | Không áp dụng: không có ngày nghiệp vụ |
+| G10 | PASS trên file (chỉ dùng `STRING_AGG … WITHIN GROUP`, có từ SQL Server 2017). Kiểm compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- Chạy 5 SP lên SQL Server (`run-sql.ps1 -Step procedures -Execute`), tạo ADMIN đầu tiên: chờ chủ dự án duyệt (lệnh ở `docs/operations/local-development.md` mục 4). **5 SP chưa được SQL Server kiểm cú pháp lần nào.**
+- `npm run test:db`: 3 file / 21 test báo `skipped` vì chưa có DB và `server/.env`. Trong đó `tests/db/auth.db.test.ts` (12 test) kiểm cột trả về của từng SP, quyền của 4 vai trò, nhật ký cùng transaction, THROW 50400/50401/50409, và login ứng dụng không đọc được `sys_User`.
+- Đăng nhập thật trên giao diện bằng tài khoản trong CSDL.
+
+### Giới hạn đã biết
+- Danh sách token thu hồi (đăng xuất, đổi mật khẩu) và bộ đếm lần sai nằm trong bộ nhớ: khởi động lại server là mất. Token đã đăng xuất dùng lại được tới hết hạn 8h.
+- Khi chưa có DB, đăng nhập trả 500 với thông báo chung. Health vẫn báo `NOT_RUN` đúng.
+- `/api/docs` chưa giới hạn quyền `api-docs.view`: chủ dự án chốt 28/10/2026 để luôn mở (Q-005). IP sau reverse proxy: `TRUST_PROXY` đã có (RS-03), bật khi deploy (Q-006, Q-058).
+
+## 3c. Kết quả bước 2 — F01b (17/10/2026)
+
+Plan, quyết định D1–D9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B02 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B02-plan.md`).
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| D1 | Xóa tài khoản (D3): **nhật ký thao tác cũng tính là dữ liệu**. Lý do: `sys_Audit_Log.UserID` có FK tới `sys_User`, mà nhật ký lại là bảng chỉ thêm dòng. Hệ quả: chỉ xóa được tài khoản chưa đăng nhập lần nào. Không đổi schema |
+| D2 | Làm sớm `GET /roles` (quyền `role.view` **hoặc** `user.view`) và `GET /factories` (A5, lọc theo phạm vi nhà máy) để có ô chọn |
+| D3 | Đặt lại mật khẩu cho người khác: thu hồi mọi token của người đó |
+| D4 | Cài `react-router-dom` 7.18.4 (có trong danh sách công nghệ) |
+
+### Đã làm
+- **SQL**: kiểu `_types/IdList.sql` (TVP); 7 SP `usp_User_*`, `usp_Role_List`, `usp_Factory_List`.
+  - Mọi SP ghi đều có TRY/CATCH, transaction, ghi nhật ký SUCCESS cùng transaction và chỉ THROW 504xx.
+  - Đọc rồi ghi thì khóa `UPDLOCK, HOLDLOCK`.
+  - Sắp xếp động bằng `CASE`, không dùng SQL động.
+  - Tìm kiếm thoát ký tự `%`, `_`, `[`.
+- **Server, module `auth`**:
+  - 7 service (danh sách, tạo, sửa, gán nhà máy, đặt lại mật khẩu, xóa, danh sách vai trò); `UsersController`, `RolesController`; DTO; 2 repository.
+  - Domain mới `userDataUsage.ts`: nhãn 10 loại dữ liệu của D3.
+  - Decorator `@RequireAnyPermission`.
+  - A7 và quy tắc tự thao tác dùng hàm đã chép từ FE (`userRules.ts`, không sửa).
+- **Server, module `master-data` (mới)**: `GET /factories`.
+- **Dùng chung**: `ApiListEnvelope` (Swagger cho danh sách có `meta`).
+- **Sửa lỗi bước 1 lộ ra ở bước này**:
+  - Lỗi: đăng nhập lại trong **cùng giây** với lúc thu hồi token (đổi hoặc đặt lại mật khẩu) thì token mới bị thu hồi nhầm, vì `iat` chỉ chính xác tới giây.
+  - Sửa: `LoginService` phát token với `iat` là giây kế tiếp khi mốc thu hồi nằm trong cùng giây (`issuedAfterForLogin`). `TokenRevocationStore` thêm `revokedUpTo`. Có test hồi quy và test đáp án tính tay.
+- **Client**:
+  - `react-router-dom`, khung có menu theo quyền, chặn route theo quyền (trang "Không có quyền").
+  - `ui/DataTable.tsx`: bảng dùng chung, phân trang Tất cả/50/20/10, sắp xếp, tìm, lọc.
+  - `ui/Dialog.tsx`, `ui/styles.ts`; màn hình Tài khoản và 4 hộp thoại.
+  - `apiRequest` nhận được 204.
+  - Trang chủ chuyển sang `home/HomePage.tsx`.
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 34 file, 616 test** (trước bước 2 có 482). Thêm: `userAdminServices` (22), `users.e2e` (40), 2 test ở `authServices`, quét tĩnh 10 file SQL mới |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| e2e `tests/e2e/users.e2e.test.ts` (40 test, HTTP thật, repository giả dùng chung kho với Guard) | PASS, gồm các ca: 401 ở 8 route; 403 khi thiếu từng quyền (trước khi kiểm body); `/roles` theo quyền "hoặc"; `/factories` FACTORY chỉ thấy NM gán; danh sách phân trang, sắp xếp, lọc, tìm, 7 kiểu tham số sai → 400; tạo 201, đăng nhập được bằng mật khẩu tạm; AC-01.05; trùng → 409; A7 khi tạo, sửa, gán NM, đặt lại MK, xóa; A6 khi khóa (401 ngay) và đổi vai trò (quyền mới ngay); tự khóa / tự đổi vai trò → 403; đặt lại MK → 204 rỗng, token cũ 401, MK cũ 401, MK mới 200; xóa có dữ liệu → 409 kèm chi tiết; Swagger đủ 6 đường dẫn |
+| Đột biến, mỗi lần một chỗ rồi khôi phục: (1) bỏ kiểm `RequireAnyPermission`; (2) bỏ thu hồi token khi đặt lại MK; (3) bỏ A7 khi xóa; (4) cho tự đặt lại MK | Mỗi đột biến làm 1–3 test FAIL; đã khôi phục, 62/62 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service thật, repository giả; file tạm đã xóa) | Đăng nhập xong vẫn ở `/users`. Tìm, sắp xếp, lọc, số dòng/trang gửi đúng query. Xóa tài khoản có dữ liệu → hộp thoại 409 có từng loại + nút "Khóa tài khoản" → khóa được. Đặt lại MK nhập lại không khớp → báo lỗi, **0 lần gọi API**. Tạo FACTORY không chọn NM → báo lỗi; chọn NM → tạo được. VIEWER: menu không có "Tài khoản", mở thẳng `/users` → "Không có quyền". Bề rộng 375px: trang không cuộn ngang (bảng cuộn trong khung). Nền tối đúng. Console chỉ có dòng 409 của ca thử xóa |
+| `run-sql.ps1 -Step procedures` (xem trước) | `_types/IdList.sql` trước, sau đó 14 SP theo thư mục |
+
+### Chốt chặn G1–G10 (bước 2)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 10 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | PASS: SP chỉ INSERT nhật ký qua `usp_Audit_Write`; `usp_User_Delete` chỉ đếm (SELECT) `sys_Audit_Log` |
+| G3 | PASS: SP chỉ trả dữ liệu thô (số đếm, dòng); nhãn và quyết định 409 ở service / domain |
+| G4 | PASS: không sửa domain chép từ FE; domain mới `userDataUsage.ts` có test đáp án |
+| G5 | PASS: Guard mặc định từ chối; `/factories` lọc theo phạm vi; A7; phạm vi lạ trong dòng CSDL → coi là ASSIGNED |
+| G6 | PASS: không thêm chức năng ngoài đặc tả (không quên mật khẩu, không bắt đổi mật khẩu tạm) |
+| G7 | PASS: SP chỉ THROW 50400/50404/50409; 409 của xóa có `details` |
+| G8 | Phần tĩnh PASS (`tests/db/users.db.test.ts` dùng `withRollback`; ca lỗi chạy trong withRollback riêng). Phần chạy thật: `NOT_RUN` |
+| G9 | Không áp dụng (không có ngày nghiệp vụ) |
+| G10 | PASS trên file. Kiểm compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- **9 SP mới và kiểu `dbo.IdList` chưa được SQL Server kiểm cú pháp lần nào.** Chờ chủ dự án duyệt `run-sql.ps1 -Step procedures -Execute` (lệnh ở `docs/operations/local-development.md` mục 5).
+- `npm run test:db`: 4 file / 34 test báo `skipped`, trong đó `users.db.test.ts` có 13 test.
+- Thao tác thật trên giao diện với DB. Ô chọn nhà máy cần `dim_Factory` có dữ liệu (bước 4).
+
+### Giới hạn đã biết
+- Xóa tài khoản đúng lúc có người khác vừa ghi dữ liệu tham chiếu tới tài khoản đó: `DELETE` vấp FK (547), trả 500 với thông báo chung, không để dữ liệu dở. Trường hợp rất hiếm.
+- `GET /roles` chưa phân trang (bước 14 làm cùng màn hình Phân quyền). `GET /users` không lọc theo phạm vi nhà máy của người xem, vì đặc tả không yêu cầu và chỉ ADMIN có `user.view`.
+- Thu hồi token khi đặt lại mật khẩu vẫn nằm trong bộ nhớ, như D10 của bước 1.
+
+## 3d. Kết quả bước 3 — F02a (17/10/2026)
+
+Plan, quyết định E1–E9, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B03 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B03-plan.md`).
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| E1 | Làm song song: chủ dự án tạo DB + chạy SP bước 1–2 + `test:db` trong lúc agent code bước 3; SP cũ lỗi thì sửa qua PR riêng; PR bước 3 merge sau khi `test:db` xanh |
+| E2 | Phạm vi `ASSIGNED` thấy toàn bộ NL và NCC như bản FE (không gắn nhà máy); phạm vi chỉ áp vào Nhà máy và Cặp theo dõi |
+| E3 | Ô lọc Category lấy từ API riêng `GET /materials/categories` |
+| E4 | Thử giao diện bằng server tạm + repository giả (đã xóa), không thêm seed danh mục |
+
+### Đã làm
+- **SQL**: `usp_Material_List`, `usp_Material_ListCategories`, `usp_Supplier_List`, `usp_FactoryMaterial_List` (chỉ đọc, 2 tập kết quả như `usp_Factory_List`, sắp xếp bằng `CASE`, thoát ký tự `LIKE`); `usp_Factory_List` thêm cột sắp xếp `warehouseCode`, `plantType`, `isActive`.
+- **Server, module `master-data`**: `CatalogRepository` (`ports.ts`), `SqlCatalogRepository`, 4 service, `MaterialsController`, `SuppliersController`, `FactoryMaterialsController`, `dto/catalog.dto.ts`. Cặp: `factoryId` ngoài phạm vi → 403, không truyền thì lọc theo NM gán.
+- **Client**: `catalog/CatalogPage.tsx` (4 tab, tab giữ trên `?tab=`, trạng thái đang tải / trống "hãy nạp Master Data" / lỗi + "Thử lại"), `catalog/catalogApi.ts`; menu "Danh mục" theo `catalog.view`; route `/catalog`.
+- **Sửa test cũ**: `users.e2e.test.ts` chỉ đăng ký `ListFactoriesService` (trước dùng cả `MASTER_DATA_SERVICES`, nay có thêm dịch vụ cần `CATALOG_REPOSITORY` nên Nest dừng tiến trình khi khởi tạo).
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18, chưa có `server/.env`)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 37 file, 687 test** (trước bước 3: 616). Thêm `catalogServices` (10), `catalog.e2e` (32), quét tĩnh 4 file SQL mới |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| Đột biến: (1) bỏ 403 khi `factoryId` ngoài phạm vi; (2) bỏ lọc cặp theo NM gán | Mỗi đột biến làm 2 test FAIL; đã khôi phục, 42/42 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service thật; repository giả; file tạm đã xóa) | 4 tab hiện đúng cột; NL: lọc Category, 10 dòng/trang, sắp xếp tên giảm dần, sang trang 2 gửi đúng query; số `1,000`; cặp: lọc "Đã tắt", tìm không khớp → "Không có dòng nào khớp bộ lọc". FACTORY (NM 2, 5): bảng cặp và ô lọc nhà máy chỉ có NM02, NM05. Vai trò không có `catalog.view`: không có menu, mở `/catalog` → "Không có quyền", không gọi API dữ liệu. Tắt server → thông báo lỗi + "Thử lại"; bật lại, bấm "Thử lại" → có dữ liệu. 375px không cuộn ngang trang; nền tối đúng |
+
+### Chốt chặn G1–G10 (bước 3)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 4 file mới). Trên `sys.sql_modules`: `NOT_RUN` |
+| G2 | PASS: không đổi schema, `baseline.json` giữ nguyên |
+| G2a | Không áp dụng (SP chỉ đọc) |
+| G3 | PASS: SP chỉ trả dữ liệu thô; `LeadTimeDays` NULL giữ NULL |
+| G4 | PASS: không sửa domain |
+| G5 | PASS: Guard mặc định từ chối (401 ở 5 route); cặp, nhà máy lọc theo phạm vi; `factoryId` ngoài phạm vi → 403 |
+| G6 | PASS: chỉ xem, không có route ghi (Swagger kiểm 4 đường dẫn chỉ có GET) |
+| G7 | PASS: SP không THROW nghiệp vụ, không `RAISERROR` |
+| G8 | Phần tĩnh PASS (`tests/db/catalog.db.test.ts` dùng `withRollback`, mã thử `ZZ…`). Chạy thật: `NOT_RUN` |
+| G9 | Không áp dụng |
+| G10 | PASS trên file. Compat 150 trên DB: `NOT_RUN` |
+
+### Chưa chạy (`NOT_RUN`)
+- 4 SP mới và thay đổi của `usp_Factory_List` chưa được SQL Server kiểm cú pháp. `npm run test:db`: 5 file / 40 test báo `skipped` (thêm `catalog.db.test.ts` 6 test).
+- Giao diện với DB thật: danh mục rỗng tới bước 4.
+
+### Giới hạn đã biết
+- Sắp xếp chữ ở server tạm dùng so sánh của JavaScript; trên DB theo collation `Vietnamese_100_CI_AS_SC_UTF8`.
+- `GET /materials/categories` không phân trang (ô chọn, vài chục giá trị).
+
+## 3e. Dựng DB và `test:db` lần đầu (17/10/2026)
+
+- Chủ dự án dựng `PremixTrack_V3` bằng SSMS (login quản trị), không dùng `run-sql.ps1`: schema (compat 150, `Vietnamese_100_CI_AS_SC_UTF8`, 24 bảng), login ứng dụng `premixtrack_v3_app` (EXECUTE + VIEW DEFINITION), seed, 18 SP + kiểu `IdList` (gộp tạm một file ngoài repo). Máy chủ: SQL Server 2022 CU25 trên Linux.
+- Login test riêng `premixtrack_v3_test` (db_datareader, db_datawriter, EXECUTE, VIEW DEFINITION) thay cho `premix_user`, vì `premix_user` là login của dự án cũ (default database `PremixTrackDB`), không đổi mật khẩu.
+- `npm run test:db` lần đầu: 38/40. Hai test fail do **test** nhạy collation tiếng Việt, không phải lỗi SP:
+  - G1: `LIKE N'%Ã%'` dưới collation CI khớp cả chữ `ã` đúng ("đã") → báo nhầm 11 SP. So nhị phân: 0 SP hỏng. Kiểm thêm: chuỗi hỏng mẫu vẫn bị bắt (1), chuỗi đúng không (0).
+  - "đủ 5 SP của bước 1": collation tiếng Việt xếp "Ch" sau "C" → `CreateInitialAdmin` đứng trước `ChangePassword`.
+  - Sửa: thêm `COLLATE Latin1_General_BIN` vào 4 truy vấn tên SP / quét G1 (`auth`, `catalog`, `users`, `schema`), quét G1 thêm mẫu `Ä‘`. Sau sửa: **`test:db` 5 file / 40 test PASS**; `npm test` 687 PASS.
+- Chốt chặn chạy thật trên DB: G1 (`sys.sql_modules`) PASS; G2 (so `baseline.json`) PASS; G8 (`withRollback`, login ứng dụng không đọc được `sys_User`) PASS; G10 (compat 150) PASS.
+- Còn chưa làm trên DB thật: kiểm `/api/v1/health`, tạo ADMIN đầu tiên (`npm run create-admin`), thử giao diện.
+
+## 3f. Kết quả bước 4 — F03a (17/10/2026)
+
+Plan, quyết định F1–F14, User Story, AC Given-When-Then, I-P-O, User Flow: plan TASK-B04 (đã xóa khỏi cây thư mục; đọc bản lưu bằng `git show 6efc713:docs/plans/TASK-B04-plan.md`).
+
+### Quyết định chủ dự án chốt trong phiên
+| # | Nội dung |
+|---|---|
+| R1 | Đọc Excel bằng `xlsx` 0.20.3 tải từ CDN chính thức của SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`, khóa `integrity` trong `package-lock.json`); không dùng bản 0.18.5 trên npm |
+| Q-007 | (a) BR-31a áp đúng chữ cho NCC: NCC vắng trong file Master → ngưng dùng, kể cả NCC tự tạo từ PO Pending (xem lại ở bước 5) |
+| F7 | Nạp Master cần quyền `import.run` **và** phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403) |
+| — | Lịch sử nạp để bước 5 theo E.3 |
+
+### Đã làm
+- **SQL**: 4 kiểu TVP `_types/Master{Plant,Item,PlantItem,Vendor}List.sql`; `import/usp_Import_MasterData.sql` (một transaction: khóa ứng dụng `sp_getapplock` chống nạp song song; mã kho đã thuộc nhà máy khác không có trong file → 50409; upsert dạng tập hợp 4 bảng, so khác biệt bằng `EXCEPT` + collation nhị phân; BR-31a ngưng dùng / bật lại; `sys_Import_Batch` MASTER; nhật ký `import.master`; trả số đếm thô); `import/usp_Import_FindByChecksum.sql`.
+- **Server, module `import` (mới)**: `POST /api/v1/imports/master-data/preview` (200, không ghi), `POST /api/v1/imports/master-data` (201). 2 service, `services/master-data-analysis.ts` (đọc + kiểm dùng chung, kiểm phạm vi ALL), `ports.ts`, 2 repository; bộ đọc Excel và parser chép từ FE (`infrastructure/excel/read-workbook.ts`, `parsers/sheet-rows.ts`, `parsers/master-data.parser.ts`: chỉ đổi đường dẫn import, đã diff); lưu file gốc theo SHA-256. Domain dùng nguyên `masterData.ts`, `quantity.ts` (không sửa).
+- **Dùng chung**: `common/http/xlsx-upload.ts` (multer trong bộ nhớ, 20 MB, đuôi .xlsx, chữ ký ZIP); cấu hình `IMPORT_RAW_DIR`.
+- **Client**: menu "Nạp dữ liệu" (`import.view`); `imports/ImportPage.tsx`, `MasterDataTab.tsx` (cần `import.run`), `IssueTable.tsx` (bảng lỗi phân trang / sắp xếp / lọc sheet / tìm ở trình duyệt, F14); `apiRequest` gửi được `FormData`.
+- **Test**: `masterDataParser.test.ts` chép FE nhưng thay file `master-data-mock.xlsx` bằng workbook ảo dựng trong code (`tests/support/masterDataWorkbook.ts`); `importMasterDataServices.test.ts` (18); `master-data-import.e2e.test.ts` (16); `tests/db/import.db.test.ts` (6).
+
+### Kiểm tra đã chạy (17/10/2026, máy dev Windows 11, Node 24.18)
+| Lệnh | Kết quả |
+|---|---|
+| `server/`: `npm run build`, `npx tsc --noEmit` | PASS |
+| `server/`: `npm test` | **PASS: 40 file, 771 test** (trước bước 4: 687) |
+| `server/`: `npm run lint` | PASS, vẫn chỉ 2 cảnh báo cũ trong `suggestDeliveries.ts` |
+| `client/`: `npm run build`; gốc `npm test` | PASS |
+| Đột biến: (1) bỏ kiểm phạm vi ALL; (2) bước ghi không chặn file lỗi; (3) bỏ kiểm chữ ký ZIP | Lần lượt 3, 3, 2 test FAIL; đã khôi phục, 34/34 PASS |
+| Trình duyệt, client 5173 → server tạm (controller, Guard, service, bộ đọc Excel thật; repository giả; file tạm đã xóa) | File ảo có lỗi: 27 lỗi ở 21 dòng, nút Ghi khóa; bảng lỗi 10 dòng/trang → 3 trang, sắp xếp Dòng giảm dần, lọc sheet Plants → 2 dòng. File hợp lệ: Xem trước → Ghi → bảng số đếm; xem trước lại → báo "đã nạp lúc …". File `.exe` đổi đuôi → "Nội dung không phải file Excel .xlsx". VIEWER: không có menu, mở `/imports` → "Không có quyền", 0 lời gọi API nạp. Vai trò chỉ có `import.view`: thấy trang, không có nút nạp. 375px không cuộn ngang; nền tối đúng |
+
+### Chốt chặn G1–G10 (bước 4)
+| # | Trạng thái |
+|---|---|
+| G1 | PASS trên file (`sqlGuards` quét 6 file mới) và trên `sys.sql_modules` (`test:db` 18/10/2026) |
+| G2 | PASS: không đổi bảng; kiểu TVP không nằm trong `sys.tables` nên không vào phép đếm baseline |
+| G2a | PASS: chỉ INSERT nhật ký qua `usp_Audit_Write` |
+| G3 | PASS: SP trả số đếm thô; "không đổi", làm tròn Bao (kg), SupplierType ở Service / domain |
+| G4 | PASS: không sửa domain; parser, bộ đọc chép FE giống hệt trừ đường dẫn import |
+| G5 | PASS: 401, 403 thiếu `import.run`, 403 phạm vi `ASSIGNED` (unit + e2e) |
+| G6 | PASS: không ánh xạ cột, không nạp Vendor Items, không thêm chức năng ngoài đặc tả 5.3 |
+| G7 | PASS: SP chỉ THROW 50400/50409; quá cỡ → 413 qua Exception Filter |
+| G8 | PASS: `import.db.test.ts` chạy thật trong `withRollback` (18/10/2026) |
+| G9 | PASS: ngày nạp lấy từ `AppClock.today()`, truyền vào SP |
+| G10 | PASS trên file (`STRING_AGG`, `EXCEPT`, `sp_getapplock` đều có trước 2019) |
+
+### Chưa chạy (`NOT_RUN`)
+- ~~4 kiểu TVP, 2 SP, `test:db`~~: chủ dự án tạo bằng SSMS 18/10/2026; agent chạy `npm run test:db` (login test, mọi ghi hoàn tác): **PASS 6 file / 46 test**, gồm 6 test mới của `import.db.test.ts` (AC-03a.02 → .05, .08, Plants rỗng → 50400).
+- Nạp file Master mẫu thật (AC-03.01: 6/26/14/72): chủ dự án kiểm tay sau khi chạy SP; file không vào repo.
+
+### Giới hạn đã biết
+- `sp_getapplock` dùng quyền mặc định của `public`; `test:db` chạy bằng login test nên chưa chứng minh với login ứng dụng — kiểm khi nạp thật trên giao diện.
+- File gốc lưu trước khi gọi SP; SP lỗi thì còn file thừa (tên theo SHA-256, vô hại).
+
+## 3g. TASK-TO — tra cứu Điều chuyển nội bộ (24–25/10/2026)
+
+Plan và quyết định T1–T5: `docs/plans/TASK-TO-plan.md`. Nhánh `feat/b05-transfer`, PR #8 vào `dev`.
+
+- **Đã làm:** 2 SP `usp_Transfer_List`, `usp_Transfer_GetByNumber`; migration 001 (`cfg_System.TransitAlertDays`) và 002 (quyền `transfer.view`); domain `transferStatus.ts` (BR-43, BR-44); module `transfer` (2 service, controller, DTO); giao diện danh sách, chi tiết, route và menu; BR-42 → BR-47 vào `docs/domain/business-rules.md`.
+- **Chốt 25/10/2026:** BR-47 (chỉ dùng Shipped và Received, không hao hụt, Posted bỏ qua, màn hình bỏ cột Posted, thêm cột "Kg nhận"); BR-20a sửa theo `ReceivedQtyKg` (Q-015).
+- **Kiểm tra:** `npm test` 859/859, build server và client qua; `npm run test:db` **PASS 62/62** (chủ dự án áp migration 001, 002 và 2 SP lên `PremixTrack_V3`; dựng lại bảng `cfg_System` đúng thứ tự cột; xóa `sysdiagrams` do SSMS tạo). Kiểm tay bằng dữ liệu mẫu `docs/MOCK_DT`: API 4 vai trò (ADMIN, PLANNER, VIEWER 54 dòng; FACTORY gán BD 21 dòng; ngoài phạm vi 403), giao diện FACTORY (danh sách, chi tiết).
+- **NOT_RUN:** giao diện với PLANNER, VIEWER; TO đi đường từ 7 ngày trở lên (dữ liệu mẫu không có).
+- **Dữ liệu demo trong `PremixTrack_V3`** (môi trường test của dự án): Master mẫu (6 nhà máy, 26 nguyên liệu, 14 NCC, 72 cặp); 54 dòng TO ngày 22/10 nạp trực tiếp (V3 chưa có bộ nạp TO; ngày chốt lưu lệch một ngày do múi giờ của script nạp một lần, không phải lỗi sản phẩm); tài khoản `demo_planner`, `demo_factory` (gán BD), `demo_viewer`.
+- **Chưa làm:** liên kết sang màn hình Vị thế (V3 chưa có); bộ nạp 5 file ngày chốt.
+
+## 3h. BR-48 — "Dữ liệu cũ" (25/10/2026)
+
+Plan: `docs/plans/TASK-B06-plan.md`. Nhánh `feat/b06-du-lieu-cu` từ `dev`. Quy tắc ở `docs/domain/business-rules.md` (BR-48, chốt Q-014: có báo, N = 2).
+
+- **Đã làm:** SP `usp_DataFreshness_Get` (chỉ trả ngày chốt mới nhất của bộ 5 file và `StaleDataDays`); domain `data-freshness/domain/dataFreshness.ts` (`evaluateDataFreshness`: báo khi hôm nay − ngày chốt > N); module `data-freshness` (`GET /api/v1/data-freshness`, quyền `dashboard.view` hoặc `position.view`); client `StaleDataBanner`, đặt tạm ở Trang chủ; test thuần, e2e và `test:db`.
+- **Kiểm tra:** `npm test` 893/893, build server và client qua; `test:db` PASS 65/65 (chủ dự án áp SP và chạy, 25/10/2026); kiểm tay với dữ liệu demo (ngày chốt 21/10, hôm nay 25/10): API 4 vai trò báo cũ (chênh 4 ngày), giao diện VIEWER hiện thanh cảnh báo.
+- **NOT_RUN:** thanh ở trạng thái "dữ liệu mới" (chỉ có test thuần và e2e).
+- **Quyết định trong task:** chưa nạp lần nào → `hasData = false`, không báo (Bảng điều khiển có trạng thái trống riêng, FEATURE-05); ngày chốt ở tương lai → không báo; Master và Forecast không tính vào ngày chốt (cùng BR-38).
+- **Chưa làm (đúng phạm vi):** thanh nằm ở Bảng điều khiển và bảng Vị thế khi hai màn hình đó có (các bước sau); chưa có màn hình sửa `StaleDataDays` (giá trị đổi qua CSDL).
+
+## 3i. Rà quy trình theo PDF "6 bước" và `USER-STORIES.md` (25/10/2026, PR #14)
+
+Chỉ tài liệu, không code. Chủ dự án chốt Q1 → Q16 theo đề xuất (ghi ở `docs/open-questions.md` Q-016).
+
+- **Đã làm:** `docs/chuyen-giao/USER-STORIES.md` 1.1 (26 story, mã AC `AC-<US>-<n>`, bảng truy vết); đặc tả 1.3 (mục 1.1 đánh giá khả thi, 3.3b ma trận quyền mới, luồng 6.7 → 6.9, bước 5a ở E.3); BR-26c, BR-52, BR-53; `roles-permissions.md` (ma trận 29 mã: ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6).
+- **Chưa làm (cố ý):** seed, code và test của ma trận mới. Làm ở **bước 5a** (task riêng, trước F04 và F05): ADMIN tách nghiệp vụ (đổi A4, test "ADMIN đủ quyền"), FACTORY thêm `delivery-plan.edit` và `demand-override.edit`, PLANNER thêm `factory-material.edit`, mã `audit.view`, cảnh báo hai bước BR-52; cần migration cho DB đã có (59 dòng quyền hiện tại).
+- **Hoãn:** việc đăng nhập Hybrid (Q-012) sau bước 5a (Q16).
+- **Kế tiếp:** làm đúng quy trình 6 bước trước khi code tiếp: xem mục 3j (WP0 → WP8, 26/10/2026).
+- **Còn mở:** Q-017 (tỷ lệ hàng bị khóa), Q-018 (chi tiết ma trận ADMIN), Q-019 (số liệu khả thi: thời gian nạp tối đa, người dùng đồng thời).
+
+## 3j. Quy trình 6 bước WP0 → WP8 (26/10/2026, PR #17 → #25)
+
+Chỉ tài liệu, không code, không ghi SQL Server. Plan: `docs/plans/TASK-QUY-TRINH-6-BUOC-plan.md`. Nghiệm thu: `docs/nghiem-thu-6-buoc.md`.
+
+| Gói | PR | Kết quả |
+|---|---|---|
+| WP0 | #17 | Chốt Q-017 (không đưa tỷ lệ khóa), Q-018 (duyệt ma trận), Q-019 (nạp ≤ 60 giây, 10 người), Q-020 mới (thiếu `transfer.view`), Q-021 (D1 → D4, C, D) |
+| WP1 | #18 | Đặc tả 1.1 và mục 13 ghi số Q-019 |
+| WP2 | #19 | Actor Secondary gắn story, quyền; thêm `transfer.view` vào ma trận; Q-018 CONFIRMED |
+| WP3 | #20 | `docs/chuyen-giao/TRUY-VET-AC.md` (95 AC: 23 test thật, 15 test domain, 57 chưa); BR-49 → BR-51 mặc định CONFIRMED |
+| WP4 | #21 | `docs/flows/USER-FLOWS.md`: 8 flow mới (UF-06 → UF-13), 9 sơ đồ qua `mermaid.parse` |
+| WP5 | #22 | `docs/modules/`: 11 Gói module, bảng phụ thuộc không vòng |
+| WP6 | #23 | `docs/SRS.md` (chỉ mục), `docs/modules/PROMPT-MAU.md` |
+| WP7 | #24 | Điều kiện sẵn sàng code (`AGENTS.md`, `docs/modules/SAN-SANG-CODE.md`), sửa skill `implement-feature`, `verify-change` |
+| WP8 | #25 | Nghiệm thu, bảng truy vết story → AC → flow → module → SP → test |
+
+- **Đã duyệt 26/10/2026 (Q-022):** 11 Gói module, SRS, flow, bảng truy vết; tên `confirmDeactivate` và khóa JSON nhật ký (BR-52, BR-53).
+- **Còn chờ chủ dự án:** ~~thời gian dự phòng debug (Q-019)~~ (chốt 28/10/2026, xem mục 3x); Q-003 (trước bước 10), Q-004 (trước bước 5); hỏi giảng viên về lưới không phân trang (câu soạn sẵn ở `docs/chuyen-giao/CAU-HOI-GUI-GIANG-VIEN.md`).
+- **`NOT_RUN`:** xem đồ họa Mermaid và kiểm cú pháp 5 sơ đồ cũ ở đặc tả mục 6; đo thật 20 giây và 10 người đồng thời.
+- **Kế tiếp (sau khi duyệt):** bước 5a, rồi F03b, F04a, F05, F06, F08, F02b, F04b, F07 (chờ Q-003), F04c, F01c, F08b (mục 6 của nghiệm thu).
+
+## 3k. Bước 5a — ma trận quyền mới (26/10/2026, nhánh `feat/b07-ma-tran-quyen`)
+
+Đổi quyền theo đặc tả 3.3b (Q2, Q3, Q4, Q7). Không API mới, không màn hình.
+
+- **Đã làm:** seed `02_sys_Role.sql` 59 → 54 dòng (ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6); migration `003_permission_matrix_5a.sql` cho DB đã dựng (xóa đúng 9 dòng nghiệp vụ của ADMIN, thêm 4 dòng; chạy lại được); `permissions.ts` thêm `audit.view` (29 mã), `ADMIN_PERMISSIONS` (bộ 20 mã cố định) và `resolvePermissions` trả bộ này cho ADMIN, bỏ qua dòng CSDL (A4 mới); đáp án `seedRoles.ts` đổi theo; test "ADMIN đủ quyền" ở 4 file đổi thành bộ 20 mã (tên chứa `AC-ADM-04.4`); test mới `unit/permissionMatrix.test.ts` so ma trận ở `roles-permissions.md`, seed, migration và đáp án; ca `AC-ADM-04.4` ADMIN nạp Master → 403.
+- **Tài liệu:** `roles-permissions.md` (bỏ ghi chú "seed cũ"), đặc tả 3.3 và 3.3b, `M01-auth.md`, `TRUY-VET-AC.md`, `local-development.md` mục 11. BR-26c đã được sửa từ trước (PLANNER, FACTORY nhà máy được gán); BR-52 (`confirmDeactivate`, thiếu → 409) và BR-53 (khóa JSON nhật ký) đã chốt, phần API thuộc F02b, F06, F04b, F07, F01c, không làm ở 5a. Client không có danh mục quyền (`can()` chỉ so chuỗi từ `/auth/me`) nên không đổi.
+- **Kiểm tra:** `npm test` (server) 909/909; build server và client qua; lint không lỗi mới.
+- **Sau migration (chủ dự án chạy 002, 003, 26/10/2026):** `npm run test:db` PASS 65/65. Kiểm tay giao diện (khung trình duyệt tích hợp, tài khoản `admin`, `demo_planner`, `demo_factory`, `demo_viewer`; mật khẩu test đặt lại qua API `PUT /users/:id/password`): `/auth/me` trả ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 quyền; ADMIN thấy menu Nạp dữ liệu nhưng chỉ báo "chỉ có quyền xem lịch sử nạp", không có form nạp; PLANNER có form (Xem trước, Ghi); FACTORY và VIEWER không có menu Nạp dữ liệu, vào thẳng `/imports` báo "Không có quyền".
+- **Playwright MCP đã chạy (26/10/2026, sau merge):** `.mcp.json` cục bộ (Chrome thật, `--isolated`); đăng nhập 4 vai trò qua form, số quyền 20/18/10/6, menu và trang `/imports` đúng ma trận.
+- **`NOT_RUN`:** giao diện bật/tắt theo dõi cặp, sửa kế hoạch giao, sửa nhu cầu (chưa có màn hình, F02b, F06, F07).
+
+
+## 3m. Bước 5 — F03b: bộ 5 file ngày chốt, Forecast, lịch sử nạp (26/10/2026, nhánh `feat/b08-nap-ngay-chot`)
+
+Gói module `docs/modules/M03-import.md`; story US-SUP-03, US-SUP-04, US-SUP-08 (9 AC). Q-004 chưa chốt: làm theo phương án (a), mọi cảnh báo kiểm chéo BR-15d là `WARNING` như bản FE (một hằng `QUALITY_SEVERITY`, đổi mức sau chỉ sửa một chỗ).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** 9 kiểu TVP `database/procedures/_types/Import*List.sql`; 15 SP ở `database/procedures/import/`: ghi `CreateBatch`, `OnHand`, `Movement`, `PoPending`, `PoReceipt`, `Transfer`, `Forecast`, `WriteQualityIssues`; đọc `GetReference`, `LookupReceipts`, `GetLatest`, `GetPreviousMovement`, `GetReceiptsBetween`, `ListBatches`, `ListIssues`. Không đổi schema (bảng, cột, ràng buộc giữ nguyên): không cần migration, ERD, baseline. SP trả số đếm thô; công thức (nạp bù, kiểm chéo, làm tròn) ở domain.
+- **Server:** controller `daily-set-import`, `forecast-import`, `import-history`; service `DailySetAnalyzer`, `PreviewDailySetService`, `ImportDailySetService`, `ForecastAnalyzer`, `Preview/ImportForecastService`, `ListImportBatchesService`, `GetImportBatchService`, `daily-set-quality.ts` (BR-15d), `backfill.ts` (BR-38); repository `SqlImportUnitOfWork` (một transaction), `SqlImportLookupRepository`, `SqlImportHistoryRepository`; 6 parser Excel chép từ FE (chỉ đổi import) + `XlsxImportFileReader`; domain `importChanges.ts` (`isBackfill`, `joinNotes` chép từ FE, bỏ phần quyết định thêm NL / cặp vì BR-21 của V3 là lỗi dòng).
+- **API:** `POST /imports/daily-set/preview` (200), `POST /imports/daily-set` (201; 400; 409 nạp bù thiếu `confirmBackfill`), `POST /imports/forecast/preview`, `POST /imports/forecast`, `GET /imports`, `GET /imports/:batch` (phân trang Tất cả/50/20/10, sắp xếp, lọc, tìm). Quyền `import.run` (phạm vi ALL) và `import.view`.
+- **Giao diện:** màn hình "Nạp dữ liệu" có 4 tab: Bộ ngày chốt, Forecast, Master Data, Lịch sử nạp (bảng lỗi và lịch sử dùng DataTable; panel cảnh báo của một lần nạp).
+- **Quyết định trong task:** (1) xem trước thiếu file trả 200 + `canCommit=false` + `setErrors` (như xem trước Master khi thiếu cột), ghi trả 400; M03 ghi "400 thiếu file, cột" ở dòng xem trước: **chờ chủ dự án xác nhận cách hiểu**; (2) tra cứu mã không lọc `IsActive` (như FE; mã ngưng dùng vẫn nhận ở file giao dịch, cặp ngưng dùng không bị cảnh báo ngoài Plant Items): chờ xác nhận nếu muốn khác; (3) "ngày chốt mới nhất" của BR-38 lấy theo `sys_Import_Batch` (cùng `usp_DataFreshness_Get`), không theo bảng dữ liệu như AG7 của FE (lần nạp bị hoàn tác không để lại dòng nào nên hai cách cho cùng kết quả); (4) bộ 5 file ghi audit `import.daily-set` (khóa = ngày chốt) và Forecast `import.forecast` (khóa = lần nạp) trong cùng transaction với dữ liệu.
+- **Lỗi bắt được nhờ test hợp đồng SQL ↔ code:** `table.columns.add` của `mssql` ghi tên cột vào chính đối tượng kiểu truyền vào; dùng chung một hằng `sql.Decimal` cho nhiều cột làm mọi cột mang tên cột cuối → đã đổi sang hàm `kg()` tạo kiểu mới cho từng cột (`repositories/tvp.ts`).
+- **Kiểm tra đã chạy (26/10/2026, máy dev Windows 11, Node 24):** `server/`: `npm test` **PASS 57 file / 1250 test** (trước bước này 909); `npx tsc --noEmit`, `npm run build` PASS; `npm run lint` không lỗi mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Giao diện kiểm bằng Playwright MCP trên client 5173 với API tạm (controller, Guard, service, bộ đọc Excel thật; repository giả): xem trước 4 file → nêu thiếu file TO, nút Ghi khóa; đủ 5 file → Ghi → bảng 5 lần nạp #500 → #504; tab Lịch sử 23 dòng, 2 trang, mở cảnh báo lần nạp #23; Forecast file có mã NL lạ → bảng lỗi. Server tạm và file tạm đã xóa.
+- **`test:db` (chủ dự án chạy 26/10/2026, sau khi chạy script SP lên `PremixTrack_V3`): PASS 9 file / 77 test**, gồm 12 ca mới của `tests/db/importDailySet.db.test.ts` (một transaction 5 file, nạp lại không nhân đôi, hoàn tác khi lỗi giữa chừng, TO Shipped → Received, Forecast thay đúng version, lịch sử và cảnh báo). Kiểm DB bằng login chỉ đọc: đủ 15 SP `usp_Import_*` mới + 2 SP cũ, đủ 9 kiểu TVP, G1 trên `sys.sql_modules` 0 SP hỏng chữ. Kiểm tra tĩnh `unit/importSqlContract.test.ts` (tên SP, tên tham số, cột TVP khớp file SQL) PASS; (b) execution plan của SP lớn (`usp_Import_ListBatches`, `usp_Import_GetReceiptsBetween`): chờ chủ dự án duyệt chạy, chưa có số đo nên chưa thêm chỉ mục (quy tắc "đo trước khi tối ưu"); (c) đo thời gian nạp ≤ 60 giây (Q-019): chưa có bộ file thật; (d) nạp bù (tick xác nhận) trên giao diện: chỉ kiểm bằng test e2e, chưa bấm tay; (e) tab Lịch sử với ADMIN (chỉ có `import.view`): kiểm bằng e2e, chưa mở giao diện.
+- **Chủ dự án chốt 26/10/2026 "giữ như FE":** xem trước thiếu file trả 200 + `canCommit=false` (ghi trả 400); tra mã không lọc `IsActive`.
+- **Q-019 (thời gian nạp):** chủ dự án chốt 26/10/2026 lấy mục tiêu **≤ 20 giây** cho một bộ 5 file (chặt hơn 60 giây trước đó). Số đo: phân tích 12 bộ mock mất 50–150 ms/bộ; nạp thật từng bộ qua giao diện xong trong vài giây (các lần nạp của một bộ cùng giây theo `ImportedAt`). Chưa có số đo bấm giờ trọn vòng; ghi thêm khi đo.
+- **Lỗi múi giờ tìm ra khi nạp thật (sửa ở nhánh `fix/b08-utc-ngay`):** TypeORM tự đặt `useUTC = false` cho pool, nên cột `DATE` trả về 17:00 UTC của ngày hôm trước (máy UTC+7) và `toISOString()` ra lệch một ngày; `DATETIME2` (UTC) lệch 7 giờ. Hậu quả: ngày chốt liền trước lệch một ngày làm 18 cảnh báo `POR_EQ_RECEIVE` sai ở 4 bộ nạp (dữ liệu nạp đúng, chỉ cảnh báo và hiển thị ngày sai). Dữ liệu mock 12 ngày nhất quán (đối chiếu bằng SELECT: Receive theo ngày = tổng POR, 0 lệch). Sửa gốc: `options.useUTC: true` ở `database.module.ts`; test `unit/databaseUtc.test.ts`. `test:db` không bắt được vì dùng kết nối riêng (mặc định `useUTC = true`). Muốn xóa cảnh báo sai: nạp lại các ngày 20 → 23/10 (thay dữ liệu, tạo lần nạp mới).
+
+## 3n. Bước 6 — F04a: bảng vị thế, chi tiết cặp (26/10/2026, nhánh `feat/b09-vi-the`)
+
+Gói module `docs/modules/M04-position.md`; story US-POS-01, US-VIE-02 (7 AC), thanh BR-48 của US-POS-02 gắn vào màn hình này. Chỉ đọc: không sửa nhu cầu, khóa, kế hoạch giao (F04b ở bước 12, F04c ở bước 13).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** `database/procedures/position/usp_Position_LoadSnapshot.sql` (11 tập kết quả thô, lọc theo nhà máy, NL và `@OnlyUserID` cho phạm vi ASSIGNED) và `usp_Position_ListSnapshotDates.sql`. SP không tính DOI, mức, tồn khả dụng (G3); không đổi schema nên không có migration, ERD, baseline. Hai tập NCC gần nhất và kế hoạch giao sau C đã có sẵn trong SP cho bước 13 để bước đó không phải đổi SP lần nữa.
+- **Server (module `position`):** `ports.ts`, `SqlPositionRepository` (ghép 11 tập theo cặp), 3 service (`ListPositionService`, `GetPositionDetailService`, `ListSnapshotDatesService`) dùng chung `position-row.ts` (cộng các dòng thô rồi gọi `calculatePosition`; không viết lại domain), `position-query.ts` (lọc, tìm, sắp xếp sau khi tính), `PositionController`, DTO, Swagger. API: `GET /position`, `GET /position/detail`, `GET /position/snapshot-dates`; quyền `position.view`; nhà máy ngoài phạm vi → 403, ngày chưa nạp → 404.
+- **Giao diện:** menu "Vị thế" (`position.view`), `/position` (DataTable, bộ lọc, ô chọn ngày chốt, trạng thái trống có liên kết sang Nạp dữ liệu cho người có `import.run`, thanh dữ liệu cũ), `/position/detail` (thành phần tính, ngưỡng, PO FIFO có tuổi và tô đỏ dòng trễ, TO đi đường, lệnh khóa, phiếu nhận sau C).
+- **Quyết định trong task:** (1) chi tiết cặp là trang riêng có liên kết, không phải hộp thoại; (2) sắp xếp mặc định theo mức nặng trước (CRITICAL → WARNING → OVERSTOCK → BALANCED → NO_DEMAND), giá trị rỗng (DOI, ngày hết hàng) luôn xếp cuối; (3) cộng khóa, TO, phiếu nhận ở service (`position-row.ts`) vì SP trả từng dòng để chi tiết cặp dùng chung một SP; (4) `snapshot-dates` lấy từ `fact_Inventory_SOH`, mọi người đã đăng nhập xem được.
+- **Kiểm tra đã chạy (26/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 61 file / 1324 test (trước bước này 1250), `npm run build`, `npx tsc --noEmit` PASS, `npm run lint` không cảnh báo mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Test mới: `unit/positionServices.test.ts`, `unit/positionSqlContract.test.ts`, `e2e/position.e2e.test.ts`, `db/position.db.test.ts`.
+- **Kiểm chỉ đọc trên dữ liệu demo thật:** chạy thân `usp_Position_LoadSnapshot` như một batch SELECT (biến bảng thay bảng tạm) bằng login chỉ đọc, ngày chốt 23/10/2026: 11 tập, **72 cặp**, ~330 ms; qua `calculatePosition`: 30 Nguy cấp, 18 Cảnh báo, 18 Cân đối, 6 Không nhu cầu; mọi cặp có cờ "Thiếu dự báo" (DB demo chưa nạp Forecast). Một ca tính tay: BD/3300350, MTD 767 kg, 5 ngày chạy máy → 153,4 kg/ngày, SOH 1.038 → DOI 6,8: khớp.
+- **Giao diện (Playwright MCP, ảnh ở `docs/playwright-mcp/kq-vithe-*.png`):** máy chủ API tạm (Guard, service, domain thật; repository đọc bản kết xuất dữ liệu demo thật; người dùng giả; **chèn thêm 1 lệnh khóa, 1 phiếu nhận sau C, 1 PO cũ 5 tháng, 1 số sửa tay cho cặp BD/2300138 để kiểm khung chi tiết**; file tạm đã xóa). ADMIN: 72 dòng, 4 trang, chi tiết đủ mục, PO cũ tô đỏ "Trễ hạn nhận"; FACTORY (gán BD): chỉ 12 dòng BD; VIEWER: lọc Cảnh báo ra 18 dòng, 5 nhà máy, không có nút ghi; PLANNER: sắp xếp DOI giảm dần, 10 dòng/trang, 8 trang; trạng thái trống (chưa nạp): hướng dẫn và liên kết "nạp bộ ngày chốt"; 375px không cuộn ngang. Ô lọc Nhà máy trống vì máy chủ tạm không có `GET /factories` (không phải lỗi sản phẩm).
+- **`test:db` (chủ dự án chạy 26/10/2026 sau khi chạy script SP): PASS 10 file / 84 ca**, gồm 7 ca `position.db.test.ts`; kiểm DB bằng login chỉ đọc: 2 SP có trên DB, G1 trên `sys.sql_modules` 0 SP hỏng chữ.
+- **`NOT_RUN`:** (b) execution plan của `usp_Position_LoadSnapshot`: chờ chủ dự án duyệt chạy (lệnh ở `docs/operations/local-development.md` mục 12), chưa có số đo nên chưa thêm chỉ mục; (c) dự phóng 28 ngày trong AC-POS-01.3 (bước 13); (d) API ghi trả 403 cho VIEWER (AC-VIE-02.2): chưa có route ghi; (e) giao diện với API và DB thật (SP chưa có trên DB); (f) cờ BR-49 → BR-51, PO trễ đã có ở domain nhưng cờ BR-49 → BR-51 là bước 12.
+
+## 3o. Bước 7 — F05: Bảng điều khiển (26/10/2026, nhánh `feat/b10-bang-dieu-khien`)
+
+Gói module `docs/modules/M05-dashboard.md`; story US-VIE-01 (AC-VIE-01.1 → .4). Chỉ đọc, không tính lại DOI hay mức (BR-10, G3). **Không có SP mới, không đổi schema** (`usp_Import_GetLatest` đã có từ F03b), nên không cần chủ dự án chạy script SQL.
+
+- **Server (module `dashboard`):** `ports.ts`, `SqlDashboardRepository` (chỉ gọi `usp_Import_GetLatest`), `GetDashboardSummaryService`, `DashboardController`, DTO, Swagger. `GET /dashboard/summary` (snapshotDate, factoryId, category, materialGroup), quyền `dashboard.view`, nhà máy ngoài phạm vi → 403, ngày chỉ định chưa nạp → 404, chưa nạp lần nào → 200 với `hasData = false`. Domain `summarizeByLevel.ts` giữ nguyên (không sửa công thức), nay có test đáp án tính tay.
+- **Quyết định trong task:** (1) tách `LoadPositionRowsService` ra khỏi `ListPositionService` (module `position`, xuất ra cho `dashboard`): bảng vị thế và Bảng điều khiển cùng một đường tính nên tổng các ô mức luôn bằng số dòng bảng vị thế (AC-VIE-01.3), không có hai bản công thức; hành vi `GET /position` không đổi; (2) chưa nạp lần nào trả 200 `hasData = false` thay vì 404 để giao diện hiện trạng thái trống có hướng dẫn; (3) tên tham số `materialGroup` giống `GET /position` (M05 ghi "group"); (4) Bảng điều khiển là trang chủ (`/`) của người có `dashboard.view`; trang thông tin tài khoản cũ chuyển sang `/home` ("Tài khoản của tôi"), thanh dữ liệu cũ (BR-48) chuyển từ trang đó sang Bảng điều khiển; (5) bấm ô mức → `/position?level=…&factoryId&category&materialGroup&snapshotDate`, bấm ô cặp → `/position/detail`; `PositionPage` đọc bộ lọc ban đầu từ URL; (6) ma trận chưa phân trang vì là ma trận tổng quan (M05 mục 6), cuộn ngang bên trong khung của nó.
+- **Kiểm tra đã chạy (26/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 64 file / 1358 test (bước 6 ghi 61 file / 1324 test), `npx tsc --noEmit`, `npm run build` PASS, `npm run lint` 2 cảnh báo cũ (`suggestDeliveries.ts`); `client/`: `npm run build` PASS. Test mới: `unit/dashboardDomain.test.ts`, `unit/dashboardService.test.ts`, `e2e/dashboard.e2e.test.ts`; `unit/positionServices.test.ts` chỉnh hàm dựng service theo tách `LoadPositionRowsService`.
+- **Giao diện (Playwright MCP, API thật + DB `PremixTrack_V3` thật, ảnh `docs/playwright-mcp/kq-dashboard-*.png`):** ngày chốt 23/10/2026. ADMIN, PLANNER, VIEWER: 30 Nguy cấp, 18 Cảnh báo, 18 Cân đối, 0 Tồn dư, 6 Không nhu cầu = 72 cặp, ma trận 6 nhà máy, 72 ô, tồn bị khóa 0 cặp · 0 kg, 72 cặp có cờ (Thiếu dự báo 72, Thiếu SOH 1, Ít ngày chạy máy 3), 6 loại file có lần nạp gần nhất; khớp số bảng Vị thế bước 6. FACTORY (gán BD): chỉ cột BD, 12 cặp (7 + 0 + 4 + 0 + 1), không có menu Nạp dữ liệu. VIEWER: không có nút nào trong màn hình; `POST /dashboard/summary` → 404, `POST /users` → 403, không token → 401, ngày chưa nạp → 404. Bấm ô "Nguy cấp" (Nhóm Premix) → Vị thế đã lọc Premix + Cảnh báo: 14 dòng = ô Cảnh báo 14 của Bảng điều khiển cùng bộ lọc; bấm ô cặp → chi tiết cặp đúng cặp. 375px: trang không cuộn ngang (ma trận cuộn trong khung). Lưu ý: tải lại trang (F5) mất token nên phải đăng nhập lại (thiết kế của bước 1).
+- **`NOT_RUN`:** (a) trạng thái trống ở giao diện (DB demo đã có dữ liệu; phần service có test), thanh dữ liệu cũ trên Bảng điều khiển (ngày chốt cách hôm nay 2 ngày, chưa vượt ngưỡng; thanh đã có test ở bước BR-48) và chế độ nền tối; (b) API ghi trả 403: module không có route ghi nên gọi ghi trả 404 (đã test); (c) cờ BR-49 → BR-51: bước 12, ma trận chỉ hiện cờ đã có.
+
+## 3p. Bước 8 — F06: tồn bị khóa (26/10/2026, nhánh `feat/b11-ton-bi-khoa`)
+
+Gói module `docs/modules/M06-blocks.md`; story US-LOC-02, phần khóa của US-VIE-03 (7 AC). Domain `blockRules.ts` giữ nguyên (không sửa, G4).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** `database/procedures/block/`: `usp_Block_List` (lọc, tìm, sắp xếp CASE, phân trang, `@OnlyUserID`), `usp_Block_Create` (kiểm BR-28a rồi ghi lệnh + nhật ký trong một transaction, `UPDLOCK, HOLDLOCK` trên dòng cặp và các lệnh của cặp), `usp_Block_Release` (khóa dòng; 404, 409, 400). Nhật ký `{"old":…,"new":…}` theo BR-53. Không đổi schema.
+- **Server (module `blocks`):** `ports.ts`, `SqlBlockRepository`, `ListBlocksService`, `CreateBlockService`, `ReleaseBlockService`, `BlocksController`, DTO, Swagger. Quyền `block.view`, `block.create`, `block.release`; nhà máy ngoài phạm vi → 403.
+- **Giao diện:** menu "Tồn bị khóa", `BlocksPage` (DataTable, lọc nhà máy và trạng thái), `CreateBlockDialog`, `ReleaseBlockDialog`; nút theo quyền; lỗi 400 / 403 / 409 hiện nguyên văn.
+- **Quyết định trong task:** (1) BR-28a kiểm trong SP (đặc tả E.2) nên số kg tối đa nằm trong câu thông báo 400, không có trường riêng; phép trừ có ở cả SP lẫn `exceedsStock`, test đối chiếu; (2) `GET /blocks` không nhận `snapshotDate` (M06 ghi dự kiến): trạng thái chỉ từ `EndDate`; (3) `POST …/release` nhận thêm `note` (AC-LOC-02.2 nói "ghi chú") chỉ ghi vào nhật ký vì schema không có cột; (4) "ngày chốt mới nhất" của BR-28a = ngày lớn nhất có dòng On Hand; (5) khả dụng, DOI, mức đổi nhờ `usp_Position_LoadSnapshot` đã đọc lệnh khóa theo BR-04 (không sửa F04a, F05).
+- **Kiểm tra đã chạy (26/10/2026):** `server/`: `npm test` PASS 67 file / 1435 test (trước bước này 64 file / 1358); `npm run build`, `npx tsc --noEmit` PASS; `npm run lint` 2 cảnh báo cũ; `client/`: `npm run build` PASS. Test mới: `e2e/blocks.e2e.test.ts` (24), `unit/blockServices.test.ts` (12), `unit/blockSqlContract.test.ts` (20), `db/blocks.db.test.ts` (17).
+- **`test:db` (chủ dự án chạy 3 SP, agent chạy 26/10/2026): PASS 11 file / 101 ca**, gồm 17 ca `blocks.db.test.ts`. Lỗi tìm ra khi chạy lần đầu (6 ca đỏ) nằm ở test, không ở SP: SP ném lỗi thì CATCH ROLLBACK cả transaction bao ngoài của test, nên mỗi ca lỗi phải là thao tác cuối của một `withRollback` riêng (đã sửa).
+- **Giao diện (Playwright MCP, API thật + DB `PremixTrack_V3` thật, ảnh `docs/playwright-mcp/kq-khoa-*.png`):** PLANNER: danh sách trống → Khóa hàng BD/3300350 (SOH 1.038 kg) 5.000 kg → 400 "Tối đa còn khóa được: 1038 kg"; khóa 400 kg → Vị thế BD/3300350: khả dụng 638, DOI 6,8 → 4,2 (khớp 638 / 153,4 kg/ngày); Mở khóa (ngày kết thúc 23/10, ghi chú) → trạng thái Đã mở, Vị thế về 1.038 / DOI 6,8. VIEWER: thấy danh sách, không có nút nào; POST /blocks và release → 403, không token → 401. FACTORY (gán BD): ô nhà máy chỉ BD; khóa hoặc lọc nhà máy khác → 403. ADMIN: xem được, không có nút Khóa hàng, Mở khóa. 375px: không cuộn ngang (bảng cuộn trong khung). **Kiểm tay có ghi thật:** 1 lệnh khóa 400 kg BD/3300350 (ngày 23/10/2026) đã tạo rồi mở khóa ngay; lệnh còn trong bảng ở trạng thái Đã mở (không có thao tác xóa), không còn lệnh đang khóa; 2 dòng nhật ký `block.create`, `block.release`.
+- **Kiểm bổ sung (26/10/2026, chủ dự án yêu cầu):** nền tối (emulate `prefers-color-scheme: dark`, ảnh `kq-khoa-nen-toi-*.png`): danh sách, form Khóa hàng, hộp thoại Mở khóa đọc rõ, đạt. Ô "Tồn bị khóa" của Bảng điều khiển: 0 cặp · 0 kg khi không có lệnh đang khóa; khóa 100 kg BD/3300350 → 1 cặp · 100 kg; khớp Vị thế. Lỗi 409 trên giao diện: mở hộp thoại Mở khóa, lệnh được mở từ nơi khác, bấm Mở khóa → "Lệnh khóa này đã được mở khóa". Lệnh thử #2 (100 kg) cũng đã mở khóa; chủ dự án chốt **để nguyên dữ liệu demo** (2 lệnh ở trạng thái Đã mở, không có lệnh đang khóa).
+- **`NOT_RUN`:** (a) hai lệnh khóa cạnh tranh thật bằng hai kết nối (G8 cấm commit dữ liệu thử); (b) execution plan.
+
+## 3q. Bước 9 — F02b: cấu hình chung, ngưỡng theo cặp, thuộc tính, theo dõi cặp (26/10/2026, nhánh `feat/b12-cau-hinh-nguong`)
+
+Gói module `docs/modules/M02-master-data.md`; story US-ADM-05, US-SUP-02, US-SUP-09 (11 AC). Không đổi schema.
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** 8 SP ở `database/procedures/{config,threshold,material,supplier,factory-material}/`. Mọi SP ghi: TRY/CATCH, transaction, nhật ký `{"old":…,"new":…}` cùng transaction (BR-53), chỉ THROW 50400, 50404, 50409. `usp_Config_Get @ForUpdate = 1` khóa dòng `cfg_System`; `usp_Config_Update` nhận 17 tham số, nhật ký chỉ ghi tham số đổi (so JSON cũ/mới bằng `OPENJSON`) nên vừa 1000 ký tự.
+- **Server (module `master-data`):** 8 service (mỗi use case một service), `ConfigController` (`/config/system`, `/config/thresholds`), thêm `PUT` vào `materials`, `suppliers`, `factory-materials`; repository `SqlConfigRepository`, `SqlCatalogWriteRepository`. Domain mới: `fullSystemConfig.ts` (17 tham số, 5 tham số BR-49 → BR-51, BR-48, BR-44), `thresholdWarnings.ts` (BR-12c). Domain chép từ FE (`systemConfigRules`, `thresholdRules`, `catalogRules`, `thresholds`) **không sửa**, nay có test đáp án tính tay.
+- **Giao diện:** `/catalog` thành 6 tab (thêm "Ngưỡng theo cặp", "Cấu hình chung"); nút Sửa PIC, số lẻ / Sửa lead time / Tắt-Bật theo dõi / Ngưỡng chỉ hiện theo quyền; hộp xác nhận hai bước BR-52; hộp cảnh báo mềm BR-12c; lỗi BR-12b liệt kê cặp.
+- **Quyết định trong task:** (1) **atomicity BR-12b:** repository mở MỘT transaction: `usp_Config_Get @ForUpdate = 1` → `guard` (domain của Service) → SP ghi; cả "đổi cấu hình chung" lẫn "ghi đè ngưỡng" đi qua khóa này nên không chạy xen nhau; (2) **BR-52 nằm trong SP** (kiểm tổng PO Pending > 0 rồi ghi cùng transaction, như BR-28a của F06); "bản PO Pending mới nhất" = `SnapshotDate` lớn nhất của `fact_PO_Pending`; (3) BR-12b trả **409** kèm danh sách cặp (theo Gói module M02; bản FE trả 400); (4) route theo cặp dùng hai id: `PUT /factory-materials/:factoryId/:materialId/tracking`, `PUT|DELETE /config/thresholds/:factoryId/:materialId` (đã sửa M02); (5) BR-12c: `PUT` ngưỡng trả `{ values, warnings }`, nhu cầu tháng lấy từ `LoadPositionRowsService` (cùng đường tính với vị thế); lỗi khi tính cảnh báo chỉ ghi log vì dữ liệu đã lưu; (6) `PUT /config/system` bắt đủ 17 tham số (thay cả dòng).
+- **Kiểm tra đã chạy (26/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS (thêm `masterDataConfigDomain` 76 ca, `configSqlContract` 45, `config.e2e` 97; `catalog.e2e` chỉnh theo route mới), `npx tsc --noEmit`, `npm run build` PASS, `npm run lint` 2 cảnh báo cũ; `client/`: `npm run build` PASS.
+- **Giao diện (Playwright MCP, ảnh `docs/playwright-mcp/kq-cauhinh-*.png`):** kiểm trên **API tạm** (Controller, Guard, Service, domain, `calculatePosition` thật; repository giả; tài khoản giả của harness, không dùng tài khoản demo; file tạm đã xóa), **không phải DB thật** vì 8 SP chưa có trên DB. PLANNER: tắt cặp HG/3302060 (PO 20.825 kg) → hộp xác nhận hai bước → tắt được, cặp biến mất khỏi bảng Vị thế; ghi đè Overstock 60 + định mức 1.000 kg cho BD/3400701 → cảnh báo "lớn hơn nhu cầu tháng 0,6 tấn/tháng (Forecast), vẫn lưu"; ADMIN: Overstock 20 → 409 liệt kê cặp HG/3400225, sau đó đặt Warning 30 lưu được. VIEWER 375px nền tối: không cuộn ngang, ô nhập khóa, không có nút Lưu, tab Nguyên liệu không có nút sửa.
+- **`test:db` (chủ dự án chạy 8 SP, 26/10/2026): PASS 128/128** (12 file), gồm 27 ca `config.db.test.ts`. Lần chạy đầu có 1 ca đỏ ở `blocks.db.test.ts` (AC-VIE-03.1, phân trang): không do F02b, mà do DB demo nay có sẵn lệnh khóa thật (kiểm tay bước 8) chen vào trang; đã sửa test lọc `search: 'ZZ31'` cho hai lệnh sắp xếp và phân trang, 17/17 PASS.
+- **Giao diện với DB thật (Playwright MCP, tài khoản demo `admin`, `demo_planner`, `demo_factory`, chỉ đọc):** `GET /config/system` trả đủ 17 tham số mặc định (7, 15, 75, 90, 60, 20, 30, 2, 7). ADMIN: tab Nguyên liệu và Nhà cung cấp có nút sửa, Cặp theo dõi chỉ có nút "Ngưỡng" (không có Tắt theo dõi), Cấu hình chung có nút Lưu; PLANNER: có "Tắt theo dõi" và "Ngưỡng", không có nút sửa NL / NCC, Cấu hình chung chỉ xem; FACTORY (gán BD): chỉ thấy 12 cặp BD, không có nút nào. DB chưa có dòng ghi đè ngưỡng nào.
+- **Kết quả kiểm giao diện F02b có GHI trên DB demo thật (26/10/2026, chủ dự án cho phép; Playwright MCP, API + DB `PremixTrack_V3` thật, ảnh `docs/playwright-mcp/kq-cauhinh-db-*.png`; gộp vào PR bước 11):** PLANNER: ghi đè Warning 5 → 400 "Warning phải lớn hơn Critical chung (7)"; Warning 20 + Overstock 60 + định mức 1.000.000 kg cho BD/3300350 → lưu, **không có cảnh báo BR-12c vì DB demo chưa nạp Forecast** (cặp không có nhu cầu tháng, đúng quy tắc), chi tiết cặp ở Vị thế hiện ngưỡng 7 / 20 / 60 nguồn "Ghi đè của cặp"; xóa ghi đè qua hộp xác nhận → về mặc định. Tắt theo dõi BD/3300350 (không PO) → cặp biến khỏi Vị thế, bật lại; BD/2300138 còn PO 90.076 kg → hộp xác nhận hai bước (Giữ theo dõi: không đổi; Vẫn tắt: tắt, thông báo đã xác nhận). ADMIN: đổi Warning 16 + StaleDataDays 3 → lưu, "Lần sửa gần nhất: admin", Vị thế cặp BD/3300350 dùng Cảnh báo 16; có ghi đè Warning 20, đặt Overstock 19 → 409 "1 cặp … BD/3300350: Warning 20 · Overstock —", không lưu; sửa PIC + số lẻ NL 2300138 và lead time NCC đầu bảng → lưu, đọc lại thấy đổi. **Đã hoàn lại hết:** cấu hình về 7, 15, 75, 90, 1000, 28, 3, 14, 3, SNAPSHOT, 7, 30000, 60, 20, 30, 2, 7 (chỉ còn khác: `UpdatedBy` = admin, `UpdatedAt` = 26/10/2026 thay vì rỗng, 17/10), không còn dòng ghi đè ngưỡng, cặp BD/3300350 và BD/2300138 đang theo dõi, PIC NL 2300138 rỗng, số lẻ 0, lead time NCC đầu bảng rỗng. Nhật ký thao tác giữ lại các dòng `config.update`, `threshold.upsert|delete`, `factory-material.track`, `material.update`, `supplier.update`.
+- **`NOT_RUN`:** (a) ~~mọi thao tác GHI trên giao diện với DB thật~~ (đã kiểm sau đó, xem dòng "Kết quả kiểm giao diện F02b có GHI" ngay trên; phần còn lại của dòng này là tình trạng lúc đó) (lưu cấu hình, tắt cặp, ghi đè ngưỡng): chưa được phê duyệt ghi lên DB demo nên không bấm Lưu, DB demo không bị đổi; hành vi ghi chỉ kiểm bằng `test:db` (trong transaction) và API tạm; (b) nguồn "số sửa tay" của BR-12c qua API (F04b bước 12; domain có ca); (c) execution plan; (d) vai trò VIEWER trên giao diện thật (đã kiểm bằng e2e 403 và giao diện API tạm).
+
+## 3r. Bước 11 — F08: đề nghị mua (26/10/2026, nhánh `feat/b13-de-nghi-mua`)
+
+Gói module `docs/modules/M08-purchase-request.md` (đã duyệt 26/10/2026); story US-SUP-07 (AC-SUP-07.1 → .4, AC-08.01 → .05). Không đổi schema (`fact_Purchase_Request` đã đủ cột và ràng buộc). F08b (Danh sách cần mua, `PROPOSED`, bước 15) **không làm**.
+
+- **SQL (chủ dự án đã chạy lên DB 27/10/2026):** `database/procedures/_types/PurchaseRequestLineList.sql` và 4 SP ở `database/procedures/purchase-request/`: `usp_PurchaseRequest_List`, `_Create`, `_ChangeStatus`, `_GetForExport`. Mọi SP ghi: TRY/CATCH, transaction, nhật ký `{"old":…,"new":…}` cùng transaction (BR-53), chỉ THROW 50400 / 50404 / 50409 (G7). `_Create` nhận TVP, kiểm hết dòng rồi mới INSERT (một dòng lỗi → không ghi dòng nào), sinh mã `PRyyMMdd-nnn` dưới `UPDLOCK, HOLDLOCK` trên đúng tiền tố ngày (hai request cùng lúc được tuần tự hóa), ngày tạo do ứng dụng truyền (G9).
+- **Server (module `purchase-request`):** 5 service (mỗi use case một service), `PurchaseRequestsController`, `SqlPurchaseRequestRepository`, `XlsxRequestWorkbookBuilder` (qua port). Gợi ý = `suggestPurchaseQty` (domain có sẵn) trên **kết quả vị thế đã tính** (`LoadPositionRowsService`, nay trả thêm `config` và `lastSuppliers`; Bảng điều khiển không bị ảnh hưởng), trừ đề nghị SENT; NCC điền sẵn = NCC của dòng PO Pending gần nhất; ngày cần = `prefillNeedBy`. Domain `requestRules.ts` giữ nguyên (không sửa). Quyền view (ADMIN, PLANNER), create, status, export (chỉ PLANNER).
+- **Giao diện:** `/purchase-requests` (menu "Đề nghị mua"): tab Gợi ý (chọn dòng giữ khi đổi trang, sửa lượng, NCC, ngày cần, lỗi theo dòng), tab Danh sách đề nghị (lọc trạng thái, nhà máy, khoảng ngày; chọn dòng → Xuất Excel; hộp thoại đổi trạng thái, MATCHED nhập số PO, hủy có xác nhận). Dùng `DataTable` chung; nút theo quyền.
+- **Quyết định / giới hạn:** (1) **BR-27b → BR-27f chưa làm** (gợi ý khớp PO, cảnh báo số PO không có trong PO Pending, cờ `PO_MATCH_SUGGESTED`): đặc tả 5.8 chỉ nêu BR-27, BR-27a; hoãn. (2) NCC điền sẵn mới dùng mức đầu của BR-27d (PO Pending gần nhất); các mức dự phòng (phiếu nhận, kế hoạch giao, đề nghị cũ) chưa làm. (3) Xuất Excel là POST trả file (không bọc gói JSON), thiếu bất kỳ id nào → 404. (4) Tìm danh sách đề nghị khớp cả mã đề nghị, số PO, mã và tên NL.
+- **Kiểm tra đã chạy (26/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 1797 ca (73 file; thêm `purchase-request.e2e` 24 ca, `purchaseRequestSqlContract` 25, `purchaseRequestServices` 5), `npx tsc --noEmit`, `npm run build`, `npm run lint` (không cảnh báo mới); `client/`: `npm run build` PASS.
+- **`test:db` (chủ dự án chạy, 27/10/2026): PASS 147/147** (13 file), gồm 19 ca `purchaseRequest.db.test.ts` (mã liên tục PR…-001..003, nối tiếp 004, 005, qua ngày đánh lại 001; một dòng lỗi → 50400 không ghi gì; MATCHED thiếu PO → 50400; từ trạng thái cuối → 50409; không có → 50404; GetForExport; lọc, sắp xếp mọi cột, phân trang, phạm vi nhà máy).
+- **Giao diện với DB thật (Playwright MCP, 27/10/2026, tài khoản demo `demo_planner`, `admin`, `demo_factory`, `demo_viewer`; ảnh `docs/playwright-mcp/kq-demua-db-*.png`):** PLANNER: tab Gợi ý trên ngày chốt 23/10/2026, 20 dòng/trang, số khớp công thức (BD/2300138: 241.530 − PO 90.076 = 151.454 kg); chọn BD/3300350 (Vitamin E 50%, 1.534 kg) → tạo → **PR261027-001** (SENT), nút Xuất Excel tải file `de-nghi-mua-2026-10-27.xlsx`; tab Danh sách thấy đề nghị; đổi sang CANCELLED qua hộp xác nhận → "Đã hủy"; 375px không cuộn ngang, nền tối đúng. ADMIN: xem được danh sách, không checkbox, không nút Tạo / Đổi trạng thái / Xuất. FACTORY và VIEWER: menu không có "Đề nghị mua", mở đường dẫn → "Không có quyền", API `GET` / `POST` trả 403. **Đã ghi lên DB demo và dọn lại:** 1 đề nghị PR261027-001 ở trạng thái CANCELLED (đề nghị không xóa được) và 3 dòng nhật ký `purchase-request.create`, `.export`, `.status`; không còn dữ liệu thử nào khác.
+- **Giao diện với API tạm (26/10/2026, trước khi SP lên DB):** kiểm các luồng lỗi theo dòng (ngày cần quá khứ → "HG · PR-PO: Không được trước hôm nay", không tạo đề nghị nào), MATCHED thiếu PO, ảnh `kq-demua-*.png` (repository giả, tài khoản giả của harness).
+- **`NOT_RUN`:** (a) hai request tạo cùng lúc **thật** (cần commit, trái G8; chỉ kiểm tĩnh khóa UPDLOCK, HOLDLOCK và mã liên tục trong một transaction); (b) execution plan của `_List`, `_Create`; (c) BR-27b → BR-27f (hoãn, mục "Quyết định / giới hạn").
+
+## 3s. Bước 12 — F04b: nhu cầu tháng sửa tay, cờ PO trễ, cờ BR-49 → BR-51 (27/10/2026, nhánh `feat/b14-nhu-cau-sua-tay`)
+
+Gói module `docs/modules/M04-position.md` (phần F04b); story US-LOC-03 (AC-LOC-03.1 → .5), US-POS-02 (AC-POS-02.3, .4), AC-VIE-02.2 (API ghi trả 403).
+
+- **SQL (chỉ soạn, CHƯA chạy lên SQL Server):** `demand-override/usp_DemandOverride_List` (lọc, tìm, sắp xếp, phân trang), `_History` (một cặp + ngày chốt mới nhất; 50404 khi cặp không có), `_Create` (chỉ INSERT, nhật ký `demand-override.create` cùng transaction, JSON `{"old","new"}` theo BR-53, 50400 / 50404). `position/usp_Position_LoadSnapshot` mở rộng lên 12 tập: tập 1 thêm `UnusedStockDays`, `ReorderCoverDays`, `UsageDeviationPct`; tập 3 (Movement) lùi ngày đầu về đầu tháng của C − N khi cần; tập 12 `MovementFirstDate` (từ `sys_Import_Batch`, không quét bảng Movement). Không đổi schema. Vẫn chỉ trả dữ liệu thô (G3).
+- **Domain (một nơi, G3):** `position/domain/stockFlags.ts` mới: `UNUSED_STOCK` (SOH > 0, file Movement sớm nhất của hệ thống ≤ C − N, không ngày nào có Wip Issue phát sinh > 0 trong (C − N, C]), `REORDER_NEEDED` (có nhu cầu và số ngày được bảo vệ đang hiển thị < ngưỡng), `USAGE_DEVIATION` (nhu cầu tháng > 0, ngày chạy máy ≥ MinActiveDays, |lệch| > ngưỡng; trả chiều và %). Ba cờ gắn ở `position-row.ts`, không sửa `calculatePosition` (chép từ FE, chỉ thêm 3 mã vào kiểu `DataWarning`); không đổi mức (BR-10). Cờ vào đếm cảnh báo của Bảng điều khiển (BR-50). 4 tham số BR-48 → BR-51 đã được kiểm ở `master-data/domain/fullSystemConfig.ts` từ bước 9 (có test AC-ADM-05.4), nên không thêm gì vào `systemConfigRules`.
+- **Server (module `demand-override` mới):** 3 service (danh sách, lịch sử, tạo), repository, controller, DTO, Swagger. `GET /demand-overrides` (`position.view`), `GET /demand-overrides/history` (`position.view`; đường dẫn thêm so với bản duyệt), `POST /demand-overrides` (`demand-override.edit`; 201; 400 kg âm / thiếu lý do / tháng hoặc ngày không được sửa / NM, NL ngừng dùng; 403; 404; 409 bỏ sửa tay khi tháng chưa có số sửa tay). Quy tắc tháng, ngày áp dụng dùng `overrideRules.ts` có sẵn (không viết lại). `GET /position` trả thêm cờ và `usageDeviation`; lọc theo cờ dùng ba mã mới.
+- **Giao diện:** mục "Nhu cầu tháng" ở `/position/detail` (hai tháng sửa được, lịch sử, Sửa, Bỏ sửa tay, Dùng Forecast mới khi có cờ Forecast mới hơn; nút chỉ hiện khi có quyền và cặp thuộc nhà máy được gán); bảng vị thế và chi tiết hiện cờ mới, "PO trễ hạn nhận (n tháng m ngày)", "Tiêu hao lệch dự báo: tăng/giảm x%"; ô lọc cờ có thêm 3 cờ. Sau khi lưu, trang tải lại số đã tính ở server (giao diện không tính lại).
+- **Quyết định trong task:** (1) "Dùng Forecast mới" và "Bỏ sửa tay" cùng gọi `POST` với `demandKg: null` (BR-05b), khác nhau ở lời nhắc và lý do gợi ý; (2) `REORDER_NEEDED` so với số ngày được bảo vệ **đang hiển thị** (làm tròn 1 chữ số), bằng ngưỡng thì chưa gắn cờ; (3) "đủ dữ liệu Movement" của BR-49 xét theo toàn hệ thống (file Movement sớm nhất), không theo từng cặp, vì cặp không có dòng Movement nghĩa là không phát sinh; (4) cấu hình thiếu (NaN) thì `USAGE_DEVIATION` không gắn cờ, tránh gắn cờ hàng loạt nếu server bản mới chạy trước khi SP được cập nhật; (5) `History` không phân trang (một cặp, vài dòng mỗi tháng), danh sách tổng `GET /demand-overrides` có đủ phân trang.
+- **Kiểm tra đã chạy (27/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 77 file / 1.940 ca (trước bước này 1.816), `npm run build`, `npx tsc --noEmit` PASS, `npm run lint` không cảnh báo mới (còn 2 cảnh báo cũ `suggestDeliveries.ts`); `client/`: `npm run build` PASS. Test mới: `unit/stockFlags`, `unit/demandOverrideDomain`, `unit/demandOverrideSqlContract`, `e2e/demandOverride`, `db/demandOverride` (chưa chạy); sửa `positionSqlContract`, `positionServices`, `dashboard.e2e` (cờ mới vào đếm: 4 → 6 cặp có cờ, đáp án tính tay trong chú thích).
+- **Giao diện (Playwright MCP, ảnh `docs/playwright-mcp/kq-suatay-*.png`):** chạy trên **máy chủ API tạm** (Guard, service, domain thật; repository giả theo dữ liệu fixture; 4 tài khoản giả cùng tên vai trò, mật khẩu tạm của riêng lần chạy này; file tạm đã xóa) vì SP chưa có trên DB. PLANNER: sửa BD/3400701 10.000 kg → DOI 90,4 → 5,7, mức Nguy cấp, cờ "Nhu cầu sửa tay", "Cần đặt hàng", "Tiêu hao lệch dự báo: giảm 94.8%", lịch sử 1 dòng; FACTORY (gán HG): thấy 2 dòng HG, có Sửa / Bỏ sửa tay / Dùng Forecast mới; VIEWER: thấy lịch sử, không có nút; ADMIN: không có nút; 375px không cuộn ngang. Chưa kiểm lại nền tối bằng trình duyệt (lớp `dark:` dùng như các màn hình khác).
+- **`test:db` (chủ dự án chạy 27/10/2026 sau khi chạy 4 SP):** lần 1: 162/163, 1 ca FAIL `position.db.test.ts` "AC-POS-01.3": cửa sổ Movement của SP nay lùi tới đầu tháng của C − `UnusedStockDays` nên lấy thêm dòng 2099-01-20 mà ca cũ kỳ vọng "không lấy". Lỗi của kỳ vọng ca test, không phải của SP; đã sửa ca (thêm dòng 2098-12-15 làm mốc "ngoài cửa sổ", đổi kỳ vọng). **Lần 2 (sau khi sửa): PASS 14 file / 163 ca** (gồm 16 ca `demandOverride.db.test.ts`, 7 ca `position.db.test.ts`).
+- **Giao diện với DB thật (Playwright MCP, server và client thật, ảnh `docs/playwright-mcp/kq-suatay-db-*.png`):** `demo_planner`: sửa BD/2300138 (factoryId 1494) 50.000 kg tháng 10/2026 → 201, cờ "Nhu cầu sửa tay", "Tiêu hao lệch dự báo: tăng 1252.6%", lịch sử 1 dòng; rồi "Bỏ sửa tay" → dòng mới, cặp về dự báo của file (lịch sử 2 dòng). `demo_factory`: chỉ thấy nhà máy 1494, có nút Sửa, thấy lịch sử, 375px không cuộn ngang. `demo_viewer`: 20 dòng/trang, thấy lịch sử, không nút. API trực tiếp: VIEWER và ADMIN `POST /demand-overrides` → 403 (GET lịch sử 200); FACTORY nhà máy ngoài phạm vi 403, kg âm 400, thiếu lý do 400, cặp không có 404, không token 401. Lọc cờ trên DB demo: `REORDER_NEEDED` 44 dòng; `UNUSED_STOCK`, `USAGE_DEVIATION`, `PO_LATE_RECEIPT` 0 dòng (DB demo chưa nạp Forecast, mới có Movement vài ngày nên chưa đủ N = 60 ngày, và chưa có PO đủ cũ), đúng như BR-49 "chưa đủ dữ liệu".
+- **Đã ghi thật lên DB demo (không dọn được, bảng chỉ thêm dòng):** 2 dòng `fact_Demand_Override` của BD / 2300138 (factoryId 1494, materialId 1379), tháng 10/2026, ngày áp dụng 23/10/2026: 50.000 kg (lý do "Kiểm thử F04b trên DB demo") rồi "bỏ sửa tay" (lý do "Hoàn lại sau kiểm thử F04b"), người sửa `demo_planner`; kèm 2 dòng nhật ký. Cặp đã về dự báo của file.
+- **`admin` trên DB thật (trình duyệt):** thấy lịch sử 2 dòng, không có nút Sửa / Bỏ sửa tay (`kq-suatay-db-admin.png`). **Nền tối** (emulate `prefers-color-scheme: dark`): nền, chữ, đầu bảng đổi đúng (`kq-suatay-db-admin-toi.png`).
+- **Đo hiệu năng (27/10/2026, login chỉ đọc không có quyền `EXECUTE` và `SHOWPLAN`, nên không lấy được plan XML; chạy thân truy vấn như SELECT với `SET STATISTICS IO, TIME ON`, DB demo: 72 cặp, 353 dòng Movement, 2 dòng sửa tay):** Movement cửa sổ mới (từ 01/08 vì N = 60; dữ liệu thật mới từ 19/10): 353 dòng, 4 logical reads trên `fact_Inventory_Movement`, 4 ms CPU; `MovementCoverage` (`sys_Import_Batch`): 6 logical reads, 1 ms; `usp_DemandOverride_List` (trang 20): 2 logical reads trên `fact_Demand_Override`, 1 ms; `_History`: 2 logical reads, 0 ms. Chưa thêm chỉ mục: số đo nhỏ; truy vấn Movement dùng `IX_Mov_FacMat`. Ước lượng khi đủ 90 ngày: khoảng 72 cặp × 90 dòng = 6.500 dòng, cùng cách truy cập; đo lại khi có dữ liệu nhiều tháng.
+- **`NOT_RUN`:** plan XML thật (cần quyền `SHOWPLAN`) của `usp_Position_LoadSnapshot` mới và `usp_DemandOverride_List`; đo lại khi Movement đủ nhiều tháng; nền tối của hộp thoại Sửa (hộp thoại dùng chung `Dialog.tsx` đã có lớp `dark:`).
+
+## 3t. Bước 10 — F07: kế hoạch giao tuần (27/10/2026, nhánh `feat/b15-ke-hoach-giao`)
+
+Gói module `docs/modules/M07-delivery-plan.md` (phần lưới tuần); story US-SUP-06, US-LOC-01, US-VIE-03 (phần kế hoạch giao). Q-003 (b) chống ghi đè lưới chốt 27/10; **Q-023 chốt (a): lưới không phân trang**; Q-024: F04c (`suggestions`, AC-SUP-05) là bước 13, không làm ở đây.
+
+- **SQL (chủ dự án đã chạy 27/10/2026, đã kiểm lại bằng login chỉ đọc):** `delivery-plan/usp_DeliveryPlan_GetWeek` (3 tập: mốc `LastUpdatedAt` theo phạm vi LƯU, dòng kế hoạch đã lọc, phiếu nhận trong tuần), `_PoOptions` (PO còn lại FIFO), `_SaveWeek` (TVP `dbo.DeliveryPlanChangeList` Op I/U/D; khóa `UPDLOCK, HOLDLOCK` rồi so mốc, lệch → `THROW 50409` trước mọi lệnh ghi; kiểm từng thay đổi 50400/50403/50409; nhật ký `delivery-plan.save` BR-53 `{"changedCells","oldTotalKg","newTotalKg"}`; trả mốc mới và tổng theo PO để domain cảnh báo BR-26d). Không đổi schema.
+- **Server:** module `delivery-plan` (controller, DTO, Swagger, 3 service, `ports.ts`, repository gọi SP). `GET /delivery-plans` và `/po-options` (`delivery-plan.view`), `PUT /delivery-plans` (`delivery-plan.edit`). Service chỉ gọi domain có sẵn (`parseSaveBody`, `gridToRows`, `planChanges`, `rowsToGrid`, `reconcile`, `overRemaining`), không viết lại công thức. FACTORY: phạm vi nhà máy gán (`OnlyUserID`), nhà máy ngoài phạm vi → 403 (mặc định từ chối).
+- **Giao diện:** `/delivery-plans` ("Kế hoạch giao" ở menu): chọn tuần (Thứ 2, nút ‹ ›), lọc NM, NL, NCC, tìm; lưới nhập tấn kèm đã nhận, còn thiếu; Thêm dòng (chọn PO FIFO thì NCC điền theo PO), Xóa dòng, Lưu kế hoạch (chỉ khi có `delivery-plan.edit`); lỗi theo từng ô; cảnh báo vượt PO; 409 hiện "Lưới đã được người khác lưu, tải lại" kèm nút Tải lại lưới; hỏi trước khi bỏ thay đổi chưa lưu.
+- **Quyết định trong task:** (1) lọc NCC hoặc tìm là lọc hiển thị nên lưới ở chế độ chỉ xem khi đang lọc hai ô này (lưới lọc không đủ dòng của phạm vi lưu, lưu sẽ xóa nhầm); (2) "Còn thiếu" chỉ hiện khi chưa có thay đổi chưa lưu (số do server tính lúc tải); (3) PUT không có thay đổi vẫn gọi SP để kiểm mốc (lưới cũ vẫn 409); (4) hạn chế đã biết của mốc: `UpdatedAt` 1 giây, xóa dòng không phải mới nhất của người khác không bị phát hiện (ghi ở SP và Swagger).
+- **Kiểm tra đã chạy (27/10/2026):** `server/`: `npm run build` sạch, `npm test` PASS 79 file / 2.014 ca (22 ca e2e `delivery-plan.e2e.test.ts`, hợp đồng repository ↔ SP, test hợp đồng SP), lint không cảnh báo mới; `client/`: `npm run build` sạch. **`test:db` (chủ dự án chạy): PASS 15 file / 190 ca** (27 ca `deliveryPlan.db.test.ts`).
+- **Giao diện với DB thật (Playwright MCP, server và client thật; ảnh `docs/playwright-mcp/kq-kehoach-*.png`):** `demo_planner`: nhập 1,0005 tấn → 400 tô đỏ đúng ô T3 "tối đa 3 số lẻ"; sửa còn 19 tấn, lưu 1,5 + 19 tấn vào PO còn 20,207 tấn → lưu được, cảnh báo "sau ngày chốt 23/10/2026 là 20.5 tấn, PO còn lại 20.207 tấn"; xóa dòng rồi lưu để dọn. `demo_factory` (BD): chỉ thấy BD ở ô chọn nhà máy. `demo_viewer`, `admin`: xem lưới, không có Thêm dòng, Lưu, Xóa. 375px: trang không cuộn ngang (lưới cuộn trong khung). Nền tối đúng.
+- **Đã ghi thật lên DB demo:** tuần 26/10/2026, HG/2300138, PO HG/PO/000015088: một lần lưu (2 ô) rồi xóa (1 dòng) để dọn, kèm 2 dòng nhật ký `delivery-plan.save` (người lưu `demo_planner`). Bảng kế hoạch về lại trống cho tuần đó.
+- **`NOT_RUN`:** (a) 409 hai người cùng sửa trên giao diện thật (hai phiên trình duyệt): đã có ở e2e và `test:db`; (b) execution plan ba SP (cần quyền `SHOWPLAN` và chủ dự án duyệt lệnh); (c) đường dự phóng 28 ngày cập nhật sau lưu (AC-LOC-01.1, AC-SUP-06.1) và (d) AC-SUP-05.1 → .3: đã làm ở bước 13, mục 3u.
+
+## 3u. Bước 13 — F04c: dự phóng 28 ngày, đề xuất lịch giao (27/10/2026, nhánh `feat/b16-du-phong-de-xuat`)
+
+Gói module M04 và M07 (phần F04c); story US-SUP-05, US-POS-01, US-LOC-01, US-SUP-06 (phần dự phóng). **Q-024 xác nhận** (F04c là bước 13 riêng). **Q-025 chốt (a) 27/10/2026:** làm theo domain đã chép (thiếu PO thì giao tối đa PO còn lại, ghi thiếu nguồn rồi dừng); **chưa làm, để sau:** dòng "PO bổ sung sau" và NCC mặc định BR-27d của BR-36, BR-36d (tạo nhiều đề nghị mua từ khung thiếu nguồn), vì `business-rules.md` (đồng bộ từ FE 24/10) lệch với đặc tả 1.3 và domain.
+
+- **Không đổi SP, không đổi schema.** `usp_Position_LoadSnapshot` (12 tập, bước 12) đã trả đủ: PO có ngày tạo và NCC, kế hoạch giao sau C, NCC gần nhất kèm lead time, `SafetyDays`, `DeliveryDays`, `DeliveryQtyKg`. Chỉ thêm ở repository việc map hai cột `PairDeliveryDays`, `PairDeliveryQtyKg` (SP đã trả sẵn, trước đây bỏ qua). Vì vậy **không có cổng `test:db` cho PR này**.
+- **Server:** `position/services/pair-projection.ts` ráp đầu vào một cặp (số ngày an toàn BR-35, lượng một chuyến BR-36a, hàng về tầng 1 BR-34, lead time BR-34a) rồi gọi `projectStock` / `suggestDeliveries` ở `domain/` (một nơi tính, G3). `GET /position/detail` thêm `projection` (null khi không nhu cầu; `position.view`). `LoadSuggestionBasesService` (position) nạp đầu vào mọi cặp trong bộ lọc ở ngày chốt mới nhất; `SuggestPlanWeekService` (delivery-plan) điền E = max(C+1, hôm nay theo AppClock), H = Chủ nhật, lọc lần giao trong tuần, đếm lần giao trước tuần, đổi kg → tấn 3 số lẻ. `GET /delivery-plans/suggestions?weekStart&factoryId&materialId` (`delivery-plan.edit`; chỉ đọc; tuần đã qua → `PAST_WEEK`, chưa có ngày chốt → `NO_SNAPSHOT`, cả hai 200 không cặp nào). `DeliveryPlanModule` import `PositionModule`.
+- **Giao diện:** nút "Đề xuất" trên `/delivery-plans` (chỉ khi có `delivery-plan.edit` và lưới đang sửa được): điền ô nháp (nền tím, nhãn "Nháp", ⓘ giải thích: mốc, trễ, tồn trước giao, lượng một chuyến và nguồn, số chuyến, PO còn lại, DOI sau giao); PO đã có dòng thì điền ô trống, ô đã có số giữ nguyên; bấm lại thay nháp, không nhân đôi; chưa Lưu thì chưa ghi. Khung "Thiếu nguồn" theo cặp; nút "Đưa vào danh sách cần mua" **tắt** (F08b ở bước 15 chưa có; hệ thống không tự tạo đề nghị mua, đặc tả 5.9). Chi tiết cặp có mục "Dự phóng tồn 28 ngày" (mốc, đường tồn hai tầng, lần giao đề xuất, bảng 28 ngày).
+- **Kiểm tra đã chạy (27/10/2026):** `server/`: `npm run build` sạch, `npm test` PASS 81 file / 2.044 ca (mới: `e2e/delivery-plan-suggestions.e2e.test.ts` 17 ca, `unit/pairProjection.test.ts` 6 ca, 2 ca dự phóng ở `e2e/position.e2e.test.ts`; năm ví dụ BR-36c đã có ở `suggestDeliveries.test.ts`); lint chỉ còn 2 cảnh báo `no-new-array` có sẵn ở `suggestDeliveries.ts` (domain chép từ FE, không sửa, G4); `client/`: `npm run build` sạch.
+- **Giao diện với DB thật (Playwright MCP, server và client thật; ảnh `docs/playwright-mcp/kq-dexuat-*.png`, `kq-duphong-chitiet-planner.png`):** `demo_planner`, tuần 26/10/2026, ngày chốt 23/10: bấm "Đề xuất" điền 54 ô nháp ở 45 dòng nháp, 34 cặp thiếu nguồn, thông báo "chưa lưu"; bấm lại vẫn 45 dòng (không nhân đôi); 375px không cuộn ngang. `demo_factory`: thấy nút, chỉ cặp nhà máy BD (6 dòng nháp); lọc nhà máy khác → 403 (API). `demo_viewer`: không có nút Đề xuất, Lưu; API 403. `admin`: API 403. Chi tiết cặp: dự phóng 28 dòng, cờ "dưới mức an toàn", thiếu nguồn, lần giao đề xuất. Tuần 12/10 (đã qua): `PAST_WEEK`.
+- **Đã ghi thật lên DB demo:** không có (đề xuất chỉ đọc; không bấm Lưu). Mỗi lần đăng nhập có ghi nhật ký đăng nhập như thường lệ.
+- **`NOT_RUN`:** (a) execution plan `usp_Position_LoadSnapshot` với dữ liệu lớn (cần quyền `SHOWPLAN` và chủ dự án duyệt lệnh); (b) lưu nháp rồi đường dự phóng đổi trên giao diện DB thật (phần đường dự phóng của AC-LOC-01.1, AC-SUP-06.1 kiểm bằng `unit/pairProjection.test.ts`, không kiểm trên giao diện để khỏi ghi DB); ~~(c) nền tối chỉ kiểm bằng lớp `dark:` của Tailwind, chưa chụp~~ (đã kiểm 28/10/2026, mục 3z); ~~(d) vai trò ADMIN trên giao diện~~ (đã kiểm 28/10/2026: có tài khoản `admin`, không thấy nút ghi ở Kế hoạch giao, mục 3z).
+
+## 3v. Bước 14 — F01c phân quyền động + M09 xem nhật ký (27/10/2026, nhánh `feat/b17-phan-quyen-nhat-ky`)
+
+Gói module M01 (F01c) và M09; story US-ADM-03 (`AC-ADM-03.1 → .4`) và US-ADM-04 (`AC-ADM-04.1 → .5`). Kế hoạch, bảng AC: `docs/plans/TASK-B17-plan.md`. **Q-026** (ghi `Detail` khi sửa vai trò) chốt tạm theo BR-53, không chặn.
+
+- **CSDL (không đổi schema, không migration, `baseline.json` không đổi):** kiểu `_types/PermissionCodeList`; `role/usp_Role_Get`, `_Create`, `_Update`, `_Delete` (vai trò + quyền + nhật ký một transaction, A1 → A4, `THROW` 50400/50403/50404/50409; xóa khi còn người dùng trả `UserCount`); `usp_Role_List` sửa (lọc phạm vi, tìm, sắp xếp `CASE`, phân trang, hai tập); `audit/usp_Audit_List` (chỉ đọc; lọc người, tiền tố hành động, đối tượng, kết quả, khoảng UTC `[từ, đến)`, tìm thoát `%`, `_`, `[`). **Hai lỗi `test:db` lần đầu đã sửa:** mẫu `[^a-z.-]` của SQL Server chặn nhầm dấu `-` và để lọt chữ hoa (đổi sang liệt kê chữ cái, so nhị phân); `usp_Role_Delete` dùng `ROLLBACK` làm hỏng transaction ngoài (đổi `COMMIT`).
+- **Server:** `modules/audit/` mới (Controller, Service, Repository, `domain/auditView.ts`: ngày theo `APP_TIMEZONE` → UTC, che mật khẩu/token trong chi tiết); `modules/auth/`: `CreateRoleService`, `UpdateRoleService`, `DeleteRoleService`, `ListPermissionsService`, `domain/permissionCatalog.ts` (nhãn tiếng Việt, nhóm, cờ ADMIN cố định), `GET /roles` có phân trang (mặc định 20; màn hình Tài khoản gọi `?pageSize=all`). ADMIN sửa, xóa → 403 và nhật ký FAILURE đối tượng `sys_Role`.
+- **Giao diện:** menu "Phân quyền" (`role.view`) và "Nhật ký" (`audit.view`); Phân quyền: bảng vai trò (phân trang, sắp xếp, lọc phạm vi, tìm), tab "Ma trận quyền" (vai trò × 29 quyền, chỉ xem), hộp thoại tạo / sửa / xem (ADMIN chỉ xem, 20 quyền khóa) / xóa; Nhật ký: bảng chỉ đọc (lọc người, hành động, đối tượng, kết quả, khoảng ngày, tìm), hộp thoại chi tiết theo khóa BR-53; trạng thái tải, trống, lỗi có "Thử lại".
+- **Kiểm tra đã chạy (27/10/2026):** `server/`: `npm run build` sạch, `npm test` PASS 84 file / 2.167 ca (mới: `e2e/roles.e2e.test.ts` 39 ca, `unit/roleRules.test.ts`, `unit/auditView.test.ts`); `npm run test:db` PASS **216/216** (chủ dự án chạy sau SP, gồm `roles.db.test.ts` 20 ca, `audit.db.test.ts` 6 ca); lint chỉ còn 2 cảnh báo có sẵn; `client/`: `npm run build` sạch.
+- **Giao diện với DB thật (Playwright MCP; ảnh `docs/playwright-mcp/kq-phanquyen-*.png`, `kq-nhatky-*.png`, `kq-roles-375-toi.png`, `kq-audit-375-toi.png`):** `admin`: danh sách 4 vai trò, ma trận 29 quyền × 4 vai trò, ADMIN chỉ xem (20 quyền, không nút Lưu); tạo `ZZ_KIEMTHU` (mã tự viết hoa), trùng tên → "Tên vai trò đã có", sửa bỏ một quyền, xóa; Nhật ký thấy `role.create/update/delete`, chi tiết "Quyền bớt: position.view", không có nút Sửa/Xóa, Từ ngày > Đến ngày báo lỗi. `demo_planner`, `demo_factory`, `demo_viewer`: không có menu Phân quyền, Nhật ký; vào `/roles`, `/audit` → "Không có quyền". 375px không cuộn ngang, nền tối đúng.
+- **Đã ghi thật lên DB demo:** tạo, sửa, xóa vai trò `ZZ_KIEMTHU` (đã xóa sạch); ba dòng `role.*` trong `sys_Audit_Log` (chỉ thêm dòng, không dọn được) và các dòng đăng nhập thường lệ.
+- **A6 trên giao diện thật (27/10/2026, Playwright MCP, hai trang cùng lúc):** `demo_viewer` đăng nhập, mở Vị thế (200); `admin` bỏ `position.view` của VIEWER; cùng token, request `/position` kế tiếp của `demo_viewer` trả **403**; admin hoàn lại quyền (VIEWER về đủ 6 quyền) → request kế tiếp 200. Ảnh `kq-a6-viewer-sau-bo-quyen.png`. Ghi thật: 2 lần sửa vai trò VIEWER (hoàn lại ngay), 2 dòng `role.update` trong nhật ký.
+- **Execution plan `usp_Audit_List` (27/10/2026, `SHOWPLAN_TEXT`, login test sau khi chủ dự án cấp `SHOWPLAN`; không chạy truy vấn):** câu `INSERT INTO #Matched` dùng **Clustered Index Scan** trên `PK_sys_Audit_Log` với điều kiện kiểu `@Tham_số IS NULL OR cột …`; kế hoạch dùng chung cho mọi bộ lọc nên `IX_Audit_At` (khoảng thời gian) và `IX_Audit_User` (người) không được dùng để seek. Bảng mới có 174 dòng nên chưa ảnh hưởng; khi nhật ký lớn sẽ quét cả bảng. Đề xuất (chưa làm, cần chạy lại SP và đo lại): thêm `OPTION (RECOMPILE)` cho câu này; chưa thêm chỉ mục. Câu SELECT cuối không xem được kế hoạch vì `#Matched` chưa tồn tại lúc biên dịch.
+- **`NOT_RUN`:** đo lại sau khi sửa (cần dữ liệu nhật ký lớn). Các hành động ghi cũ/mới của F04b, F06, F07 kiểm ở bước của chúng.
+
+## 3w. Bước 15 — F08b: danh sách cần mua (27/10/2026, nhánh `feat/b18-danh-sach-can-mua`; bước 1 CSDL, bước 2 API, bước 3 giao diện)
+
+Gói module M08 (phần F08b, **đã duyệt 27/10/2026**); story US-SUP-10 (AC-SUP-10.1 → .3). Báo cáo bước 0: `docs/plans/TASK-B18-F08b-bao-cao-buoc-0.md`. **Chủ dự án chốt 27/10/2026:** Q-027 (a) server tự tính lại lượng thiếu với E = C+1, H = C+28, body `POST` chỉ gửi cặp, khung ghi rõ "tới hết 28 ngày"; Q-028: `purchase-need.view` cho ADMIN và PLANNER, `purchase-need.edit` chỉ PLANNER (ma trận 54 → 57 dòng); duyệt tên bảng `fact_Purchase_Need`, cột `SnapshotDate`, mã trạng thái `WAITING/CONVERTED/DROPPED`; Q-026 giữ đề xuất, không mở rộng khóa BR-53.
+
+- **Làm ở bước 1 (CSDL + test tĩnh, chưa API, chưa giao diện):** bảng `dbo.fact_Purchase_Need` (migration `004_fact_Purchase_Need.sql`; sửa cùng lúc `PremixTrack_V3_Schema.sql`, ERD, `baseline.json`: 24 → 25 bảng, 225 → 233 cột, CHECK 65 → 67, FK 53 → 55, UNIQUE 16 → 17; đủ 6 loại ràng buộc, mỗi cặp một dòng WAITING nhờ chỉ mục duy nhất có lọc `UX_Need_Waiting`); migration `005_permission_purchase_need.sql` + seed `02_sys_Role.sql` (3 dòng, 57 dòng); mã quyền trong `permissions.ts`, `permissionCatalog.ts` (nhóm mới "Danh sách cần mua"; bộ cố định của ADMIN 20 → 21), `roles-permissions.md`; 3 SP `database/procedures/purchase-need/` (`usp_PurchaseNeed_List`, `_Upsert` với `UPDLOCK, HOLDLOCK`, `_ChangeStatus`; TRY/CATCH, transaction, nhật ký `purchase-need.add/.update/.status` khóa `{"old":…,"new":…}`, chỉ THROW 50400/50404/50409).
+- **Quyết định không hiển nhiên:** ADMIN thêm 1 mã nên "bộ 20 quyền cố định" thành 21 (test và `ADMIN_PERMISSIONS` đổi theo); tên constraint theo mẫu có sẵn của schema (`FK_Need_*`, `CK_Need_*`, `UX_Need_Waiting`), không theo mẫu dài của `skill.md`, để đồng nhất file; chưa thêm chỉ mục phụ (chưa có số đo).
+- **Bước 2 (API, module `purchase-request`):** `domain/needRules.ts` (kiểm body chỉ cặp, trạng thái đích, làm tròn LÊN kg), `AddPurchaseNeedService` (lấy đầu vào cặp qua `LoadSuggestionBasesService` của `position`, gọi `suggestDeliveries` với E = C+1, H = C+28 = `PROJECTION_DAYS`; không thiếu → 400; cặp không có → 404), `ListPurchaseNeedsService`, `ChangeNeedStatusService` (mỗi use case một service), `SqlPurchaseNeedRepository`, `PurchaseNeedsController` (`GET`; `POST` 201 thêm / 200 cập nhật; `PUT /:id/status`), DTO, Swagger. Phân trang Tất cả/50/20/10, sắp xếp, lọc trạng thái và nhà máy, tìm; phạm vi nhà máy (G5).
+- **Bước 3 (giao diện):** tab "Danh sách cần mua" ở `/purchase-requests` (hiện khi có `purchase-need.view`; hộp thoại đổi trạng thái khi có `.edit`, "Bỏ" có xác nhận); nút "Đưa vào danh sách cần mua" ở khung thiếu nguồn của `/delivery-plans` (bật khi có `purchase-need.edit`, tắt kèm chú thích khi không; hiện "Đã thêm" / "Đã cập nhật" kèm lượng tới hết 28 ngày; ghi chú rằng số "thiếu" của tuần khác số của danh sách). `apiRequest` trả thêm `httpStatus` để phân biệt 201 và 200. Flow UF-14 (`USER-FLOWS.md` mục 10).
+- ~~**Cần chủ dự án đồng ý sửa đặc tả (chưa sửa):** đặc tả 5.9 dòng "Quyền" ghi "ADMIN, PLANNER thêm, bỏ" lệch Q-028 (ADMIN chỉ xem).~~ Đã sửa 28/10/2026 (đặc tả 1.3.1, mục 3x).
+- **Kiểm tra đã chạy (27/10/2026, Windows 11, Node 24):** `server/`: `npm test` PASS 85 file (+ 18 bỏ qua) / 2.214 ca (mới: `unit/purchaseNeedSqlContract.test.ts`; sửa các số 20/29/54 → 21/31/57 ở 8 file test), `npm run build` sạch, `npm run lint` chỉ còn 2 cảnh báo có sẵn ở `suggestDeliveries.ts`.
+- **`test:db` (chủ dự án chạy 27/10/2026, sau sao lưu, migration 004, 005, 3 SP): 234/235 PASS**, gồm `purchaseNeed.db.test.ts` 19/19 và `schema.db.test.ts` ma trận 57 quyền, số và tên CHECK/FK/UNIQUE, cột. **1 ca FAIL:** `schema.db.test.ts` G1 "chuỗi tiếng Việt không hỏng" báo `usp_PurchaseNeed_ChangeStatus`: test tìm chuỗi `Ã` bằng so nhị phân, và chú thích SP có chữ hoa hợp lệ "ĐÃ CHUYỂN" (`Ã` = U+00C3) → báo nhầm, không phải lỗi mã hóa. Đã sửa chú thích thành "đã chuyển" và thêm test tĩnh G1 vào `purchaseNeedSqlContract.test.ts`; **chạy lại file SP này** (`CREATE OR ALTER`) rồi `test:db` phải 235/235. Giao diện (Playwright/MCP trình duyệt, `admin`, DB thật): màn hình Phân quyền, tab Ma trận quyền hiện nhóm "Danh sách cần mua" với `purchase-need.view` (ADMIN, PLANNER), `purchase-need.edit` (PLANNER); ADMIN 21 quyền, PLANNER 20 (khớp). Mô tả ADMIN còn chữ "bộ 20 quyền" (dữ liệu trong `sys_Role`): migration 005 đã bổ sung câu `UPDATE` sửa thành 21, chạy lại 005.
+- **`test:db` sau khi sửa (chủ dự án chạy lại SP `_ChangeStatus` và migration 005, 27/10/2026): PASS 235/235** (18 file; G1 hết báo nhầm; `purchaseNeed.db.test.ts` 19/19).
+- **Kiểm tra bước 2, 3 (27/10/2026):** `server/`: `npm test` PASS 105 file / 2.507 ca (mới: `e2e/purchase-need.e2e.test.ts`, `unit/purchaseNeedRules.test.ts`, `unit/purchaseNeedSqlContract.test.ts` 19 ca; đáp án tính tay 2.810 kg và 2.110 kg), `npm run build` sạch, lint chỉ 2 cảnh báo có sẵn; `client/`: `npm run build` sạch.
+- **Giao diện với DB thật (trình duyệt MCP, server và client thật):** `demo_planner`: Đề xuất → nút bật; BD · 2300138 → `POST` 201, "Đã thêm: 676,12 tấn tới hết 28 ngày" (số của tuần là 217,213 tấn: khác nhau là đúng thiết kế, có ghi chú trên khung); bấm lại → 200 "Đã cập nhật", tab Danh sách cần mua vẫn **1 dòng** (676.120 kg, ngày chốt 23/10/2026, Chờ); đổi sang Bỏ (hộp thoại xác nhận) → bảng "Bỏ", mất nút. `admin`: thấy tab và dòng, không có nút đổi trạng thái. `demo_factory`: không có menu Đề nghị mua; ở Kế hoạch giao nút tắt, chú thích "Cần quyền purchase-need.edit (PLANNER)". 375px: không cuộn ngang (scrollWidth 375), nền tối đúng. `demo_viewer`: kiểm bằng e2e (403 mọi đường dẫn), không kiểm giao diện.
+- **Đã ghi thật lên DB demo:** 1 dòng `fact_Purchase_Need` (BD · 2300138, trạng thái Bỏ, người thêm `demo_planner`; app không có SP xóa) và 3 dòng nhật ký `purchase-need.add`, `.update`, `.status` (nhật ký chỉ thêm dòng). Dọn tùy chọn (lệnh GHI, chủ dự án chạy): `DELETE FROM dbo.fact_Purchase_Need WHERE NeedStatus = N'DROPPED'` (chỉ khi chắc bảng không còn dòng thật).
+- **Execution plan (28/10/2026, `SHOWPLAN_TEXT` bằng login test sau khi chủ dự án cấp `SHOWPLAN`; không chạy truy vấn, không ghi gì):** `usp_PurchaseNeed_ChangeStatus`: `Clustered Index Seek` trên `PK_fact_Purchase_Need` theo `NeedID` (tốt). `usp_PurchaseNeed_Upsert`: các kiểm tra `dim_Factory`, `dim_Material`, `dim_Factory_Material` đều `Clustered Index Seek`; riêng câu đọc dòng WAITING của cặp (`UPDLOCK, HOLDLOCK`) là `Clustered Index Scan` trên `PK_fact_Purchase_Need` thay vì seek `UX_Need_Waiting` (bảng chỉ vài dòng nên trình tối ưu chọn quét). `usp_PurchaseNeed_List`: câu lọc là `Clustered Index Scan` trên `PK_fact_Purchase_Need` với điều kiện kiểu `@Tham_số IS NULL OR cột …` (kế hoạch dùng chung cho mọi bộ lọc), nối `dim_Material`, `dim_Factory`, `sys_User_Factory` đều bằng `Seek` (SHOWPLAN không biết bảng tạm `#Matched` nên đo riêng câu lọc, không đo cả SP). **Kết luận: chưa thêm chỉ mục** (bảng nhỏ: quét vài trăm dòng không đáng kể; chưa có số đo chậm). Cần xem lại khi bảng lớn: ở `Upsert`, quét dưới `HOLDLOCK` khóa cả bảng trong lúc ghi nên hai lần thêm cặp khác nhau cùng lúc phải đợi nhau (không sai kết quả); khi đó cân nhắc ép `WITH (INDEX(UX_Need_Waiting))` hoặc đo lại sau khi bảng có dữ liệu.
+- **Kiểm lại giao diện sau merge (28/10/2026, trình duyệt MCP, `demo_planner`, DB thật):** thêm lại BD · 2300138 (dòng cũ đã Bỏ) → `POST` 201, tab Danh sách cần mua có **2 dòng** (Chờ mới + Bỏ cũ): chỉ mục duy nhất có lọc theo WAITING đúng như thiết kế (dòng cũ không chặn dòng mới). Đổi dòng mới sang "Đã chuyển" → bảng hiện "Đã chuyển", mất nút. **Đã ghi thật lên DB demo (thêm):** 1 dòng `fact_Purchase_Need` (Đã chuyển) và 2 dòng nhật ký; cả bảng hiện có 2 dòng demo (Đã chuyển, Bỏ), cùng cặp BD · 2300138.
+- **`NOT_RUN`:** (a) ~~`demo_viewer` trên giao diện~~ (đã kiểm 28/10/2026, mục 3z); (b) ~~lượng thiếu làm tròn LÊN kg nguyên (cột DECIMAL(18,0)): chủ dự án chưa có ý kiến về quy ước làm tròn~~ (chốt 28/10/2026: BR-36f, Q-029).
+
+## 3x. Chốt việc chờ 28/10/2026 (nhánh `chore/chot-viec-cho`)
+
+Chủ dự án ủy quyền phiên điều phối đề xuất và chốt; chủ dự án đọc lại ở PR (sửa nếu khác). Chỉ đổi tài liệu, không đổi mã, không chạy SQL.
+- **Đặc tả 5.9** (kèm dòng F08 ở mục 3.1 và Q-045) sửa theo Q-028: `purchase-need.view` ADMIN, PLANNER; `purchase-need.edit` chỉ PLANNER. Đặc tả lên 1.3.1.
+- **Q-023:** giữ `CONFIRMED` (a) chờ giảng viên; câu hỏi soạn sẵn ở `docs/chuyen-giao/CAU-HOI-GUI-GIANG-VIEN.md` (cùng Q-N02 → Q-N05, R1, R2, Q-005), bảng theo dõi để trống, chưa gửi.
+- **Làm tròn kg F08b:** LÊN kg nguyên (BR-36f, Q-029 `CONFIRMED`); đối chiếu `needRules.ts` khớp, không sửa code.
+- **Q-019 dự phòng debug:** 10–18/11 debug, nghiệm thu; 19–21/11 deploy, báo cáo, slide; 22–24/11 đệm; nộp 25/11 (kế hoạch mục 4).
+- **Phát hiện khi soạn:** danh sách công nghệ xin duyệt còn ghi `xlsx 0.18.5` và `@tanstack/react-query`, nhưng code đã dùng `xlsx` 0.20.3 từ CDN SheetJS và client không còn react-query; chủ dự án cân nhắc sửa danh sách trước khi gửi thầy (chưa sửa ở PR này vì ngoài phạm vi).
+
+## 3z. Kiểm giao diện bổ sung 28/10/2026 (nhánh `chore/dong-notrun-giao-dien`)
+
+Playwright MCP, server và client thật (checkout chính, cùng commit `dev` 18973e8), DB `PremixTrack_V3`. Ảnh `docs/playwright-mcp/kq-ra-soat-*.png`. Tài khoản `admin`, `demo_planner`, `demo_viewer`. Mã nguồn không bị sửa.
+
+| # | Mục | Kết quả |
+|---|---|---|
+| 1 | F04c: Đề xuất → sửa ô → LƯU → đường dự phóng 28 ngày; dọn lại | **Một phần.** PASS: "Đề xuất" (HG · 2300138, tuần 26/10) điền 1 ô nháp T7 = 20,207 tấn kèm ⓘ giải thích, sửa thành 10 (`kq-ra-soat-f04c-de-xuat.png`). **`NOT_RUN`: bước Lưu kế hoạch**: lệnh ghi lên DB demo dùng chung bị bộ phân loại quyền của phiên chặn (không vòng qua); nháp bỏ khi rời trang, chưa ghi gì. Cần chủ dự án cho phép (hoặc tự bấm) rồi chạy lại: lưu, mở chi tiết cặp, kiểm đường dự phóng, xóa dòng và lưu để dọn |
+| 2 | Nền tối (`prefers-color-scheme: dark`) | **PASS.** Nền, chữ, viền, đầu bảng, ô nhập, nút, nhãn trạng thái đều đọc được, không có chữ đen trên nền tối: lưới Kế hoạch giao có ô nháp (`kq-ra-soat-toi-kehoach.png`), khung Thiếu nguồn + nút "Đưa vào danh sách cần mua" (`-thieunguon.png`), Vị thế và chi tiết cặp (`-vithe.png`, `-chitiet-cap.png`), hộp thoại Sửa nhu cầu tháng (`-hop-suanhucau.png`), Đề nghị mua tab Gợi ý và Danh sách cần mua (`-demua.png`, `-canmua.png`), Tồn bị khóa và hộp thoại Khóa hàng (`-khoa.png`, `-hop-khoa.png`), Danh mục: Cặp theo dõi, Ngưỡng theo cặp (+ hộp thoại Thêm ghi đè), Cấu hình chung (`-catalog-*.png`, `-hop-nguong.png`), Nhật ký, Phân quyền, Tài khoản (`-nhatky.png`, `-phanquyen.png`, `-taikhoan.png`). **Chưa chụp (`NOT_RUN`):** hộp thoại Tạo đề nghị mua / Đổi trạng thái / Hủy, Tạo vai trò, Xem chi tiết nhật ký (cùng lớp `Dialog.tsx` đã kiểm; mở được chỉ khi bấm thao tác ghi hoặc cần dữ liệu riêng) |
+| 3 | ADMIN trên giao diện | **PASS.** `admin` đăng nhập được (có sẵn từ F01a, mục 3k). Menu có Tài khoản, Phân quyền, Nhật ký. Kế hoạch giao, Tồn bị khóa, Điều chuyển, Vị thế: không có nút ghi nào; Đề nghị mua, Danh mục: chỉ có các tab. Phân quyền, Nhật ký, Tài khoản dùng được |
+| 4 | F08b `demo_viewer` | **PASS.** Menu không có "Đề nghị mua"; vào `/purchase-requests` → màn "Không có quyền" (không có tab, không gọi API); `GET /purchase-needs`, `/purchase-requests` → 403 (`kq-ra-soat-f08b-viewer.png`). Không lỗi vỡ giao diện, không lỗi trang |
+| 5 | F07 409 hai phiên | **`NOT_RUN`.** Cần hai lần Lưu thật lên DB demo; cùng lý do mục 1 (bị chặn). 409 vẫn được kiểm bằng e2e và `test:db` |
+| 6 | Trạng thái trống; 375px | **PASS.** Nhật ký lọc "zzzkhongco" → "Không có dòng nhật ký nào khớp bộ lọc" (`kq-ra-soat-trong-nhatky-375.png`); Ngưỡng theo cặp (0 dòng) hiện "Chưa có cặp nào ghi đè ngưỡng". 375px, `scrollWidth = clientWidth` (không cuộn ngang): Nhật ký, Phân quyền (Vai trò, Ma trận quyền), Tài khoản, Đề nghị mua (3 tab) (`kq-ra-soat-m09-375.png`, `-f01c-vaitro-375.png`, `-f01c-matran-375.png`, `-f08b-canmua-375.png`). Bảng điều khiển trống: chưa dựng được (DB có dữ liệu), `NOT_RUN` |
+
+- **Đã ghi lên DB demo:** không có dòng nghiệp vụ nào. Chỉ nhật ký đăng nhập `auth.login` (admin, demo_planner, demo_viewer, vài lần mỗi tài khoản, 28/10/2026) vào `sys_Audit_Log`, không dọn được.
+- **Lỗi giao diện phát hiện:** không có. Lưu ý (không phải lỗi): ô ngày theo định dạng trình duyệt (`mm/dd/yyyy` trên máy này); tải lại trang (F5) mất phiên vì token chỉ ở bộ nhớ (đúng thiết kế).
+- **Còn `NOT_RUN`:** mục 1 (bước Lưu, dự phóng đổi, dọn), mục 5 (409 hai phiên), hộp thoại ghi và Xem chi tiết ở nền tối, Bảng điều khiển trống.
+- **Cách kiểm mục 1 và 5 (chủ dự án tự làm, dùng `demo_planner`; ghi tối thiểu, dọn ngay):**
+  1. Mục 1: Kế hoạch giao, tuần 26/10/2026, lọc HG và 2300138 → "Đề xuất" → sửa ô T7 còn 10 → "Lưu kế hoạch" (thông báo lưu, có cảnh báo vượt PO thì vẫn lưu). Mở Vị thế → dòng HG · 2300138 → mục "Dự phóng tồn 28 ngày": lần giao 31/10 phải là 10 tấn (không còn 20,207), đường tồn đổi theo. Dọn: quay lại lưới, "Xóa" dòng đó, lưu lại; lưới tuần 26/10 trống như cũ (ghi thêm 2 dòng `delivery-plan.save` vào `sys_Audit_Log`, không dọn được).
+  2. Mục 5: mở hai cửa sổ ẩn danh (hai phiên độc lập), cùng đăng nhập `demo_planner`, cùng mở Kế hoạch giao tuần 26/10, lọc HG và 2300138, bấm "Thêm dòng" (chọn PO HG/PO/000015088). Cửa sổ A: nhập T7 = 1 → Lưu (thành công). Cửa sổ B (chưa tải lại): nhập T7 = 2 → Lưu → phải hiện "Lưới đã được người khác lưu, tải lại" kèm nút "Tải lại lưới"; bấm nút → lưới có dòng của A (1 tấn). Dọn: ở một cửa sổ, "Xóa" dòng, lưu; tuần 26/10 trống.
+
+## 3y. Rà soát chéo 28/10/2026 (nhánh `fix/ra-soat-cheo`)
+
+Rà toàn bộ `dev` (G1–G10, quyền và phạm vi, phân trang, bảo mật, đối chiếu TRUY-VET-AC). Báo cáo đầy đủ: `docs/plans/RA-SOAT-CHEO-28-10.md`. Kết quả: 0 CRITICAL, 0 HIGH, 3 MEDIUM, 12 LOW; G1–G10 đạt; không đụng SP hay schema nên không cần `test:db`.
+- **Đã sửa:** RS-01 (page tràn INT → 400), RS-02 và RS-07 (giới hạn đăng nhập, đổi mật khẩu chạy lần lượt theo khóa), RS-03 (`TRUST_PROXY` mặc định tắt), RS-04 (`npm audit fix` trong lock; còn 2 high của msal-node qua tedious, không có bản vá không --force, ghi nhận), RS-09, RS-14 (giao diện), RS-11 (số quyền ADMIN 21, TRUY-VET-AC).
+- **Ghi nhận, không sửa:** RS-05, 06, 08, 10, 13, 15; RS-12 thành Q-052 (`PROPOSED`).
+- **`NOT_RUN`:** `test:db` và giao diện với DB thật trong phiên này (không có thay đổi SP/giao diện lớn); RS-09, RS-14 chỉ kiểm bằng build client (client chưa có bộ test).
+
+## 3z2. Health qua stored procedure (28/10/2026, nhánh `feat/health-qua-sp`)
+
+Q-N02 (a) chốt: mọi câu SELECT đi qua SP. `/health` đổi từ câu `SELECT DB_NAME(), compatibility_level FROM sys.databases` (trong `DatabaseConnection.probe`, đã bỏ) sang `dbo.usp_System_Health` do `SqlHealthRepository` gọi qua `ProcedureService`. Hình dạng phản hồi và trạng thái UP/DOWN/NOT_RUN giữ nguyên; thêm lý do riêng khi chưa tạo SP (lỗi 2812, không lộ SQL). Rà SQL thô: trong `server/src` không còn câu SQL nào ngoài tên SP.
+- Kiểm đã chạy: `npm run build`, `npm test` PASS (88 file, 2291 test, có `healthSqlContract.test.ts` mới).
+- **Đã chạy trên DB thật (28/10/2026, chủ dự án):** tạo `usp_System_Health` lên `PremixTrack_V3`; kiểm nhanh `DbName = PremixTrack_V3`, `CompatibilityLevel = 150`; `npm run test:db` **PASS 238/238, 19 file**, gồm `health.db.test.ts` 3/3. Không còn `NOT_RUN` cho PR này.
+
+## 3z. Chốt câu hỏi giảng viên 28/10/2026 (nhánh `chore/ghi-tra-loi-giang-vien`)
+
+Chủ dự án chốt phương án nhóm; **chưa có trả lời của giảng viên**, mọi mục "chờ giảng viên xác nhận". Chỉ đổi tài liệu, không đổi mã, không chạy SQL.
+- **Q-N02 (a)** (Q-053): mọi SELECT cũng qua SP, công thức ở `domain/` (G3). Q-002 → `CONFIRMED`: `/health` dùng SP `usp_System_Health`, SP do PR health (`feat/health-qua-sp`) thêm.
+- **Q-N03 (a)** (Q-054): SQL Server 2022 mức 150; G10 giữ. **Q-N04 (a)** (Q-055): giữ gói `{ success, message, data, meta }`.
+- **Q-N05: chưa chốt** (chủ dự án rà lại Q-012); giữ nguyên Q-012 và Q-N05.
+- **Q-023:** giữ không phân trang, xác nhận lại 28/10. **R1 (a)** (Q-056): SheetJS bản mới từ CDN (`xlsx` 0.20.3). **R2 (b)** (Q-057): bỏ react-query; V3 cũng không cài `axios` (dùng `fetch`), nên R2 không còn hiệu lực, danh sách xin duyệt đã sửa theo thực tế.
+- **Q-005 (b):** `/api/docs` luôn mở; `api-docs.view` giữ trong ma trận, không chặn trang (đặc tả 3.3, `roles-permissions.md` sửa; không đổi seed).
+- **Q-006:** giao task deploy; mới **Q-058** (`NEEDS_CONFIRMATION`) liệt kê 7 điều thiếu cho deploy LXC 101 (`/opt/Premixtrac_V3`).
+- **Docs sửa:** `open-questions.md`, `CAU-HOI-GUI-GIANG-VIEN.md`, `DANH-SACH-CONG-NGHE-XIN-DUYET.md`, đặc tả (3.3, 16.2), `roles-permissions.md`, mục này và mục 4. Số phiên bản đặc tả giữ nguyên vì chỉ ghi quyết định chờ xác nhận.
+
+## 3z3. Refresh token HttpOnly, Q-012 Hybrid (01/11/2026, nhánh `feat/auth-refresh-token`)
+
+Kế hoạch: `docs/plans/TASK-AUTH-REFRESH-plan.md` (4 chặng, mỗi chặng dừng chờ chủ dự án duyệt). Chủ dự án quyết định làm trước khi giảng viên trả lời Q-N05 (rủi ro sửa lại 1 đến 2 ngày).
+
+| Chặng | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Tài liệu: `US-ALL-03` + `AC-ALL-03.1 → .6`, `TRUY-VET-AC.md` 3b, M01 v1.1, `FEATURE-01-auth.md`, đặc tả 5.1/11/GV-11/Q-N05/A6, `CAU-HOI-GUI-GIANG-VIEN.md`, `DANH-SACH-CONG-NGHE-XIN-DUYET.md`, `KE-HOACH-XAY-DUNG-LAI.md`, `SRS.md` (27 story, 101 AC) | `DONE`: chủ dự án duyệt 01/11/2026 (chưa commit) |
+| 1 | CSDL: migration 006, `sys_Refresh_Token`, 4 SP, `test:db` | `DONE` 01/11/2026 (chờ chủ dự án duyệt để sang chặng 2). Chủ dự án chạy migration 006 và 4 SP lên `PremixTrack_V3` (`local-development.md` mục 22). `npm test` PASS 2336/2336; `npm run test:db` PASS 253/253, 1 bỏ qua (ca reuse ghi thật). Kiểm chỉ đọc sau khi chạy: bảng 8 cột, 5 ràng buộc (PK, UQ, FK, CK, DF), chỉ mục `IX_Refresh_User`, 4 SP, 0 dòng dữ liệu, G1 = 0 (so nhị phân), 26 bảng. Ca reuse ghi thật (`DB_TEST_ALLOW_COMMIT=1`, ngoại lệ G8, chủ dự án duyệt) PASS 16/16 ngày 01/11/2026, tự dọn, không sót dòng. Execution plan ước lượng (login test, SHOWPLAN, không thực thi): tra theo hash = Index Seek trên `UQ_Refresh_Hash`; thu hồi theo `UserID` đang Clustered Index Scan vì bảng rỗng, chưa kết luận, đo lại khi có dữ liệu (chặng 3). Không còn `NOT_RUN` ở chặng này. Bản sao lưu `/var/opt/mssql/backups/PremixTrack_V3_truoc_refresh_token.bak` đã xác nhận có thật bằng `xp_dirtree` (chủ dự án chạy, 01/11/2026). Chủ dự án duyệt chặng 1 ngày 01/11/2026 |
+| 2 | API NestJS: `POST /auth/refresh`, cookie `pt_refresh` (`HttpOnly; SameSite=Strict; Path=/api/v1/auth`; Secure theo `COOKIE_SECURE`), `RefreshSessionService`, `SqlRefreshTokenRepository`, `JWT_EXPIRES_IN` mặc định `15m`, thu hồi khi đăng xuất, đổi mật khẩu, đặt lại mật khẩu, khóa tài khoản; nhật ký `auth.logout` | Soạn xong 01/11/2026, **chờ chủ dự án duyệt**, chưa commit. `npm run build` PASS, `npm test` PASS 2408/2408 (90 file; tăng 72 ca so với trước chặng), `oxlint` không cảnh báo mới. `tsc --noEmit` còn 1 lỗi có sẵn ở `delivery-plan.e2e.test.ts:268` (không thuộc task). `NOT_RUN`: kiểm bằng server + DB thật (curl / trình duyệt) vì chưa có giao diện dùng refresh (chặng 3) |
+| 3 | Giao diện React: `api/sessionRefresh.ts` (single-flight, quyết định khi 401), `api/client.ts` (401 → refresh một lần rồi gửi lại, cả `apiDownload`), `authApi.refreshSession`, `AuthProvider` khôi phục phiên lúc mở trang (`loading`), `App.tsx` màn "Đang kiểm tra phiên đăng nhập…" | Soạn và kiểm xong 01/11/2026, **chờ chủ dự án duyệt**, chưa commit. `tsc -b` và `vite build` PASS; `npm test` PASS 2420/2420 (thêm `sessionRefresh.test.ts` 11 ca). **Kiểm bằng trình duyệt tích hợp của Claude** (Playwright MCP không kết nối được trong phiên này; kết quả tương đương, ảnh lưu `.jpg` thay `.png`), server dev chạy `JWT_EXPIRES_IN=1m` + DB `PremixTrack_V3` thật, tài khoản `demo_planner`: (1) F5 ở `/position` → đúng MỘT `POST /auth/refresh` 200 dù StrictMode chạy effect hai lần, vẫn ở `/position`; (2) sau hết hạn, bấm sang `/blocks` → 3 API cùng 401, **một** refresh 200, cả 3 gửi lại thành công, không về trang đăng nhập (`kq-refresh-tu-dong-het-han.jpg`); (3) đăng xuất rồi F5 → trang đăng nhập; (4) mở tab mới → vào thẳng (cùng cookie), hai tab cùng hết hạn rồi cùng refresh lần lượt đều thành công; (5) `document.cookie` rỗng, `localStorage`, `sessionStorage` rỗng; (6) 375×812 nền tối, 768×1024, 1280×800: 7 đến 8 màn hình không cuộn ngang (`kq-refresh-f5-375-toi.jpg`); (7) hai `refresh` song song cùng cookie → `[200, 401]` rồi cookie mới cũng 401 (xác nhận bẫy mà single-flight tránh). **Ca API thật bằng curl** (tài khoản `zz_rt_*` tự tạo, nhiều "máy" = nhiều file cookie): cờ cookie, xoay vòng, reuse, đăng xuất, đổi mật khẩu (máy khác mất phiên, phiên đang đổi có cookie mới), admin đặt lại mật khẩu, khóa và mở khóa (cookie cũ không sống lại), xóa tài khoản đã đăng nhập → 409, xóa tài khoản chưa đăng nhập → 204, không cookie, cookie rác: **31 PASS, 0 FAIL thật** (1 báo nhầm của script vì tên tài khoản thử chứa chữ "refresh"). DB (đọc): có nhật ký `auth.refresh.reuse` ×2, `auth.logout` ×2, `auth.change-password`, `user.lock`, `user.unlock`, `user.reset-password`, `user.create`, `user.delete`; không hash sai độ dài. **Sai sót ghi nhận:** lần báo "chặng 3 xong" đầu tiên chưa đúng vì 3 file client chưa được vá (lệnh bị mất khi build chuyển nền); phát hiện khi kiểm giao diện (dev server không phục vụ mã mới) và đã vá lại đủ. Tài khoản thử còn lại: `zz_rt_27379` (đã khóa; không xóa được vì đã có nhật ký, D3). **Kiểm bổ sung giao diện với `admin`** (chủ dự án cho phép đổi mật khẩu demo, 01/11/2026): hộp thoại "Đổi mật khẩu" đổi sang mật khẩu thử → hiện "Đã đổi mật khẩu", vẫn đăng nhập, F5 ở `/users` vẫn giữ phiên (cookie mới), phiên "máy khác" (curl) refresh → 401, mật khẩu cũ đăng nhập 401, mật khẩu mới 200 (`kq-doi-mat-khau-giao-dien.jpg`); màn Tài khoản: tạo `zz_ui_tao` → "Đã tạo tài khoản"; xóa `zz_ui_tao` (chưa đăng nhập) → "Đã xóa tài khoản"; xóa `zz_rt_27379` (đã có nhật ký) → hộp thoại 409 "đã có dữ liệu nên không xóa được… Nhật ký thao tác: 10 dòng" (`kq-xoa-tai-khoan-409-giao-dien.jpg`); sau đó đổi mật khẩu `admin` về như cũ và xác nhận (mật khẩu thử 401, mật khẩu gốc 200). Không `NOT_RUN` còn lại ở chặng này |
+| 4 | `verify-change`, bàn giao, PR | `verify-change` chạy 01/11/2026: `npm run build`, `npm test` PASS 2420/2420 (91 file), `oxlint` chỉ 2 cảnh báo có sẵn (`suggestDeliveries.ts`), client `tsc -b` + `vite build` PASS, quét bí mật trong diff không có kết quả; `test:db` PASS 253/253 + ca reuse ghi thật 16/16 (chủ dự án chạy, trước khi sửa comment SP Rotate đã nạp lại và chạy lại). Mô tả PR soạn ở `docs/plans/_pr-body-auth-refresh.md` (bản nháp, **không commit**). **Chưa commit, chưa push, chưa mở PR** (chờ chủ dự án) |
+
+**Đã merge:** [PR #49](https://github.com/425000218/PremixTrack_V3/pull/49), merge commit `48bc2e9`, 01/11/2026, CI xanh cả hai check (`verify-change` đạt, không còn `NOT_RUN`). Các dòng "chưa commit / chưa mở PR" ở bảng trên là trạng thái lúc làm, nay đã xong.
+
+Ghi chú: Playwright MCP đã kết nối lại ở phiên này (công cụ `mcp__playwright__*` có mặt); chưa chạy kiểm giao diện nào (chặng 0 không đổi mã).
+
+## 3z4. Giao diện song ngữ VI/EN, US-ALL-04 và US-ALL-05 (01 → 02/11/2026)
+
+Kế hoạch: `docs/plans/TASK-I18N-plan.md`; Gói module `docs/modules/M12-giao-dien-da-ngon-ngu.md`; quyết định `Q-059` (chủ dự án chốt 01/11/2026): tự viết bằng Context + từ điển có kiểu (không thêm thư viện), `localStorage` đúng hai khóa `premixtrack_language` và `premixtrack_theme`, lỗi do server và dữ liệu danh mục giữ nguyên tiếng Việt, một quy ước số `1,234.5` và ngày giờ `dd/MM/yyyy HH:mm` theo `APP_TIMEZONE`. Mỗi task do một phiên con làm trong worktree riêng, sau đó một subagent QA kiểm giao diện thật (không sửa mã).
+
+| Task | Nội dung | Trạng thái |
+|---|---|---|
+| T0 | Story `US-ALL-04` (8 AC), `US-ALL-05` (7 AC), M12, Q-059, kế hoạch | `DONE`: [PR #50](https://github.com/425000218/PremixTrack_V3/pull/50), merge commit `b1064c3` |
+| T1 | Hạ tầng: `client/src/i18n/` (storage, format, Provider, từ điển chia theo module), nút VI/EN ở Header và Đăng nhập, dịch auth/layout/ui/api, 4 file test mới, nới `clientTokenStorage` đúng hai khóa. Danh sách miễn trừ ban đầu 1.029 dòng (T2 429, T3 600) | `DONE`: [PR #51](https://github.com/425000218/PremixTrack_V3/pull/51), merge commit `429c01e`; `npm test` 2584. Kiểm đăng nhập thật bởi phiên điều phối: sai mật khẩu giữ lỗi tiếng Việt ở EN, F5 giữ EN, `localStorage` một khóa |
+| T3 | Nhóm quản trị: catalog, imports, blocks, transfers, users, roles, audit, data-freshness, home, health (10 từ điển); `localizeApiMessage` ở `api/client.ts` (dịch lỗi do client sinh khi hiển thị); ẩn dòng "rỗng" khi API lỗi | `DONE`: [PR #52](https://github.com/425000218/PremixTrack_V3/pull/52), merge commit `e232a90`; `npm test` 2575. QA subagent trên trình duyệt thật: bố cục 3 độ rộng, 403/409/tắt server, đổi ngôn ngữ giữa chừng, số và ngày PASS. Miễn trừ còn một mục có lý do: `'Ngoài premix'` (giá trị CHECK) |
+| T2 | Nhóm vị thế: dashboard, position, delivery-plans, purchase-requests (4 từ điển); số ít/số nhiều tiếng Anh (`i18nPlural.test.ts`) | `DONE`: [PR #53](https://github.com/425000218/PremixTrack_V3/pull/53), merge commit `0f2d666`; `npm test` 2583+. QA subagent: số liệu Vị thế, Dashboard, Đề nghị mua khớp API ở VI và EN, 0 request khi đổi ngôn ngữ, 403 theo phạm vi nhà máy, 409, tắt server, 401 PASS |
+| T4 | Nút sáng/tối ba trạng thái (`client/src/theme/`), `client/public/theme-init.js` nạp sớm chống nháy, cụm nút `UtilityCluster` (VI/EN + chủ đề), menu 375px còn 2 hàng, `@custom-variant dark`, sửa tương phản | `DONE`: [PR #54](https://github.com/425000218/PremixTrack_V3/pull/54), merge commit `b18cf14`, 02/11/2026; `npm test` 2641. QA độc lập (subagent, tự đo): không nháy khi F5 (lớp `dark` có trước khi React mount), Theo máy/ghi đè đúng, `localStorage` chỉ hai khóa, giá trị hỏng → Theo máy, Header 113 px (2 hàng) ở 375px cho 4 vai trò × VI/EN × sáng/tối, đủ 12/9/7/7 mục, không cuộn ngang, giữ trạng thái khi đổi chủ đề/ngôn ngữ (0 request thừa). Không lỗi chặn |
+
+Sửa tương phản từ QA T4 (nhánh `chore/sua-tuong-phan`, 02/11/2026): (1) nút đang chọn của `LanguageSwitch` và `ThemeToggle` đổi `bg-sky-600` → `bg-sky-700` (4,02:1 → khoảng 5,9:1); (2) ô "–" ma trận quyền (`RolesPage.tsx`) đổi sang `text-slate-500 dark:text-slate-400` (Tối 3,74:1 → khoảng 6,7:1; Sáng 2,6:1 → khoảng 4,8:1). `tsc -b` sạch, `npm test` 2641/2641. Chưa đo lại bằng trình duyệt (`NOT_RUN`: chỉ đổi lớp màu, giá trị tính theo bảng màu Tailwind). Việc nhỏ còn lại (từ QA T4, mức thấp, chưa có PR): (3) `LoginPage.tsx:30` hiện lỗi server nguyên văn tiếng Việt ở EN (đúng AC-ALL-04.4, chỉ xấu); (4) giá trị `premixtrack_theme` hỏng không bị ghi đè (chỉ cosmetic). Tương phản có sẵn trước PR (không do i18n): `text-slate-500` không cặp `dark:` (`DeliveryPlanPage.tsx` dòng 406, 407, 417; `HealthCard.tsx:78`; `ConfigTab.tsx:109`; `PositionDetailPage.tsx:87`; nhãn Kho đi/đến ở chi tiết điều chuyển), placeholder ô tìm ở Sáng 3,41, badge "Cân đối" 4,29, legend biểu đồ dự phóng, viền ô nhập dưới 3:1.
+
+`NOT_RUN` còn lại: Kế hoạch giao có nháp + đổi chủ đề (tuần này không có dữ liệu kế hoạch), EN + Sáng ở toàn bộ màn (QA T4 chỉ đo menu và route-level), tắt hẳn server (dùng chặn request), xem mắt bố cục 375/768 bằng ảnh (chỉ đo DOM), xuất Excel (cần phép tải file), phân trang 50 và Tất cả ở mọi danh sách, xem trước nạp file (repo không có `.xlsx` mẫu), 401 với thông báo hết phiên ở nhóm T3 (token sống 15 phút).
+
+Vấn đề còn lại, không làm trong T0 → T3 (quyết định của phiên điều phối): nhãn lọc "Category" giữ nguyên (thuật ngữ dữ liệu); Thử lại ở Kế hoạch giao chưa nạp lại ba ô lọc; dialog đổi trạng thái đề nghị mua giữ lỗi cũ sau khi đổi radio, danh sách không tự tải lại sau 409; lỗi 500 hiện tiếng Việt ở EN; nháp lưới kế hoạch mất khi chuyển trang (không lưu bền theo thiết kế); `<title>` tĩnh trong `index.html` còn tiếng Việt thoáng qua trước khi mount.
+
+Dữ liệu thật do QA ghi vào `PremixTrack_V3`: tài khoản thử `zz_i18n_qa1` (VIEWER, đã khóa), đề nghị mua `PR261102-001` (đã CANCELLED), một dòng cần mua BD2/3300680 (đã Dropped), cùng các dòng nhật ký audit. Các bảng này chỉ thêm dòng nên không dọn được. Cùng với `zz_rt_27379` (mục 3z3), đây là các bản ghi thử còn trong DB.
+
+## 3z5. Nhận diện thương hiệu LHU, giao diện phẳng, sidebar (03/11/2026)
+
+Yêu cầu chủ dự án (03/11/2026): màu theo logo ĐH Lạc Hồng, ba màu chính đặc (không gradient) đỏ `#8D1D41`, vàng `#DFB240`, xanh `#274F9D`; chế độ tối cùng ba sắc `#E5738F`, `#DFB240`, `#8FAEEA`; nền `#FFFFFF` và `#101826`; chữ `#1E2A3F` (sáng), `#E6EBF5` (tối); không dùng đen `#000`; font Roboto; logo LHU ở header trên nền trắng; phẳng (radius 4px, không bo lớn, không bóng nặng, không gradient). Làm theo mốc, mỗi mốc chủ dự án duyệt rồi mới sang mốc sau. Đặc tả mục 9 đã chốt "giao diện Tailwind 4" từ 10/10/2026; phần màu, font, sidebar là yêu cầu mới, cần story và AC trước khi code (Definition of Ready).
+
+Quyết định đã chốt 03/11/2026 (chủ dự án): (1) Tailwind 4 + component tự viết trong `client/src/ui/`; **không** dùng Ant Design (thư viện mới, ngoài danh sách đã duyệt, vênh với phong cách phẳng, nặng bundle), không cài skill UI/UX ngoài; (2) Roboto **tự lưu** trong `client/public/fonts` (không thêm thư viện, chạy được ở mạng nội bộ); (3) điều hướng **sidebar** theo bản FE (chỉ đọc `PremixTrack-FE/src/components/Sidebar.tsx` lấy ý tưởng): header trắng có logo, sidebar trái theo quyền, ngăn kéo ở 375px; (4) màu thiết kế **hai tầng** để đổi ba màu chính sau này chỉ sửa một file: tầng gốc 6 giá trị (3 sáng + 3 tối) và tầng vai trò (`primary`, `accent`, `highlight`, `surface`, `fg`, `line`…) trong `client/src/theme/brand.css`; mặc định xanh = `primary`, đỏ = `accent`, vàng = `highlight` (chỉ làm nền kèm chữ tối), đổi vai chỉ sửa một dòng ánh xạ; component và trang chỉ dùng tên vai trò, test tĩnh chặn mã màu cố định ngoài `brand.css`; (5) badge mức cảnh báo chỉ dùng ba màu thương hiệu + xám, phân biệt bằng nhãn chữ và biểu tượng; (6) header tối, logo trong ô trắng.
+
+Quyết định bổ sung 03/11/2026 (chủ dự án duyệt PR #57): (a) Roboto: chủ dự án **duyệt một lệnh tải** từ nguồn chính thức, M1 soạn lệnh (3 file woff2 400/500/700 có tiếng Việt, giấy phép Apache-2.0), chủ dự án chạy; không thêm thư viện vào `package.json`; (b) Header 1 hàng ở 375px: đưa cụm VI/EN + sáng/tối vào **menu tài khoản dưới 768px** (đổi phần "cụm ở Header" của `AC-ALL-05.6`), Header chỉ còn nút menu, logo, nút tài khoản; (c) biểu tượng sidebar: **SVG tự viết** (không cài `lucide-react`); (d) badge mức cảnh báo chỉ dùng ba màu thương hiệu + xám, phân biệt bằng nhãn chữ và biểu tượng, mapping duyệt lại bằng ảnh ở M3; (e) header tối, logo trong ô nền trắng. Các điểm còn lại ở mục 9 của kế hoạch giữ mặc định (nhóm menu có tiêu đề, màu trung tính phụ tính bằng `color-mix` rồi duyệt ở M1, màu ngữ nghĩa lỗi/cảnh báo/thành công/thông tin giữ nguyên, bóng thay bằng viền, nút tài khoản vuông 4px, điểm gãy 1024/768, `/home` giữ thứ tự hiện tại).
+
+Điểm kỹ thuật cần nhớ (đã đo 03/11/2026): Tailwind 4 cấu hình bằng `@theme` trong CSS, không dùng `tailwind.config.js`; vàng `#DFB240` trên trắng chỉ 1,98:1 (không làm chữ, không làm nền chữ trắng; chữ `#1E2A3F` trên vàng 7,26:1); chữ trắng trên `#8FAEEA` 2,23:1 (dùng chữ nền tối `#101826` 7,97:1); đỏ và xanh trên trắng 8,81 và 7,80. Hiện có 417 chỗ `slate-*`, 67 `sky-*`, 215 màu trạng thái, 13 bo góc lớn, 5 bóng, 0 gradient: M1 ghi đè bảng màu `sky`/`slate` bằng `@theme` để đổi cả ứng dụng, M4 dọn dần sang token vai trò. Giữ nguyên cơ chế sáng/tối của T4 (lớp `dark`, `theme-init.js`, đúng hai khóa `localStorage`; `premixtrack_theme` không đổi), logo ở chế độ tối đặt trong ô nền trắng, và mọi test i18n, `noHardcodedVietnamese`.
+
+| Mốc | Nội dung | Trạng thái |
+|---|---|---|
+| M0 | Tài liệu: `US-ALL-06` + AC, Gói module M13, đặc tả mục 9, Q-060, kế hoạch `docs/plans/TASK-UI-BRAND-plan.md` | `DONE`: [PR #57](https://github.com/425000218/PremixTrack_V3/pull/57), merge commit `fbc3f19`, 03/11/2026, CI xanh; `US-ALL-06` (`AC-ALL-06.1 → .13`), `US-ALL-07` (`AC-ALL-07.1 → .12`), M13, Q-060, đặc tả 1.3.3, `TRUY-VET-AC` mục 3d (25 dòng `CHƯA LÀM`), `UF-16`. Chỉ tài liệu |
+| M1 | `brand.css`, `@theme`, Roboto tự lưu, ghi đè `sky`/`slate`, test tĩnh (không hex ngoài `brand.css`, không gradient, không bóng nặng, radius ≤ 4px) | `DONE`: [PR #58](https://github.com/425000218/PremixTrack_V3/pull/58), merge commit `58bd2a1`, 03/11/2026, CI xanh; `brand.css` hai tầng, Roboto tự lưu (giấy phép **SIL OFL 1.1**, không phải Apache-2.0), `brandTokens.test.ts` 32 ca, tổng 2673 test; ma trận 180 ô trên trình duyệt thật. Bàn giao tương phản chưa đạt (Sáng 5, Tối 2) cho M3/M4: Dashboard "Cân đối" 4,29 và "Không nhu cầu" 4,38 (opacity-80); chi tiết vị thế `text-amber-600` 3,20; Kế hoạch giao `text-slate-500` thiếu `dark:` 2,40 (Tối); chi tiết điều chuyển "Kho đi" 2,65 (Tối). Màu trung tính phụ (chữ phụ 70% ink, viền 15%, nền nhạt 4%/6%, hover 85%) chủ dự án duyệt cùng PR |
+| M2 | Khung: header + logo LHU, sidebar (ngăn kéo ở 375px), cụm VI/EN + sáng/tối | `DONE`: [PR #59](https://github.com/425000218/PremixTrack_V3/pull/59), merge commit `74a9b89`, 03/11/2026, CI xanh; theo ảnh trang LHU: thanh tiện ích xanh (≥ 768px, 36px) chứa VI/EN + sáng/tối, header trắng (Sáng) / tối (Tối) cao 56px một hàng ở 375px, sidebar 240/56px + ngăn kéo < 768px, 12 biểu tượng SVG tự viết, `SectionTitle` (minh họa ở `/home`), ô vàng nhỏ ở mục đang chọn; `AC-ALL-07` mở rộng, `AC-ALL-05.6` siết; 2692 test; QA độc lập hai vòng đạt. Việc chuyển sang M3/M4: logo cần SVG/PNG nền trong suốt (webp hiện có lề trắng, chữ nhỏ); nút Đổi mật khẩu còn `slate-*`; hai thẻ `shadow` ở `/home`; badge Dashboard Tối còn màu cũ; `UtilityCluster` còn `slate-`/`sky-`/`text-white`; menu tài khoản kiểu disclosure (chưa `role=menu`); hộp Đổi mật khẩu chưa đóng bằng Esc; chữ "Apache-2.0" còn ở đặc tả dòng 781 và `TASK-UI-BRAND-plan.md` dòng 31 (sửa đặc tả cần duyệt); nhóm menu "Điều chuyển" đang ở Dữ liệu (chờ chủ dự án chọn) |
+| M3 | Component: nút, badge cảnh báo, bảng, thẻ, input, dialog theo token | `DONE`: [PR #60](https://github.com/425000218/PremixTrack_V3/pull/60), merge commit `5f4edac`, 03/11/2026, CI xanh; `Button`/`Field`/`Input`/`Card`/`DataTable`/`Dialog`/`LevelBadge` theo token, vai `primary-soft`/`primary-tint`, `LoginPage` sang `ui/`, Dialog có nút × + khóa cuộn + Esc chỉ đóng hộp trên cùng (bấm lớp phủ không đóng, có chủ ý), nút danger giữ đỏ ngữ nghĩa `#B91C1C`; `AC-ALL-06.14/.15`, `07.14`; 2719 test; QA độc lập hai vòng đạt; mapping badge 5 mức chủ dự án duyệt. Việc chuyển M4: bản đồ nhiệt và ô tổng quan Dashboard chưa có biểu tượng; tab/chip dưới 40px ở 375px; form lọc và hộp Tạo tài khoản chưa dùng `Field`; ~334 chỗ `slate-`, ~57 `sky-`, 5 bo góc lớn, `DashboardPage`/`DeliveryPlanPage`/`positionUi`/`ProjectionSection`/`TransferDetailPage` còn màu cũ; thanh tiêu đề Dialog chưa sticky (× ra khỏi tầm nhìn ở viewport rất thấp); `LoginPage` chỉ gắn lỗi ô mật khẩu khi trống tên đăng nhập; thông báo lỗi đăng nhập luôn tiếng Việt; dữ liệu demo `zz_rt_27379` mojibake |
+| M4a | Nhóm trang vị thế (Dashboard, Vị thế, Tồn bị khóa, Kế hoạch giao, Đề nghị mua, Điều chuyển) sang token và component | `DONE`: [PR #61](https://github.com/425000218/PremixTrack_V3/pull/61), merge commit `6d1f7a6`, 04/11/2026, CI xanh; 17 file về 0 lớp màu thô, `PageHeader` mới, biểu tượng mức ở ô tổng quan/bản đồ nhiệt/chú giải, vùng chạm ≥ 40px ở 375px (kể cả liên kết trong ô bảng), Dialog sticky ×, "Điều chuyển" chuyển sang nhóm Kế hoạch (chủ dự án duyệt 04/11); `AC-ALL-06.16/.17`, `07.15`; 2727 test; QA độc lập đạt. Ghi chú: badge Nguy cấp ở Tối là hồng nhạt `#E5738F` chữ tối (6,08:1); route "Tài khoản của tôi" không phải `/account` (kiểm ở M4b); dữ liệu thử `zz_rt_27379`, `zz_i18n_qa1`, `PR261102-001` chủ dự án cho GIỮ cho các lần test sau (dọn trước khi mở công khai) |
+| M4b | Nhóm trang quản trị (Tài khoản, Phân quyền, Nhật ký, Danh mục, Nạp dữ liệu, Tài khoản của tôi) sang token và component + QA tổng sáng/tối × VI/EN × 3 độ rộng, đo tương phản | `DONE`: [PR #63](https://github.com/425000218/PremixTrack_V3/pull/63), merge commit `caa7e84`, 04/11/2026, CI xanh; `ui/Tabs`, `StatusChip`, ma trận phân quyền có nhãn ngoài màu, toàn `client/src` về 0 lớp màu thô, tiêu đề tab EN đặt sớm bằng `theme-init.js` (nới test "một khóa" thành "hai khóa"); `AC-ALL-06.x`/`07.x` mục 3i; 2738 test; QA độc lập (ADMIN/PLANNER) đạt. Phiên con từng chạy chỉ `tests/unit` (2220 ca) báo thiếu: bài học, báo cáo luôn chạy `npm test` đầy đủ như CI |
+| Logo | Thay logo LHU mới (PNG trong suốt, bản trắng cho nền tối), bỏ ô nền trắng đỡ logo; nhánh `feat/b29-thay-logo-lhu` | `DONE`: [PR #62](https://github.com/425000218/PremixTrack_V3/pull/62), merge commit `a9cb2db`, 04/11/2026, CI xanh; 4 PNG khớp SHA-256 nguồn, `BrandLogo` chọn bản theo chủ đề (tải một bản mỗi lần), vai `--logo-bg` bị xóa, webp cũ xóa; QA độc lập đạt; thư mục nguồn `docs/references/logo-lhu` KHÔNG commit (rà quyền dùng logo trường khi chuyển public) |
+| QA tổng cuối | Ma trận quyền × giao diện × logo × khung × hiệu năng trên `dev` `caa7e84` | `DONE` 04/11/2026: không lỗi cao/trung bình; 2738 test, 0 skip; bundle `index.js` 594,5 kB (gzip 165,8 kB), CSS 33,8 kB, font Roboto 9 file; tải trang ~150–170 ms (dev). Chưa kiểm: ảnh theo danh sách, lọc Dashboard/nhà máy, phân trang từng bảng quản trị, FACTORY đủ 4 tổ hợp, chi tiết vị thế/điều chuyển ở 768/375, khóa cuộn drawer (để nghiệm thu 10–18/11). Việc nhỏ còn: cột Thao tác bảng Tài khoản bị cắt ở 1280, nhãn "Category" tiếng Anh ở VI, nút × dialog 32px ở desktop, form đăng nhập dịch ~16px khi đổi chủ đề (logo chênh cao), giá trị "Premix"/"Ngoài premix" và tên nhóm vật tư là dữ liệu tiếng Việt ở EN → sửa ở PR `chore/ui-sau-qa` |
+
+Lịch: M0 03/11; M1 03–04/11; M2 04–05/11; M3 05–06/11; M4 06–08/11; đệm và đóng băng code 09/11 (sau đó dời sang 20/11/2026, chủ dự án chốt 05/11). Nếu trễ, cắt từ cuối: M4 chỉ làm các màn dùng nhiều (Vị thế, Dashboard, Kế hoạch giao, Đề nghị mua, Danh mục), còn lại ghi vào "việc nhỏ"; không cắt test và QA. Mỗi mốc: một phiên con, một PR, một subagent QA trên trình duyệt thật (không sửa mã), chủ dự án duyệt và push (bộ kiểm quyền hay chặn push từ phiên con), phiên điều phối merge khi CI xanh theo lời duyệt rồi ghi mục này.
+
+Cần chủ dự án cung cấp: file logo gốc (SVG hoặc PNG nền trong suốt) nếu có; hiện chỉ có hai ảnh webp (bản ngang, bản dọc) gửi trong chat. Khi chuyển repo sang public (sau khi nộp), rà quyền dùng logo trường (mục 3, "Khi chuyển public").
+
+## 3z6. Triển khai LXC 101: tiến độ (04/11/2026)
+
+Chi tiết từng bước, lý do, lỗi gặp: `docs/operations/nhat-ky-trien-khai-lxc101.md` (nguồn cho báo cáo); kế hoạch: `docs/operations/deploy.md`.
+
+- **Đã merge:** Deploy 1 (server phục vụ giao diện qua `WEB_DIST_DIR`, PR #65, `cbe4b1f`); Deploy 2 (Dockerfile, `docker-compose.yml`, `.dockerignore`, `.gitattributes`, workflow `docker-build-check.yml` chạy trên GitHub, PR #66, `308c3f8`). Deploy 3+4 (workflow `deploy.yml` chạy tay + tài liệu): PR của task này.
+- **Quyết định chủ dự án (04/11):** cổng host 3003:3000; thư mục chạy `/opt/premixtrack_v3`; thư mục import `/opt/DataImport_premixtrack_v3` gắn vào `/app/storage_data` (`IMPORT_RAW_DIR=/app/storage_data/imports`); không cần thư mục export (file Excel đề nghị mua tạo trong bộ nhớ; thư mục `/opt/DataExport_premixtrack_v3` đã tạo nhưng không dùng); hostname `premixv3.dangbacnam.site`; kiểm Docker bằng job GitHub vì máy dev không có Docker/WSL; SQL login ứng dụng `premixtrack_v3_app`.
+- **Đã làm trên LXC 101 (chủ dự án chạy, điều phối chỉ soạn lệnh):** dọn Docker Build Cache (lấy lại khoảng 7,5 GB); tạo ba thư mục V3; tạo user `runnerv3` (uid 1300, nhóm `docker`; runner FE chạy bằng root nên V3 dùng user riêng, uid cố định để không trùng 1001); cài và đăng ký runner `lxc101-v3`, nhãn `premixtrack-v3`, dịch vụ chạy, GitHub báo online; tạo `/opt/premixtrack_v3/.env` (quyền 600, chủ `runnerv3`, đủ 13 biến, không có `DB_TEST_*`, `DB_READONLY_*`).
+- **Đã xong thêm (04 → 05/11/2026, nhật ký mục 12–20):** `deploy.yml` chạy lần đầu, health UP; kiểm DB LXC 102 (74 SP khớp repo, 17 TVP, compat 150, `premixtrack_v3_app` chỉ CONNECT + EXECUTE); `admin` đổi mật khẩu, `demo_*` khóa; Cloudflare Tunnel + Access cho `premixv3.dangbacnam.site`; `TRUST_PROXY=1` đúng; RAM khoảng 136–140 MiB trên 1 GiB (giữ `mem_limit` 1024m tới hết nghiệm thu); nạp thử mock hai ngày chốt 26/10 và 27/10 qua giao diện, 0 lỗi; 05/11 deploy bản `63dcdb6` (PR #68).
+- **Deploy 3–6 (05 → 06/11/2026, nhật ký mục 21):** run 41954410696 (`6fef740`, PR #69, #70), run 41984060473 (`63837b3`, PR #71, #74), run 42013363386 (`bbf6a5c`, PR #72, #73) và bản `83e637c` (PR #75, `/api/docs` bắt Basic Auth); mỗi lần khoảng 1 phút, xanh, `:prev` gắn, health UP.
+- **Còn lại (chủ dự án):** `mem_limit` GIỮ 1024m (bỏ việc hạ 512m); `demo_planner/factory/viewer` đang HOẠT ĐỘNG với mật khẩu test để nghiệm thu, `FULL` là tài khoản test đủ quyền do chủ dự án tạo; **khóa hoặc đổi mật khẩu cả bốn trước khi mở cho người ngoài** (chủ dự án báo đã làm xong 08/11/2026); dọn dữ liệu thử (`zz_rt_27379`, `zz_i18n_qa1` giữ khóa vì không xóa cứng được; `PR261102-001` và `PR261105-001/002/003` CANCELLED; mock ngày chốt 26 và 27/10, lần nạp #5510–#5519, vì dev và prod dùng chung DB) bằng lệnh soạn sẵn, sao lưu trước, duyệt từng lệnh; thu hồi token GitHub classic `LXC101`, `GitRepo` (chủ dự án tự làm).
+
+
+## 3z7. Đợt UI/UX 04 → 05/11/2026: Vị thế, Kế hoạch giao, Đề nghị mua
+
+Chủ dự án chốt 04/11/2026 ba luồng theo Q-060 (không cài skill UI ngoài, không thư viện UI, giữ màu `primary`, font Roboto, logo, phẳng radius 4px):
+
+| Luồng | Nội dung | Trạng thái |
+|---|---|---|
+| Kế hoạch giao | Q-062: lọc NCC và ô Tìm chỉ ẩn dòng, Lưu gửi đủ dòng của phạm vi; lưới sticky, thanh lọc gọn; không đổi API, SP, schema | `DONE`: [PR #68](https://github.com/425000218/PremixTrack_V3/pull/68), merge commit `63dcdb6`, 05/11/2026, đã deploy. `NOT_RUN`: chủ đề sáng, 375px (dòng AC-SUP-06.5 của `TRUY-VET-AC.md`). Sau đó sửa nút Xóa và banner: [PR #74](https://github.com/425000218/PremixTrack_V3/pull/74) |
+| Vị thế | Bấm cả dòng mở panel trượt phải như FE; tạo `client/src/ui/Drawer.tsx` dùng chung (phiên `ui-vi-the`) | `DONE`: [PR #71](https://github.com/425000218/PremixTrack_V3/pull/71), đã deploy 05/11 |
+| Đề nghị mua | Panel/Drawer cho màn Đề nghị mua (phiên `ui-de-nghi-mua`) | Hộp xác nhận và cột hành động: `DONE` ([PR #72](https://github.com/425000218/PremixTrack_V3/pull/72)). Panel chi tiết + chọn nhiều dòng (`ui-de-nghi-mua`): chờ chủ dự án xác nhận mở phiên |
+
+Q-061 (ghi chú tự do vào TO ở Vị thế): ngoài đặc tả (non-goals 2.3, G6); chủ dự án chọn (a) chỉ thêm ô chọn nhà máy lọc bảng TO, hay (b) thêm ghi chú (đổi đặc tả, schema, quyền).
+
+Bổ sung 05 → 06/11/2026: PR #73 (thông báo Khóa hàng VI, số kg), PR #74 (lưới Kế hoạch giao: nút Xóa, banner), PR #75 (menu link `/api/docs`, bắt Basic Auth bằng tài khoản app, quyền `api-docs.view` cho ADMIN và FULL; test localhost: không mật khẩu 401, `demo_*` 403, FULL 200, tài khoản khóa 401). Lỗi 7 (PO "Ngày tạo" hiện Delivery date): giữ theo FE, Q-063 `CONFIRMED`. Q-062 `CONFIRMED`. Mốc đóng băng code dời 09/11 → 20/11/2026.
+
+**Cập nhật 08/11/2026 (mục 3z8):** đã xử lý các nợ UI sau: bảng Vị thế/Gợi ý cuộn ngang (cột tự chọn, gộp ô, bề ngang giãn đủ), panel Vị thế lặp "Tồn khả dụng", nhiều thao tác nền tối và 375px đã kiểm lại ở khung mới. Phần dưới là danh sách gốc ngày 06/11, chỉ còn lại các mục chưa nhắc ở 3z8.
+
+**Nợ UI còn lại (chưa giao ai):** tab Gợi ý của Đề nghị mua tràn ngang ở 1536px; tên nguyên liệu bị cắt trong lưới Kế hoạch giao; panel Vị thế lặp "Tồn khả dụng"; bảng Vị thế cuộn ngang ở 1536px; chưa kiểm 375px và nền tối cho các màn mới; ô ngày hiện mm/dd/yyyy; tab Nguyên liệu cuộn ngang ở 1239px. **Nợ kỹ thuật:** lỗi `tsc` cũ ở `server/tests/e2e/delivery-plan.e2e.test.ts:268`; chưa kiểm execution plan cho `usp_Position_LoadSnapshot` và truy vấn UserID của `sys_Refresh_Token`; câu giấy phép Roboto trong đặc tả (~dòng 781) ghi Apache-2.0, đúng là SIL OFL 1.1 (chờ chủ dự án duyệt sửa).
+
+## 3z8. Đợt 06 → 08/11/2026: khung giao diện mới, cột Vị thế, "PO chưa giao", file chốt dự báo (PR #76 → #109)
+
+Mọi PR dưới đây đã merge vào `dev`, CI xanh. Production (LXC 101) đang chạy `dev` `c0f101e` (run 42840826425, 10/11/2026; `:prev` = `ccd5028`). Mỗi PR do một phiên con làm; điều phối kiểm lại trên bản dựng thật (DB thật, chỉ đọc) trước khi merge.
+
+| Nhóm | PR (merge commit) | Nội dung |
+|---|---|---|
+| Tài liệu, lọc TO | #76 (`245c363`), #77 (`001859e`) | Hạn nộp 25/11, nghiệm thu 21–23/11, Q-061 chốt (a), Q-063; ô "Lọc theo kho đi" cho bảng TO ở chi tiết cặp |
+| Bảng Vị thế, Gợi ý | #78 (`b6c52f3`), #79 (`a6868e9`), #80 (`205230f`), #81 (`9f84c14`), #82 (`57c45af`) | Bỏ lặp "Tồn khả dụng" ở chi tiết; bộ chọn và sắp xếp cột (`premixtrack_cols:<user>:<table>`); ô Mã NL gộp tên + nhà máy, Khóa gộp vào ô SOH (chữ đỏ khi > 0), cờ tối đa 2 dòng, dòng ≤ 54px; vùng nội dung và bảng giãn hết bề ngang |
+| Khung giao diện | #83 (`366f671`), #84 (`39e52c2`), #85 (`6909210`), #86 (`c2b2d7b`), #87 (`b5542f9`) | Thanh bên 3 trạng thái (mở 256px, dải biểu tượng 80px, ẩn; nhớ theo người dùng); thanh trên gộp 52px có breadcrumb và menu người dùng; thẻ lọc gọn + dải thẻ mức nhấp được ở Vị thế; bộ lọc gập ở mobile; "Tài liệu API" chuyển vào menu người dùng (quyền `api-docs.view`). Khung tham chiếu: chỉ lấy kết cấu từ `premix.dangbacnam.site`, màu giữ ba màu LHU; **không** làm ô tìm nhanh Ctrl K, toàn màn hình, Xuất Excel (ngoài đặc tả G6) |
+| Thuật ngữ, cột mới | #88 (`ebee3fc`), #89 (`839d92e`), #90 (`f75e366`) | Đổi "PO đang về" → **"PO chưa giao"** toàn dự án (chỉ nhãn, BR-19b và BR-25a giữ cách tính; "Đi đường" là cột TO riêng); thêm cột Ngày được bảo vệ, Cần hàng về trước, Đặt muộn nhất, Tiêu hao tháng trước, Tiêu hao MTD, Dự báo tháng (#89), Ngưỡng % (BR-54) và Lịch giao 7N (#90). 18 cột trong bộ chọn, mặc định ẩn các cột phụ |
+| File chốt dự báo | #91 (`2c2b66f`), #92 (`4bd53be`), #93 (`98b2307`), #95 (`10c91d1`) | BR-55 → BR-57 thay BR-14: chọn dự báo theo **nhà máy** (version có `VersionDate` lớn nhất ≤ ngày chốt, hoặc file chốt do người dùng chọn có ngày hiệu lực); file một nhà máy chỉ thay nhà máy đó; bảng `cfg_Forecast_Selection` (migration 007), 3 SP mới `usp_Forecast_*`, sửa `usp_Import_Forecast`, `usp_Position_LoadSnapshot` (15 tập, **giữ tạm hai cột dự báo cũ ở tập 2 để mã cũ chạy**); API `GET /imports/forecast/versions`, `selections`, `PUT /imports/forecast/selection` (`import.view` / `import.run`, phạm vi ALL); tab Forecast ở Nạp dữ liệu |
+| Phân quyền | #94 (`a70cdad`) | **ADMIN luôn đủ mọi quyền (31)** tính trong code (BR-58, thay bộ 21 quyền của Q2; Q-076); các vai trò khác vẫn chọn quyền ở màn Phân quyền. Migration 008 (thêm 10 dòng `sys_Role_Permission` cho ADMIN) **chưa chạy, tùy chọn** |
+| Nợ kỹ thuật, khung các màn còn lại, dự báo cuối | #97 (`5b0693f`), #98 (`e653056`), #99 (`63ee07d`), #100 (`3db4843`) | #97: ca test CRLF AC-SUP-07.6 và kiểu `line()` ở e2e kế hoạch giao (ô ngày `mm/dd/yyyy` do trình duyệt quyết định, ghi giới hạn); #98: bỏ `OUTER APPLY` và hai cột dự báo cũ ở `usp_Position_LoadSnapshot` (FC-DROP-OLD-COLS), xem trước file Forecast nêu nhà máy trong file và số dòng sẽ thay (`usp_Forecast_PreviewReplace`, Q-077 CONFIRMED, AC-SUP-03.4); #99: khung mới cho Đề nghị mua (thẻ lọc gọn, bảng Gợi ý hết tràn ngang, vùng chạm ≥ 40px ở 375px); #100: khung mới cho Kế hoạch giao, Tồn bị khóa, Điều chuyển (`FilterCard`, bộ chọn cột, tên nguyên liệu hiện đủ ở lưới tuần) |
+| Dọn, vá lớp, khung cố định | #101 (`993b2eb`), #102 (`e72395a`), #103 (`3321cf6`), #104 (`b91e14a`), #105 (`fb2c11a`), #106 (`161ccaa`), #107 (`ccd5028`), #108 (`859b034`), #109 (`c0f101e`) | #101: tiến độ và giấy phép Roboto (SIL OFL 1.1, đặc tả 1.3.4); #103: panel chi tiết và menu ⋯ ở Đề nghị mua, hết tràn ngang ở 375px, chọn file chốt theo nhóm nhà máy; #104: thang lớp (nội dung cố định ≤ z-30, menu nổi z-40, Drawer z-50, Dialog z-60) sửa hộp "Thêm dòng" bị thanh lọc đè; #105: thanh bên cố định khi cuộn; #106: thanh trên cố định (z-40); #107: lưới Kế hoạch giao dưới 1280px chỉ còn một cột cố định, NCC/PO gộp vào dòng phụ, nút Xóa cố định bên phải chỉ từ 1280px. #108: tiến độ, chốt Q-004 (a) và Q-001 (i); #109: **BR-59 chống leo thang đặc quyền** (Q-052 phương án B, chủ dự án chốt 10/11/2026): tạo hoặc sửa vai trò chỉ được tick quyền người thao tác đang có, gán vai trò chỉ được chọn vai trò có tập quyền nằm trong quyền của mình, vượt thì 403 kèm danh sách mã vượt; hàm thuần `auth/domain/escalation.ts`, AC-ADM-04.8 và 04.9, không đổi SQL. Deploy: run 42642955889 (`b91e14a`), 42655598691 (`ccd5028`), 42840826425 (`c0f101e`) |
+
+**Quyết định chủ dự án (06 → 08/11/2026):** Q-004 (a: giữ toàn bộ cảnh báo là WARNING), Q-001 (i: số đếm của file schema là chuẩn), Q-052 (phương án B, 10/11/2026, đã làm ở #109), Q-065 (Cần hàng về trước lấy tầng 1: hàng đã lên lịch), Q-066 (Ngưỡng % = Tiêu hao MTD ÷ nhu cầu tháng), Q-067 (Lịch giao 7N = Σ kế hoạch giao trong (C, C+7], mọi dòng, không cộng TO), Q-068 → Q-075 (thiết kế file chốt: theo nhà máy, nạp sau thắng, chọn cho tháng của ngày chốt mới nhất và tháng sau, `import.run`, ngày hiệu lực, xem trước tác động để sau, định dạng như file toàn hệ thống); lead time NCC tính **ngày lịch**; thư mục `docs/references/logo-lhu` giữ trên máy, **không commit** (rà quyền logo khi chuyển public, mục 3z5).
+
+**Lệnh SQL đã chạy lên `PremixTrack_V3` (08/11/2026, chủ dự án chạy, điều phối kiểm lại bằng login chỉ đọc):** B0 sao lưu (`/var/opt/mssql/data/PremixTrack_V3_truoc_file_chot_du_bao.bak`, 2.881 trang), B1 migration 007, B2 ba SP `usp_Forecast_*`, B3 `usp_Import_Forecast`, B4 `usp_Position_LoadSnapshot`. Deploy mã tương ứng chạy sau B4 (run 42453511017 `4bd53be`, run 42457402558 `10c91d1`). Hoàn tác từng SP: mục 3 của mô tả PR #92. **Đợt hai cùng ngày (do điều phối chạy theo lệnh duyệt của chủ dự án, tài khoản `sa` trên máy dev, chỉ ba lệnh):** B0 sao lưu mới (`/var/opt/mssql/data/PremixTrack_V3_truoc_xoa_cot_du_bao.bak`, 3.033 trang), B1 `usp_Forecast_PreviewReplace.sql`, B2 `usp_Position_LoadSnapshot.sql` (bỏ hai cột dự báo cũ); kiểm bản mã production `10c91d1` với thủ tục mới: Vị thế 72 cặp, 66 có dự báo, Bảng điều khiển và gợi ý 200; deploy `3db4843` (run 42466028392). Hoàn tác: `git show 5b0693f:database/procedures/position/usp_Position_LoadSnapshot.sql` rồi chạy lại.
+
+**Dữ liệu thay đổi (DB dùng chung với prod):** chủ dự án nạp dự báo tháng 10 (5 bản 02/10 → 30/10) và tháng 11 (06/11), đủ 6 nhà máy, nên "Thiếu dự báo" còn 6 cặp (không có trong file); điều phối đặt lead time NCC = 3 ngày cho **10 NCC LOCAL** (SupplierID 1157 → 1166) bằng `PUT /suppliers/:id` của app (có nhật ký BR-53), 4 NCC IMPORT để trống (hàng nhập tính bằng tuần/tháng), nên "Đặt muộn nhất" có số ở khoảng 20 dòng. Hoàn tác: đặt lại về trống bằng chính API.
+
+**Kiểm tra (08/11/2026, `dev` `4bd53be`):** `npm test` 2996/2997 PASS (1 ca `purchaseCreateConfirm` AC-SUP-07.6 lỗi CRLF trên Windows, CI Linux xanh); `npm run test:db` 261 PASS, 1 FAIL (`schema.db.test.ts` đếm vai trò, DB có vai trò tự tạo `FULL`; đã sửa ở #94, **chưa chạy lại**). Kiểm tay bằng Playwright: 12 trang, 1536/768/375px, sáng/tối, không tràn ngang; Vị thế đầu bảng y=286px lộ 6 dòng; `GET /position` 68–92ms với 72 cặp.
+
+**Việc còn lại sau đợt này:** (1) ~~chạy lại `npm run test:db`~~ (xong 10/11/2026, `dev` `c0f101e`, DB NUC: 21 file, 263 PASS, 1 skipped, 0 FAIL, sau khi chạy migration 008); (2) ~~PR riêng xóa hai cột dự báo cũ ở `usp_Position_LoadSnapshot`~~ (xong, #98, SQL đã chạy 08/11); (3) ~~migration 008~~ (đã chạy 10/11/2026 trên `PremixTrack_V3`, tài khoản `sa`, theo lệnh duyệt của chủ dự án: ADMIN 21 → 31 dòng quyền, vai trò khác không đổi, mô tả ADMIN đã đổi chữ); (4) ~~áp khung mới cho Đề nghị mua, Kế hoạch giao, Tồn bị khóa, Điều chuyển~~ (xong, #99, #100); còn các trang quản trị (Tài khoản, Phân quyền, Nhật ký, Danh mục, Nạp dữ liệu) dùng khung chung mức thanh trên, chưa dùng thẻ lọc gọn riêng; chưa kiểm chế độ tối, tiếng Anh và thao tác ghi thật của các màn mới trên site thật (chờ test tay); (5) `ui-de-nghi-mua` (chọn nhiều dòng, panel chi tiết) chờ chủ dự án; (6) PR-D tùy chọn của file chốt (xem trước tác động Q-072, nút "chọn cho mọi nhà máy của file" Q-075); (7) nhập lead time thật cho NCC nhập khẩu nếu muốn "Đặt muộn nhất" cho hàng nhập; (8) ~~khóa/đổi mật khẩu `admin`, `demo_*`, `FULL`; dọn dữ liệu thử và mock (mục 3z6); thu hồi token GitHub `LXC101`, `GitRepo`~~ (chủ dự án báo đã làm xong 08/11/2026; các lần kiểm sau bằng tài khoản cũ sẽ không đăng nhập được, dùng tài khoản do chủ dự án cấp). Vận hành máy dev: ngày 08/11 đã gỡ 53 thư mục làm việc (worktree) đã merge (chủ dự án đồng ý), nhánh vẫn còn; 9 thư mục của các phiên con mới nhất và 1 thư mục cũ chỉ còn vỏ rỗng do phiên đang mở giữ, không ảnh hưởng.
+
+## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
+
+Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm xong thì xóa dòng khỏi danh sách.
+
+- 10/11/2026: kiểm tay tài khoản viewer trên production `c0f101e` (Claude in Chrome, chỉ đọc): menu 7 mục, 5 màn quản trị báo "Không có quyền", không có nút ghi, 11 màn không tràn ngang; chưa kiểm trường hợp BR-59 chặn trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
+- 08/11/2026: danh sách "Việc còn lại sau đợt này" ở mục 3z8 (đặc biệt: chạy lại `npm run test:db`, PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`, migration 008).
+- 06/11/2026: nợ UI và nợ kỹ thuật ở cuối mục 3z7 (chưa giao ai), trừ các mục đã xử lý ở 3z8; ~~câu giấy phép Roboto trong đặc tả chờ duyệt~~ (đã sửa sang SIL OFL 1.1 ở đặc tả 1.3.4, chủ dự án duyệt 08/11/2026).
+- 06/11/2026: ghi chú ở tài liệu mock rằng cột "Ngày tạo", "Tuổi" của PO có thể lệch với file mock (Q-063).
+- 06/11/2026: tên `zz_rt_27379` mất dấu trong dữ liệu (dọn khi mở công khai).
+
+## 4. Việc chờ chủ dự án
+1. ~~Review, commit bước 0, tạo repo GitHub, push `dev`~~ (xong 15–16/10/2026).
+2. ~~Duyệt và chạy lệnh tạo DB `PremixTrack_V3` + login + seed (`docs/operations/local-development.md` mục 3). Sau đó chạy `npm run test:db` và kiểm health~~ (DB dựng, `test:db` PASS 17/10/2026; còn kiểm health, tạo ADMIN đầu tiên).
+3. Trả lời trong `docs/open-questions.md`: Q-001 (số CHECK, UNIQUE của baseline), ~~Q-002 (health đọc metadata)~~ (chốt 28/10/2026, SP ở PR health); Q-003 (chống ghi đè lưới F07, chốt trước bước 10); Q-004 (mức WARNING/ERROR của kiểm chéo, chốt trước bước 5; chưa chốt thì giữ toàn bộ WARNING như FE).
+4. Câu hỏi gửi giảng viên vẫn đang treo (chủ dự án đã chốt phương án nhóm 28/10/2026, mục 3z, **chờ giảng viên xác nhận**): Q-N02, Q-N03, Q-N04, R1, R2, Q-023, Q-005. ~~Q-N05~~ đã chốt: chủ dự án chọn Hybrid 01/11/2026 (Q-012) và báo giảng viên đã chốt đúng phương án này (mục 3z3; chưa có văn bản, nếu có thì dán vào `open-questions.md`).
+5. Bước 1 (đã commit `e15b98f`): duyệt và chạy `run-sql.ps1 -Step procedures -Execute`; thêm `JWT_SECRET` vào `server/.env`; tạo ADMIN đầu tiên bằng `npm run create-admin`; chạy `npm run test:db`; đăng nhập thử trên giao diện (`docs/operations/local-development.md` mục 4).
+6. ~~Trả lời Q-005 và Q-006~~ (chốt 28/10/2026: `/api/docs` luôn mở; `trust proxy` giao task deploy). Còn: trả lời Q-058 (deploy LXC 101: thư mục import/export, tên thư mục hoa/thường, HĐH và Node, reverse proxy/HTTPS, vị trí DB và chuỗi kết nối, systemd/pm2, cách cập nhật).
+7. Bước 2 (commit `ac8b4b6`): ~~push `dev`~~ (đi theo PR của nhánh `chore/quy-trinh-pr`, xem mục 2b); duyệt `run-sql.ps1 -Step procedures -Execute` (mục 5 của `local-development.md`); chạy `npm run test:db`; thử màn hình Tài khoản với DB thật.
+8. Quy trình PR (mục 2b): cho phép push nhánh `chore/quy-trinh-pr` và mở PR đầu tiên; đọc diff, xem CI rồi tự merge. Từ PR sau, agent tự push nhánh con và mở PR cuối task.
+9. Sau khi merge PR đầu tiên: đặt ruleset cho `dev` theo mục 2b PR-4 (Settings → Rules → Rulesets, hoặc lệnh `gh` agent soạn sẵn).
+10. ~~Bước 3: chạy SP, `test:db`, merge PR #3~~ (xong 17/10/2026).
+11. ~~Merge PR `chore/test-db-collation` (sửa 2 test `test:db` nhạy collation tiếng Việt)~~ (PR #4, đã merge 17/10/2026).
+12. Bước 4 (PR #5, `feat/b04-nap-master`): ~~chạy 4 kiểu TVP + 2 SP, `test:db`~~ (xong 18/10/2026, 46/46); đọc diff, merge PR; backup DB rồi nạp file Master mẫu thật để kiểm AC-03.01.
+14. ~~Bước 6 (nhánh `feat/b09-vi-the`): sao lưu `PremixTrack_V3`, chạy 2 SP vị thế, `npm run test:db`, (tùy chọn) đo execution plan; lệnh ở `docs/operations/local-development.md` mục 12. Dán kết quả `test:db` vào PR rồi mới merge.~~ (xong 26/10/2026, 84/84)
+13. Bước 5a (nhánh `feat/b07-ma-tran-quyen`): sao lưu `PremixTrack_V3`, duyệt và chạy migration 003 (`local-development.md` mục 11), chạy `npm run test:db`, dán kết quả vào PR rồi mới merge.
+16. Bước 9 (nhánh `feat/b12-cau-hinh-nguong`): sao lưu `PremixTrack_V3`, chạy 8 SP F02b, `npm run test:db`, dán kết quả vào PR rồi mới merge (`local-development.md` mục 14).
+17. ~~Bước 11 (nhánh `feat/b13-de-nghi-mua`): chạy kiểu TVP + 4 SP đề nghị mua, `npm run test:db`~~ (xong 27/10/2026, 147/147; giao diện DB thật PASS, đề nghị thử đã CANCELLED).
+18. Bước 12 (nhánh `feat/b14-nhu-cau-sua-tay`): sao lưu `PremixTrack_V3`, chạy 3 SP `usp_DemandOverride_*` và `usp_Position_LoadSnapshot` đã sửa **trước khi chạy server bản mới**, `npm run test:db`, dán kết quả vào PR rồi mới merge (`local-development.md` mục 16). Kiểm tay có ghi thật lên `fact_Demand_Override` thì không dọn được (chỉ thêm dòng).
+15. Bước 8 (nhánh `feat/b11-ton-bi-khoa`): sao lưu `PremixTrack_V3`, chạy 3 SP khóa, `npm run test:db` (xong 101/101), dán kết quả vào PR rồi mới merge (`local-development.md` mục 13).
+19. ~~Bước 14 (nhánh `feat/b17-phan-quyen-nhat-ky`): sao lưu, chạy SP, `npm run test:db`~~ (xong 27/10/2026, 216/216). Còn: trả lời Q-026 (không chặn).
+20. ~~Bước 15 bước 1 (nhánh `feat/b18-danh-sach-can-mua`): sao lưu `PremixTrack_V3`, chạy migration 004, 005 và 3 SP `usp_PurchaseNeed_*` (lệnh ở `docs/operations/local-development.md` mục 19), `npm run test:db`, dán kết quả vào PR rồi mới merge. Đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.~~ (CSDL xong 27/10/2026, 235/235). Còn: đồng ý (hoặc không) sửa đặc tả 5.9 dòng "Quyền" theo Q-028.
+21. Triển khai LXC 101/102: xem mục 3z6 và `docs/operations/nhat-ky-trien-khai-lxc101.md`. ~~Còn: khóa hoặc đổi mật khẩu `demo_*` và `FULL` trước khi mở ngoài; dọn dữ liệu thử; thu hồi token GitHub `LXC101`, `GitRepo`~~ (chủ dự án báo đã làm xong 08/11/2026). Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11 (chủ dự án xác nhận 06/11); báo cáo, slide, deploy song song từ nay.
+22. Giao diện LHU (mục 3z5, 3z7, 3z8): M0 → M4, đợt 05/11 (#68, #71–#75) và đợt 06 → 08/11 (#76 → #95: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, ADMIN đủ quyền) đã merge và deploy tới `10c91d1`; Q-061 làm xong ở #77. Còn: `ui-de-nghi-mua` (chờ xác nhận), áp khung mới cho Đề nghị mua và Kế hoạch giao.
+23. Sau đợt 08/11 (mục 3z8): chạy lại `npm run test:db` (xác nhận ca vai trò đã qua); duyệt lệnh SQL cho PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`; migration 008 (tùy chọn); nhập lead time NCC nhập khẩu nếu cần; ~~khóa/đổi mật khẩu `admin`, `demo_*`, `FULL` trước khi mở cho người ngoài~~ (chủ dự án báo đã làm 08/11/2026, kèm dọn dữ liệu thử và thu hồi token GitHub).
