@@ -6,7 +6,7 @@ import { AUDIT_WRITER, type AuditWriter } from '../../../common/audit/audit-writ
 import { NotFoundError, ValidationError } from '../../../common/errors.js';
 import { ADMIN_ROLE_LOCKED, isSystemRole, parseRoleFields } from '../domain/roleRules.js';
 import { ROLE_REPOSITORY, type RoleRepository, type RoleSummary } from '../ports.js';
-import { auditActor, denyWithAudit, type UserAdminActor } from './user-admin.support.js';
+import { auditActor, denyWithAudit, requirePermissionsWithinActor, type UserAdminActor } from './user-admin.support.js';
 
 export const ROLE_NOT_FOUND = 'Không có vai trò này';
 
@@ -34,6 +34,8 @@ export class UpdateRoleService {
     }
     const { fields, details } = parseRoleFields(input);
     if (!fields) throw new ValidationError('Dữ liệu vai trò không hợp lệ', details);
+    // BR-59: quyền gán ⊆ quyền người thao tác (AC-ADM-04.8), kể cả khi sửa vai trò của chính mình.
+    await requirePermissionsWithinActor(this.audit, input.actor, 'role.update', input.roleCode, fields.permissions, 'sys_Role');
     await this.roles.update(input.roleCode, fields, auditActor(input.actor));
     const updated = await this.roles.findByCode(input.roleCode);
     if (!updated) throw new Error('Vai trò vừa sửa không đọc lại được');

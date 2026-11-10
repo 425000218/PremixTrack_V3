@@ -14,7 +14,7 @@ import {
   type UserAccount,
   type UserAccountRepository,
 } from '../ports.js';
-import { auditActor, denyWithAudit, findRole, requireAccount, type UserAdminActor } from './user-admin.support.js';
+import { auditActor, denyWithAudit, findRole, requirePermissionsWithinActor, requireAccount, type UserAdminActor } from './user-admin.support.js';
 
 export interface CreateUserInput {
   actor: UserAdminActor;
@@ -51,6 +51,8 @@ export class CreateUserService {
     const role = await findRole(this.roles, input.role);
     const forbidden = adminAccountError(input.actor.user.role, null, role.roleCode);
     if (forbidden) await denyWithAudit(this.audit, input.actor, 'user.create', username, forbidden);
+    // BR-59 (AC-ADM-04.9): chỉ gán vai trò có tập quyền nằm trong quyền của người thao tác.
+    await requirePermissionsWithinActor(this.audit, input.actor, 'user.create', username, role.permissions, 'sys_User');
     const scope = checkFactoryScope(role.factoryScope, factoryIds);
     if (scope.length > 0) throw new ValidationError('Dữ liệu tạo tài khoản không hợp lệ', scope);
 

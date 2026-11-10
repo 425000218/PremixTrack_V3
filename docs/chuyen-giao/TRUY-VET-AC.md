@@ -40,6 +40,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | ADM-04.5 | A4 | Test thật: `e2e/roles.e2e.test.ts` "AC-ADM-04.5" (409 kèm số người, vai trò còn nguyên; 204 khi trống); `db/roles.db.test.ts` "AC-ADM-04.5" (trả `UserCount`, không xóa) | |
 | ADM-04.6 | BR-58 | Test thật: `unit/permissionMatrix.test.ts` "AC-ADM-04.6"; `e2e/auth.e2e.test.ts` "AC-ADM-04.4" (ADMIN đủ mọi quyền); `e2e/roles.e2e.test.ts` "AC-ADM-04.1" (31 mã cố định); `db/schema.db.test.ts` (ADMIN = toàn bộ mã) — `test:db` NOT_RUN | Rủi ro phân tách nhiệm vụ: roles-permissions.md mục 2 |
 | ADM-04.7 | BR-58, G5 | Test thật: `unit/permissionMatrix.test.ts` "AC-ADM-04.7"; `unit/authInfrastructure.test.ts` | |
+| ADM-04.8 | BR-59, Q-052 | Test thật: `unit/escalation.test.ts` "AC-ADM-04.8" (hàm domain, đáp án tính tay); `e2e/roles.e2e.test.ts` "AC-ADM-04.8" (POST/PUT /roles 403 kèm mã vượt, PLANNER + `role.manage` chỉ cấp trong 20 quyền, ADMIN không bị chặn) — `test:db` không đổi (không đổi SP) | Xem Q-052 |
+| ADM-04.9 | BR-59, A7 | Test thật: `unit/userAdminServices.test.ts` "AC-ADM-04.9"; `e2e/users.e2e.test.ts` "AC-ADM-04.9" (POST /users 403 kèm mã vượt) (tạo / đổi vai trò mạnh hơn → 403 + nhật ký FAILURE; vai trò trong tập quyền được; giữ vai trò cũ không bị kiểm; ADMIN không bị chặn) | |
 | SUP-01.1 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.02; `db/import.db.test.ts` AC-03a.02 | |
 | SUP-01.2 | BR-31, đặc tả 5.3 | Test thật: `e2e/master-data-import.e2e.test.ts` AC-03a.06, AC-03a.07; `unit/masterDataParser.test.ts` | |
 | SUP-01.3 | BR-31 (idempotent) | Test thật: `db/import.db.test.ts` AC-03a.03 (AC-03.01) | |

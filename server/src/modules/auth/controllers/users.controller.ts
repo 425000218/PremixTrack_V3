@@ -61,7 +61,7 @@ export class UsersController {
   })
   @ApiEnvelope(201, 'Tài khoản vừa tạo', UserAccountView)
   @ApiError(400, 'Dữ liệu sai, vai trò lạ, thiếu hoặc sai nhà máy, mật khẩu < 8 ký tự', 'VALIDATION_ERROR')
-  @ApiError(403, 'Thiếu quyền, hoặc không phải ADMIN mà gán vai trò ADMIN', 'FORBIDDEN')
+  @ApiError(403, 'Thiếu quyền, không phải ADMIN mà gán vai trò ADMIN (A7), hoặc vai trò có quyền người gọi không có (BR-59)', 'FORBIDDEN')
   @ApiError(409, 'Tên đăng nhập đã có', 'CONFLICT')
   async create(@CurrentUser() user: SessionUser, @Body() body: CreateUserDto, @Req() req: Request): Promise<ApiResult<UserAccount>> {
     const account = await this.createUser.execute({ actor: actorOf(user, req), ...body });
@@ -76,7 +76,7 @@ export class UsersController {
   })
   @ApiEnvelope(200, 'Tài khoản sau khi sửa', UserAccountView)
   @ApiError(400, 'Dữ liệu sai, vai trò lạ, đổi sang vai trò ASSIGNED khi chưa có nhà máy', 'VALIDATION_ERROR')
-  @ApiError(403, 'Thiếu quyền, tự khóa / tự đổi vai trò, hoặc A7', 'FORBIDDEN')
+  @ApiError(403, 'Thiếu quyền, tự khóa / tự đổi vai trò, A7, hoặc đổi sang vai trò có quyền người gọi không có (BR-59)', 'FORBIDDEN')
   @ApiError(404, 'Không có tài khoản này', 'NOT_FOUND')
   async update(
     @CurrentUser() user: SessionUser,

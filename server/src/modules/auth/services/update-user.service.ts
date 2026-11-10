@@ -16,7 +16,7 @@ import {
   type UserAccount,
   type UserAccountRepository,
 } from '../ports.js';
-import { auditActor, denyWithAudit, findRole, requireAccount, type UserAdminActor } from './user-admin.support.js';
+import { auditActor, denyWithAudit, findRole, requirePermissionsWithinActor, requireAccount, type UserAdminActor } from './user-admin.support.js';
 
 export interface UpdateUserInput {
   actor: UserAdminActor;
@@ -52,6 +52,10 @@ export class UpdateUserService {
       adminAccountError(input.actor.user.role, current.role, role.roleCode) ??
       selfChangeError(input.actor.user.userId, current, { role: role.roleCode, isActive: input.isActive });
     if (forbidden) await denyWithAudit(this.audit, input.actor, action, String(current.userId), forbidden);
+    // BR-59 (AC-ADM-04.9): chỉ khi đổi vai trò mới là "gán"; sửa tên, khóa người giữ vai trò cũ không bị chặn.
+    if (role.roleCode !== current.role) {
+      await requirePermissionsWithinActor(this.audit, input.actor, action, String(current.userId), role.permissions, 'sys_User');
+    }
     const scope = checkFactoryScope(role.factoryScope, current.factoryIds);
     if (scope.length > 0) throw new ValidationError(ASSIGN_FACTORIES_FIRST, scope);
 

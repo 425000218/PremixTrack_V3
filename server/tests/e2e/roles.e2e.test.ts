@@ -241,13 +241,47 @@ describe('F01c: tạo, sửa, xóa vai trò (AC-ADM-04.1 → .5)', () => {
     await t.http().put('/api/v1/roles/KHONG_CO').set(bearer(tok.admin)).send({ roleName: 'Gì đó', factoryScope: 'ALL', permissions: [] }).expect(404);
   });
 
+  it('AC-ADM-04.8: PLANNER được thêm role.manage chỉ cấp được trong 20 quyền + role.manage của mình; thừa mã → 403 kèm mã vượt, nhật ký FAILURE, không ghi', async () => {
+    const planner = t.roles.find('PLANNER')!;
+    const original = planner.permissions;
+    planner.permissions = [...original, 'role.manage'];
+    try {
+      const writesBefore = t.roles.writes.length;
+      const base = { roleName: 'Vai trò phụ', factoryScope: 'ALL' };
+      // Thừa user.update và audit.view (PLANNER không có) → 403, details liệt kê đúng các mã vượt theo thứ tự danh mục.
+      const create = await t.http().post('/api/v1/roles').set(bearer(tok.planner)).send({ ...base, roleCode: 'PHU_LEO', permissions: ['position.view', 'user.update', 'audit.view'] }).expect(403);
+      expect(create.body.error.code).toBe('FORBIDDEN');
+      expect(create.body.error.details).toEqual([
+        { field: 'permissions', message: 'Bạn không có quyền user.update' },
+        { field: 'permissions', message: 'Bạn không có quyền audit.view' },
+      ]);
+      expect(JSON.stringify(create.body)).not.toMatch(/sql|EXEC|dbo./i);
+      // Sửa vai trò: tự thêm quyền cho chính vai trò PLANNER của mình cũng bị chặn (leo thang tại chỗ).
+      await t.http().put('/api/v1/roles/KE_HOACH_PHU').set(bearer(tok.planner)).send({ ...base, permissions: ['user.update'] }).expect(403);
+      expect(t.roles.writes).toHaveLength(writesBefore);
+      expect(t.audit.entries.filter((e) => e.result === 'FAILURE' && e.userId === ID.planner).map((e) => [e.action, e.entityKey])).toEqual([
+        ['role.create', 'PHU_LEO'],
+        ['role.update', 'KE_HOACH_PHU'],
+      ]);
+      // Chỉ chọn trong quyền của mình (kể cả role.manage vừa được thêm) → được.
+      await t.http().post('/api/v1/roles').set(bearer(tok.planner)).send({ ...base, roleCode: 'PHU_TRONG', permissions: ['position.view', 'import.run', 'role.manage'] }).expect(201);
+      await t.http().put('/api/v1/roles/PHU_TRONG').set(bearer(tok.planner)).send({ ...base, permissions: ['position.view'] }).expect(200);
+    } finally {
+      planner.permissions = original;
+    }
+  });
+
+  it('AC-ADM-04.8: ADMIN (đủ 31 mã, BR-58) tạo vai trò chứa mọi mã quyền → 201, không bị chặn', async () => {
+    await t.http().post('/api/v1/roles').set(bearer(tok.admin)).send({ roleCode: 'DU_QUYEN', roleName: 'Đủ quyền', factoryScope: 'ALL', permissions: [...PERMISSIONS] }).expect(201);
+  });
+
   it('AC-ADM-04.4: sửa hoặc xóa vai trò ADMIN → 403 và nhật ký FAILURE đối tượng sys_Role', async () => {
     const body = { roleName: 'Quản trị', factoryScope: 'ALL', permissions: [] };
     const writesBefore = t.roles.writes.length;
     await t.http().put('/api/v1/roles/ADMIN').set(bearer(tok.admin)).send(body).expect(403);
     await t.http().delete('/api/v1/roles/ADMIN').set(bearer(tok.admin)).expect(403);
     expect(t.roles.writes).toHaveLength(writesBefore);
-    const failures = t.audit.entries.filter((e) => e.entityType === 'sys_Role' && e.result === 'FAILURE');
+    const failures = t.audit.entries.filter((e) => e.entityType === 'sys_Role' && e.result === 'FAILURE' && e.userId === ID.admin);
     expect(failures.map((e) => [e.action, e.entityKey, e.userId])).toEqual([
       ['role.update', 'ADMIN', ID.admin],
       ['role.delete', 'ADMIN', ID.admin],

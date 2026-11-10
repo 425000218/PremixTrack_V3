@@ -69,7 +69,7 @@ export class RolesController {
   })
   @ApiEnvelope(201, 'Vai trò vừa tạo', RoleSummaryView)
   @ApiError(400, 'Mã sai mẫu, tên rỗng hoặc quá dài, phạm vi sai, mã quyền lạ', 'VALIDATION_ERROR')
-  @ApiError(403, 'Thiếu quyền role.manage', 'FORBIDDEN')
+  @ApiError(403, 'Thiếu quyền role.manage, hoặc gán mã quyền người gọi không có (BR-59; details liệt kê mã vượt)', 'FORBIDDEN')
   @ApiError(409, 'Trùng mã hoặc trùng tên vai trò', 'CONFLICT')
   async create(@CurrentUser() user: SessionUser, @Body() body: CreateRoleDto, @Req() req: Request): Promise<ApiResult<RoleSummary>> {
     return ok(await this.createRole.execute({ actor: actorOf(user, req), ...body }), 'Đã tạo vai trò');
@@ -84,7 +84,7 @@ export class RolesController {
   })
   @ApiEnvelope(200, 'Vai trò sau khi sửa', RoleSummaryView)
   @ApiError(400, 'Dữ liệu sai, mã quyền lạ, đổi sang ASSIGNED khi còn tài khoản chưa gán nhà máy (A3)', 'VALIDATION_ERROR')
-  @ApiError(403, 'Thiếu quyền role.manage, hoặc vai trò ADMIN', 'FORBIDDEN')
+  @ApiError(403, 'Thiếu quyền role.manage, vai trò ADMIN, hoặc gán mã quyền người gọi không có (BR-59)', 'FORBIDDEN')
   @ApiError(404, 'Không có vai trò này', 'NOT_FOUND')
   @ApiError(409, 'Trùng tên vai trò', 'CONFLICT')
   async update(
