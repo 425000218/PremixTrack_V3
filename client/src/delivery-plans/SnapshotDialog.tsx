@@ -14,7 +14,7 @@ import { downloadBlob } from './downloadBlob';
 import { tripsFromSaved } from './planTrips';
 import { canvasToBlob, copyCanvas, drawSnapshot, waitForSnapshotFonts } from './snapshotCanvas';
 import { buildSnapshotModel, cleanNote, NOTE_MAX, snapshotFactories, snapshotFileName, snapshotSuppliers, snapshotZipName, type SnapshotModel } from './snapshotModel';
-import { buildZip, type ZipEntry } from './zipStore';
+import { buildZip, zipTimeIn, type ZipEntry } from './zipStore';
 
 export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, onClose }: { weekStart: string; todayIso: string; timeZone: string; unsaved: boolean; onClose(): void }) {
   const { t, fmt } = useI18n();
@@ -148,7 +148,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, onClose
         files.push({ name: snapshotFileName(sup.code, week.weekStart), data: new Uint8Array(await blob.arrayBuffer()) });
       }
       const name = snapshotZipName(week.weekStart);
-      downloadBlob(buildZip(files), name);
+      downloadBlob(buildZip(files, zipTimeIn(new Date(), timeZone)), name);
       setNotice(held((m) => m.deliveryPlans.snap.zipDone(fmt.int(files.length), name)));
     } catch {
       setNotice(held((m) => m.deliveryPlans.snap.failed));

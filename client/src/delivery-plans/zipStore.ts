@@ -6,6 +6,35 @@ export interface ZipEntry {
   data: Uint8Array;
 }
 
+/** Giờ đồng hồ (theo múi giờ ứng dụng) ghi vào ZIP cho mọi tệp. */
+export interface ZipTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+/** Mốc nhỏ nhất hợp lệ của định dạng ngày DOS. Ghi 0 (như bản FE) ra "tháng 0, ngày 0" không hợp lệ, công cụ giải nén hiện 1980-00-00. */
+export const ZIP_EPOCH: ZipTime = { year: 1980, month: 1, day: 1, hour: 0, minute: 0, second: 0 };
+
+/** Đổi sang cặp (ngày, giờ) DOS 16 bit: ngày = (năm − 1980) << 9 | tháng << 5 | ngày; giờ = giờ << 11 | phút << 5 | giây / 2. */
+export function dosDateTime(t: ZipTime): { date: number; time: number } {
+  const year = Math.min(Math.max(t.year, 1980), 2107);
+  return {
+    date: ((year - 1980) << 9) | (t.month << 5) | t.day,
+    time: (t.hour << 11) | (t.minute << 5) | Math.floor(t.second / 2),
+  };
+}
+
+/** Giờ đồng hồ của thời điểm `at` tại múi giờ `timeZone` (không đọc giờ hệ thống: `at` do nơi gọi truyền vào). */
+export function zipTimeIn(at: Date, timeZone: string): ZipTime {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(at);
+  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return { year: n('year'), month: n('month'), day: n('day'), hour: n('hour'), minute: n('minute'), second: n('second') };
+}
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -34,8 +63,9 @@ function uniqueNames(entries: ZipEntry[]): string[] {
   });
 }
 
-export function buildZip(entries: ZipEntry[]): Blob {
+export function buildZip(entries: ZipEntry[], at: ZipTime = ZIP_EPOCH): Blob {
   const encoder = new TextEncoder();
+  const { date, time } = dosDateTime(at);
   const names = uniqueNames(entries).map((n) => encoder.encode(n));
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -48,6 +78,8 @@ export function buildZip(entries: ZipEntry[]): Blob {
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true); // phiên bản cần đọc
     local.setUint16(6, 0x0800, true); // tên UTF-8
+    local.setUint16(10, time, true);
+    local.setUint16(12, date, true);
     local.setUint32(14, crc, true);
     local.setUint32(18, data.length, true);
     local.setUint32(22, data.length, true);
@@ -59,6 +91,8 @@ export function buildZip(entries: ZipEntry[]): Blob {
     dir.setUint16(4, 20, true);
     dir.setUint16(6, 20, true);
     dir.setUint16(8, 0x0800, true);
+    dir.setUint16(12, time, true);
+    dir.setUint16(14, date, true);
     dir.setUint32(16, crc, true);
     dir.setUint32(20, data.length, true);
     dir.setUint32(24, data.length, true);
