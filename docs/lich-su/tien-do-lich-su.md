@@ -893,3 +893,8 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #122 (phiên sonnet): `GET /position/export` dùng lại `ListPositionService` (cùng lọc, sắp xếp, phạm vi nhà máy; mọi trang; trần 5.000 dòng), hàm thuần `domain/positionExport.ts`, ô chữ `t: 's'` chống công thức, thời điểm xuất qua `AppClock`; nút ở trang Vị thế. Không SP mới.
 - PR #123 (phiên sonnet, song song, không chung file): chép `planExport`, `snapshotCanvas`, `zipStore` từ bản FE; mô hình ảnh chỉ 5 trường (AC-DEL-02.3); không `localStorage`; `xlsx` 0.20.3 thêm vào client, nạp động. Xung đột `TRUY-VET-AC.md` với #122, phiên con gộp `dev` và giữ cả hai phía.
 - `NOT_RUN`: sao chép clipboard thật, tài khoản FACTORY thật. Production chưa deploy #122, #123.
+
+## L8. 14/11/2026: deploy `9e5fda3` lên LXC 101 (PR #125)
+
+- Chủ dự án duyệt deploy. Từ `4e37e2c` tới `9e5fda3`: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC) và tài liệu; không SP, migration.
+- Run 43606871331 (SHA đầy đủ) `success`: health `UP`, trang phục vụ `<div id="root"`, `:prev` = image `4e37e2c`, RAM 118,9 MiB / 1 GiB. Chưa kiểm hai chức năng mới trên site thật bằng trình duyệt.

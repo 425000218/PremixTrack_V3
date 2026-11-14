@@ -1,13 +1,13 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L7: PR #76 → #124, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `4e37e2c`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L8: PR #76 → #125, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `9e5fda3`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
 ## 1. Đang ở đâu
 
 - Chức năng F01 → F08 (bước 0 → 15), tra cứu Điều chuyển (TO), BR-48, ma trận quyền mới, refresh token, song ngữ VI/EN, nhận diện LHU, khung giao diện mới, file chốt dự báo (BR-55 → BR-57) đã ở `dev`.
-- `dev` đang ở `ba909cf` (PR #123); code mới nhất: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC); #110 → #112, #114 → #121, #124 chỉ tài liệu. Production LXC 101 chạy `dev` `4e37e2c` (deploy 14/11/2026, run 43602231184; `:prev` = `c0f101e`): **chưa có #122, #123**.
+- `dev` đang ở `ba909cf` (PR #123); code mới nhất: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC); #110 → #112, #114 → #121, #124, #125 chỉ tài liệu. Production LXC 101 chạy `dev` `9e5fda3` (deploy 14/11/2026, run 43606871331; `:prev` = `4e37e2c`), có #122, #123.
 - `npm run test:db` 263 PASS, 1 skipped, 0 FAIL (10/11/2026, `dev` `c0f101e`, DB NUC, sau migration 008). Migration 008 đã chạy trên `PremixTrack_V3` (ADMIN 21 → 31 dòng quyền, lịch sử mục 3z8).
 - Q-052 làm xong ở #109 (BR-59: quyền cấp hoặc gán phải nằm trong quyền của người thao tác); chưa kiểm BR-59 trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11. Báo cáo, slide, deploy chạy song song.
@@ -42,7 +42,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | Auth | Refresh token HttpOnly (Q-012 Hybrid); migration 006 | `DONE` (`test:db` PASS 253/253, 01/11) | #49 | 3z3 |
 | i18n | Giao diện song ngữ VI/EN (US-ALL-04, US-ALL-05) | `DONE` | #50 – #52 | 3z4 |
 | LHU | Nhận diện thương hiệu LHU, giao diện phẳng, sidebar | `DONE` | #57 – #64 | 3z5 |
-| Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `4e37e2c` từ 14/11) | #65, #69, #120 | 3z6, L6 |
+| Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `9e5fda3` từ 14/11) | #65, #69, #120, #125 | 3z6, L6, L8 |
 | UI1 | Đợt UI/UX 04 → 05/11: Vị thế, Kế hoạch giao, Đề nghị mua | `DONE` | #68, #71 – #75 | 3z7 |
 | UI2 | Đợt 06 → 08/11: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, BR-58 | `DONE` | #76 – #95 | 3z8 |
 | UI3 | Dọn nợ kỹ thuật, khung Đề nghị mua / Kế hoạch giao, chọn cả file, z-index, thanh cố định, BR-59 | `DONE` | #97 – #109 | 3z8 |
