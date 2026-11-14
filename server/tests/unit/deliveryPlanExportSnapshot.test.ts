@@ -94,8 +94,18 @@ interface ModelModule {
   cleanNote(s: string): string;
   NOTE_MAX: number;
 }
+interface ZipTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
 interface ZipModule {
-  buildZip(entries: { name: string; data: Uint8Array }[]): Blob;
+  buildZip(entries: { name: string; data: Uint8Array }[], at?: ZipTime): Blob;
+  dosDateTime(t: ZipTime): { date: number; time: number };
+  zipTimeIn(at: Date, timeZone: string): ZipTime;
 }
 
 const clientDir = path.resolve(__dirname, '../../../client/src/delivery-plans');
@@ -375,6 +385,38 @@ describe('US-DEL-02: ZIP', () => {
     const out = await readZip(zip.buildZip([{ name: 'x.png', data: d }, { name: 'x.png', data: d }]));
     expect(out.map((e) => e.name)).toEqual(['x.png', 'x-2.png']);
     expect(await readZip(zip.buildZip([]))).toEqual([]);
+  });
+
+  /** Đọc (ngày, giờ) DOS ở header cục bộ và thư mục trung tâm của tệp đầu tiên. */
+  async function firstDosStamps(blob: Blob) {
+    const buf = Buffer.from(await blob.arrayBuffer());
+    const p = buf.readUInt32LE(buf.length - 22 + 16);
+    const offset = buf.readUInt32LE(p + 42);
+    return { local: { time: buf.readUInt16LE(offset + 10), date: buf.readUInt16LE(offset + 12) }, central: { time: buf.readUInt16LE(p + 12), date: buf.readUInt16LE(p + 14) } };
+  }
+  const decode = ({ date, time }: { date: number; time: number }) => ({
+    year: (date >> 9) + 1980, month: (date >> 5) & 15, day: date & 31, hour: time >> 11, minute: (time >> 5) & 63, second: (time & 31) * 2,
+  });
+
+  it('AC-DEL-02.4: ngày giờ trong ZIP hợp lệ (không còn 1980-00-00), header cục bộ và thư mục trung tâm giống nhau', async () => {
+    const at = { year: 2026, month: 11, day: 14, hour: 22, minute: 57, second: 9 };
+    const s = await firstDosStamps(zip.buildZip([{ name: 'a.png', data: new Uint8Array([1]) }], at));
+    expect(s.local).toEqual(s.central);
+    // giây DOS làm tròn xuống số chẵn
+    expect(decode(s.local)).toEqual({ year: 2026, month: 11, day: 14, hour: 22, minute: 57, second: 8 });
+    // đáp án tính tay: (46 << 9) | (11 << 5) | 14 = 23918; (22 << 11) | (57 << 5) | 4 = 46884
+    expect(zip.dosDateTime(at)).toEqual({ date: 23918, time: 46884 });
+  });
+
+  it('AC-DEL-02.4: không truyền thời điểm thì ghi mốc 01/01/1980 00:00 (tháng, ngày ≥ 1)', async () => {
+    const s = await firstDosStamps(zip.buildZip([{ name: 'a.png', data: new Uint8Array([1]) }]));
+    expect(decode(s.local)).toEqual({ year: 1980, month: 1, day: 1, hour: 0, minute: 0, second: 0 });
+  });
+
+  it('AC-DEL-02.4: giờ ghi vào ZIP theo múi giờ ứng dụng, không theo giờ máy', () => {
+    // 14/11/2026 15:57:09 UTC = 22:57:09 tại Asia/Ho_Chi_Minh; 17:00 UTC = 00:00 ngày hôm sau
+    expect(zip.zipTimeIn(new Date('2026-11-14T15:57:09Z'), 'Asia/Ho_Chi_Minh')).toEqual({ year: 2026, month: 11, day: 14, hour: 22, minute: 57, second: 9 });
+    expect(zip.zipTimeIn(new Date('2026-11-14T17:00:00Z'), 'Asia/Ho_Chi_Minh')).toEqual({ year: 2026, month: 11, day: 15, hour: 0, minute: 0, second: 0 });
   });
 });
 
