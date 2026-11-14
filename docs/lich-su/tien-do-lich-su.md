@@ -869,3 +869,9 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #116: đóng việc "ghi chú Q-063 ở tài liệu mock" mà không thêm file: `docs/MOCK_DT/` nằm trong `.gitignore` (dữ liệu mock không commit), còn dòng Q-063 ở `open-questions.md` đã ghi đủ lý do và quyết định giữ theo FE; gộp hai dòng `LAY-06.1` trùng ở `TRUY-VET-AC.md`; mục 3l rút gọn dòng 08/11 (chỉ còn khung lọc 5 trang quản trị, thao tác ghi thật của 4 màn mới), bỏ dòng Q-063.
 - Chủ dự án tắt "tự lưu trữ phiên khi PR đóng" cho cả tài khoản (14/11), bật lại khi muốn.
 - Chưa giao vì bị chặn: kiểm BR-59 trên bản chạy thật (cần tài khoản `role.manage` không phải ADMIN), `ui-de-nghi-mua` (chờ xác nhận), PR-D file chốt (Q-072, Q-075).
+
+## L4. 14/11/2026 (tối): đo lại nợ UI 06/11 (PR #117), tiến độ (PR #118)
+
+- PR #117 (`c2e131e`): một phiên sonnet đo lại 5 nợ ghi cuối mục 3z7, không đổi mã. Đã hết: lỗi `tsc` ở `delivery-plan.e2e.test.ts:268` (sửa ở `7876d52`); tên NL ở lưới Kế hoạch giao (hai dòng + tooltip, đúng AC-SUP-06.8); tab Gợi ý ở 1536px (AC-SUP-07.7). Đúng thiết kế: tab Nguyên liệu ở 1239px cuộn trong khung, trang không tràn (AC-LAY-01.4). Còn: ô `type=date` ra mm/dd/yyyy trên Chrome tiếng Anh, lệch AC-ALL-04.5, chuyển mục 4.7 chờ chủ dự án quyết. Đo bằng API giả, 3 ảnh `docs/playwright-mcp/no-3z7-*.png`. CI xanh.
+- Phát hiện khi đo: `tsc --noEmit` ở `server/` còn lỗi cũ `userAdminServices.test.ts:237` và lỗi cấu hình test import từ `client/`; ghi vào 3l.
+- PR #118: tiến độ; thêm dòng trống trước `## 3k` ở `TRUY-VET-AC.md` (đoạn đo của #117 nằm sát tiêu đề).
