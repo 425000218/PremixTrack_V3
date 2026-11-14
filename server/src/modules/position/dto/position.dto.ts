@@ -1,10 +1,11 @@
 // DTO của GET /position, /position/detail, /position/snapshot-dates (F04a). Chỉ đọc: không có DTO ghi (nhu cầu sửa tay là F04b).
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import { MATERIAL_GROUPS, type MaterialGroup } from '../../master-data/ports.js';
 import { ALERT_LEVELS, type AlertLevel, type DataWarning } from '../domain/calculatePosition.js';
+import { EXPORT_COLUMN_KEYS, EXPORT_LANGS, type ExportColumnKey, type ExportLang } from '../domain/positionExport.js';
 import { POSITION_SORT_COLUMNS } from '../services/position-query.js';
 
 /** Mọi mã cờ của vị thế (DataWarning): cờ dữ liệu của calculatePosition và 3 cờ BR-49 → BR-51 của stockFlags (bước 12). */
@@ -217,4 +218,25 @@ export class PositionDetailView {
   @ApiProperty({ type: PositionDetailRowView }) position: PositionDetailRowView;
   @ApiProperty({ type: PoAgeBasisView }) poAgeBasis: PoAgeBasisView;
   @ApiProperty({ type: PositionLinesView }) lines: PositionLinesView;
+}
+
+/** GET /position/export: cùng tham số lọc, tìm, sắp xếp như GET /position (page, pageSize được chấp nhận nhưng bỏ qua: luôn xuất mọi dòng khớp). */
+export class ExportPositionQueryDto extends ListPositionQueryDto {
+  @ApiPropertyOptional({
+    enum: EXPORT_COLUMN_KEYS,
+    isArray: true,
+    description: 'Cột xuất theo thứ tự hiển thị, cách nhau dấu phẩy (vd columns=factoryCode,materialCode,level,doi). Bỏ trống = các cột mặc định của bảng',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.split(',').map((s) => s.trim()).filter((s) => s !== '') : value))
+  @IsArray()
+  @ArrayMaxSize(EXPORT_COLUMN_KEYS.length)
+  @ArrayUnique()
+  @IsIn(EXPORT_COLUMN_KEYS as unknown as string[], { each: true, message: `Cột chỉ là: ${EXPORT_COLUMN_KEYS.join(', ')}` })
+  columns?: ExportColumnKey[];
+
+  @ApiPropertyOptional({ enum: EXPORT_LANGS, default: 'vi', description: 'Ngôn ngữ của tiêu đề cột, mức và cờ trong file' })
+  @IsOptional()
+  @IsIn(EXPORT_LANGS as unknown as string[], { message: `Ngôn ngữ chỉ là: ${EXPORT_LANGS.join(', ')}` })
+  lang?: ExportLang;
 }

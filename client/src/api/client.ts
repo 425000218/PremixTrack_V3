@@ -139,21 +139,21 @@ function fileNameOf(res: Response, fallback: string): string {
   return m ? m[1] : fallback;
 }
 
-/** POST rồi nhận một FILE (xuất Excel): thành công trả nội dung file, lỗi vẫn là gói lỗi JSON như mọi API. */
-export async function apiDownload(path: string, body: unknown, fallbackName: string, alreadyRetried = false): Promise<{ blob: Blob; fileName: string }> {
+/** Nhận một FILE (xuất Excel) bằng POST (có thân JSON) hoặc GET (body undefined): thành công trả nội dung file, lỗi vẫn là gói lỗi JSON như mọi API. */
+export async function apiDownload(path: string, body: unknown, fallbackName: string, alreadyRetried = false, method: 'GET' | 'POST' = 'POST'): Promise<{ blob: Blob; fileName: string }> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const tokenSent = accessToken;
   if (tokenSent) headers.Authorization = `Bearer ${tokenSent}`;
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    res = await fetch(`${API_BASE}${path}`, { method, headers, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}) });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', currentMessages().common.api.network);
   }
   if (!res.ok) {
     const failure = (await res.json().catch(() => null)) as ApiErrorBody | null;
     if (res.status === 401 && (await recoverFrom401(true, alreadyRetried, tokenSent))) {
-      return apiDownload(path, body, fallbackName, true);
+      return apiDownload(path, body, fallbackName, true, method);
     }
     throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? currentMessages().common.api.http(res.status), failure?.error?.details);
   }

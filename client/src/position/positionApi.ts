@@ -1,6 +1,6 @@
 // Gọi API vị thế (F04a): GET /position, /position/detail, /position/snapshot-dates. Chỉ đọc. Mọi con số do server tính một lần
 // (domain/calculatePosition); giao diện không tính lại DOI hay mức (G3).
-import { apiGet, type ApiSuccess } from '../api/client';
+import { apiDownload, apiGet, type ApiSuccess } from '../api/client';
 
 export const LEVELS = ['CRITICAL', 'WARNING', 'OVERSTOCK', 'BALANCED', 'NO_DEMAND'] as const;
 export type AlertLevel = (typeof LEVELS)[number];
@@ -179,4 +179,43 @@ export interface Projection {
     doiAfter: number;
   }[];
   belowSafetyAtC: boolean;
+}
+
+/** Khóa cột xuất của server (GET /position/export) ứng với khóa cột của bảng; cột gộp (Mã NL + tên + nhà máy, SOH + khóa) xuất thành nhiều cột. */
+const EXPORT_KEYS_OF_COLUMN: Record<string, string[]> = {
+  materialCode: ['factoryCode', 'materialCode', 'materialName'],
+  sohKg: ['sohKg', 'blockedKg'],
+};
+
+/** Các cột đang hiện của bảng (theo thứ tự) → danh sách khóa cột gửi cho API xuất; cột không có dữ liệu để xuất thì bỏ. */
+export function exportColumnsOf(visibleKeys: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const key of visibleKeys) for (const k of EXPORT_KEYS_OF_COLUMN[key] ?? [key]) if (EXPORT_COLUMN_KEYS.has(k) && !out.includes(k)) out.push(k);
+  return out;
+}
+const EXPORT_COLUMN_KEYS = new Set([
+  'factoryCode', 'materialCode', 'materialName', 'level', 'doi', 'stockoutDate', 'coverDoi', 'needByDate', 'orderByDate', 'sohKg', 'blockedKg', 'availableKg',
+  'dailyKg', 'inTransitKg', 'poPendingKg', 'usageProgressPct', 'delivery7dKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings',
+]);
+
+/**
+ * Xuất Excel bảng vị thế: server dựng file từ CÙNG bộ lọc, ô tìm, cách sắp xếp (bỏ page, pageSize) và trả mọi dòng khớp (US-POS-03).
+ * `queryString` là chuỗi của bảng; hàm tự bỏ page, pageSize rồi thêm cột và ngôn ngữ. Lỗi thì ném ApiError trước khi tạo file nên không tải file dở.
+ */
+export async function exportPosition(queryString: string, columns: readonly string[], lang: string): Promise<string> {
+  const params = new URLSearchParams(queryString);
+  params.delete('page');
+  params.delete('pageSize');
+  if (columns.length > 0) params.set('columns', columns.join(','));
+  params.set('lang', lang);
+  const { blob, fileName } = await apiDownload(`/position/export?${params.toString()}`, undefined, 'vi-the.xlsx', false, 'GET');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return fileName;
 }
