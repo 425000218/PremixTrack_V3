@@ -37,7 +37,7 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 ## 10. Phụ thuộc
 `import` (PO, phiếu nhận), `position` (hàm tính, SP). Cung cấp "thiếu nguồn" cho M08 (F08b).
 
-## Đề xuất xuất Excel và chụp lịch gửi NCC (14/11/2026, `PROPOSED`, chờ chủ dự án duyệt)
+## Đề xuất xuất Excel và chụp lịch gửi NCC (chủ dự án duyệt 14/11/2026)
 
 - Story, AC: US-DEL-01 (`AC-DEL-01.1` → `.4`), US-DEL-02 (`AC-DEL-02.1` → `.7`); đặc tả 1.3.5 mục 5.7.
 - Chỉ giao diện (`client/src/delivery-plans/`): chép từ bản FE `planExport.ts` (hàm `planExportRows` kèm test), `snapshotCanvas.ts`, `zipStore.ts`; dựng lại hộp thoại theo khung bản 3 (#100). Bỏ `snapshotStore.ts` ("Đã gửi" trong `localStorage`) vì `AC-ALL-07.4`.

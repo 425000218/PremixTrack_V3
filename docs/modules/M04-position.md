@@ -45,7 +45,7 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 ## Đề xuất TASK-du-bao-chot (ĐÃ DUYỆT 08/11/2026, Q-068 → Q-075; sẵn sàng code PR-A/B/C)
 Đã được chủ dự án duyệt; chưa code. Nếu duyệt: `usp_Position_LoadSnapshot` bỏ `OUTER APPLY` chọn version dự báo, thêm 3 tập kết quả thô ở cuối (`ForecastVersions`, `ForecastRows`, `ForecastSelections`); hàm thuần `domain/forecastSelection.ts` (`selectForecast`, BR-55) điền `forecastMonthKg`, `forecastVersionDate`, `forecastSource` cho từng cặp; chi tiết cặp ghi "Dự báo theo file ngày … (mặc định/đã chọn)" (`AC-POS-01.20`). Mọi chỗ khác dùng dự báo (BR-05a, 06b, 07, 12c, 37, 51, 54, gợi ý, bảng điều khiển) đi qua cùng đường này. Kế hoạch: `docs/plans/TASK-du-bao-chot-plan.md`.
 
-## Đề xuất xuất Excel vị thế (14/11/2026, `PROPOSED`, chờ chủ dự án duyệt)
+## Đề xuất xuất Excel vị thế (chủ dự án duyệt 14/11/2026)
 
 - Story, AC: US-POS-03, `AC-POS-03.1` → `.5` (`docs/chuyen-giao/USER-STORIES.md`); đặc tả 1.3.5 mục 5.4.
 - I-P-O: bộ lọc, sắp xếp, cột đang hiện → lấy mọi trang khớp bộ lọc từ `GET /position` (hoặc API xuất riêng theo mẫu `export-purchase-requests.service.ts`; chọn trong plan của task) → file `.xlsx` ô số, ô ngày, chống công thức.

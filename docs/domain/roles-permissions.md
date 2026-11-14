@@ -45,6 +45,8 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ |  |  |
 | Đề nghị mua | `purchase-request.status` | đổi trạng thái | ✓ | ✓ |  |  |
 | Đề nghị mua | `purchase-request.export` | xuất Excel | ✓ | ✓ |  |  |
+
+Ghi chú (Q-078, chủ dự án duyệt 14/11/2026): xuất Excel vị thế, Excel kế hoạch giao và ảnh lịch giao gửi NCC dùng quyền xem của màn đó (`position.view`, `delivery-plan.view`), phạm vi nhà máy như màn xem; mã `.export` riêng chỉ cho chứng từ (Đề nghị mua). Không thêm mã quyền.
 | Danh sách cần mua | `purchase-need.view` | tab Danh sách cần mua, `GET /purchase-needs` (F08b, Q-028, 27/10/2026) | ✓ | ✓ | | |
 | Danh sách cần mua | `purchase-need.edit` | nút "Đưa vào danh sách cần mua", `POST /purchase-needs`, `PUT /purchase-needs/:id/status` (F08b, Q-028) | ✓ | ✓ |  |  |
 | Người dùng, phân quyền | `user.view` | màn hình Tài khoản, `GET /users` | ✓ | | | |

@@ -412,7 +412,7 @@ Chú thích mâu thuẫn đã xử lý:
 - Q-017 chốt "không đưa tỷ lệ khóa vào Bảng điều khiển": US-VIE-01 đã ghi đúng, bỏ nhãn "câu hỏi mở".
 - Số story mỗi actor: PLANNER 10 story (vượt 3 đến 5 của PDF) vì có nhiều chức năng; ghi nhận ngoại lệ ở `USER-STORIES.md` mục V.
 
-## Đề xuất 14/11/2026: xuất Excel vị thế, kế hoạch giao, chụp lịch gửi NCC (`PROPOSED`, chờ duyệt)
+## 14/11/2026: xuất Excel vị thế, kế hoạch giao, chụp lịch gửi NCC (chủ dự án duyệt 14/11/2026)
 
 Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`). Test đặt tên theo mã AC khi code.
 
