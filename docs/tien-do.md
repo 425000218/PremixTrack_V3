@@ -1,13 +1,13 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L6: PR #76 → #120, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `4e37e2c`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L7: PR #76 → #124, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `4e37e2c`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
 ## 1. Đang ở đâu
 
 - Chức năng F01 → F08 (bước 0 → 15), tra cứu Điều chuyển (TO), BR-48, ma trận quyền mới, refresh token, song ngữ VI/EN, nhận diện LHU, khung giao diện mới, file chốt dự báo (BR-55 → BR-57) đã ở `dev`.
-- `dev` đang ở `4e37e2c` (PR #119, tài liệu); code mới nhất là `6449413` (PR #113, giao diện); #110 → #112, #114 → #120 chỉ tài liệu. Production LXC 101 chạy `dev` `4e37e2c` (deploy 14/11/2026, run 43602231184; `:prev` = `c0f101e`).
+- `dev` đang ở `ba909cf` (PR #123); code mới nhất: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC); #110 → #112, #114 → #121, #124 chỉ tài liệu. Production LXC 101 chạy `dev` `4e37e2c` (deploy 14/11/2026, run 43602231184; `:prev` = `c0f101e`): **chưa có #122, #123**.
 - `npm run test:db` 263 PASS, 1 skipped, 0 FAIL (10/11/2026, `dev` `c0f101e`, DB NUC, sau migration 008). Migration 008 đã chạy trên `PremixTrack_V3` (ADMIN 21 → 31 dòng quyền, lịch sử mục 3z8).
 - Q-052 làm xong ở #109 (BR-59: quyền cấp hoặc gán phải nằm trong quyền của người thao tác); chưa kiểm BR-59 trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11. Báo cáo, slide, deploy chạy song song.
@@ -53,6 +53,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | UI5 | Đo ma trận 375×667 và 375×812 × VI/EN × Sáng/Tối (ALL-07.6, LAY-06.1: 8/8 đạt); kiểm tối/EN 4 màn mới (32 ô đạt); chỉ tài liệu | `DONE` (đo bằng Vite + API giả, không DB thật) | #115 | L3 |
 | TD4 | Tiến độ 14/11 (chiều), đóng việc ghi chú Q-063 (đủ ở `open-questions.md`; `docs/MOCK_DT/` không commit), gộp dòng LAY-06.1 trùng | `DONE` | #116 | L3 |
 | UI6 | Đo lại 5 nợ UI/kỹ thuật 06/11 (mục 3z7): `tsc` e2e, tên NL ở Kế hoạch giao, tab Gợi ý đã hết; tab Nguyên liệu cuộn trong khung (đúng AC-LAY-01.4); ô ngày mm/dd/yyyy ghi thành giới hạn của AC-ALL-04.5 (#119); không đổi mã | `DONE` | #117, #118 | L4 |
+| XU | Xuất Excel vị thế (US-POS-03, `GET /position/export`, dựng ở server), Excel kế hoạch giao (US-DEL-01) và chụp lịch PNG gửi từng NCC + ZIP (US-DEL-02, chép TASK-050 bản FE, bỏ "Đã gửi"); quyền xem (Q-078); không SP mới | `DONE` (CI xanh; `NOT_RUN`: clipboard thật, tài khoản FACTORY thật; `test:db` không cần vì không đổi SP) | #121, #122, #123 | L7 |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
