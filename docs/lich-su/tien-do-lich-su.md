@@ -862,3 +862,10 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - Dọn git ở thư mục chính (14/11, không đổi code): xóa 2 worktree đã merge (khoảng 586 MB) và 7 nhánh local; trong đó `feat/to-tra-cuu` (`8236ff6`) là bản trước rebase của `100d214` đã vào `dev` qua PR #8, không còn gì riêng. Lưu trữ các phiên cũ gắn worktree; bật tự lưu trữ phiên khi PR đóng.
 - Quy tắc (`.agent/rules.md` mục Git, chủ dự án duyệt 14/11): thư mục chính sạch khi ở `dev`, phiên điều phối sửa tiến độ trên nhánh `chore/tien-do-*`; việc nhỏ phiên điều phối tự làm được thì làm luôn trong PR tiến độ; mục 3l chỉ ghi việc phải chờ; gộp việc vào task nào thì viết vào prompt giao task. Lý do: phiên task chạy trong worktree riêng không thấy thay đổi chưa commit ở thư mục chính.
 - `.gitignore` thêm `Claude outputs/` và `docs/references/logo-lhu/` (nguồn logo giữ trên máy, không commit).
+
+## L3. 14/11/2026 (chiều): đóng `NOT_RUN` 375×667 (PR #115), tiến độ (PR #116)
+
+- PR #115 (`59908dd`): một phiên sonnet đo ma trận 375×667 và 375×812 × {VI, EN} × {Sáng, Tối} cho AC-ALL-07.6 và AC-LAY-06.1: 8/8 đạt (Header 52px một hàng, nút menu 40×40px, nút tài khoản 42×40px, cụm ở chân ngăn kéo 40×40px nằm trọn khung nhìn). Kiểm tối/EN 4 màn Đề nghị mua, Kế hoạch giao, Tồn bị khóa, Điều chuyển ở 1536px và 375px: 32 ô đạt. Đo bằng Vite + API giả (`page.route`), không DB thật, không sửa code. CI xanh, điều phối đọc diff rồi merge.
+- PR #116: đóng việc "ghi chú Q-063 ở tài liệu mock" mà không thêm file: `docs/MOCK_DT/` nằm trong `.gitignore` (dữ liệu mock không commit), còn dòng Q-063 ở `open-questions.md` đã ghi đủ lý do và quyết định giữ theo FE; gộp hai dòng `LAY-06.1` trùng ở `TRUY-VET-AC.md`; mục 3l rút gọn dòng 08/11 (chỉ còn khung lọc 5 trang quản trị, thao tác ghi thật của 4 màn mới), bỏ dòng Q-063.
+- Chủ dự án tắt "tự lưu trữ phiên khi PR đóng" cho cả tài khoản (14/11), bật lại khi muốn.
+- Chưa giao vì bị chặn: kiểm BR-59 trên bản chạy thật (cần tài khoản `role.manage` không phải ADMIN), `ui-de-nghi-mua` (chờ xác nhận), PR-D file chốt (Q-072, Q-075).
