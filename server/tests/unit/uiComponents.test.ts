@@ -827,7 +827,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     }
     expect(picker, 'thư viện kéo-thả không được thêm').not.toMatch(/from '(react-dnd|@dnd-kit|react-beautiful-dnd|sortablejs)/);
     const deps = JSON.parse(readFileSync(path.resolve(clientSrc, '../package.json'), 'utf8')).dependencies as Record<string, string>;
-    expect(Object.keys(deps).sort()).toEqual(['react', 'react-dom', 'react-router-dom']);
+    expect(Object.keys(deps).sort()).toEqual(['react', 'react-dom', 'react-router-dom', 'xlsx']) // xlsx: bản đã duyệt, chỉ nạp khi xuất Excel (US-DEL-01, PR xuất Excel 14/11/2026);
   });
 
   it('AC-POS-01.12: vùng nội dung chính giãn hết bề ngang cạnh thanh bên, bảng không bị bọc giới hạn; trang chữ giữ giới hạn đọc cục bộ', () => {
