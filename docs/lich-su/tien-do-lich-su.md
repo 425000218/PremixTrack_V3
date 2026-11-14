@@ -898,3 +898,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 
 - Chủ dự án duyệt deploy. Từ `4e37e2c` tới `9e5fda3`: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC) và tài liệu; không SP, migration.
 - Run 43606871331 (SHA đầy đủ) `success`: health `UP`, trang phục vụ `<div id="root"`, `:prev` = image `4e37e2c`, RAM 118,9 MiB / 1 GiB. Chưa kiểm hai chức năng mới trên site thật bằng trình duyệt.
+
+## L9. 14/11/2026 (tối): kiểm xuất Excel, chụp lịch trên production; sửa ngày giờ ZIP (PR #126, #127)
+
+- Chủ dự án cho phép kiểm trên production, tự đăng nhập Cloudflare Access và ứng dụng (điều phối không nhập mật khẩu); chỉ đọc, không bấm Lưu.
+- Admin: Excel vị thế 72 dòng (ô số, ô ngày `dd/mm/yyyy`, 0 ô công thức); Excel kế hoạch giao tuần 09/11: 44 chuyến; ảnh VL00007 chỉ có nhà máy, NL, tấn, PO, khớp Excel (4 chuyến, 130,076 t); ZIP 10 ảnh. Sao chép ảnh: khung trình duyệt tích hợp chặn clipboard, ứng dụng báo "Tải ảnh" đúng AC-DEL-02.5.
+- FACTORY (chỉ BD): vị thế 12 cặp, Excel 12 dòng toàn BD; Excel kế hoạch giao 6 chuyến BD, 3 NCC; Chụp lịch chỉ 3 NCC, "Tải tất cả NCC (3)". Đếm dòng bằng cách bắt Blob tải về và giải nén trong trình duyệt.
+- Lỗi tìm thấy: tệp trong ZIP mang ngày `1980-00-00` (bản FE để trống trường ngày giờ DOS). PR #126 (`eba154a`) ghi giờ chụp theo múi giờ ứng dụng, 3 ca test đáp án tính tay; deploy run 43609799053, kiểm lại trên production: 3 ảnh mang 14/11/2026 22:23:40.
+- Còn `NOT_RUN`: sao chép ảnh trên Chrome thật.
