@@ -183,8 +183,17 @@ describe('ImportDailySetService', () => {
       ['POR', 503, 1],
       ['TRANSFER', 504, 1],
     ]);
-    // file gốc lưu theo loại + SHA-256
-    expect([...s.storage.saved.keys()].map((k) => k.split('/')[0]).sort()).toEqual(['MOVEMENT', 'ONHAND', 'POR', 'PO_PENDING', 'TRANSFER']);
+    // AC-SUP-12.1: file gốc lưu tạm theo loại + SHA-256, commit xong đổi tên <loại>/<BatchID>_<tên file> (mỗi file một BatchID)
+    expect(s.storage.saved.size).toBe(0);
+    expect([...s.storage.finalized.keys()].sort()).toEqual(
+      [
+        `MOVEMENT/501_${SET_FILE_NAMES.movement}`,
+        `ONHAND/500_${SET_FILE_NAMES.onHand}`,
+        `POR/503_${SET_FILE_NAMES.poReceipt}`,
+        `PO_PENDING/502_${SET_FILE_NAMES.poPending}`,
+        `TRANSFER/504_${SET_FILE_NAMES.transfer}`,
+      ].sort(),
+    );
     // nhật ký SUCCESS nằm TRONG transaction (cùng commit với dữ liệu)
     expect(s.uow.opsOf('writeAudit')[0].args).toMatchObject({ action: 'import.daily-set', result: 'SUCCESS', entityKey: '2026-10-05', userId: 3 });
     expect(s.audit.entries).toEqual([]); // FAILURE chỉ ghi ngoài transaction khi từ chối

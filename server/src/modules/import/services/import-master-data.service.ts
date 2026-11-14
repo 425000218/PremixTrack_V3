@@ -19,6 +19,7 @@ import {
   type MasterEntityCounts,
   type RawFileStorage,
 } from '../ports.js';
+import { finalizeRawFiles } from './import-file.services.js';
 import { analyzeMasterData, assertNoErrors, requireAllFactoriesScope } from './master-data-analysis.js';
 
 export interface ImportMasterDataInput {
@@ -95,7 +96,8 @@ export class ImportMasterDataService {
     }
 
     const importDate = this.clock.today();
-    await this.storage.save('MASTER', analysis.file.checksum, input.content);
+    // File gốc lưu tạm theo SHA-256 trước khi gọi SP (lỗi → dừng, chưa đụng CSDL); có BatchID thì đổi tên (US-SUP-12).
+    await this.storage.saveTemp('MASTER', analysis.file.checksum, input.content);
     const { batchId, counts } = await this.repository.importMasterData(toMasterDataWrite(analysis.file.data), {
       importDate,
       fileName: input.fileName,
@@ -105,6 +107,8 @@ export class ImportMasterDataService {
       actorUsername: input.user.username,
       ipAddress: input.ipAddress,
     });
+
+    await finalizeRawFiles(this.storage, [{ batchType: 'MASTER', checksum: analysis.file.checksum, batchId, fileName: input.fileName, content: input.content }]);
 
     // "Không đổi" = có trong file mà không thêm, không sửa (SP chỉ trả số đếm thô, G3).
     const result = {} as Record<MasterEntity, MasterEntityResult>;

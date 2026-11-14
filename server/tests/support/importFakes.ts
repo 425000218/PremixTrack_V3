@@ -11,6 +11,7 @@ import type {
   MasterImportBatchInfo,
   PreviousImport,
   RawFileStorage,
+  StoredFileRef,
 } from '../../src/modules/import/ports.js';
 
 export class FakeMasterDataImportRepository implements MasterDataImportRepository {
@@ -41,12 +42,27 @@ export class FakeImportBatchLookup implements ImportBatchLookup {
   }
 }
 
+/** Kho file trong bộ nhớ: saved = file tạm (<loại>/<checksum>), finalized = tên cuối (<loại>/<BatchID>_<tên>). */
 export class MemoryRawFileStorage implements RawFileStorage {
   readonly saved = new Map<string, Uint8Array>();
+  readonly finalized = new Map<string, Uint8Array>();
   failWith: Error | null = null;
+  finalizeFailWith: Error | null = null;
 
-  async save(batchType: BatchType, checksum: string, content: Uint8Array): Promise<void> {
+  async saveTemp(batchType: BatchType, checksum: string, content: Uint8Array): Promise<void> {
     if (this.failWith) throw this.failWith;
     this.saved.set(`${batchType}/${checksum}`, content);
+  }
+
+  async finalize(batchType: BatchType, checksum: string, batchId: number, fileName: string, content: Uint8Array): Promise<string> {
+    if (this.finalizeFailWith) throw this.finalizeFailWith;
+    this.saved.delete(`${batchType}/${checksum}`);
+    const key = `${batchType}/${batchId}_${fileName}`;
+    this.finalized.set(key, content);
+    return key;
+  }
+
+  async read(ref: StoredFileRef): Promise<Uint8Array | null> {
+    return this.finalized.get(`${ref.batchType}/${ref.batchId}_${ref.fileName}`) ?? (ref.fileChecksum ? this.saved.get(`${ref.batchType}/${ref.fileChecksum}`) : undefined) ?? null;
   }
 }

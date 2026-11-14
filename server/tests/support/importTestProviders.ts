@@ -13,7 +13,9 @@ import {
   MASTER_DATA_FILE_READER,
   MASTER_DATA_IMPORT_REPOSITORY,
   RAW_FILE_STORAGE,
+  WORKBOOK_CONTENT_READER,
 } from '../../src/modules/import/ports.js';
+import { XlsxWorkbookContentReader } from '../../src/modules/import/infrastructure/xlsx-workbook-content-reader.js';
 import { FakeForecastVersionRepository } from './forecastVersionFakes.js';
 import { FakeImportHistory, FakeImportLookup, FakeImportUnitOfWork } from './importDailySetFakes.js';
 import { FakeImportBatchLookup, FakeMasterDataImportRepository, MemoryRawFileStorage } from './importFakes.js';
@@ -39,6 +41,7 @@ export function importProviders(fakes: ImportFakes): Provider[] {
     { provide: IMPORT_BATCH_LOOKUP, useValue: fakes.batches },
     { provide: MASTER_DATA_IMPORT_REPOSITORY, useValue: fakes.master },
     { provide: RAW_FILE_STORAGE, useValue: fakes.storage },
+    { provide: WORKBOOK_CONTENT_READER, useClass: XlsxWorkbookContentReader },
     { provide: IMPORT_LOOKUP_REPOSITORY, useValue: fakes.lookup },
     { provide: IMPORT_UNIT_OF_WORK, useValue: fakes.uow },
     { provide: IMPORT_HISTORY_REPOSITORY, useValue: fakes.history },

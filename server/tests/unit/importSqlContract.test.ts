@@ -211,4 +211,12 @@ describe('ràng buộc cấu trúc của SP ghi (G3, G7, đặc tả 8.3) đọc
       expect(declaredParams(name).map((p) => p.name)).toEqual(expect.arrayContaining(['Search', 'SortColumn', 'SortDesc', 'Offset', 'Limit']));
     }
   });
+
+  it('AC-SUP-12.4: usp_Import_ListIssues trả FileChecksum ở đầu lần nạp (tìm file cũ đặt tên theo SHA-256); repository đọc cột này', () => {
+    const text = readSql(findFile('usp_Import_ListIssues')!);
+    const head = /SELECT\s+b\.BatchID[\s\S]*?FROM\s+dbo\.sys_Import_Batch\s+b/i.exec(text)?.[0] ?? '';
+    expect(head).toMatch(/\bb\.FileChecksum\b/);
+    const repo = readFileSync(path.resolve(__dirname, '../../src/modules/import/repositories/sql-import-history.repository.ts'), 'utf8');
+    expect(repo).toMatch(/fileChecksum: head\.FileChecksum \?\? null/);
+  });
 });

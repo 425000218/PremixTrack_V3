@@ -415,6 +415,16 @@ Bảng `fact_Purchase_Need`; quyền `purchase-need.view` (ADMIN, PLANNER), `pur
 - **AC-SUP-11.7 (Happy/Error, 08/11/2026, Q-075 phần 3):** Given PLANNER có `import.run` và một file Forecast có nhiều nhà máy; When bấm “Chọn cho mọi nhà máy của file” (hoặc “Về mặc định cho mọi nhà máy của file” khi file đang “Đã chọn”) và xác nhận; Then hộp xác nhận nêu tháng, ngày bản, danh sách nhà máy sẽ đổi, ngày hiệu lực và hệ quả; giao diện gọi `PUT /imports/forecast/selection` lần lượt từng nhà máy (không thêm endpoint, mỗi nhà máy một dòng nhật ký), hiện tiến độ n/N và khóa nút khi đang chạy. Nút tắt kèm giải thích nêu rõ nhà máy chưa chọn được khi có nhà máy không `selectable`, hoặc thiếu `import.run`. Nhà máy lỗi (400/403/404/409) được báo rõ, nhà máy đã xong được giữ, có nút “Thử lại các nhà máy lỗi”; xong thì bảng tải lại. Xem trước tác động (Q-072) chưa làm.
 Nguồn: yêu cầu chủ dự án 08/11/2026; BR-55, BR-56, BR-57, BR-53; quyền `import.run`, `import.view` (không thêm mã quyền).
 
+#### US-SUP-12: Tải lại và xem nội dung file gốc từ lịch sử nạp (F03b) · `ĐÃ DUYỆT 14/11/2026` (yêu cầu trực tiếp của chủ dự án; theo TASK-046 của bản FE)
+**As a** người có quyền xem lịch sử nạp (PLANNER, ADMIN), **I want to** tải lại đúng file Excel đã nạp và xem nội dung của nó ngay trên trang, **So that** đối chiếu số trên hệ thống với file gốc mà không phải tìm lại file trong máy người nạp hay trên máy chủ.
+- **AC-SUP-12.1 (Happy, lưu file):** Given nạp thành công (Master, Forecast, hoặc bộ 5 file: mỗi file một lần nạp); When SP trả BatchID; Then file gốc nằm ở `<IMPORT_RAW_DIR>/<BatchType>/<BatchID>_<tên file gốc đã làm sạch>` (như bản FE). Trước khi gọi SP file được lưu tạm `<BatchType>/_tmp/<SHA-256>.xlsx` (lỗi ghi → dừng, chưa đụng CSDL); đổi tên sau khi có BatchID lỗi → ghi log cảnh báo, lần nạp vẫn thành công, file vẫn tìm được theo checksum.
+- **AC-SUP-12.2 (Happy, tải lại):** Given lần nạp có file trên đĩa; When bấm "Tải file gốc" ở dòng lịch sử (gọi `GET /imports/:batch/file`); Then trình duyệt tải về đúng nội dung đã nạp (từng byte), tên file là tên gốc lúc nạp.
+- **AC-SUP-12.3 (Happy, xem nội dung):** Given lần nạp có file trên đĩa; When bấm "Xem nội dung" (gọi `GET /imports/:batch/content`); Then hộp xem hiện danh sách sheet, sheet đang xem (mặc định sheet đầu), dòng tiêu đề và các dòng dữ liệu **giá trị thô** (không trả công thức); có tìm kiếm trong sheet và phân trang Tất cả / 50 / 20 / 10.
+- **AC-SUP-12.4 (Edge, file cũ):** Given lần nạp trước thay đổi này (file lưu tên `<BatchType>/<SHA-256>.xlsx`) hoặc file còn ở `_tmp`; When tải hoặc xem; Then server tìm theo `FileChecksum` của lần nạp và trả đúng file. Mọi đường dẫn do server tự dựng từ dữ liệu của lần nạp, tên file không thể thoát khỏi `IMPORT_RAW_DIR` (path traversal).
+- **AC-SUP-12.5 (Error):** Given lần nạp không tồn tại, hoặc file không còn trên đĩa; When tải hoặc xem; Then 404 với thông báo rõ; giao diện báo "File gốc không còn trên máy chủ", không lỗi trang.
+- **AC-SUP-12.6 (Security):** Given chưa đăng nhập → 401; người thiếu `import.view` → 403 và không thấy nút. Lần nạp không gắn nhà máy nên không lọc phạm vi nhà máy (như `GET /imports`). Tải và xem là thao tác chỉ đọc, không ghi nhật ký (như bản FE).
+Nguồn: yêu cầu chủ dự án 14/11/2026; bản FE TASK-046 (chủ dự án duyệt 19/10/2026): `LocalRawFileStorage.ts`, `DownloadImportFileService.ts`, `GetImportFileContentService.ts`, `ExcelViewerModal.tsx`. Không thêm BR, không thêm mã quyền (tải phần đang xem dùng quyền xem, hợp Q-078).
+
 ### PHÂN HỆ 3: ĐIỀU PHỐI VIÊN NHÀ MÁY (`FACTORY`, Local Execution)
 
 #### US-LOC-01: Lập và điều chỉnh kế hoạch giao tuần của nhà máy (F07) · `ĐÃ CÓ` (bước 10, 27/10/2026; đường dự phóng 28 ngày ở AC-LOC-01.1: bước 13, 27/10/2026) · `ĐỔI QUYỀN` (FACTORY thêm `delivery-plan.edit`, xong ở bước 5a)
@@ -493,6 +503,7 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | SUP-02 | F02 Theo dõi cặp | `factory-material.edit` | 9 |
 | SUP-03, SUP-04, SUP-08 | F03b Nạp ngày chốt, Forecast, lịch sử | `import.run`, `import.view` | 5 |
 | SUP-11 (đã duyệt, chưa code) | F03b Chọn file chốt dự báo | `import.run`, `import.view` (không thêm mã) | 6 |
+| SUP-12 (duyệt 14/11) | F03b Tải lại, xem file gốc | `import.view` (không thêm mã) | Trước 20/11 |
 | SUP-05 | F07, F04c Đề xuất lịch | `delivery-plan.edit` | 13 |
 | SUP-06, LOC-01 | F07 Kế hoạch giao | `delivery-plan.view`, `delivery-plan.edit` | 10 |
 | SUP-07 | F08 Đề nghị mua | `purchase-request.*` | 11 |

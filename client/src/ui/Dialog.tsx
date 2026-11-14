@@ -12,7 +12,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
 
 // Ngăn xếp chung (modalStack, dùng cả với Drawer): Esc chỉ đóng lớp trên cùng; khóa cuộn nền gỡ khi lớp cuối đóng.
 
-export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+/** wide: max-w-lg (form); full: max-w-6xl (bảng nhiều cột, ví dụ xem nội dung file nạp US-SUP-12). */
+export function Dialog({ title, onClose, children, wide = false, full = false }: { title: string; onClose(): void; children: ReactNode; wide?: boolean; full?: boolean }) {
   const { t } = useI18n();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -61,7 +62,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`flex max-h-full w-full ${wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded border border-line-strong bg-surface-raised p-5 text-fg outline-none`}
+        className={`flex max-h-full w-full ${full ? 'max-w-6xl' : wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded border border-line-strong bg-surface-raised p-5 text-fg outline-none`}
       >
         <div className="sticky -top-5 z-10 -mx-5 -mt-5 flex items-center justify-between gap-2 border-b border-line bg-primary-soft py-2 pl-5 pr-2">
           <SectionTitle id={titleId}>{title}</SectionTitle>

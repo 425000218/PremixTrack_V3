@@ -1,5 +1,6 @@
 // Gọi API nạp dữ liệu (F03). Trình duyệt chỉ gửi file (multipart), không đọc Excel (DEC-05): mọi kiểm tra ở server.
-import { apiGet, apiRequest, type ApiSuccess } from '../api/client';
+import { apiDownload, apiGet, apiRequest, type ApiSuccess } from '../api/client';
+import { downloadBlob } from '../delivery-plans/downloadBlob';
 
 export interface RowIssue {
   sheet: string;
@@ -190,6 +191,36 @@ export function listImportBatches(queryString: string, signal?: AbortSignal): Pr
 
 export function getImportBatch(batchId: number, queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ImportBatchDetail>> {
   return apiGet<ImportBatchDetail>(`/imports/${batchId}?${queryString}`, signal);
+}
+
+// ── File gốc của lần nạp (US-SUP-12): GET /imports/:batch/file, GET /imports/:batch/content (quyền import.view).
+
+export type SheetCell = string | number | boolean | null;
+
+export interface SheetRow {
+  /** Số dòng trong Excel. */
+  rowNumber: number;
+  cells: SheetCell[];
+}
+
+export interface ImportFileContent {
+  batch: Omit<ImportBatch, 'issueCount'>;
+  sheets: string[];
+  activeSheet: string | null;
+  columnCount: number;
+  /** Dòng có dữ liệu đầu tiên của sheet; null khi sheet trống. */
+  header: SheetRow | null;
+  rows: SheetRow[];
+}
+
+export function getImportFileContent(batchId: number, queryString: string, signal?: AbortSignal): Promise<ApiSuccess<ImportFileContent>> {
+  return apiGet<ImportFileContent>(`/imports/${batchId}/content?${queryString}`, signal);
+}
+
+/** Tải lại đúng file đã nạp; tên lưu là tên gốc lúc nạp. Lỗi (404 file không còn) ném ApiError trước khi tạo file. */
+export async function downloadImportFile(batch: Pick<ImportBatch, 'batchId' | 'fileName'>): Promise<void> {
+  const { blob } = await apiDownload(`/imports/${batch.batchId}/file`, undefined, batch.fileName, false, 'GET');
+  downloadBlob(blob, batch.fileName);
 }
 
 // ── File chốt dự báo (US-SUP-11; BR-55 → BR-57): GET /imports/forecast/versions, /selections, PUT /imports/forecast/selection.

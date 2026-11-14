@@ -111,7 +111,9 @@ describe('ImportMasterDataService', () => {
     const s = setup();
     const content = goodFile();
     const r = await s.commit.execute({ user: planner, ipAddress: '10.0.0.9', fileName: 'Master Data.xlsx', content });
-    expect(s.storage.saved.has(`MASTER/${sha(content)}`)).toBe(true);
+    // AC-SUP-12.1: lưu tạm theo SHA-256 trước SP, có BatchID thì đổi tên <BatchID>_<tên file>
+    expect(s.storage.saved.has(`MASTER/${sha(content)}`)).toBe(false);
+    expect([...s.storage.finalized.keys()]).toEqual([`MASTER/${r.batchId}_Master Data.xlsx`]);
     expect(s.repo.calls).toHaveLength(1);
     expect(s.repo.calls[0].batch).toEqual({
       importDate: '2026-10-17',
@@ -232,17 +234,17 @@ describe('Kiểm file tải lên (F8)', () => {
   });
 });
 
-describe('LocalRawFileStorage (F9)', () => {
-  it('ghi <thư mục>/<loại>/<sha>.xlsx; ghi lại cùng nội dung không lỗi; checksum lạ → từ chối', async () => {
+describe('LocalRawFileStorage (lưu tạm trước SP, US-SUP-12)', () => {
+  it('AC-SUP-12.1: ghi <thư mục>/<loại>/_tmp/<sha>.xlsx; ghi lại cùng nội dung không lỗi; checksum lạ → từ chối', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'ptv3-raw-'));
     try {
       const storage = new LocalRawFileStorage(dir);
       const content = goodFile();
-      await storage.save('MASTER', sha(content), content);
-      await storage.save('MASTER', sha(content), content);
-      expect(await readdir(path.join(dir, 'MASTER'))).toEqual([`${sha(content)}.xlsx`]);
-      expect(Buffer.compare(await readFile(path.join(dir, 'MASTER', `${sha(content)}.xlsx`)), content)).toBe(0);
-      await expect(storage.save('MASTER', '../../thoat', content)).rejects.toThrow('Checksum không hợp lệ');
+      await storage.saveTemp('MASTER', sha(content), content);
+      await storage.saveTemp('MASTER', sha(content), content);
+      expect(await readdir(path.join(dir, 'MASTER', '_tmp'))).toEqual([`${sha(content)}.xlsx`]);
+      expect(Buffer.compare(await readFile(path.join(dir, 'MASTER', '_tmp', `${sha(content)}.xlsx`)), content)).toBe(0);
+      await expect(storage.saveTemp('MASTER', '../../thoat', content)).rejects.toThrow('Checksum không hợp lệ');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

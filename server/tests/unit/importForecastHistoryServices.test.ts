@@ -150,7 +150,9 @@ describe('ImportForecastService', () => {
       ],
     });
     expect(s.uow.opsOf('writeAudit')[0].args).toMatchObject({ action: 'import.forecast', result: 'SUCCESS', entityKey: '500' });
-    expect([...s.storage.saved.keys()][0]).toMatch(/^FORECAST\//);
+    // AC-SUP-12.1: lưu tạm theo SHA-256 rồi đổi tên theo BatchID sau commit
+    expect(s.storage.saved.size).toBe(0);
+    expect([...s.storage.finalized.keys()]).toEqual([expect.stringMatching(/^FORECAST\/500_.+\.xlsx$/)]);
   });
 
   it('AC-SUP-03.1: nạp lại cùng version → SP thay (kết quả báo số dòng cũ bị thay), tháng đổi được', async () => {

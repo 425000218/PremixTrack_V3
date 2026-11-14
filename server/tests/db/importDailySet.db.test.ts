@@ -461,7 +461,8 @@ describe.skipIf(!dbConfigured)('usp_Import_* (F03b: bộ 5 file, Forecast, lịc
         });
       const [head, total, rows] = await issues(b);
       expect(head).toHaveLength(1);
-      expect(head[0]).toMatchObject({ BatchID: b, BatchType: 'MOVEMENT', ImportedByUsername: 'zz_import' });
+      // AC-SUP-12.4: đầu lần nạp có FileChecksum (14/11/2026) để tìm file gốc đặt tên theo SHA-256
+      expect(head[0]).toMatchObject({ BatchID: b, BatchType: 'MOVEMENT', ImportedByUsername: 'zz_import', FileChecksum: CHECKSUM });
       expect((total[0] as { TotalItems: number }).TotalItems).toBe(2);
       expect(rows.map((r) => [r.RuleCode, r.Severity, r.FactoryCode, r.MaterialCode, r.Detail])).toEqual([
         ['MOV_BALANCE', 'WARNING', 'ZZF1', 'ZZM001', 'lệch 4 kg'],

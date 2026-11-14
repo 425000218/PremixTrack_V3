@@ -13,6 +13,7 @@ import type { PairQty } from '../../src/modules/import/domain/qualityChecks.js';
 import type { TransferRecord } from '../../src/modules/import/domain/transfer.js';
 import type {
   BatchType,
+  ImportBatchFile,
   ImportBatchListFilter,
   ImportBatchListRow,
   ImportBatchRow,
@@ -156,6 +157,16 @@ export class FakeImportHistory implements ImportHistoryRepository {
     const batch: ImportBatchRow | null = this.batches.find((b) => b.batchId === batchId) ?? null;
     const all = this.issues.get(batchId) ?? [];
     return { batch, items: all.slice(filter.offset, filter.limit === null ? undefined : filter.offset + filter.limit), totalItems: all.length };
+  }
+
+  /** FileChecksum theo BatchID (US-SUP-12); thiếu → null như CSDL chưa chạy bản SP mới. */
+  checksums = new Map<number, string>();
+
+  async getBatchFile(batchId: number): Promise<ImportBatchFile | null> {
+    const found = this.batches.find((b) => b.batchId === batchId);
+    if (!found) return null;
+    const { issueCount: _ignored, ...batch } = found;
+    return { ...batch, fileChecksum: this.checksums.get(batchId) ?? null };
   }
 }
 

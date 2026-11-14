@@ -129,6 +129,7 @@ beforeEach(() => {
   fakes.uow.receiptsBetween = [{ factoryId: 1, materialId: 11, qtyKg: 25 }];
   fakes.lookup.latest = {};
   fakes.storage.saved.clear();
+  fakes.storage.finalized.clear();
   audit.entries.length = 0;
 });
 
@@ -214,7 +215,15 @@ describe('Bộ 5 file: ghi', () => {
     expect(res.body.data.quality.warnings).toBe(0);
     expect(res.body.data.newSuppliers).toBe(1);
     expect(fakes.uow.runs).toBe(1);
-    expect(fakes.storage.saved.size).toBe(5);
+    // AC-SUP-12.1: lưu tạm rồi đổi tên <loại>/<BatchID>_<tên file> sau commit
+    expect(fakes.storage.saved.size).toBe(0);
+    expect([...fakes.storage.finalized.keys()]).toEqual([
+      `ONHAND/500_${SET_FILE_NAMES.onHand}`,
+      `MOVEMENT/501_${SET_FILE_NAMES.movement}`,
+      `PO_PENDING/502_${SET_FILE_NAMES.poPending}`,
+      `POR/503_${SET_FILE_NAMES.poReceipt}`,
+      `TRANSFER/504_${SET_FILE_NAMES.transfer}`,
+    ]);
     expect(fakes.uow.opsOf('writeAudit')[0].args).toMatchObject({ action: 'import.daily-set', userId: 3, ipAddress: expect.any(String) });
   });
 
@@ -399,6 +408,76 @@ describe('Lịch sử nạp', () => {
   });
 });
 
+describe('US-SUP-12: tải lại và xem nội dung file gốc', () => {
+  const FILE_NAME = 'On Hand (Cut off 06h 261026).xlsx';
+  const content = toXlsx({
+    Sheet1: [['Mã kho', 'Mã NL', 'Tồn (kg)'], ...Array.from({ length: 23 }, (_, i) => ['W01', `RM${String(i + 1).padStart(3, '0')}`, (i + 1) * 10])],
+    'Ghi chú': [['Bacillus subtilis']],
+  });
+  const binary = (r: NodeJS.ReadableStream, cb: (err: Error | null, body: Buffer) => void) => {
+    const chunks: Buffer[] = [];
+    r.on('data', (c: Buffer) => chunks.push(c));
+    r.on('end', () => cb(null, Buffer.concat(chunks)));
+  };
+  beforeEach(() => {
+    fakes.history.batches = [batchRow({ batchId: 7308, fileName: FILE_NAME }), batchRow({ batchId: 7309, fileName: 'Đã dọn.xlsx' })];
+    fakes.storage.finalized.set(`ONHAND/7308_${FILE_NAME}`, new Uint8Array(content));
+  });
+
+  it('AC-SUP-12.6: không token → 401; thiếu import.view (FACTORY, VIEWER) → 403', async () => {
+    for (const url of [`${HISTORY}/7308/file`, `${HISTORY}/7308/content`]) {
+      await http().get(url).expect(401);
+      for (const who of ['factory', 'viewer'] as Who[]) expect((await http().get(url).set(bearer(who)).expect(403)).body.error.code).toBe('FORBIDDEN');
+    }
+  });
+
+  it('AC-SUP-12.2: tải file gốc → 200, đúng từng byte, kiểu xlsx, tên gốc trong Content-Disposition', async () => {
+    const res = await http().get(`${HISTORY}/7308/file`).set(bearer('admin')).buffer(true).parse(binary).expect(200);
+    expect(res.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(res.headers['content-disposition']).toBe(
+      `attachment; filename="${FILE_NAME}"; filename*=UTF-8''On%20Hand%20%28Cut%20off%2006h%20261026%29.xlsx`,
+    );
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(Buffer.compare(res.body as Buffer, content)).toBe(0);
+  });
+
+  it('AC-SUP-12.3: xem nội dung: sheet đầu mặc định, tiêu đề, phân trang 10 / 20 / tất cả, tìm, chọn sheet', async () => {
+    const res = await http().get(`${HISTORY}/7308/content`).query({ pageSize: '10', page: 3 }).set(bearer('planner')).expect(200);
+    expect(res.body.data.sheets).toEqual(['Sheet1', 'Ghi chú']);
+    expect(res.body.data.activeSheet).toBe('Sheet1');
+    expect(res.body.data.columnCount).toBe(3);
+    expect(res.body.data.header).toEqual({ rowNumber: 1, cells: ['Mã kho', 'Mã NL', 'Tồn (kg)'] });
+    expect(res.body.data.rows).toEqual([
+      { rowNumber: 22, cells: ['W01', 'RM021', 210] },
+      { rowNumber: 23, cells: ['W01', 'RM022', 220] },
+      { rowNumber: 24, cells: ['W01', 'RM023', 230] },
+    ]);
+    expect(res.body.meta).toEqual({ page: 3, pageSize: 10, totalItems: 23, totalPages: 3 });
+    expect(res.body.data.batch).toMatchObject({ batchId: 7308, fileName: FILE_NAME });
+    expect(res.body.data.batch).not.toHaveProperty('fileChecksum');
+
+    const def = await http().get(`${HISTORY}/7308/content`).set(bearer('planner')).expect(200);
+    expect(def.body.meta).toEqual({ page: 1, pageSize: 20, totalItems: 23, totalPages: 2 });
+    const all = await http().get(`${HISTORY}/7308/content`).query({ pageSize: 'all' }).set(bearer('planner')).expect(200);
+    expect(all.body.data.rows).toHaveLength(23);
+    const found = await http().get(`${HISTORY}/7308/content`).query({ search: 'rm01' }).set(bearer('planner')).expect(200);
+    expect(found.body.data.rows.map((r: { cells: unknown[] }) => r.cells[1])).toEqual(['RM010', 'RM011', 'RM012', 'RM013', 'RM014', 'RM015', 'RM016', 'RM017', 'RM018', 'RM019']);
+    const note = await http().get(`${HISTORY}/7308/content`).query({ sheet: 'Ghi chú' }).set(bearer('planner')).expect(200);
+    expect(note.body.data).toMatchObject({ activeSheet: 'Ghi chú', header: { rowNumber: 1, cells: ['Bacillus subtilis'] }, rows: [] });
+  });
+
+  it('AC-SUP-12.5: lần nạp không có → 404; file không còn trên đĩa → 404 nêu rõ; tham số sai → 400', async () => {
+    for (const suffix of ['file', 'content']) {
+      expect((await http().get(`${HISTORY}/9999/${suffix}`).set(bearer('planner')).expect(404)).body.error.code).toBe('NOT_FOUND');
+      expect((await http().get(`${HISTORY}/7309/${suffix}`).set(bearer('planner')).expect(404)).body.error.message).toBe('File gốc của lần nạp số 7309 không còn trên máy chủ');
+      await http().get(`${HISTORY}/abc/${suffix}`).set(bearer('planner')).expect(400);
+    }
+    for (const q of [{ pageSize: '15' }, { sheet: 'x'.repeat(32) }]) {
+      expect((await http().get(`${HISTORY}/7308/content`).query(q).set(bearer('planner')).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+    }
+  });
+});
+
 describe('Ứng dụng thật (AppModule) và Swagger', () => {
   let real: INestApplication;
   beforeAll(async () => {
@@ -431,10 +510,12 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       '/api/v1/imports/master-data',
       '/api/v1/imports/master-data/preview',
       '/api/v1/imports/{batch}',
+      '/api/v1/imports/{batch}/content',
+      '/api/v1/imports/{batch}/file',
     ]);
     for (const [p, ops] of Object.entries(paths)) {
       for (const op of Object.values(ops)) expect(op.security, p).toEqual([{ bearer: [] }]);
-      if (p === '/api/v1/imports' || p === '/api/v1/imports/{batch}' || p.endsWith('/forecast/versions') || p.endsWith('/forecast/selections')) expect(Object.keys(ops)).toEqual(['get']);
+      if (p === '/api/v1/imports' || p.startsWith('/api/v1/imports/{batch}') || p.endsWith('/forecast/versions') || p.endsWith('/forecast/selections')) expect(Object.keys(ops)).toEqual(['get']);
       else if (p.endsWith('/forecast/selection')) expect(Object.keys(ops)).toEqual(['put']);
       else expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['multipart/form-data']);
     }
