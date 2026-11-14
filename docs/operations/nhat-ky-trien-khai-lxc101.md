@@ -92,9 +92,16 @@ Người ghi: phiên điều phối. Cập nhật dần; mục có dấu `[CHỜ
     - Dữ liệu thử: đề nghị mua thử `PR261105-001/002/003` đã CANCELLED; mock ngày chốt 26 và 27/10 còn trong DB production dùng chung (dev và prod chung một DB, không có staging; muốn DB test riêng thì mở Q mới).
     - `/api/docs`: dùng tài khoản app, cần quyền `api-docs.view` (ADMIN và FULL); test localhost: không mật khẩu 401, `demo_*` 403, FULL 200, tài khoản khóa 401 chung. Không gõ mật khẩu vào site production.
 
+
+22. **Tăng `mem_limit` lên 1536m (14/11/2026, chủ dự án duyệt).**
+    - Đề xuất của chủ dự án: tăng RAM vì đọc file Excel lớn từ D365 có thể làm RAM tăng vọt, vượt 1 GiB thì OOM giết container giữa lúc nạp.
+    - LXC 101 (Proxmox Summary, chỉ xem, 14/11 khoảng 22:30): RAM 3,00 GiB, đang dùng 1,20 GiB (40%); swap 189/512 MiB (37%); 2 CPU.
+    - Đo tại máy (Node, `xlsx` 0.20.3, đúng tùy chọn của `read-workbook.ts`, file giả lập kiểu D365, `process.resourceUsage().maxRSS`): 1 file 5,1 MB (0,4 triệu ô) → 275 MiB; 1 file 15,5 MB (1,2 triệu ô) → 550 MiB; bộ 5 file tổng 36 MB (2,8 triệu ô) → 689 MiB; 1 file 39 MB (3,0 triệu ô, vượt trần tải lên 20 MB) → 1.277 MiB. RAM tăng theo số ô, khoảng 25–30 MiB mỗi MB file nén.
+    - Kết luận: file thật đã nạp tới nay nhỏ (đỉnh sau nạp khoảng 140 MiB), nhưng một file cỡ trần 20 MB ước khoảng 800 MiB kể cả nền NestJS, sát 1 GiB. Đặt **1536m**: bản cũ cũng 1,5 GiB nên tổng trần bằng 3 GiB của LXC; 2G sẽ làm tổng trần vượt RAM thật. Node tự đặt trần heap theo giới hạn cgroup nên không cần `NODE_OPTIONS`.
+    - Còn lại: đo đỉnh khi nạp bộ file thật lớn nhất lúc nghiệm thu; nếu file D365 thật có thể vượt khoảng 10 MB thì cân nhắc trần tổng cho bộ 5 file ở server.
 ## 3. Việc còn lại `[CHỜ]`
 
-- `mem_limit` GIỮ 1024m (mục 19); không hạ 512m.
+- `mem_limit` đổi 1024m → **1536m** (mục 22, chủ dự án duyệt 14/11/2026); không đặt 2G vì tổng trần hai ứng dụng sẽ vượt 3 GiB của LXC 101.
 - Trước khi mở cho người ngoài: khóa hoặc đổi mật khẩu `demo_planner/factory/viewer` và `FULL`; dọn `zz_rt_27379`, `zz_i18n_qa1` (giữ khóa), `PR261102-001`, `PR261105-001/002/003` (CANCELLED), mock ngày chốt 26 và 27/10 (#5510–#5519); thu hồi token GitHub (chủ dự án tự làm).
 - Đo đỉnh RAM lúc nạp 5 file khi nghiệm thu 21–27/11.
 - Đã xong, bỏ khỏi danh sách: mục 16, 17, 18, 21.
