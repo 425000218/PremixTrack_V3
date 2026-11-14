@@ -1,13 +1,13 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L9: PR #76 → #129, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `d7f9efb`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L9: PR #76 → #131, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c2845b0`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
 ## 1. Đang ở đâu
 
 - Chức năng F01 → F08 (bước 0 → 15), tra cứu Điều chuyển (TO), BR-48, ma trận quyền mới, refresh token, song ngữ VI/EN, nhận diện LHU, khung giao diện mới, file chốt dự báo (BR-55 → BR-57) đã ở `dev`.
-- `dev` đang ở `eba154a` (PR #126, sửa ngày giờ trong ZIP chụp lịch); code mới nhất: #122 (Excel vị thế), #123 (Excel kế hoạch giao, chụp lịch gửi NCC), #126; #110 → #112, #114 → #121, #124, #125, #127 chỉ tài liệu. Production LXC 101 chạy `dev` `d7f9efb` (deploy 14/11/2026, run 43611214775; `:prev` = `eba154a`; `mem_limit` 1536m, đo 146,3 MiB / 1,5 GiB).
+- `dev` đang ở `c2845b0` (PR #130, lưu file nạp kiểu FE, tải lại, xem nội dung); code mới nhất: #122, #123, #126, #130; #110 → #112, #114 → #121, #124, #125, #127, #129, #131 chỉ tài liệu. Production LXC 101 chạy `dev` `c2845b0` (deploy 14/11/2026, run 43614960408; `:prev` = `d7f9efb`; `mem_limit` 1536m, đo 150,3 MiB / 1,5 GiB). SP `usp_Import_ListIssues` (thêm `FileChecksum`) đã chạy lên `PremixTrack_V3` 14/11; `test:db` 263 PASS, 1 skipped, 0 FAIL.
 - `npm run test:db` 263 PASS, 1 skipped, 0 FAIL (10/11/2026, `dev` `c0f101e`, DB NUC, sau migration 008). Migration 008 đã chạy trên `PremixTrack_V3` (ADMIN 21 → 31 dòng quyền, lịch sử mục 3z8).
 - Q-052 làm xong ở #109 (BR-59: quyền cấp hoặc gán phải nằm trong quyền của người thao tác); chưa kiểm BR-59 trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11. Báo cáo, slide, deploy chạy song song.
@@ -42,7 +42,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | Auth | Refresh token HttpOnly (Q-012 Hybrid); migration 006 | `DONE` (`test:db` PASS 253/253, 01/11) | #49 | 3z3 |
 | i18n | Giao diện song ngữ VI/EN (US-ALL-04, US-ALL-05) | `DONE` | #50 – #52 | 3z4 |
 | LHU | Nhận diện thương hiệu LHU, giao diện phẳng, sidebar | `DONE` | #57 – #64 | 3z5 |
-| Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `d7f9efb` từ 14/11) | #65, #69, #120, #125, #127, #129 | 3z6, L6, L8, L9 |
+| Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `c2845b0` từ 14/11) | #65, #69, #120, #125, #127, #129, #131 | 3z6, L6, L8, L9, L10 |
 | UI1 | Đợt UI/UX 04 → 05/11: Vị thế, Kế hoạch giao, Đề nghị mua | `DONE` | #68, #71 – #75 | 3z7 |
 | UI2 | Đợt 06 → 08/11: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, BR-58 | `DONE` | #76 – #95 | 3z8 |
 | UI3 | Dọn nợ kỹ thuật, khung Đề nghị mua / Kế hoạch giao, chọn cả file, z-index, thanh cố định, BR-59 | `DONE` | #97 – #109 | 3z8 |
@@ -55,6 +55,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | UI6 | Đo lại 5 nợ UI/kỹ thuật 06/11 (mục 3z7): `tsc` e2e, tên NL ở Kế hoạch giao, tab Gợi ý đã hết; tab Nguyên liệu cuộn trong khung (đúng AC-LAY-01.4); ô ngày mm/dd/yyyy ghi thành giới hạn của AC-ALL-04.5 (#119); không đổi mã | `DONE` | #117, #118 | L4 |
 | XU | Xuất Excel vị thế (US-POS-03, `GET /position/export`, dựng ở server), Excel kế hoạch giao (US-DEL-01) và chụp lịch PNG gửi từng NCC + ZIP (US-DEL-02, chép TASK-050 bản FE, bỏ "Đã gửi"); quyền xem (Q-078); không SP mới | `DONE` (CI xanh; kiểm production 14/11 bằng admin và FACTORY BD: đạt; ZIP sửa ngày giờ ở #126; còn `NOT_RUN`: sao chép clipboard trên Chrome thật; `test:db` không cần vì không đổi SP) | #121, #122, #123, #126 | L7, L9 |
 | RAM | `mem_limit` của `premixtrack-v3-app` 1024m → 1536m (đề xuất chủ dự án, đo đỉnh RAM khi đọc Excel tại máy; LXC 101 3 GiB, bản cũ 1,5 GiB nên không đặt 2G) | `DONE` (deploy run 43611214775: 146,3 MiB / 1,5 GiB; còn: đo đỉnh khi nạp file thật lớn nhất lúc nghiệm thu) | #128, #129 | nhật ký LXC 101 mục 22 |
+| FG | US-SUP-12: lưu file nạp `<BatchType>/<BatchID>_<tên gốc>` như bản FE (lưu tạm `_tmp/<SHA-256>` trước SP, đổi tên sau khi có BatchID); "Tải file gốc", "Xem nội dung" ở Lịch sử nạp (`GET /imports/:batch/file`, `/content`, quyền `import.view`, theo TASK-046 bản FE); file cũ tên SHA-256 vẫn đọc được | `DONE` (`test:db` 263 PASS; kiểm production #5832: xem nội dung 200, tải về trùng SHA-256 file trên máy chủ) | #130, #131 | L10 |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
@@ -65,6 +66,7 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026; sửa
 - 06/11/2026: nợ kỹ thuật còn lại ở cuối mục 3z7: chưa kiểm execution plan cho `usp_Position_LoadSnapshot` và truy vấn UserID của `sys_Refresh_Token` (cần chủ dự án chạy SQL). Nợ UI ở 3z7 đã đo lại và đóng ở #117 (lịch sử L4).
 - 14/11/2026: `npx tsc --noEmit -p tsconfig.json` ở `server/` còn lỗi cũ: `tests/unit/userAdminServices.test.ts:237` (`factoryIds` không thuộc `UpdateUserInput`) và lỗi cấu hình khi test import từ `client/` (TS2835/TS6059). `npm test`, build và CI không bị ảnh hưởng; cần phiên task.
 - 06/11/2026: tên `zz_rt_27379` mất dấu trong dữ liệu (dọn khi mở công khai).
+- 14/11/2026 (chủ dự án tự sửa trên máy chủ): `.env` production có `IMPORT_RAW_DIR` dính chữ `NODE_ENV=production` (thư mục thật `/opt/DataImport_premixtrack_v3/importsNODE_ENV=production/`). Tách hai dòng rồi chuyển 6 thư mục con (`FORECAST`, `POR`, `PO_PENDING`, `MOVEMENT`, `ONHAND`, `TRANSFER`) sang `imports/`, rồi deploy lại; không chuyển thì file cũ không tải/xem được.
 
 ## 4. Việc chờ chủ dự án
 

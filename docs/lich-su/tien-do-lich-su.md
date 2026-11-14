@@ -906,3 +906,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - FACTORY (chỉ BD): vị thế 12 cặp, Excel 12 dòng toàn BD; Excel kế hoạch giao 6 chuyến BD, 3 NCC; Chụp lịch chỉ 3 NCC, "Tải tất cả NCC (3)". Đếm dòng bằng cách bắt Blob tải về và giải nén trong trình duyệt.
 - Lỗi tìm thấy: tệp trong ZIP mang ngày `1980-00-00` (bản FE để trống trường ngày giờ DOS). PR #126 (`eba154a`) ghi giờ chụp theo múi giờ ứng dụng, 3 ca test đáp án tính tay; deploy run 43609799053, kiểm lại trên production: 3 ảnh mang 14/11/2026 22:23:40.
 - Còn `NOT_RUN`: sao chép ảnh trên Chrome thật.
+
+## L10. 14/11/2026 (tối): RAM 1536m, lưu file nạp kiểu FE, tải lại và xem file gốc (PR #128 → #131)
+
+- RAM (#128, #129): chủ dự án đề xuất tăng `mem_limit`; đo tại máy ~25–30 MiB RAM mỗi MB file Excel nén (file cỡ trần 20 MB ~800 MiB). LXC 101 3 GiB, bản cũ 1,5 GiB → đặt 1536m (không 2G). Deploy `d7f9efb`: 146,3 MiB / 1,5 GiB. File thật trên máy chủ chỉ ~18 KiB.
+- Xem thư mục LXC 101 (File Browser trong Chrome, chỉ đọc): bản cũ lưu `ONHAND/7308_On Hand (Cut off 06h 261026).xlsx`, V3 lưu `<SHA-256>.xlsx`; phát hiện `.env` production thiếu xuống dòng (`importsNODE_ENV=production`), ghi vào 3l cho chủ dự án sửa.
+- PR #130 (phiên Fable): US-SUP-12 (AC-SUP-12.1 → .6), đặc tả 1.3.6. Lưu tạm `_tmp/<SHA-256>` trước SP, đổi tên `<BatchID>_<tên>` sau khi có BatchID; `GET /imports/:batch/file`, `/content` (`import.view`, theo TASK-046 bản FE); đọc file cũ qua `FileChecksum`. SP `usp_Import_ListIssues` thêm cột cuối `FileChecksum`: chủ dự án nhờ điều phối chạy (`sa`, `PremixTrack_V3`, kiểm trước/sau), `test:db` 263 PASS.
+- Deploy `c2845b0` (run 43614960408). Kiểm production bằng admin: lần nạp #5832 On Hand (file cũ tên SHA-256) xem nội dung 200, tải về 18.509 byte, SHA-256 trùng tên file trên máy chủ. FACTORY mở `/imports` → "Không có quyền" (AC-SUP-12.6).
+- Ghi nhận: hộp xem lấy "dòng có dữ liệu đầu tiên" làm tiêu đề như bản FE; với file On Hand thật, dòng đầu có dữ liệu là một ô lẻ nên tiêu đề cột G hiện "72" thay vì chữ cái. Chưa sửa (giữ như FE).
