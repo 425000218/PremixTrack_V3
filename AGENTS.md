@@ -54,7 +54,7 @@ Bạn là Full-stack Senior Software Architect và Developer (NestJS, SQL Server
 4. Lập plan `docs/plans/TASK-xxx-plan.md` chỉ khi đổi nhiều thành phần, dữ liệu, quyền hoặc API.
 5. Làm theo thứ tự stored procedure → API → giao diện, dùng skill đúng trigger, đối chiếu AC sau từng bước.
 6. Cuối task: chạy skill `verify-change`, mở PR theo `.agent/rules.md` mục Git (nơi duy nhất ghi quy trình PR). Mô tả PR là bản bàn giao, có dòng "Đề xuất cập nhật tiến độ".
-7. Phiên task **không sửa** `docs/tien-do.md` hay `docs/lich-su/*`, để hai PR chạy song song không xung đột. Phiên điều phối cập nhật: một dòng trạng thái trong bảng mục 1, mục 4 nếu có việc chờ, và chép tóm tắt ≤ 10 dòng thành mục L<n> ở cuối `docs/lich-su/tien-do-lich-su.md`.
+7. Phiên task **không sửa** `docs/tien-do.md` hay `docs/lich-su/*`, để hai PR chạy song song không xung đột. Phiên điều phối cập nhật: một dòng trạng thái trong bảng mục 1, mục 4 nếu có việc chờ, và chép tóm tắt ≤ 10 dòng thành mục L<n> ở cuối `docs/lich-su/tien-do-lich-su.md`. Phiên điều phối sửa các file này trên nhánh `chore/tien-do-<mô-tả>`, không sửa khi đứng ở `dev` (`.agent/rules.md` mục Git).
 8. `docs/tien-do.md` không vượt 20 KB; quá thì phiên điều phối chuyển các dòng `DONE` lâu sang file lịch sử.
 9. Chỉ compact khi một task vượt dung lượng; trước khi compact, ghi phần dở dang vào mô tả PR nháp hoặc báo phiên điều phối.
 

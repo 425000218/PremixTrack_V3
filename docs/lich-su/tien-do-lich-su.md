@@ -855,3 +855,10 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - `.gitignore` thêm `.claude/worktrees/`. `CLAUDE.md` và `.skill/*` không đổi (khung giảng viên giữ nguyên).
 - Ngoài phạm vi, làm sau: cảnh báo CI khi `tien-do.md` > 20 KB; dọn trùng lặp `rules.md`/skill/`AGENTS.md` sau khi nộp; `.claude/rules/` (cần kiểm phiên bản và Antigravity).
 - Cùng ngày: BR-59 (Q-052, #109), migration 008 chạy trên DB NUC, `test:db` 263 PASS, deploy `c0f101e`; Q-004 (a), Q-001 (i) `CONFIRMED`.
+
+## L2. 14/11/2026: cụm nút xuống chân thanh bên (PR #113), dọn git, sửa quy tắc gộp việc nhỏ (PR #114)
+
+- PR #113 (`6449413`, merge 10/11): cụm VI/EN + sáng/tối chuyển xuống chân thanh bên và ngăn kéo, AC-LAY-06.1 mới; thanh trên chỉ còn nút thanh bên, breadcrumb, menu người dùng. `npm test` 3163/3163. `NOT_RUN`: chưa đo đủ ma trận VI/EN × Sáng/Tối ở 375×667.
+- Dọn git ở thư mục chính (14/11, không đổi code): xóa 2 worktree đã merge (khoảng 586 MB) và 7 nhánh local; trong đó `feat/to-tra-cuu` (`8236ff6`) là bản trước rebase của `100d214` đã vào `dev` qua PR #8, không còn gì riêng. Lưu trữ các phiên cũ gắn worktree; bật tự lưu trữ phiên khi PR đóng.
+- Quy tắc (`.agent/rules.md` mục Git, chủ dự án duyệt 14/11): thư mục chính sạch khi ở `dev`, phiên điều phối sửa tiến độ trên nhánh `chore/tien-do-*`; việc nhỏ phiên điều phối tự làm được thì làm luôn trong PR tiến độ; mục 3l chỉ ghi việc phải chờ; gộp việc vào task nào thì viết vào prompt giao task. Lý do: phiên task chạy trong worktree riêng không thấy thay đổi chưa commit ở thư mục chính.
+- `.gitignore` thêm `Claude outputs/` và `docs/references/logo-lhu/` (nguồn logo giữ trên máy, không commit).

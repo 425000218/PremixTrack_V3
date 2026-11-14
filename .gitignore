@@ -46,3 +46,9 @@ docs/MOCK_DT/
 
 # Worktree cục bộ của Claude Code
 .claude/worktrees/
+
+# File do app Claude xuất ra (prompt, bản nháp), chỉ cục bộ
+Claude outputs/
+
+# Nguồn logo LHU: giữ trên máy, không commit (rà quyền dùng logo trường khi chuyển public)
+docs/references/logo-lhu/
