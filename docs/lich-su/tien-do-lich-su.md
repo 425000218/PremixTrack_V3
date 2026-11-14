@@ -885,3 +885,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - Chủ dự án duyệt deploy. Từ `c0f101e` tới `4e37e2c` chỉ có `b0165b1` (#113, giao diện, 7 file); không SP, migration hay thay đổi DB.
 - Run 43602106329 lỗi ở `actions/checkout` vì truyền SHA ngắn `4e37e2c` (checkout coi là tên nhánh/tag); container cũ không bị đụng (health vẫn 200). **Bài học: input `ref` của `deploy.yml` phải là tên nhánh, tag hoặc SHA đủ 40 ký tự.**
 - Run 43602231184 (SHA đầy đủ) `success`: health `UP`, trang phục vụ `<div id="root"`, `:prev` = image `c0f101e`, RAM 118,8 MiB / 1 GiB. Quay lui: chạy lại `deploy.yml` với SHA đầy đủ của `c0f101e`.
+
+## L7. 14/11/2026: xuất Excel vị thế, kế hoạch giao, chụp lịch gửi NCC (PR #121 → #124)
+
+- Yêu cầu chủ dự án 14/11: xuất Excel cho các module, lịch giao dạng ảnh gửi NCC. Điều phối đối chiếu bản FE: Excel kế hoạch giao và "Chụp lịch" đã có ở TASK-050, dùng quyền xem; chỉ Đề nghị mua có mã `.export`. Chủ dự án chọn: Excel cho Vị thế + Kế hoạch giao, ảnh PNG, quyền theo bản FE.
+- PR #121 (`8125258`, tài liệu): US-POS-03, US-DEL-01, US-DEL-02 (16 AC), đặc tả 1.3.5 mục 5.4, 5.7 và D2 (mã `.export` chỉ cho chứng từ), Q-078 `CONFIRMED`, `xlsx` thêm mục đích ghi file ở trình duyệt, M04, M07. Mở ở `PROPOSED`, chủ dự án duyệt rồi mới merge.
+- PR #122 (phiên sonnet): `GET /position/export` dùng lại `ListPositionService` (cùng lọc, sắp xếp, phạm vi nhà máy; mọi trang; trần 5.000 dòng), hàm thuần `domain/positionExport.ts`, ô chữ `t: 's'` chống công thức, thời điểm xuất qua `AppClock`; nút ở trang Vị thế. Không SP mới.
+- PR #123 (phiên sonnet, song song, không chung file): chép `planExport`, `snapshotCanvas`, `zipStore` từ bản FE; mô hình ảnh chỉ 5 trường (AC-DEL-02.3); không `localStorage`; `xlsx` 0.20.3 thêm vào client, nạp động. Xung đột `TRUY-VET-AC.md` với #122, phiên con gộp `dev` và giữ cả hai phía.
+- `NOT_RUN`: sao chép clipboard thật, tài khoản FACTORY thật. Production chưa deploy #122, #123.
