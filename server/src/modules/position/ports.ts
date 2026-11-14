@@ -6,6 +6,7 @@ import type { DeliveryPlanLine, PurchaseOrderLine } from './domain/calculatePosi
 import type { WipIssueMtd } from './domain/actualUsage.js';
 import type { StockFlagConfig } from './domain/stockFlags.js';
 import type { ForecastSource } from './domain/forecastSelection.js';
+import type { PositionSheet } from './domain/positionExport.js';
 
 /** Một dòng nhu cầu sửa tay kèm người sửa (BR-05a). */
 export interface DemandOverrideRecord extends DemandOverrideLine {
@@ -115,3 +116,9 @@ export interface PositionRepository {
 }
 
 export const POSITION_REPOSITORY = Symbol('PositionRepository');
+
+/** Ghi bảng xuất vị thế thành file .xlsx (US-POS-03); bản thật ở infrastructure/excel. */
+export interface PositionWorkbookBuilder {
+  build(sheet: PositionSheet): Buffer;
+}
+export const POSITION_WORKBOOK_BUILDER = Symbol('PositionWorkbookBuilder');

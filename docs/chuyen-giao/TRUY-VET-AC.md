@@ -418,6 +418,6 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 
 | AC | Nguồn | Kiểm chứng dự kiến | Trạng thái |
 |---|---|---|---|
-| POS-03.1 → .5 | Đặc tả 1.3.5 mục 5.4, Q-078 | Test hàm dựng hàng Excel; test phạm vi FACTORY; mở file thật trên trình duyệt | `CHƯA LÀM` |
+| POS-03.1 → .5 | Đặc tả 1.3.5 mục 5.4, Q-078 | **Đã code (14/11/2026)** `GET /position/export`. `tests/unit/positionExport.test.ts` (hàm dựng bảng: tiêu đề VI/EN, ô số, ô ngày, ô trống, chữ mức/cờ; ghi file thật rồi đọc lại: ô chữ `=`, `+`, `-`, `@` không thành công thức; `formatDateTimeIn`); `tests/e2e/position.e2e.test.ts` mục "GET /position/export" (401/403, tên file, hàng đầu ngày chốt và giờ xuất, mọi dòng khớp `GET /position` cùng thứ tự và số, bộ lọc/tìm/sắp xếp đi theo, FACTORY chỉ nhà máy gán, 400 tham số sai, 404 ngày chưa nạp); trình duyệt: `docs/playwright-mcp/vi-the-xuat-excel-en-tim-38.jpg` (API giả dùng đúng hàm dựng file của server): nút tắt khi không còn dòng (AC-POS-03.4), lỗi server hiện trên trang và không tải file (AC-POS-03.5), cột đang hiện và ngôn ngữ đi theo yêu cầu | `ĐÃ CÓ` |
 | DEL-01.1 → .4 | Đặc tả 1.3.5 mục 5.7, bản FE `planExport.ts` | Test `planExportRows` chép từ bản FE + ca nháp; mở file thật | `CHƯA LÀM` |
 | DEL-02.1 → .7 | Đặc tả 1.3.5 mục 5.7, bản FE `snapshotCanvas.ts`, `zipStore.ts` | Test lọc chuyến đã lưu theo NCC, không có trường nội bộ; ZIP đúng số ảnh; trình duyệt thật: ảnh VI/EN, tên dài, FACTORY | `CHƯA LÀM` |

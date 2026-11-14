@@ -5,6 +5,7 @@ import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
+import * as XLSX from 'xlsx';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../../src/app.setup.js';
 import { AUDIT_WRITER } from '../../src/common/audit/audit-writer.js';
@@ -278,5 +279,88 @@ describe('GET /position/detail — dự phóng tồn 28 ngày (F04c, BR-34, BR-3
     const r = rows[0];
     const d = await detail(r.factoryCode, r.materialCode);
     expect(d.projection).toBeNull();
+  });
+});
+
+// ---- US-POS-03: GET /position/export (xuất Excel vị thế) ----
+describe('GET /position/export (US-POS-03)', () => {
+  const binary = (res: request.Response, done: (err: Error | null, body: Buffer) => void) => {
+    const chunks: Buffer[] = [];
+    res.on('data', (c: Buffer) => chunks.push(c));
+    res.on('end', () => done(null, Buffer.concat(chunks)));
+  };
+  /** Gọi export và đọc lại file bằng xlsx (cellNF để thấy định dạng ngày). */
+  const exportSheet = async (who: Who, query = '') => {
+    const res = await http().get(`/api/v1/position/export${query}`).set(bearer(tok[who])).buffer(true).parse(binary).expect(200);
+    const wb = XLSX.read(res.body as Buffer, { type: 'buffer', cellNF: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const table = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false });
+    return { res, ws, table };
+  };
+  const listAll = async (who: Who, query = '') =>
+    ((await http().get(`/api/v1/position?pageSize=all${query}`).set(bearer(tok[who])).expect(200)).body.data as (Row & { materialName: string; sohKg: number })[]);
+
+  it('AC-POS-03.3: không token → 401; thiếu position.view → 403', async () => {
+    await http().get('/api/v1/position/export').expect(401);
+    const res = await http().get('/api/v1/position/export').set(bearer(tok.noPosition)).expect(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('AC-POS-03.1: 200 là file xlsx tên vi-the-<yyyyMMdd của ngày chốt>.xlsx; hàng 1 ngày chốt và thời điểm xuất theo APP_TIMEZONE; hàng 2 tiêu đề', async () => {
+    const { res, ws, table } = await exportSheet('planner', '?columns=factoryCode,materialCode,level,doi');
+    expect(res.headers['content-type']).toContain('spreadsheetml.sheet');
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="vi-the-${FAKE_C.replaceAll('-', '')}.xlsx"`);
+    const [y, m, d] = FAKE_C.split('-');
+    // FakeClock: FAKE_C 03:00 UTC = 10:00 giờ Việt Nam.
+    expect(table[0]).toEqual(['Ngày chốt', expect.any(Date), 'Xuất lúc', `${d}/${m}/${y} 10:00`]);
+    expect(ws.B1.z).toBe('dd/mm/yyyy');
+    expect(table[1]).toEqual(['Nhà máy', 'Mã NL', 'Mức', 'DOI (ngày)']);
+  });
+
+  it('AC-POS-03.1, AC-POS-03.2: mọi dòng của GET /position (mọi trang), cùng thứ tự, cùng số; DOI, SOH là ô số', async () => {
+    const list = await listAll('admin');
+    const { ws, table } = await exportSheet('admin', '?columns=materialCode,sohKg,doi,level&pageSize=10&page=2');
+    expect(table).toHaveLength(2 + list.length);
+    expect(list).toHaveLength(10);
+    const body = table.slice(2) as [string, number, number | undefined, string][];
+    expect(body.map((r) => r[0])).toEqual(list.map((r) => r.materialCode));
+    expect(body.map((r) => r[1])).toEqual(list.map((r) => r.sohKg));
+    expect(body.map((r) => r[2] ?? null)).toEqual(list.map((r) => r.doi));
+    expect(ws.B3.t).toBe('n');
+    expect(body.map((r) => r[3])).toEqual(list.map((r) => ({ CRITICAL: 'Nguy cấp', WARNING: 'Cảnh báo', OVERSTOCK: 'Tồn dư', BALANCED: 'Cân đối', NO_DEMAND: 'Không nhu cầu' })[r.level]));
+  });
+
+  it('AC-POS-03.1: bộ lọc, ô tìm và cách sắp xếp đi theo; ngôn ngữ en đổi tiêu đề và chữ mức', async () => {
+    const listed = await listAll('admin', '&level=CRITICAL&sort=doi&order=desc');
+    const { table } = await exportSheet('admin', '?level=CRITICAL&sort=doi&order=desc&lang=en&columns=materialCode,level');
+    expect(table[1]).toEqual(['Material code', 'Level']);
+    expect((table.slice(2) as string[][]).map((r) => r[0])).toEqual(listed.map((r) => r.materialCode));
+    expect((table.slice(2) as string[][]).every((r) => r[1] === 'Critical')).toBe(true);
+    const searched = await exportSheet('admin', '?search=3800208&columns=materialCode');
+    expect(searched.table.slice(2)).toEqual([['3800208']]);
+  });
+
+  it('AC-POS-03.3: FACTORY (HG) chỉ có dòng HG; nhà máy khác → 403', async () => {
+    const { table } = await exportSheet('factory', '?columns=factoryCode');
+    const rows = (table.slice(2) as string[][]).map((r) => r[0]);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((c) => c === 'HG')).toBe(true);
+    const other = await http().get(`/api/v1/position/export?factoryId=${FAKE_FACTORY_IDS.BD}`).set(bearer(tok.factory)).expect(403);
+    expect(other.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('AC-POS-03.4: bộ lọc không còn dòng vẫn ra file hợp lệ chỉ có hàng thông tin và tiêu đề (nút ở giao diện tắt)', async () => {
+    const { table } = await exportSheet('admin', '?search=khong-co-ma-nay&columns=materialCode');
+    expect(table).toHaveLength(2);
+  });
+
+  it.each(['columns=materialCode,khong-co', 'columns=materialCode,materialCode', 'lang=fr', 'level=XANH', 'sort=mo-ta', 'snapshotDate=2026/10/05'])('AC-POS-03.5: tham số sai → 400, không trả file: %s', async (q) => {
+    const res = await http().get(`/api/v1/position/export?${q}`).set(bearer(tok.admin)).expect(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('AC-POS-03.5: ngày chốt chưa nạp → 404 (gói lỗi JSON, không phải file)', async () => {
+    const res = await http().get('/api/v1/position/export?snapshotDate=2026-09-01').set(bearer(tok.admin)).expect(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
   });
 });
