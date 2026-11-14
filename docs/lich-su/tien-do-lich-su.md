@@ -914,3 +914,10 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #130 (phiên Fable): US-SUP-12 (AC-SUP-12.1 → .6), đặc tả 1.3.6. Lưu tạm `_tmp/<SHA-256>` trước SP, đổi tên `<BatchID>_<tên>` sau khi có BatchID; `GET /imports/:batch/file`, `/content` (`import.view`, theo TASK-046 bản FE); đọc file cũ qua `FileChecksum`. SP `usp_Import_ListIssues` thêm cột cuối `FileChecksum`: chủ dự án nhờ điều phối chạy (`sa`, `PremixTrack_V3`, kiểm trước/sau), `test:db` 263 PASS.
 - Deploy `c2845b0` (run 43614960408). Kiểm production bằng admin: lần nạp #5832 On Hand (file cũ tên SHA-256) xem nội dung 200, tải về 18.509 byte, SHA-256 trùng tên file trên máy chủ. FACTORY mở `/imports` → "Không có quyền" (AC-SUP-12.6).
 - Ghi nhận: hộp xem lấy "dòng có dữ liệu đầu tiên" làm tiêu đề như bản FE; với file On Hand thật, dòng đầu có dữ liệu là một ô lẻ nên tiêu đề cột G hiện "72" thay vì chữ cái. Chưa sửa (giữ như FE).
+
+## L11. 14/11/2026 (khuya): sửa `.env` production, chuyển thư mục file nạp (PR #132)
+
+- Chủ dự án nhờ làm. Repo không có secret `ENV_FILE_V3` (`total_count` 0) và log deploy "dùng file đã có", nên `/opt/premixtrack_v3/.env` trên LXC 101 là nguồn duy nhất.
+- Console LXC 101 (Proxmox, Chrome; chủ dự án tự đăng nhập), chỉ in dòng không bí mật: `NODE_ENV=production` đã có dòng riêng (dòng 1); dòng 15 là `IMPORT_RAW_DIR=/app/storage_data/importsNODE_ENV=production`. Sao lưu `/root/premixtrack_v3.env.bak-20261114` (600, ngoài thư mục deploy vì `rsync --delete`), `sed` khớp đúng dòng → `/app/storage_data/imports` (384 → 365 byte, giữ `runnerv3` 600).
+- `mv -T 'importsNODE_ENV=production' imports` (chưa có `imports/`): 6 thư mục con, 44 file, uid 1001.
+- Deploy `0ff5133` (run 43616404567): container Recreate; trong container `IMPORT_RAW_DIR=/app/storage_data/imports`, `NODE_ENV=production`, giới hạn 1,5 GiB. Tải lại #5832: 200, SHA-256 trùng file gốc.
