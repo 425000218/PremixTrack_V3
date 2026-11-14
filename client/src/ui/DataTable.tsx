@@ -69,6 +69,8 @@ interface DataTableProps<T> {
   toolbarCard?: boolean;
   /** Số bộ lọc đang bật, hiện ở nút "Bộ lọc (n)" của FilterCard (dưới 640px). Dùng countActiveFilters (ui/filterCount.ts). */
   activeFilterCount?: number;
+  /** Gọi mỗi khi tập cột đang hiện (sau bộ chọn cột) hoặc thứ tự của chúng đổi: khóa cột theo thứ tự hiển thị. Chỉ có tác dụng khi bật `columnsId`. */
+  onVisibleColumns?(keys: string[]): void;
   /** Khối đặt giữa thanh lọc và bảng (ví dụ dải thẻ mức LevelStrip). */
   beforeTable?: ReactNode;
 }
@@ -82,6 +84,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const [search, setSearch] = useState(query.search);
   const colPrefs = useColumnPrefs(props.columnsId, props.columns);
   const columns = colPrefs.visible;
+  const visibleKeys = columns.map((c) => c.key).join('|');
+  const { onVisibleColumns } = props;
+  useEffect(() => onVisibleColumns?.(visibleKeys === '' ? [] : visibleKeys.split('|')), [visibleKeys, onVisibleColumns]);
   // Cột cố định nằm đầu bảng và dính khi cuộn ngang; vị trí dính của cột sau = tổng bề rộng các cột cố định đứng trước.
   const pinLeft = new Map<string, number>();
   let pinTotal = 0;

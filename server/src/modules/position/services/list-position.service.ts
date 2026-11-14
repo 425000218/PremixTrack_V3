@@ -33,7 +33,7 @@ const NO_SCHEDULE: PositionSchedule = { needByDate: null, orderByDate: null, ord
 export class ListPositionService {
   constructor(@Inject(LoadPositionRowsService) private readonly loader: LoadPositionRowsService) {}
 
-  async execute(input: ListPositionInput): Promise<{ items: ListedPosition[]; meta: PageMeta }> {
+  async execute(input: ListPositionInput): Promise<{ items: ListedPosition[]; meta: PageMeta; snapshotDate: string }> {
     const { user, page } = input;
     const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, withSchedule: true });
     if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
@@ -44,6 +44,6 @@ export class ListPositionService {
     // Controller đã giới hạn sort theo POSITION_SORT_COLUMNS; mặc định: mức nặng trước.
     const sorted = sortRows(filtered, (page.sort as PositionSortColumn | undefined) ?? 'level', page.sort ? page.order : 'asc');
     const { items } = paginateArray(sorted, page);
-    return { items, meta: buildPageMeta(page, sorted.length) };
+    return { items, meta: buildPageMeta(page, sorted.length), snapshotDate: loaded.snapshotDate };
   }
 }

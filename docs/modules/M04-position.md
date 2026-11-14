@@ -12,6 +12,7 @@ UF-09 (vị thế → chi tiết → sửa nhu cầu), UF-11a (thanh dữ liệu
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|
 | Bảng vị thế (`GET /position`, **đã code, bước 6**) | snapshotDate (mặc định mới nhất), factoryId, category, group, level, flag, search, sort, order, page, pageSize | `usp_Position_LoadSnapshot` trả dữ liệu thô; `domain/calculatePosition` tính một lần ở Service (BR-03 → BR-16a, BR-34 → BR-36a); phân trang, sắp xếp **sau khi tính** | 200 + meta, mỗi cặp theo bảng đặc tả 5.4; 404 ngày chốt chưa nạp; 403 nhà máy ngoài phạm vi; 400 |
+| Xuất Excel bảng vị thế (`GET /position/export`, **đã code, US-POS-03**) | Cùng bộ lọc, tìm, sắp xếp như `GET /position` (bỏ qua page, pageSize); `columns` (khóa cột theo thứ tự hiển thị, bỏ trống = cột mặc định), `lang` (vi, en) | Dùng chính `ListPositionService` (lấy mọi trang, trần 5000 dòng) rồi `domain/positionExport` chọn cột, gắn nhãn VI/EN, kiểu ô; `infrastructure/excel/position-workbook.ts` ghi `.xlsx`; không SP mới, không audit | 200 file `vi-the-<yyyyMMdd>.xlsx` (không bọc JSON); 400 (cột, lang, tham số, quá 5000 dòng); 403; 404 ngày chốt chưa nạp |
 | Chi tiết cặp (`GET /position/detail`, **đã code, bước 6**; **dự phóng 28 ngày: đã code, bước 13**, trường `projection`, null khi không có nhu cầu) | snapshotDate, factoryId, materialId | Thành phần tính, ngưỡng, dòng PO (FIFO, tuổi), TO đi đường, lệnh khóa, phiếu nhận sau C, dự phóng 28 ngày | 200; 403; 404 |
 | Ngày chốt có dữ liệu (`GET /position/snapshot-dates`, **đã code, bước 6**) | — | `usp_Position_ListSnapshotDates` | 200 (mọi người đã đăng nhập) |
 | Danh sách dòng nhu cầu sửa tay (`GET /demand-overrides`, **đã code, bước 12**) | factoryId, materialId, month (YYYY-MM), tìm, sắp xếp, phân trang Tất cả/50/20/10 | `usp_DemandOverride_List` | 200 + meta; 400; 403 |
@@ -48,6 +49,6 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 ## Đề xuất xuất Excel vị thế (chủ dự án duyệt 14/11/2026)
 
 - Story, AC: US-POS-03, `AC-POS-03.1` → `.5` (`docs/chuyen-giao/USER-STORIES.md`); đặc tả 1.3.5 mục 5.4.
-- I-P-O: bộ lọc, sắp xếp, cột đang hiện → lấy mọi trang khớp bộ lọc từ `GET /position` (hoặc API xuất riêng theo mẫu `export-purchase-requests.service.ts`; chọn trong plan của task) → file `.xlsx` ô số, ô ngày, chống công thức.
+- I-P-O: bộ lọc, sắp xếp, cột đang hiện → **API xuất riêng `GET /position/export`** (chốt khi code, 14/11/2026: dựng file ở server để lấy đủ mọi trang, kiểm phạm vi nhà máy ở server, giao diện không thêm thư viện) theo mẫu `export-purchase-requests.service.ts` → file `.xlsx` ô số, ô ngày, chống công thức. **Đã code.**
 - SP: không thêm (dùng SP đọc vị thế đang có). Quyền: `position.view`, phạm vi nhà máy như màn xem (Q-078). Audit: không (chỉ đọc).
 - Test phải có: hàm thuần dựng hàng Excel (tiêu đề theo ngôn ngữ, ô số, ô ngày, chống công thức), FACTORY chỉ ra cặp nhà máy gán.

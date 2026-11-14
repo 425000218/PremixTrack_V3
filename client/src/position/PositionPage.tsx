@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
+import { useI18n } from '../i18n';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
@@ -22,7 +23,7 @@ import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboa
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
-import { LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
+import { exportColumnsOf, exportPosition, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, ForecastCell, useDisplay } from './positionUi';
 
 interface Filters {
@@ -75,6 +76,11 @@ export function PositionPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<PositionRow | null>(null); // dòng đang mở ở panel chi tiết
   const tableRef = useRef<HTMLDivElement>(null);
+  const { language } = useI18n();
+  const [visibleKeys, setVisibleKeys] = useState<string[]>([]); // cột đang hiện của bảng, để file Excel có đúng các cột đó
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<Failure | null>(null);
+  const [exportedName, setExportedName] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -163,6 +169,21 @@ export function PositionPage() {
   useEffect(() => {
     if (selectedId) tableRef.current?.querySelector(`tr[data-row-key="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [selectedId]);
+
+  /** US-POS-03: server dựng file từ CÙNG bộ lọc, ô tìm, cách sắp xếp (mọi trang) và các cột đang hiện; lỗi thì không có file nào được tải. */
+  async function doExport() {
+    setExportError(null);
+    setExportedName(null);
+    setExporting(true);
+    try {
+      setExportedName(await exportPosition(queryString, exportColumnsOf(visibleKeys), language));
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) setExportError(failureOf(err));
+    } finally {
+      setExporting(false);
+    }
+  }
+  const canExport = hasData && !loading && !error && !exporting && (meta?.totalItems ?? 0) > 0;
   const right = 'text-right whitespace-nowrap';
   const columns: Column<PositionRow>[] = [
     {
@@ -305,7 +326,27 @@ export function PositionPage() {
 
   return (
     <section className="flex flex-col gap-2">
-      <PageHeader title={p.title} subtitle={p.subtitle} />
+      <PageHeader
+        title={p.title}
+        subtitle={p.subtitle}
+        actions={
+          hasData ? (
+            <Button disabled={!canExport} onClick={() => void doExport()}>
+              {exporting ? p.exporting : p.exportButton}
+            </Button>
+          ) : undefined
+        }
+      />
+      {exportedName && (
+        <div role="status" className="text-sm text-fg-muted">
+          {p.exported(exportedName)}
+        </div>
+      )}
+      {exportError && (
+        <div role="alert" className={ALERT_ERROR}>
+          {exportError.server !== null ? localizeApiMessage(exportError.server) : p.exportError}
+        </div>
+      )}
 
       <StaleDataBanner compact />
 
@@ -375,6 +416,7 @@ export function PositionPage() {
               filters={filterControls}
               wrap
               columnsId="position"
+              onVisibleColumns={setVisibleKeys}
               onRowClick={(r: PositionRow) => setSelected(r)}
               selectedKey={selectedId}
             />

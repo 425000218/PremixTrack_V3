@@ -229,7 +229,7 @@ Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04
 - **AC-POS-02.4 (Happy, BR-49 → BR-51):** Given dữ liệu đủ điều kiện; When mở bảng vị thế; Then hiện cờ "Tồn không sử dụng", "Cần đặt hàng", "Tiêu hao lệch dự báo" (giá trị mặc định 60 ngày, 20 ngày, 30%: `CONFIRMED`, chủ dự án chốt 26/10/2026, Q-021 mục C).
 Nguồn: BR-48 (`CONFIRMED`, Q-014); AC-48.01 → AC-48.05 của `docs/plans/TASK-B06-plan.md` đã đạt (PR #12).
 
-#### US-POS-03: Xuất Excel bảng vị thế (F04) · `ĐÃ DUYỆT 14/11/2026` (chưa code; Q-078)
+#### US-POS-03: Xuất Excel bảng vị thế (F04) · `ĐÃ DUYỆT 14/11/2026` · `ĐÃ CÓ` (Q-078)
 **As a** người có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** tải bảng vị thế đang lọc ra file Excel, **So that** gửi báo cáo cho cấp trên hoặc làm việc tiếp ngoài hệ thống mà không phải chép tay.
 - **AC-POS-03.1 (Happy):** Given đang xem vị thế ngày chốt C với bộ lọc, ô tìm và cách sắp xếp đã chọn; When bấm "Xuất Excel"; Then tải file `vi-the-<yyyyMMdd của C>.xlsx` gồm **mọi dòng khớp bộ lọc** (mọi trang, không chỉ trang đang xem), đúng thứ tự sắp xếp đang chọn, các cột đang hiện trong bộ chọn cột, tiêu đề cột theo ngôn ngữ đang chọn; hàng đầu ghi ngày chốt và thời điểm xuất (`dd/MM/yyyy HH:mm`, `APP_TIMEZONE`).
 - **AC-POS-03.2 (Data):** Given cùng bộ lọc; When so file với màn hình; Then mọi con số giống hệt (cùng nguồn dữ liệu từ server, giao diện không tính lại — G3); số lượng là **ô số** (không phải chuỗi), ngày là **ô ngày**, mức cảnh báo và cờ ghi bằng chữ theo ngôn ngữ đang chọn.
