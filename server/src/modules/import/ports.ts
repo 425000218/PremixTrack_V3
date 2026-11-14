@@ -105,9 +105,22 @@ export interface MasterDataImportRepository {
 
 export const MASTER_DATA_IMPORT_REPOSITORY = Symbol('MasterDataImportRepository');
 
+/** Chỗ tìm file gốc của một lần nạp (US-SUP-12): dữ liệu lấy từ sys_Import_Batch, không nhận đường dẫn từ client. */
+export interface StoredFileRef {
+  batchType: BatchType;
+  batchId: number;
+  fileName: string;
+  /** SHA-256 của file (null khi SP chưa trả cột này): tìm file tạm hoặc file cũ đặt tên theo checksum. */
+  fileChecksum: string | null;
+}
+
 export interface RawFileStorage {
-  /** Lưu file gốc theo SHA-256 (F9); đã có file cùng tên thì bỏ qua. */
-  save(batchType: BatchType, checksum: string, content: Uint8Array): Promise<void>;
+  /** Trước khi gọi SP: lưu tạm <BatchType>/_tmp/<SHA-256>.xlsx; đã có file cùng tên thì bỏ qua. Lỗi → dừng lần nạp. */
+  saveTemp(batchType: BatchType, checksum: string, content: Uint8Array): Promise<void>;
+  /** Sau khi SP trả BatchID: chuyển file tạm sang <BatchType>/<BatchID>_<tên đã làm sạch>; trả đường dẫn tương đối. */
+  finalize(batchType: BatchType, checksum: string, batchId: number, fileName: string, content: Uint8Array): Promise<string>;
+  /** Nội dung file của lần nạp (tên mới → file tạm → tên SHA-256 cũ); null = không còn trên đĩa. */
+  read(ref: StoredFileRef): Promise<Uint8Array | null>;
 }
 
 export const RAW_FILE_STORAGE = Symbol('RawFileStorage');
@@ -327,7 +340,34 @@ export interface ImportHistoryRepository {
   listBatches(filter: ImportBatchListFilter): Promise<{ items: ImportBatchListRow[]; totalItems: number }>;
   /** batch = null khi không có lần nạp với id này (→ 404). */
   listIssues(batchId: number, filter: ImportIssueListFilter): Promise<{ batch: ImportBatchRow | null; items: ImportIssueRow[]; totalItems: number }>;
+  /** Đầu lần nạp kèm FileChecksum (usp_Import_ListIssues, tập kết quả 1); null khi không có lần nạp (→ 404). US-SUP-12. */
+  getBatchFile(batchId: number): Promise<ImportBatchFile | null>;
 }
+
+export interface ImportBatchFile extends ImportBatchRow {
+  /** null khi SP trên CSDL chưa có cột FileChecksum (bản trước 1.3.6): chỉ tìm được file theo tên mới. */
+  fileChecksum: string | null;
+}
+
+/** Một sheet của file đã nạp, đọc thô (US-SUP-12): ô là giá trị đã tính (không công thức), ô rỗng = null. */
+export type SheetCell = string | number | boolean | null;
+
+export interface WorkbookContent {
+  sheets: string[];
+  /** Sheet đang đọc; null khi file không có sheet. */
+  activeSheet: string | null;
+  /** Số dòng Excel của rows[0] (vùng dữ liệu của sheet có thể không bắt đầu ở dòng 1). */
+  firstRow: number;
+  /** Mọi dòng của vùng dữ liệu, theo thứ tự trong file; rows[i] là dòng Excel firstRow + i. */
+  rows: SheetCell[][];
+}
+
+export interface WorkbookContentReader {
+  /** Đọc một sheet (không có / không khớp tên → sheet đầu). null = không đọc được file Excel. */
+  readSheet(content: Uint8Array, sheet?: string): WorkbookContent | null;
+}
+
+export const WORKBOOK_CONTENT_READER = Symbol('WorkbookContentReader');
 
 export const IMPORT_HISTORY_REPOSITORY = Symbol('ImportHistoryRepository');
 

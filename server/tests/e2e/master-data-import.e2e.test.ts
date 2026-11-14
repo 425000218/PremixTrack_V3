@@ -225,7 +225,8 @@ describe('Ghi', () => {
     expect(res.body.data.counts.materials).toEqual({ inFile: 3, inserted: 3, updated: 0, unchanged: 0, reactivated: 0, deactivated: 0 });
     expect(repo.calls.length).toBe(before + 1);
     expect(repo.calls.at(-1)?.batch.actorUsername).toBe('thu.planner');
-    expect(storage.saved.size).toBeGreaterThan(0);
+    // AC-SUP-12.1: file gốc đổi tên theo BatchID sau khi SP trả về
+    expect(storage.finalized.has(`MASTER/${res.body.data.batchId}_Master Data.xlsx`)).toBe(true);
   });
 
   it('AC-03a.08: SP THROW 50409 → 409 với thông báo của SP', async () => {

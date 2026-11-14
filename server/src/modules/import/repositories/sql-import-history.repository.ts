@@ -6,6 +6,7 @@ import { ProcedureService, type ProcParams } from '../../../database/procedure.s
 import type {
   BatchType,
   ImportBatchListFilter,
+  ImportBatchFile,
   ImportBatchListRow,
   ImportBatchRow,
   ImportHistoryRepository,
@@ -29,6 +30,8 @@ interface BatchRow {
   ImportedAt: Date | string;
   Notes: string | null;
   IssueCount?: number;
+  /** Chỉ có ở usp_Import_ListIssues từ 14/11/2026 (US-SUP-12); CSDL chưa chạy bản SP mới → undefined. */
+  FileChecksum?: string | null;
 }
 
 interface IssueRow {
@@ -96,6 +99,21 @@ export class SqlImportHistoryRepository implements ImportHistoryRepository {
       items: ((rows ?? []) as unknown as BatchRow[]).map((r): ImportBatchListRow => ({ ...toBatchRow(r), issueCount: Number(r.IssueCount ?? 0) })),
       totalItems: Number((head?.[0] as { TotalItems?: number } | undefined)?.TotalItems ?? 0),
     };
+  }
+
+  /** Đầu lần nạp + FileChecksum: gọi usp_Import_ListIssues lấy tập (1), một dòng cảnh báo (FETCH phải > 0) bỏ đi. */
+  async getBatchFile(batchId: number): Promise<ImportBatchFile | null> {
+    const [batch] = await this.procedures.queryMulti('usp_Import_ListIssues', {
+      BatchID: { type: sql.Int, value: batchId },
+      Search: { type: sql.NVarChar(100), value: null },
+      RuleCode: { type: sql.NVarChar(30), value: null },
+      SortColumn: { type: sql.NVarChar(20), value: 'issueId' },
+      SortDesc: { type: sql.Bit, value: false },
+      Offset: { type: sql.Int, value: 0 },
+      Limit: { type: sql.Int, value: 1 },
+    });
+    const head = batch?.[0] as unknown as BatchRow | undefined;
+    return head ? { ...toBatchRow(head), fileChecksum: head.FileChecksum ?? null } : null;
   }
 
   async listIssues(batchId: number, filter: ImportIssueListFilter) {

@@ -18,6 +18,7 @@ import {
   type RawFileStorage,
 } from '../ports.js';
 import { ForecastAnalyzer, type ForecastAnalysis } from './forecast-analyzer.js';
+import { finalizeRawFiles } from './import-file.services.js';
 import { toPreview, type ImportPreview } from './import-analysis.js';
 import { issueToDetail, requireAllFactoriesScope } from './master-data-analysis.js';
 import type { UploadedXlsx } from './daily-set-analyzer.js';
@@ -108,8 +109,9 @@ export class ImportForecastService {
     }
 
     const { periodMonth, snapshotDate: versionDate, week } = a as ForecastAnalysis & { periodMonth: string; snapshotDate: string; week: number };
-    await this.storage.save('FORECAST', a.checksum, file.content);
-    return this.uow.run(async (tx) => {
+    // File gốc lưu tạm trước transaction (lỗi → dừng, chưa đụng CSDL); commit xong mới đổi tên theo BatchID (US-SUP-12).
+    await this.storage.saveTemp('FORECAST', a.checksum, file.content);
+    const result = await this.uow.run(async (tx) => {
       const batchId = await tx.createBatch({
         batchType: 'FORECAST',
         snapshotDate: versionDate,
@@ -153,5 +155,7 @@ export class ImportForecastService {
         warnings: a.warnings.length,
       };
     });
+    await finalizeRawFiles(this.storage, [{ batchType: 'FORECAST', checksum: a.checksum, batchId: result.batchId, fileName: a.fileName, content: file.content }]);
+    return result;
   }
 }

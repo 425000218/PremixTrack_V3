@@ -208,3 +208,32 @@ export class GetImportBatchQueryDto extends PaginationQueryDto {
   @MaxLength(30)
   ruleCode?: string;
 }
+
+// ── US-SUP-12: xem nội dung file gốc của một lần nạp (GET /imports/:batch/content).
+
+export class GetImportFileContentQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'Tên sheet (khớp đúng); bỏ trống hoặc không có trong file → sheet đầu', maxLength: 31 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(31, { message: 'Tên sheet tối đa 31 ký tự' })
+  sheet?: string;
+}
+
+export class SheetRowView {
+  @ApiProperty({ description: 'Số dòng trong Excel' }) rowNumber!: number;
+  @ApiProperty({
+    type: 'array',
+    items: { oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }], nullable: true },
+    description: 'Giá trị thô của ô (không có công thức; ngày Excel là số serial); ô rỗng = null',
+  })
+  cells!: (string | number | boolean | null)[];
+}
+
+export class ImportFileContentView {
+  @ApiProperty({ type: ImportBatchView }) batch!: ImportBatchView;
+  @ApiProperty({ type: [String] }) sheets!: string[];
+  @ApiProperty({ type: String, nullable: true, description: 'Sheet đang xem' }) activeSheet!: string | null;
+  @ApiProperty({ description: 'Số cột của bảng (dòng dài nhất)' }) columnCount!: number;
+  @ApiProperty({ type: SheetRowView, nullable: true, description: 'Dòng có dữ liệu đầu tiên của sheet (tiêu đề)' }) header!: SheetRowView | null;
+  @ApiProperty({ type: [SheetRowView], description: 'Một trang dòng dữ liệu (bỏ dòng trống, đã lọc theo search); phân trang ở meta' }) rows!: SheetRowView[];
+}

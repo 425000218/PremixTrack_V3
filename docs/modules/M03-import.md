@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -17,18 +17,20 @@ UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (
 | Ghi bộ 5 file `PROPOSED` (`POST /imports/daily-set`) | 5 file, `confirmBackfill` | Server đọc, kiểm lại; một transaction: mỗi file một lần nạp, ghi theo 8.3, kiểm chéo BR-15d ghi cảnh báo, lưu file gốc | 201; 400; 409 nạp bù thiếu `confirmBackfill = true` (BR-38) hoặc SP báo xung đột; lỗi giữa chừng → hoàn tác toàn bộ |
 | Xem trước, ghi Forecast `PROPOSED` (`POST /imports/forecast/preview`, `POST /imports/forecast`) | file RM Usage, tháng nhu cầu | BR-14, BR-15b: một file = một version, nạp lại cùng version thì thay; mã NM, NL phải có trong Master | 200/201; 400 lỗi dòng; 403 |
 | Lịch sử nạp `PROPOSED` (`GET /imports`, `GET /imports/:batch`) | page, pageSize, sort, loại file, ngày chốt, người nạp | `usp_Import_ListBatches`, `usp_Import_ListIssues` | 200 + meta; 403 (`import.view`); 404 |
+| Tải lại file gốc (`GET /imports/:batch/file`, US-SUP-12) | số lần nạp | Đầu lần nạp + `FileChecksum` từ `usp_Import_ListIssues`; tìm file `<loại>/<BatchID>_<tên>` → `_tmp/<sha>.xlsx` → `<sha>.xlsx` (file cũ) | 200 file .xlsx (Content-Disposition `filename*` UTF-8); 404 (không có lần nạp / file không còn); 401, 403 |
+| Xem nội dung file (`GET /imports/:batch/content`, US-SUP-12) | sheet, search, page, pageSize | Đọc bằng `xlsx` (giá trị thô, không công thức), tiêu đề = dòng có dữ liệu đầu, bỏ dòng trống, tìm và cắt trang ở Service (file, không phải bảng CSDL) | 200 + meta; 400; 404; 401, 403 |
 
 ## 4. SP và migration
-F03a: kiểu `Master{Plant,Item,PlantItem,Vendor}List`; `usp_Import_MasterData`, `usp_Import_FindByChecksum`. F03b (bước 5, **soạn xong, chờ chủ dự án chạy lên DB**): 9 kiểu TVP `Import{Soh,Movement,PoPending,NewSupplier,PoReceipt,Transfer,Forecast,QualityIssue,ReceiptNumber}List`; ghi: `usp_Import_CreateBatch`, `usp_Import_OnHand`, `usp_Import_Movement`, `usp_Import_PoPending`, `usp_Import_PoReceipt`, `usp_Import_Transfer`, `usp_Import_Forecast` (nhận TVP), `usp_Import_WriteQualityIssues`; đọc: `usp_Import_GetReference`, `usp_Import_LookupReceipts`, `usp_Import_GetLatest`, `usp_Import_GetPreviousMovement`, `usp_Import_GetReceiptsBetween`, `usp_Import_ListBatches`, `usp_Import_ListIssues`. Bộ 5 file: Service mở MỘT transaction (`ProcedureService.withTransaction`) rồi gọi lần lượt các SP. Không đổi schema.
+F03a: kiểu `Master{Plant,Item,PlantItem,Vendor}List`; `usp_Import_MasterData`, `usp_Import_FindByChecksum`. F03b (bước 5, **soạn xong, chờ chủ dự án chạy lên DB**): 9 kiểu TVP `Import{Soh,Movement,PoPending,NewSupplier,PoReceipt,Transfer,Forecast,QualityIssue,ReceiptNumber}List`; ghi: `usp_Import_CreateBatch`, `usp_Import_OnHand`, `usp_Import_Movement`, `usp_Import_PoPending`, `usp_Import_PoReceipt`, `usp_Import_Transfer`, `usp_Import_Forecast` (nhận TVP), `usp_Import_WriteQualityIssues`; đọc: `usp_Import_GetReference`, `usp_Import_LookupReceipts`, `usp_Import_GetLatest`, `usp_Import_GetPreviousMovement`, `usp_Import_GetReceiptsBetween`, `usp_Import_ListBatches`, `usp_Import_ListIssues`. **Lưu file gốc (quyết định 14/11/2026, thay plan TASK-B04 F9, US-SUP-12):** trước SP lưu tạm `<IMPORT_RAW_DIR>/<BatchType>/_tmp/<SHA-256>.xlsx` (lỗi → dừng, chưa đụng CSDL); SP trả BatchID thì đổi tên sang `<BatchType>/<BatchID>_<safeFileName(tên gốc)>` như bản FE (file tạm đã bị lần nạp khác lấy → ghi lại từ bộ nhớ); đổi tên lỗi → log cảnh báo, lần nạp vẫn thành công. `usp_Import_ListIssues` tập (1) thêm cột `FileChecksum` (chỉ đọc, chờ chủ dự án chạy). Bộ 5 file: Service mở MỘT transaction (`ProcedureService.withTransaction`) rồi gọi lần lượt các SP. Không đổi schema.
 
 ## 5. Quyền và phạm vi nhà máy
-`import.view` (ADMIN, PLANNER), `import.run` (PLANNER sau bước 5a; ADMIN bỏ). Nạp cần phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403, F7). Phạm vi mặc định từ chối khi không xác định (G5).
+`import.view` (ADMIN, PLANNER; cũng là quyền tải lại, xem file gốc US-SUP-12, Q-078), `import.run` (PLANNER sau bước 5a; ADMIN bỏ). Nạp cần phạm vi nhà máy `ALL` (vai trò `ASSIGNED` → 403, F7). Phạm vi mặc định từ chối khi không xác định (G5).
 
 ## 6. Danh sách (GV-08)
 Lịch sử nạp (lọc loại file, ngày chốt, người nạp; tìm; sắp xếp; phân trang), cảnh báo của một lần nạp. Bảng lỗi xem trước: phân trang, sắp xếp, lọc sheet, tìm ở trình duyệt (đã có cho Master).
 
 ## 7. Audit
-Mỗi lần nạp (loại, ngày chốt, số dòng, kết quả; `import.master` đã có), kể cả bị từ chối (FAILURE). Không ghi nội dung file.
+Mỗi lần nạp (loại, ngày chốt, số dòng, kết quả; `import.master` đã có), kể cả bị từ chối (FAILURE). Không ghi nội dung file. Tải lại, xem nội dung file (US-SUP-12) là thao tác chỉ đọc, không ghi nhật ký (như bản FE TASK-046).
 
 ## 8. Swagger
 Đã có 2 đường dẫn POST multipart của Master (cần Bearer). Bước 5 thêm các đường dẫn ở mục 3.

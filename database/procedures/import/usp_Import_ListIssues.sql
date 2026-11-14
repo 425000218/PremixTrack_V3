@@ -3,6 +3,7 @@
 -- AC-SUP-08.2, GV-08). Lọc: mã quy tắc (RuleCode). Tìm: chi tiết, mã nhà máy, mã và tên nguyên liệu.
 -- Sắp xếp theo cột cho phép (CASE, không SQL động). @Limit NULL = lấy tất cả.
 -- Trả BA tập kết quả: (1) đầu lần nạp (rỗng nếu không có BatchID → Service trả 404); (2) TotalItems; (3) các dòng của trang.
+-- 14/11/2026 (US-SUP-12): tập (1) thêm FileChecksum để server tìm file gốc đã nạp trước đổi cách đặt tên (thêm cột cuối, không đổi cột cũ).
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Import_ListIssues
     @BatchID    INT,
@@ -18,7 +19,7 @@ BEGIN
     BEGIN TRY
         SELECT b.BatchID, b.BatchType, b.SnapshotDate, b.CutoffDate, b.PeriodMonth, b.FileName,
                b.TotalRows, b.ValidRows, b.ErrorRows, u.Username AS ImportedByUsername, u.FullName AS ImportedByName,
-               b.ImportedAt, b.Notes
+               b.ImportedAt, b.Notes, b.FileChecksum
         FROM dbo.sys_Import_Batch b
         JOIN dbo.sys_User u ON u.UserID = b.ImportedBy
         WHERE b.BatchID = @BatchID;

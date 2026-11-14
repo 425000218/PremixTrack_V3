@@ -10,6 +10,7 @@ import { MasterDataImportController } from './controllers/master-data-import.con
 import { LocalRawFileStorage } from './infrastructure/local-raw-file-storage.js';
 import { XlsxImportFileReader } from './infrastructure/xlsx-import-file-reader.js';
 import { XlsxMasterDataFileReader } from './infrastructure/xlsx-master-data-file-reader.js';
+import { XlsxWorkbookContentReader } from './infrastructure/xlsx-workbook-content-reader.js';
 import {
   FORECAST_VERSION_REPOSITORY,
   IMPORT_BATCH_LOOKUP,
@@ -20,6 +21,7 @@ import {
   MASTER_DATA_FILE_READER,
   MASTER_DATA_IMPORT_REPOSITORY,
   RAW_FILE_STORAGE,
+  WORKBOOK_CONTENT_READER,
 } from './ports.js';
 import { SqlForecastVersionRepository } from './repositories/sql-forecast-version.repository.js';
 import { SqlImportBatchRepository } from './repositories/sql-import-batch.repository.js';
@@ -32,6 +34,7 @@ import { ForecastAnalyzer } from './services/forecast-analyzer.js';
 import { ImportDailySetService } from './services/import-daily-set.service.js';
 import { ListForecastSelectionsService, ListForecastVersionsService, SelectForecastFinalService } from './services/forecast-version.services.js';
 import { ImportForecastService, PreviewForecastService } from './services/import-forecast.service.js';
+import { DownloadImportFileService, GetImportFileContentService } from './services/import-file.services.js';
 import { GetImportBatchService, ListImportBatchesService } from './services/import-history.services.js';
 import { ImportMasterDataService } from './services/import-master-data.service.js';
 import { PreviewDailySetService } from './services/preview-daily-set.service.js';
@@ -48,6 +51,8 @@ export const IMPORT_SERVICES: Provider[] = [
   ImportForecastService,
   ListImportBatchesService,
   GetImportBatchService,
+  DownloadImportFileService,
+  GetImportFileContentService,
   ListForecastVersionsService,
   ListForecastSelectionsService,
   SelectForecastFinalService,
@@ -59,6 +64,7 @@ export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportCon
   providers: [
     { provide: MASTER_DATA_FILE_READER, useClass: XlsxMasterDataFileReader },
     { provide: IMPORT_FILE_READER, useClass: XlsxImportFileReader },
+    { provide: WORKBOOK_CONTENT_READER, useClass: XlsxWorkbookContentReader },
     { provide: IMPORT_BATCH_LOOKUP, useClass: SqlImportBatchRepository },
     { provide: IMPORT_LOOKUP_REPOSITORY, useClass: SqlImportLookupRepository },
     { provide: IMPORT_UNIT_OF_WORK, useClass: SqlImportUnitOfWork },

@@ -1,6 +1,7 @@
 // Tab "Lịch sử nạp" (F03b, US-SUP-08; cần import.view): danh sách lần nạp (lọc loại file, khoảng ngày chốt, người nạp; tìm; sắp xếp;
 // phân trang Tất cả / 50 / 20 / 10) và cảnh báo chất lượng của lần nạp được chọn (cũng phân trang, sắp xếp, lọc, tìm).
 // Lọc, cắt trang đều do API xử lý (DataTable chỉ hiển thị).
+// Mỗi dòng có "Xem nội dung" và "Tải file gốc" (US-SUP-12): file không còn trên máy chủ → báo rõ, không lỗi trang.
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
@@ -11,7 +12,8 @@ import { SectionTitle } from '../layout/SectionTitle';
 import { Card } from '../ui/Card';
 import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
 import { RULE_CODES, useImportFormat } from './importUi';
-import { BATCH_TYPES, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
+import { ImportFileViewer } from './ImportFileViewer';
+import { BATCH_TYPES, downloadImportFile, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
 
 interface Filters {
   batchType: string;
@@ -159,9 +161,26 @@ export function HistoryTab() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [userInput, setUserInput] = useState('');
   const [selected, setSelected] = useState<ImportBatch | null>(null);
+  const [viewing, setViewing] = useState<ImportBatch | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const queryString = useMemo(() => toQueryString(query, { ...filters }), [query, filters]);
 
   const { rows, meta, loading, error, reload } = useServerList<ImportBatch>((signal) => listImportBatches(queryString, signal), [queryString]);
+
+  const download = async (r: ImportBatch) => {
+    setDownloadingId(r.batchId);
+    setDownloadError(null);
+    try {
+      await downloadImportFile(r);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return;
+      const why = err instanceof ApiError && err.status === 404 ? h.file.missing : localizeApiMessage(err instanceof ApiError ? err.message : null);
+      setDownloadError(`${h.file.downloadFailed(String(r.batchId))}. ${why}`.trim());
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -197,9 +216,17 @@ export function HistoryTab() {
       key: 'detail',
       label: '',
       render: (r) => (
-        <Button size="sm" onClick={() => setSelected(r)}>
-          {h.detail}
-        </Button>
+        <span className="flex flex-nowrap gap-1">
+          <Button size="sm" onClick={() => setSelected(r)}>
+            {h.detail}
+          </Button>
+          <Button size="sm" onClick={() => setViewing(r)} aria-label={h.file.viewAria(String(r.batchId))}>
+            {h.file.view}
+          </Button>
+          <Button size="sm" onClick={() => download(r)} loading={downloadingId === r.batchId} aria-label={h.file.downloadAria(String(r.batchId))}>
+            {h.file.download}
+          </Button>
+        </span>
       ),
     },
   ];
@@ -213,6 +240,11 @@ export function HistoryTab() {
             <Button className="ml-2" onClick={reload}>
               {t.imports.common.retry}
             </Button>
+          </div>
+        )}
+        {downloadError && (
+          <div className={ALERT_ERROR} role="alert">
+            {downloadError}
           </div>
         )}
         <DataTable
@@ -275,6 +307,7 @@ export function HistoryTab() {
         />
       </Card>
       {selected && <IssuesPanel key={selected.batchId} batch={selected} onClose={() => setSelected(null)} />}
+      {viewing && <ImportFileViewer key={viewing.batchId} batch={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

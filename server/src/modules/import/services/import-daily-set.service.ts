@@ -25,6 +25,7 @@ import { backfillMessage, backfillNote, detectBackfill } from './backfill.js';
 import { DailySetAnalyzer, type DailySetAnalysis, type UploadedXlsx } from './daily-set-analyzer.js';
 import { QUALITY_SEVERITY, runDailySetQualityChecks, type QualityCheckResult } from './daily-set-quality.js';
 import { fileIssueToDetail } from './import-analysis.js';
+import { finalizeRawFiles } from './import-file.services.js';
 import { requireAllFactoriesScope } from './master-data-analysis.js';
 
 export interface ImportDailySetInput {
@@ -96,10 +97,11 @@ export class ImportDailySetService {
     const snapshotDate = set.snapshotDate!;
     const note = backfill ? backfillNote(backfill) : null;
 
-    // File gốc lưu theo SHA-256 trước khi ghi (F9); SP lỗi thì còn file thừa, vô hại (cùng Master).
+    // File gốc lưu tạm theo SHA-256 trước transaction (lỗi → dừng, chưa đụng CSDL); SP lỗi thì còn file tạm thừa, vô hại.
+    // Commit xong mới đổi tên mỗi file theo BatchID của nó (US-SUP-12).
     for (const type of DAILY_SET_TYPES) {
       const file = set.files[type]!;
-      await this.storage.save(type, a[type]!.checksum, file.content);
+      await this.storage.saveTemp(type, a[type]!.checksum, file.content);
     }
 
     const toWrite = (rows: RowIssue[]): QualityIssueWrite[] =>
@@ -111,7 +113,7 @@ export class ImportDailySetService {
         detail: `${[w.sheet, w.row !== undefined ? `dòng ${w.row}` : null].filter(Boolean).join(' ')}: ${w.message}`.slice(0, 1000),
       }));
 
-    return this.uow.run(async (tx: ImportTransaction) => {
+    const result = await this.uow.run(async (tx: ImportTransaction): Promise<ImportDailySetResult> => {
       const meta = (type: DailySetType, extra: string | null) => {
         const x = a[type]!;
         return {
@@ -188,6 +190,11 @@ export class ImportDailySetService {
         quality,
       };
     });
+    await finalizeRawFiles(
+      this.storage,
+      result.batches.map((b) => ({ batchType: b.batchType, checksum: a[b.batchType]!.checksum, batchId: b.batchId, fileName: b.fileName, content: set.files[b.batchType]!.content })),
+    );
+    return result;
   }
 
   private async fail(input: ImportDailySetInput, detail: string): Promise<void> {
