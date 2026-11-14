@@ -411,3 +411,13 @@ Chú thích mâu thuẫn đã xử lý:
 - `USER-STORIES.md` AC-POS-02.4 ghi giá trị mặc định BR-49 → BR-51 là `PROPOSED`; đã chốt ở Q-021 (mục C), nên đổi thành `CONFIRMED`.
 - Q-017 chốt "không đưa tỷ lệ khóa vào Bảng điều khiển": US-VIE-01 đã ghi đúng, bỏ nhãn "câu hỏi mở".
 - Số story mỗi actor: PLANNER 10 story (vượt 3 đến 5 của PDF) vì có nhiều chức năng; ghi nhận ngoại lệ ở `USER-STORIES.md` mục V.
+
+## 14/11/2026: xuất Excel vị thế, kế hoạch giao, chụp lịch gửi NCC (chủ dự án duyệt 14/11/2026)
+
+Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`). Test đặt tên theo mã AC khi code.
+
+| AC | Nguồn | Kiểm chứng dự kiến | Trạng thái |
+|---|---|---|---|
+| POS-03.1 → .5 | Đặc tả 1.3.5 mục 5.4, Q-078 | Test hàm dựng hàng Excel; test phạm vi FACTORY; mở file thật trên trình duyệt | `CHƯA LÀM` |
+| DEL-01.1 → .4 | Đặc tả 1.3.5 mục 5.7, bản FE `planExport.ts` | Test `planExportRows` chép từ bản FE + ca nháp; mở file thật | `CHƯA LÀM` |
+| DEL-02.1 → .7 | Đặc tả 1.3.5 mục 5.7, bản FE `snapshotCanvas.ts`, `zipStore.ts` | Test lọc chuyến đã lưu theo NCC, không có trường nội bộ; ZIP đúng số ảnh; trình duyệt thật: ảnh VI/EN, tên dài, FACTORY | `CHƯA LÀM` |

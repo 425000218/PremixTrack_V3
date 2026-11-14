@@ -31,7 +31,7 @@ Cách dùng: gửi thầy mục 1–3 (hoặc tin nhắn mẫu ở mục 5); th�
 | 10 | `@nestjs/swagger` | Sinh tài liệu API OpenAPI tại `/api/docs` | Theo mẫu Swagger của thầy; sinh từ code nên luôn khớp | |
 | 11 | `helmet 8` | Thêm security headers | SK §5 "security headers" | |
 | 12 | `multer 2` | Nhận file Excel tải lên | Mặc định của NestJS (`FileInterceptor`) | |
-| 13 | `xlsx 0.20.3` (SheetJS, cài từ `cdn.sheetjs.com`) | Đọc 7 loại file Excel nguồn (Master, On Hand, Movement, PO Pending, POR, TO, Forecast) | Đề tài nạp dữ liệu từ file ERP; bộ đọc đã chạy ở dự án cũ | R1 chủ dự án chốt 28/10/2026: dùng bản mới từ CDN SheetJS, chờ thầy (Q-056) |
+| 13 | `xlsx 0.20.3` (SheetJS, cài từ `cdn.sheetjs.com`) | Đọc 7 loại file Excel nguồn (Master, On Hand, Movement, PO Pending, POR, TO, Forecast); ghi file Excel xuất: Đề nghị mua (server, đã có); đề xuất 14/11/2026: Excel vị thế và kế hoạch giao dựng ở trình duyệt, cùng bản 0.20.3, chỉ tải khi bấm nút (US-POS-03, US-DEL-01) | Đề tài nạp dữ liệu từ file ERP; bộ đọc đã chạy ở dự án cũ | R1 chủ dự án chốt 28/10/2026: dùng bản mới từ CDN SheetJS, chờ thầy (Q-056) |
 | 14 | `@nestjs/config` | Đọc cấu hình từ `.env` (chuỗi kết nối, JWT secret) | Không ghi bí mật vào code (SK §4, §5) | |
 
 ### 2.2. Frontend

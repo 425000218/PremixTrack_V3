@@ -229,6 +229,33 @@ Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04
 - **AC-POS-02.4 (Happy, BR-49 → BR-51):** Given dữ liệu đủ điều kiện; When mở bảng vị thế; Then hiện cờ "Tồn không sử dụng", "Cần đặt hàng", "Tiêu hao lệch dự báo" (giá trị mặc định 60 ngày, 20 ngày, 30%: `CONFIRMED`, chủ dự án chốt 26/10/2026, Q-021 mục C).
 Nguồn: BR-48 (`CONFIRMED`, Q-014); AC-48.01 → AC-48.05 của `docs/plans/TASK-B06-plan.md` đã đạt (PR #12).
 
+#### US-POS-03: Xuất Excel bảng vị thế (F04) · `ĐÃ DUYỆT 14/11/2026` (chưa code; Q-078)
+**As a** người có quyền xem vị thế (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** tải bảng vị thế đang lọc ra file Excel, **So that** gửi báo cáo cho cấp trên hoặc làm việc tiếp ngoài hệ thống mà không phải chép tay.
+- **AC-POS-03.1 (Happy):** Given đang xem vị thế ngày chốt C với bộ lọc, ô tìm và cách sắp xếp đã chọn; When bấm "Xuất Excel"; Then tải file `vi-the-<yyyyMMdd của C>.xlsx` gồm **mọi dòng khớp bộ lọc** (mọi trang, không chỉ trang đang xem), đúng thứ tự sắp xếp đang chọn, các cột đang hiện trong bộ chọn cột, tiêu đề cột theo ngôn ngữ đang chọn; hàng đầu ghi ngày chốt và thời điểm xuất (`dd/MM/yyyy HH:mm`, `APP_TIMEZONE`).
+- **AC-POS-03.2 (Data):** Given cùng bộ lọc; When so file với màn hình; Then mọi con số giống hệt (cùng nguồn dữ liệu từ server, giao diện không tính lại — G3); số lượng là **ô số** (không phải chuỗi), ngày là **ô ngày**, mức cảnh báo và cờ ghi bằng chữ theo ngôn ngữ đang chọn.
+- **AC-POS-03.3 (Security):** Given FACTORY được gán nhà máy BD; When xuất; Then file chỉ có cặp của BD (phạm vi lọc ở server như màn xem); người không có `position.view` không thấy nút, gọi API dữ liệu nhận 403.
+- **AC-POS-03.4 (Edge):** Given bộ lọc không còn dòng nào; Then nút "Xuất Excel" tắt. Given ô chữ bắt đầu bằng `=`, `+`, `-` hoặc `@` (ví dụ tên nguyên liệu); Then ô được ghi dạng **chữ**, không thành công thức.
+- **AC-POS-03.5 (Error):** Given lấy dữ liệu lỗi giữa chừng; Then báo lỗi theo ngôn ngữ đang chọn, không tải file dở.
+
+#### US-DEL-01: Xuất Excel kế hoạch giao tuần (F07) · `ĐÃ DUYỆT 14/11/2026` (chưa code; Q-078; theo TASK-050 của bản FE)
+**As a** người có quyền xem kế hoạch giao (PLANNER, FACTORY, VIEWER, ADMIN), **I want to** tải kế hoạch giao của tuần đang xem ra Excel, mỗi chuyến một dòng, **So that** đối chiếu với nhà cung cấp, kho nhận và lưu hồ sơ.
+- **AC-DEL-01.1 (Happy):** Given tuần W (Thứ 2) với bộ lọc nhà máy, nguyên liệu, NCC đang chọn; When bấm "Xuất Excel"; Then tải file `ke-hoach-giao-<yyyyMMdd của Thứ 2>.xlsx`, mỗi (dòng kế hoạch, ngày có lượng kế hoạch > 0) là **một dòng** gồm: nhà máy, mã NL, tên NL, mã NCC, tên NCC, PO hoặc "Không PO", ngày (ô ngày), thứ, tấn kế hoạch, tấn đã nhận, trạng thái, ghi chú; xếp theo ngày, nhà máy, nguyên liệu, NCC.
+- **AC-DEL-01.2 (Data):** Given lưới có dòng nháp "Đề xuất" hoặc ô sửa chưa lưu; When xuất; Then file theo **đúng những gì đang thấy trên lưới**, ô chưa lưu có trạng thái "Nháp"; số đã nhận lấy từ server (BR-26b), giao diện không tính lại.
+- **AC-DEL-01.3 (Security):** Given FACTORY được gán BD; When xuất; Then chỉ có dòng của BD (dữ liệu tuần đã lọc phạm vi ở server); người không có `delivery-plan.view` không vào được màn hình (như hiện tại).
+- **AC-DEL-01.4 (Edge):** Given tuần không có chuyến nào; Then nút tắt. Ô chữ bắt đầu bằng `=`, `+`, `-`, `@` ghi dạng chữ.
+
+#### US-DEL-02: Chụp lịch giao dạng ảnh gửi nhà cung cấp (F07) · `ĐÃ DUYỆT 14/11/2026` (chưa code; Q-078; theo TASK-050 "Chụp lịch" của bản FE)
+**As a** PLANNER hoặc FACTORY, **I want to** tạo ảnh lịch giao tuần **riêng cho từng nhà cung cấp**, **So that** gửi NCC qua Zalo hoặc email để họ chuẩn bị hàng, không lộ thông tin của NCC khác hay số liệu nội bộ.
+- **AC-DEL-02.1 (Happy):** Given tuần W; When mở "Chụp lịch", chọn một NCC (tùy chọn thêm một nhà máy); Then trình duyệt dựng **ảnh PNG nền trắng** (không theo chế độ sáng/tối) gồm: tiêu đề, tuần (`dd/MM – dd/MM/yyyy`), tên NCC, 7 cột Thứ 2 → Chủ nhật (Chủ nhật ghi "Không giao"), mỗi chuyến có nhà máy nhận, mã + tên nguyên liệu, số tấn, PO hoặc "Không PO"; mỗi cột có tổng tấn; chân ảnh ghi thời điểm chụp; chữ theo ngôn ngữ đang chọn, tiếng Việt hiện đủ dấu.
+- **AC-DEL-02.2 (Data):** Given lưới đang có nháp hoặc sửa chưa lưu; When chụp; Then ảnh **chỉ gồm chuyến đã lưu** của tuần W (kể cả khi trang đang lọc hẹp hơn), hộp thoại báo "Có thay đổi chưa lưu, ảnh không gồm các thay đổi này".
+- **AC-DEL-02.3 (Security, riêng tư):** Given ảnh cho NCC X; Then ảnh **không có** dòng của NCC khác, tồn kho, mức cảnh báo, số đã nhận/còn thiếu, ghi chú của dòng kế hoạch; chỉ có thêm ghi chú người chụp gõ trong hộp thoại (tùy chọn, tối đa 200 ký tự).
+- **AC-DEL-02.4 (Happy):** Given tuần có chuyến của nhiều NCC; When bấm "Tải tất cả NCC"; Then tải **một file ZIP**, mỗi NCC có chuyến đã lưu một ảnh tên `lich-giao-<mã NCC>-<yyyyMMdd>.png`.
+- **AC-DEL-02.5 (Happy/Error):** When bấm "Sao chép ảnh"; Then ảnh vào clipboard; trình duyệt chặn → báo cách khác (tải ảnh), không lỗi trang.
+- **AC-DEL-02.6 (Security):** Given FACTORY được gán BD; Then danh sách NCC và ảnh chỉ gồm chuyến của BD. Ứng dụng **không gửi email, không lưu ảnh ở server, không ghi trạng thái "Đã gửi"** (không thêm khóa `localStorage`, giữ `AC-ALL-07.4`); không thêm API, SP hay bảng.
+- **AC-DEL-02.7 (Edge):** Given NCC không có chuyến đã lưu trong tuần W; Then không có trong danh sách chọn; tuần không có chuyến nào → nút "Chụp lịch" tắt. Tên dài xuống dòng trong thẻ, không tràn khỏi ảnh; ảnh chỉ vẽ sau khi phông chữ đã tải xong.
+
+Nguồn: yêu cầu chủ dự án 14/11/2026 (xuất Excel cho Vị thế và Kế hoạch giao; lịch giao dạng ảnh gửi NCC). Mẫu: bản FE `src/features/delivery-plan/planExport.ts`, `snapshotCanvas.ts`, `zipStore.ts` (TASK-050, chủ dự án duyệt 20/10/2026); khác bản FE: bỏ trạng thái "Đã gửi" lưu `localStorage`. Không thêm BR. Quyền: Q-078.
+
 ### PHÂN HỆ 1: QUẢN TRỊ HỆ THỐNG (`ADMIN`)
 
 #### US-ADM-01: Quản lý tài khoản và gán nhà máy (F01b) · `ĐÃ CÓ`
@@ -456,6 +483,8 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | ALL-06, ALL-07 | Giao diện thương hiệu LHU, phẳng, sidebar (M13) | Không có mã quyền (chỉ đổi hiển thị, Q-060); mục sidebar giữ mã `*.view` hiện có | Mốc UI M1 → M4 (`docs/plans/TASK-UI-BRAND-plan.md`) |
 | POS-01 | F04 Vị thế | `position.view` | 6 |
 | POS-02 | F04 cờ, BR-48 → BR-51 | `position.view`, `dashboard.view` | BR-48 đã có; 12 |
+| POS-03 (duyệt 14/11) | F04 xuất Excel | `position.view` (Q-078, không thêm mã) | Trước 20/11 |
+| DEL-01, DEL-02 (duyệt 14/11) | F07 xuất Excel, chụp lịch gửi NCC | `delivery-plan.view` (Q-078, không thêm mã) | Trước 20/11 |
 | ADM-01, ADM-02 | F01 Tài khoản | `user.view`, `user.create`, `user.update`, `user.delete` | 2 (đã có) |
 | ADM-03 | Nhật ký | `audit.view` (mới) | 14 |
 | ADM-04 | F01c Phân quyền | `role.view`, `role.manage` | 14 |
