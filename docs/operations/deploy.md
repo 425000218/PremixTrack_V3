@@ -85,7 +85,7 @@ FE (cổng 3000, `/opt/premixtrack`, container `premixtrack-app`) vẫn chạy s
 
 ## 6a. Hiện trạng LXC 101 (quét chỉ đọc 04/11/2026, chủ dự án xác nhận; không ghi IP hay mật khẩu)
 - **Cổng:** 3003 trống. 3001 đang do `uptime-kuma` dùng (lý do bỏ 3001). Cổng đã dùng: 3000 (FE), 3001, 7575, 8000, 8080, 8081, 8089, 8888, 9443.
-- **Bộ nhớ, đĩa:** RAM thực tế **3 GiB** (không phải 2 GB), khả dụng khoảng 2 GiB; swap 512 MiB đang dùng khoảng 60%; đĩa gốc 35 GB còn khoảng 12 GB. Giới hạn container 1024m vẫn hợp lý; vẫn đo lại bằng `docker stats` khi chạy thật.
+- **Bộ nhớ, đĩa:** RAM thực tế **3 GiB** (không phải 2 GB), khả dụng khoảng 2 GiB; swap 512 MiB đang dùng khoảng 60%; đĩa gốc 35 GB còn khoảng 12 GB. Giới hạn container **1536m** từ 14/11/2026 (trước là 1024m; số đo và lý do ở `nhat-ky-trien-khai-lxc101.md` mục 22).
 - **Docker Build Cache** đang khoảng 10 GB (khoảng 9 GB dọn được). Trước lần build V3 đầu tiên, chủ dự án duyệt và tự chạy (lệnh ghi): `docker builder prune -f --filter until=168h`.
 - **Runner:** V3 cần runner **riêng** gắn repo `425000218/PremixTrack_V3`, thư mục `/opt/actions-runner-v3`, nhãn `premixtrack-v3`, tên dịch vụ do `svc.sh` tạo. Runner của FE (`/opt/actions-runner`, repo PremixTrack-tailwind) **không đụng**.
 - **Thư mục:** `/opt/premixtrack_v3` và `/opt/DataImport_premixtrack_v3` **chưa tồn tại** (tạo ở mục 7). Không dùng quyền 777 như thư mục của FE: 755 cho thư mục mã; 750 hoặc 770 cho thư mục file nạp (chủ sở hữu `1001:1001`). FE có `/opt/DataExport_premixtrack`, V3 không dùng (không lưu file export).

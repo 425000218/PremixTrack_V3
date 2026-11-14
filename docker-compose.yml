@@ -28,8 +28,10 @@ services:
       # Thư mục file nạp trên máy chủ, chown 1001:1001 (uid của user trong container). IMPORT_RAW_DIR=/app/storage_data/imports.
       - /opt/DataImport_premixtrack_v3:/app/storage_data
     restart: unless-stopped
-    # LXC 101 chỉ 2 GB và FE đang chạy: 1024M là mức tạm, ĐO LẠI bằng `docker stats` khi chạy thật rồi mới chốt.
-    mem_limit: 1024m
+    # LXC 101 có 3 GiB, bản cũ premixtrack-app giới hạn 1,5 GiB: tổng các trần giữ <= RAM của LXC (không đặt 2G).
+    # 1536m (14/11/2026): đọc Excel tốn ~25-30 MiB mỗi MB file nén; một file cỡ trần 20 MB ~800 MiB kể cả nền NestJS
+    # (đo tại máy, docs/operations/nhat-ky-trien-khai-lxc101.md mục 22). Đo lại đỉnh khi nạp file thật lớn nhất lúc nghiệm thu.
+    mem_limit: 1536m
     logging:
       driver: json-file
       options:
