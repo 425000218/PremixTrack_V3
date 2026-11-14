@@ -200,6 +200,20 @@
   --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 }
 
+/* Màu CỐ ĐỊNH của ảnh "Chụp lịch" gửi NCC (US-DEL-02): ảnh luôn nền trắng, không theo chế độ sáng/tối nên KHÔNG có bản .dark.
+   Canvas không dùng được lớp Tailwind, nên snapshotCanvas.ts đọc các biến này bằng getComputedStyle (mã màu vẫn chỉ ở file này, AC-ALL-06.3). */
+:root {
+  --snapshot-paper: #ffffff;
+  --snapshot-ink: #16202c;
+  --snapshot-muted: #52606f;
+  --snapshot-line: #d9e2ea;
+  --snapshot-brand: var(--brand-blue);
+  --snapshot-col: #f4f7fa;
+  --snapshot-sunday: #fff3e0;
+  --snapshot-sunday-line: #f5b971;
+  --snapshot-sunday-ink: #9a4a06;
+}
+
 /* === FONT === */
 /* Roboto tự lưu (SIL OFL 1.1, nguồn ở client/public/fonts/LICENSE-Roboto.txt). Cùng nguồn gốc, hợp CSP font-src 'self'; không gọi máy chủ ngoài.
    Ba tập ký tự x ba độ đậm; trình duyệt chỉ tải tập có ký tự xuất hiện (unicode-range). `vietnamese` giữ dấu tiếng Việt. */

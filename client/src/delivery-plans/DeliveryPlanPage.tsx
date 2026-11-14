@@ -19,6 +19,9 @@ import { AddLineDialog, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
 import { OverPoBanner } from './OverPoBanner';
+import { exportPlanXlsx, planExportFileName } from './planExport';
+import { tripsFromDraft } from './planTrips';
+import { SnapshotDialog } from './SnapshotDialog';
 import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -101,6 +104,8 @@ export function DeliveryPlanPage() {
   /** Kết quả "Đề xuất" lần bấm gần nhất (khung thiếu nguồn, thông báo); bỏ khi đổi tuần, bộ lọc, tải lại. */
   const [suggestion, setSuggestion] = useState<PlanSuggestions | null>(null);
   const [suggestNotes, setSuggestNotes] = useState<Held[]>([]);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -146,6 +151,8 @@ export function DeliveryPlanPage() {
   const editable = canEdit && !loadError && week !== null;
   const weekStart = week?.weekStart ?? weekRequest;
   const today = todayIn(timeZone);
+  // Chuyến của lưới ĐANG THẤY (dòng sau lọc, kể cả nháp "Đề xuất" và ô chưa lưu) cho nút Xuất Excel (US-DEL-01); không tính lại gì (G3).
+  const exportTrips = useMemo(() => (week ? tripsFromDraft(view.rows, week.days, today, baseline) : []), [week, view.rows, today, baseline]);
 
   /** Đổi tuần hoặc phạm vi (nhà máy, nguyên liệu) khi còn thay đổi chưa lưu: hỏi trước (mất bản nháp). Lọc NCC và tìm không tải lại nên không cần hỏi. */
   function guard(change: () => void) {
@@ -251,6 +258,30 @@ export function DeliveryPlanPage() {
     }
   }
 
+  /** Xuất Excel đúng những gì đang thấy trên lưới (AC-DEL-01.2); thư viện xlsx nạp khi bấm. */
+  async function exportExcel() {
+    if (!week || exportTrips.length === 0) return;
+    setExporting(true);
+    setNotice(null);
+    setSaveErrors([]);
+    try {
+      await exportPlanXlsx(exportTrips, week.days, week.weekStart, {
+        sheet: dp.xlsx.sheet,
+        headers: dp.xlsx.headers,
+        noPo: dp.grid.noPo,
+        weekdays: dp.days,
+        status: dp.xlsx.status,
+      });
+      const file = planExportFileName(week.weekStart);
+      const count = exportTrips.length;
+      setNotice(held((m) => m.deliveryPlans.xlsx.done(fmt.int(count), file)));
+    } catch {
+      setSaveErrors([held((m) => m.deliveryPlans.xlsx.failed)]);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   function addLine(line: NewLine) {
     setAdding(false);
     setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
@@ -303,7 +334,14 @@ export function DeliveryPlanPage() {
           </div>
         }
         actions={
-          canEdit && (
+          <>
+            <Button disabled={!week || exportTrips.length === 0 || exporting} onClick={() => void exportExcel()} title={dp.xlsx.title}>
+              {dp.xlsx.button}
+            </Button>
+            <Button disabled={!week || (week.lines.length === 0 && !factoryId && !materialId)} onClick={() => setSnapshotOpen(true)} title={dp.snap.buttonTitle}>
+              {dp.snap.button}
+            </Button>
+            {canEdit && (
             <>
               <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
                 {suggesting ? dp.suggesting : dp.suggest}
@@ -315,7 +353,8 @@ export function DeliveryPlanPage() {
                 {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
               </Button>
             </>
-          )
+            )}
+          </>
         }
       >
         <Field label={dp.filter.factory} className="sm:w-20">
@@ -472,6 +511,7 @@ export function DeliveryPlanPage() {
         )}
       </Card>
 
+      {snapshotOpen && week && <SnapshotDialog weekStart={week.weekStart} todayIso={today} timeZone={timeZone} unsaved={dirty} onClose={() => setSnapshotOpen(false)} />}
       {adding && <AddLineDialog defaultFactoryId={factoryId} onClose={() => setAdding(false)} onAdd={addLine} />}
     </section>
   );
