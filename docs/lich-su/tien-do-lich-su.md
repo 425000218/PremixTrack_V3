@@ -879,3 +879,9 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 ## L5. 14/11/2026: ô ngày thành giới hạn của AC-ALL-04.5 (PR #119)
 
 - Chủ dự án chọn ghi giới hạn thay vì làm thành phần chọn ngày riêng (12 chỗ dùng, rủi ro trước đóng băng 20/11). `USER-STORIES.md` AC-ALL-04.5 thêm câu "Giới hạn": AC áp cho chữ hiển thị qua `fmt`; ô `<input type="date">` gốc theo ngôn ngữ trình duyệt/hệ điều hành, giá trị gửi server vẫn `yyyy-MM-dd`. `TRUY-VET-AC.md` dòng ALL-04.5 ghi theo. Bỏ mục 4.7 của `tien-do.md`.
+
+## L6. 14/11/2026: deploy `4e37e2c` lên LXC 101 (PR #120)
+
+- Chủ dự án duyệt deploy. Từ `c0f101e` tới `4e37e2c` chỉ có `b0165b1` (#113, giao diện, 7 file); không SP, migration hay thay đổi DB.
+- Run 43602106329 lỗi ở `actions/checkout` vì truyền SHA ngắn `4e37e2c` (checkout coi là tên nhánh/tag); container cũ không bị đụng (health vẫn 200). **Bài học: input `ref` của `deploy.yml` phải là tên nhánh, tag hoặc SHA đủ 40 ký tự.**
+- Run 43602231184 (SHA đầy đủ) `success`: health `UP`, trang phục vụ `<div id="root"`, `:prev` = image `c0f101e`, RAM 118,8 MiB / 1 GiB. Quay lui: chạy lại `deploy.yml` với SHA đầy đủ của `c0f101e`.
