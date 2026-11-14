@@ -1,13 +1,13 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1, L2: PR #76 → #114, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c0f101e`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 14/11/2026 (lịch sử mục 3z8, L1 → L3: PR #76 → #116, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `c0f101e`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
 ## 1. Đang ở đâu
 
 - Chức năng F01 → F08 (bước 0 → 15), tra cứu Điều chuyển (TO), BR-48, ma trận quyền mới, refresh token, song ngữ VI/EN, nhận diện LHU, khung giao diện mới, file chốt dự báo (BR-55 → BR-57) đã ở `dev`.
-- `dev` đang ở `6449413` (PR #113, giao diện) cộng PR tiến độ #114 (chỉ tài liệu và `.gitignore`); #110 → #112 chỉ tài liệu. Production LXC 101 chạy `dev` `c0f101e` (`:prev` = `ccd5028`).
+- `dev` đang ở `59908dd` (PR #115, chỉ tài liệu và ảnh đo); code mới nhất là `6449413` (PR #113, giao diện); #110 → #112, #114 chỉ tài liệu. Production LXC 101 chạy `dev` `c0f101e` (`:prev` = `ccd5028`).
 - `npm run test:db` 263 PASS, 1 skipped, 0 FAIL (10/11/2026, `dev` `c0f101e`, DB NUC, sau migration 008). Migration 008 đã chạy trên `PremixTrack_V3` (ADMIN 21 → 31 dòng quyền, lịch sử mục 3z8).
 - Q-052 làm xong ở #109 (BR-59: quyền cấp hoặc gán phải nằm trong quyền của người thao tác); chưa kiểm BR-59 trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - Lịch: đóng băng code 20/11, nghiệm thu + debug 21–23/11, đệm 24/11, nộp 25/11. Báo cáo, slide, deploy chạy song song.
@@ -48,17 +48,18 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | UI3 | Dọn nợ kỹ thuật, khung Đề nghị mua / Kế hoạch giao, chọn cả file, z-index, thanh cố định, BR-59 | `DONE` | #97 – #109 | 3z8 |
 | TD | Cập nhật tiến độ 10/11 (`c0f101e`, test:db xanh, migration 008) | `DONE` | #108, #110 | 3z8 |
 | TD2 | Tách `tien-do.md` (186 KB → 9 KB), đổi quy trình ghi tiến độ, bỏ qua `.claude/worktrees/` | `DONE` | #111, #112 | L1 |
-| UI4 | Cụm VI/EN + sáng/tối chuyển xuống chân thanh bên và ngăn kéo (AC-LAY-06.1) | `DONE` (còn `NOT_RUN`: ma trận VI/EN × Sáng/Tối ở 375×667) | #113 | L2 |
+| UI4 | Cụm VI/EN + sáng/tối chuyển xuống chân thanh bên và ngăn kéo (AC-LAY-06.1) | `DONE` (`NOT_RUN` 375×667 đóng ở #115) | #113 | L2 |
 | TD3 | Dọn worktree và nhánh local cũ; sửa quy tắc gộp việc nhỏ, thư mục chính sạch khi ở `dev`; `.gitignore` thêm 2 mục | `DONE` | #114 | L2 |
+| UI5 | Đo ma trận 375×667 và 375×812 × VI/EN × Sáng/Tối (ALL-07.6, LAY-06.1: 8/8 đạt); kiểm tối/EN 4 màn mới (32 ô đạt); chỉ tài liệu | `DONE` (đo bằng Vite + API giả, không DB thật) | #115 | L3 |
+| TD4 | Tiến độ 14/11 (chiều), đóng việc ghi chú Q-063 (đủ ở `open-questions.md`; `docs/MOCK_DT/` không commit), gộp dòng LAY-06.1 trùng | `DONE` khi merge | #116 | L3 |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026; sửa 14/11/2026). Chỉ ghi việc **phải chờ** (cần chủ dự án quyết, cần phiên task, cần quyền ghi SQL); việc phiên điều phối tự làm được thì làm luôn trong PR tiến độ. Muốn gộp một mục vào PR của task nào thì viết mục đó vào prompt giao task. Làm xong thì xóa dòng khỏi danh sách.
 
 - 10/11/2026: kiểm tay tài khoản viewer trên production `c0f101e` (Claude in Chrome, chỉ đọc): menu 7 mục, 5 màn quản trị báo "Không có quyền", không có nút ghi, 11 màn không tràn ngang; chưa kiểm trường hợp BR-59 chặn trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
-- 08/11/2026: danh sách "Việc còn lại sau đợt này" ở mục 3z8 (đặc biệt: chạy lại `npm run test:db`, PR xóa hai cột dự báo cũ của `usp_Position_LoadSnapshot`, migration 008).
+- 08/11/2026: phần còn mở của "Việc còn lại sau đợt này" (mục 3z8): 5 trang quản trị (Tài khoản, Phân quyền, Nhật ký, Danh mục, Nạp dữ liệu) chưa dùng thẻ lọc gọn riêng (chưa có AC, cần chủ dự án quyết có làm không); chưa kiểm thao tác ghi thật của 4 màn mới trên site thật (chờ test tay). Đã xong: `test:db`, xóa cột dự báo cũ (#98), migration 008, tối/EN 4 màn mới (#115).
 - 06/11/2026: nợ UI và nợ kỹ thuật ở cuối mục 3z7 (chưa giao ai), trừ các mục đã xử lý ở 3z8; ~~câu giấy phép Roboto trong đặc tả chờ duyệt~~ (đã sửa sang SIL OFL 1.1 ở đặc tả 1.3.4, chủ dự án duyệt 08/11/2026).
-- 06/11/2026: ghi chú ở tài liệu mock rằng cột "Ngày tạo", "Tuổi" của PO có thể lệch với file mock (Q-063).
 - 06/11/2026: tên `zz_rt_27379` mất dấu trong dữ liệu (dọn khi mở công khai).
 
 ## 4. Việc chờ chủ dự án
