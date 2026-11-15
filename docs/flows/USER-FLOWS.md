@@ -136,7 +136,12 @@ flowchart TD
   R -- "Có, đủ quyền và trong phạm vi" --> S["Hộp thoại khóa (cặp điền sẵn, ngày chốt đang xem) hoặc mở khóa: tiếp UF-04"]
   S --> T["Lưu xong: tải lại chi tiết cặp và bảng Vị thế"] --> I
   R -- "Không có quyền" --> U["Không hiện nút; API vẫn 403"] --> Z2
+  I --> V{"Muốn lên lịch giao cho cặp?"}
+  V -- "Có delivery-plan.edit, trong phạm vi" --> W["Bấm + Lịch giao: sang Kế hoạch giao đã lọc cặp, hộp Thêm dòng điền sẵn (UF-03)"]
+  W --> X["Lưu kế hoạch hoặc bỏ; bấm Quay lại Vị thế"] --> Y["Về bảng Vị thế, khung chi tiết của cặp tự mở (open= trên URL)"] --> I
 ```
+
+Điểm vào từ Bảng điều khiển: bấm ô cặp thì sang bảng Vị thế và khung chi tiết tự mở (AC-VIE-01.5, AC-POS-01.22). Nhánh V → Y: AC-SUP-06.10 → AC-SUP-06.14. Chủ dự án duyệt 15/11/2026, **chưa code**.
 
 Nhánh R → T (AC-LOC-02.6 → AC-LOC-02.8) và bố cục gọn của mục "Nhu cầu tháng" (AC-LOC-03.6, AC-LOC-03.7), bảng PO không cuộn ngang (AC-POS-01.21): chủ dự án duyệt 15/11/2026, **chưa code**. Luật khóa, mở khóa không đổi (UF-04).
 
