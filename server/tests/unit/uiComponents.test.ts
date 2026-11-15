@@ -648,12 +648,12 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
   it('AC-POS-01.3: PositionPage mở panel khi bấm dòng, trả focus về đúng dòng đang chọn, giữ link mã NL sang trang chi tiết và nút mở trang đầy đủ', () => {
     const p = read('position/PositionPage.tsx');
     expect(p).toContain('<Drawer');
-    expect(p).toContain('onRowClick={(r: PositionRow) => setSelected(r)}');
+    expect(p).toContain('onRowClick={(r: PositionRow) => setOpen(rowId(r))}');
     expect(p).toContain('selectedKey={selectedId}');
     expect(p).toContain('restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${selectedId}"]`)}');
     expect(p).toContain('onNavigate={moveSelection}');
     expect(p).toContain('to={detailLink(r)}'); // link mã NL còn
-    expect(p).toContain('to={detailLink(selected)}'); // nút "Mở trang đầy đủ"
+    expect(p).toContain('/position/detail?factoryId=${openPair.factoryId}&materialId=${openPair.materialId}'); // nút "Mở trang đầy đủ" (cặp lấy từ URL, AC-POS-01.22)
     expect(p).toContain('layout="drawer"');
     // lọc, sắp xếp, tìm, phân trang (skill.md mục 8) vẫn do DataTable + API
     for (const s of ['filters={filterControls}', 'onQueryChange={setQuery}', 'meta={meta}']) expect(p).toContain(s);

@@ -43,3 +43,7 @@ export const canShowReleaseBlock = (user: Actor | null, factoryId: number, endDa
 
 /** Bảng "PO chưa giao": cột "Trạng thái dòng" chỉ hiện ở trang đầy đủ, khung trượt ẩn để không cuộn ngang (AC-POS-01.21). */
 export const showPoLineStatus = (layout: 'page' | 'drawer'): boolean => layout === 'page';
+
+/** Nút "+ Lịch giao" và "Thêm lịch giao (PO bổ sung sau)": cần `delivery-plan.edit` và cặp thuộc nhà máy được gán (AC-SUP-06.10, AC-SUP-06.14). */
+export const canShowPlanButtons = (user: Actor | null, factoryId: number): boolean =>
+  user !== null && user.permissions.includes('delivery-plan.edit') && inScope(user, factoryId);

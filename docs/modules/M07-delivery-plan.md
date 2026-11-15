@@ -46,7 +46,7 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 
 ## Đề xuất lên lịch giao từ chi tiết cặp và quay lại Vị thế (chủ dự án duyệt 15/11/2026)
 
-Chưa code (PR #133). Chủ dự án chốt 15/11/2026 ba điểm khác bản FE: giao diện không tự điền số lượng vào ô ngày (G3), tuần mở ra là tuần mặc định của trang, không tô dòng "vừa lưu" khi quay lại Vị thế.
+Đã code 15/11/2026 (`AC-SUP-06.10` → `.14`; đọc và kiểm tham số URL là hàm thuần ở `client/src/position/pairLinks.ts`). Chủ dự án chốt 15/11/2026 ba điểm khác bản FE: giao diện không tự điền số lượng vào ô ngày (G3), tuần mở ra là tuần mặc định của trang, không tô dòng "vừa lưu" khi quay lại Vị thế.
 
 - Story, AC: US-SUP-06 `AC-SUP-06.10` (nút "+ Lịch giao" từng dòng PO và nút chung ở chi tiết cặp), `.11` (trang đọc `factoryId`, `materialId`, `po` từ URL, lọc sẵn, mở sẵn hộp "Thêm dòng"; đã có dòng cùng khóa thì tô dòng đó), `.12` (tham số sai thì bỏ qua), `.13` (nút "← Quay lại Vị thế" khi `from=position`), `.14` (ẩn nút khi thiếu `delivery-plan.edit` hoặc ngoài phạm vi). Flow: UF-09 nhánh V → Y, tiếp UF-03.
 - I-P-O: không thêm API. Vào: tham số URL `factoryId`, `materialId`, `po`, `from`, `snapshotDate`. Xử lý ở giao diện: đặt bộ lọc, điền sẵn `AddLineDialog` (nhà máy, nguyên liệu, PO, nhà cung cấp theo PO từ `GET /delivery-plans/po-options` hiện có), hỏi bỏ nháp bằng `guard()` hiện có. Ra: chưa bấm "Lưu kế hoạch" thì chưa ghi; quay lại `/position?snapshotDate=…&open=…` (`AC-POS-01.22`, M04).

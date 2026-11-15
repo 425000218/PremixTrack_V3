@@ -169,7 +169,7 @@ describe('AC-LOC-02.6: "Khóa hàng" từ chi tiết cặp', () => {
 
   it('lưu xong tải lại chi tiết và bảng Vị thế phía sau; khung trượt truyền onChanged', () => {
     expect(body).toMatch(/const changed = \(\) => \{\s*setReloadKey\(\(k\) => k \+ 1\);\s*onChanged\?\.\(\);\s*\}/);
-    expect(read('position/PositionPage.tsx')).toContain('layout="drawer" onChanged={() => setReloadKey((k) => k + 1)}');
+    expect(read('position/PositionPage.tsx')).toMatch(/layout="drawer"\s+onChanged=\{\(\) => setReloadKey\(\(k\) => k \+ 1\)\}/);
   });
 
   it('lỗi 400 của luật BR-28, BR-28a hiện nguyên văn: vẫn dùng errorText của hộp thoại, không kiểm lại ở giao diện', () => {

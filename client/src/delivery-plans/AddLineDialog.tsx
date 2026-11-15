@@ -1,12 +1,12 @@
 // Hộp thoại "Thêm dòng" của lưới kế hoạch giao (F07): chọn nhà máy, nguyên liệu, PO còn lại (FIFO) hoặc không PO, nhà cung cấp, ghi chú.
 // Chọn PO thì nhà cung cấp điền theo PO. Chỉ thêm dòng vào bản nháp trên màn hình; kiểm thật và ghi do server khi bấm Lưu kế hoạch.
 // Chữ qua t, số qua fmt (US-ALL-04); lỗi cất dạng hàm để đổi ngôn ngữ khi hộp thoại đang mở vẫn đúng.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { held, type Held } from '../purchase-requests/heldMessage';
 import { Dialog } from '../ui/Dialog';
-import { ALERT_ERROR } from '../ui/styles';
+import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { listPoOptions, type PoOption } from './deliveryPlanApi';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -24,15 +24,27 @@ export interface NewLine {
   note: string | null;
 }
 
-export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFactoryId?: string; onClose(): void; onAdd(line: NewLine): void }) {
+/** Giá trị điền sẵn khi mở từ chi tiết cặp ở Vị thế (AC-SUP-06.11, .12): chỉ id và số PO, KHÔNG có số lượng (G3). */
+export interface AddLinePrefill {
+  factoryId: string;
+  materialId: string;
+  poNumber: string;
+  supplierId: string;
+  /** Số PO trong URL không còn trong danh sách PO còn lại: hộp mở ở "Không PO" kèm một dòng nêu số PO. */
+  missingPo: string | null;
+}
+
+export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose, onAdd }: { defaultFactoryId?: string; prefill?: AddLinePrefill; onClose(): void; onAdd(line: NewLine): void }) {
   const { t, fmt } = useI18n();
   const d = t.deliveryPlans.dialog;
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [pos, setPos] = useState<PoOption[]>([]);
-  const [factoryId, setFactoryId] = useState(defaultFactoryId ?? '');
-  const [materialId, setMaterialId] = useState('');
+  // Điền sẵn dùng một lần: người dùng đổi nhà máy hoặc nguyên liệu thì bỏ (các ô sau chạy theo quy tắc cũ).
+  const prefill = useRef(prefillProp ?? null);
+  const [factoryId, setFactoryId] = useState(prefillProp?.factoryId ?? defaultFactoryId ?? '');
+  const [materialId, setMaterialId] = useState(prefillProp?.materialId ?? '');
   const [poNumber, setPoNumber] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [note, setNote] = useState('');
@@ -44,7 +56,7 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
   }, []);
 
   useEffect(() => {
-    setMaterialId('');
+    if (!prefill.current) setMaterialId('');
     setMaterials([]);
     if (!factoryId) return;
     const controller = new AbortController();
@@ -55,12 +67,20 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
   }, [factoryId]);
 
   useEffect(() => {
-    setPoNumber('');
+    if (!prefill.current) setPoNumber('');
     setPos([]);
     if (!factoryId || !materialId) return;
     const controller = new AbortController();
     listPoOptions(Number(factoryId), Number(materialId), controller.signal)
-      .then(setPos)
+      .then((list) => {
+        setPos(list);
+        const pre = prefill.current;
+        prefill.current = null;
+        if (pre && pre.poNumber && list.some((p) => p.poNumber === pre.poNumber)) {
+          setPoNumber(pre.poNumber);
+          setSupplierId(pre.supplierId);
+        }
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, [factoryId, materialId]);
@@ -96,9 +116,14 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
   return (
     <Dialog title={d.title} onClose={onClose} wide>
       <form onSubmit={submit} className="flex flex-col gap-3">
+        {prefillProp?.missingPo && (
+          <p role="status" className={ALERT_WARN}>
+            {d.poGone(prefillProp.missingPo)}
+          </p>
+        )}
         <Field label={d.factory}>
           {(c) => (
-            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
+            <Select {...c} value={factoryId} onChange={(e) => ((prefill.current = null), setFactoryId(e.target.value))}>
             <option value="">{d.chooseFactory}</option>
             {factories.map((f) => (
               <option key={f.factoryId} value={f.factoryId}>
@@ -111,7 +136,7 @@ export function AddLineDialog({ defaultFactoryId, onClose, onAdd }: { defaultFac
         </Field>
         <Field label={d.material}>
           {(c) => (
-            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
+            <Select {...c} value={materialId} onChange={(e) => ((prefill.current = null), setMaterialId(e.target.value))} disabled={!factoryId}>
             <option value="">{factoryId ? d.chooseMaterial : d.chooseFactoryFirst}</option>
             {materials.map((m) => (
               <option key={m.materialId} value={m.materialId}>

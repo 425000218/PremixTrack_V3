@@ -37,7 +37,7 @@ Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô 
 
 ## Đề xuất ô cặp mở khung chi tiết trên bảng Vị thế (chủ dự án duyệt 15/11/2026)
 
-Chưa code (PR #133).
+Đã code 15/11/2026 (`AC-VIE-01.5`; hàm dựng đường dẫn `positionOpenPath` ở `client/src/position/pairLinks.ts`).
 
 - Story, AC: US-VIE-01 `AC-VIE-01.5` (hiện thực đúng `AC-VIE-01.2`; code hiện nay nhảy sang `/position/detail`). Flow: UF-09 (điểm vào từ Bảng điều khiển).
 - I-P-O: không thêm API. Ô cặp của ma trận đổi đích sang `/position?snapshotDate=…&open=<factoryId>-<materialId>`; phần mở khung thuộc `AC-POS-01.22` (M04). Trang `/position/detail` giữ nguyên.

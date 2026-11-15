@@ -6,6 +6,7 @@
 // Giao diện thương hiệu (M4a, US-ALL-06): ô tổng quan, ô bản đồ nhiệt và chú giải đều có biểu tượng riêng của mức (cùng bộ với LevelBadge) bên cạnh màu và số.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { positionOpenPath } from '../position/pairLinks';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -340,7 +341,7 @@ export function DashboardPage() {
                             return (
                               <td key={f.factoryId} className="p-0">
                                 <Link
-                                  to={`/position/detail?factoryId=${c.factoryId}&materialId=${c.materialId}${snapshotDate ? `&snapshotDate=${snapshotDate}` : ''}`}
+                                  to={positionOpenPath(snapshotDate, c.factoryId, c.materialId)}
                                   data-level={c.level}
                                   className={`flex items-center justify-center gap-1 rounded px-1 py-1.5 text-center text-xs font-semibold tabular-nums hover:outline-2 hover:outline-offset-1 hover:outline-primary max-md:min-h-10 ${FOCUS_RING} ${LEVEL_CLASS[c.level]}`}
                                   title={`${m.materialCode} · ${f.factoryCode}: ${levelLabel(t, c.level)}${problems.length ? ` · ${problems.map((p) => flagLabel(t, p)).join(', ')}` : ''}`}

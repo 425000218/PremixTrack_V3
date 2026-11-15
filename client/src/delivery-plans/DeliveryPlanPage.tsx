@@ -6,6 +6,7 @@
 // Chữ qua t, số và ngày qua fmt (US-ALL-04). Thông báo, lỗi do client sinh cất dạng hàm `(t) => chữ` (heldMessage.ts) và dịch lúc vẽ; lời giải thích
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -15,8 +16,9 @@ import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN } from '../ui/styles';
-import { AddLineDialog, type NewLine } from './AddLineDialog';
-import { getSuggestions, getWeek, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
+import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath } from '../position/pairLinks';
+import { AddLineDialog, type AddLinePrefill, type NewLine } from './AddLineDialog';
+import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
 import { OverPoBanner } from './OverPoBanner';
 import { exportPlanXlsx, planExportFileName } from './planExport';
@@ -107,6 +109,18 @@ export function DeliveryPlanPage() {
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  // Vào từ chi tiết cặp ở Vị thế (AC-SUP-06.10 → .14): tham số URL chỉ đọc MỘT lần lúc mở trang, sai định dạng thì bỏ.
+  const [searchParams] = useSearchParams();
+  const [link] = useState(() => parseDeliveryPlanLink(searchParams));
+  const hasLink = link.factoryId !== '';
+  /** Chưa kiểm xong cặp trên URL thì chưa tải lưới (tránh tải lưới "tất cả" rồi tải lại theo cặp). */
+  const [linkReady, setLinkReady] = useState(!hasLink);
+  const linkPending = useRef(false); // true: cặp trên URL hợp lệ, đang chờ lưới của cặp để quyết định mở hộp hay tô dòng
+  const [linkValid, setLinkValid] = useState(false); // cặp trên URL đã qua kiểm phạm vi và theo dõi: chỉ khi đó mới có nút quay lại
+  const [loadedScope, setLoadedScope] = useState('');
+  const [prefill, setPrefill] = useState<AddLinePrefill | null>(null);
+  const [highlightKey, setHighlightKey] = useState<string | null>(null);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
@@ -114,7 +128,28 @@ export function DeliveryPlanPage() {
     listCatalog('/suppliers', 'pageSize=all&sort=supplierName').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
   }, []);
 
+  // AC-SUP-06.11, .12: cặp trên URL phải thuộc nhà máy trong phạm vi và đang theo dõi; sai một điều kiện thì bỏ cả cặp, trang mở như vào từ menu.
   useEffect(() => {
+    if (!hasLink) return;
+    let alive = true;
+    Promise.all([listFactoryOptions(), listCatalog('/factory-materials', `factoryId=${link.factoryId}&pageSize=all&sort=materialCode`)])
+      .then(([fs, fm]) => {
+        const valid = fs.some((f) => String(f.factoryId) === link.factoryId) && fm.data.some((m) => String(m.materialId) === link.materialId && m.isActive);
+        if (!alive || !valid) return;
+        linkPending.current = true;
+        setLinkValid(true);
+        setFactoryId(link.factoryId);
+        setMaterialId(link.materialId);
+      })
+      .catch(() => undefined)
+      .finally(() => alive && setLinkReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [hasLink, link.factoryId, link.materialId]);
+
+  useEffect(() => {
+    if (!linkReady) return;
     const controller = new AbortController();
     setLoading(true);
     setLoadError(null);
@@ -123,6 +158,7 @@ export function DeliveryPlanPage() {
       .then((data) => {
         const lines = data.lines.map(fromServer);
         setWeek(data);
+        setLoadedScope(`${weekRequest}|${factoryId}|${materialId}`);
         setDraft(lines);
         setBaseline(toBaseline(lines));
         setSaveErrors([]);
@@ -140,7 +176,7 @@ export function DeliveryPlanPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [weekRequest, factoryId, materialId, reloadKey]);
+  }, [linkReady, weekRequest, factoryId, materialId, reloadKey]);
 
   const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
   const dirty = changed > 0;
@@ -282,8 +318,50 @@ export function DeliveryPlanPage() {
     }
   }
 
+  // AC-SUP-06.11, .12, .14: lưới của cặp trên URL đã tải xong thì mở hộp "Thêm dòng" điền sẵn, hoặc tô dòng đã có. Chỉ chạy một lần; thiếu delivery-plan.edit thì chỉ lọc.
+  useEffect(() => {
+    if (!linkPending.current || loading || loadError || week === null) return;
+    if (loadedScope !== `${weekRequest}|${link.factoryId}|${link.materialId}`) return;
+    const factory = Number(link.factoryId);
+    const material = Number(link.materialId);
+    let alive = true;
+    const run = async () => {
+      let poOptions: Awaited<ReturnType<typeof listPoOptions>> = [];
+      if (canEdit && link.po) {
+        try {
+          poOptions = await listPoOptions(factory, material);
+        } catch {
+          poOptions = [];
+        }
+      }
+      if (!alive) return;
+      linkPending.current = false;
+      const action = decideDeliveryPlanLinkAction({ canEdit, link, poOptions, lines: draft, factoryId: factory, materialId: material });
+      if (action.kind === 'highlight') {
+        setHighlightKey(action.lineKey);
+        setNotice(held((m) => m.deliveryPlans.fromPosition.existing(link.po)));
+      } else if (action.kind === 'dialog') {
+        setPrefill({ factoryId: link.factoryId, materialId: link.materialId, poNumber: action.poNumber, supplierId: action.supplierId, missingPo: action.missingPo });
+        setAdding(true);
+      }
+    };
+    void run();
+    return () => {
+      alive = false;
+    };
+  }, [loading, loadError, week, loadedScope, weekRequest, link, canEdit, draft]);
+
+  // Tô dòng đã có: cuộn tới giữa vùng cuộn của lưới, bỏ tô sau 6 giây.
+  useEffect(() => {
+    if (!highlightKey) return;
+    gridRef.current?.querySelector(`[data-line-key="${highlightKey}"]`)?.scrollIntoView({ block: 'center' });
+    const timer = window.setTimeout(() => setHighlightKey(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [highlightKey, view.rows.length]);
+
   function addLine(line: NewLine) {
     setAdding(false);
+    setPrefill(null);
     setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
   }
 
@@ -335,6 +413,13 @@ export function DeliveryPlanPage() {
         }
         actions={
           <>
+            {link.fromPosition && linkValid && (
+              <Button onClick={() => guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId)))}>
+                {dp.fromPosition.back(
+                  [factories.find((f) => String(f.factoryId) === link.factoryId)?.factoryCode, materials.find((m) => String(m.materialId) === link.materialId)?.materialCode].filter(Boolean).join(' · '),
+                )}
+              </Button>
+            )}
             <Button disabled={!week || exportTrips.length === 0 || exporting} onClick={() => void exportExcel()} title={dp.xlsx.title}>
               {dp.xlsx.button}
             </Button>
@@ -478,6 +563,7 @@ export function DeliveryPlanPage() {
                     editable={editable}
                     shortVisible={!dirty}
                     cellErrors={cellErrors}
+                    highlighted={l.key === highlightKey}
                     baseline={baseline}
                     todayIndex={days.indexOf(today)}
                     onCell={setCell}
@@ -512,7 +598,17 @@ export function DeliveryPlanPage() {
       </Card>
 
       {snapshotOpen && week && <SnapshotDialog weekStart={week.weekStart} todayIso={today} timeZone={timeZone} unsaved={dirty} onClose={() => setSnapshotOpen(false)} />}
-      {adding && <AddLineDialog defaultFactoryId={factoryId} onClose={() => setAdding(false)} onAdd={addLine} />}
+      {adding && (
+        <AddLineDialog
+          defaultFactoryId={factoryId}
+          prefill={prefill ?? undefined}
+          onClose={() => {
+            setAdding(false);
+            setPrefill(null);
+          }}
+          onAdd={addLine}
+        />
+      )}
     </section>
   );
 }
@@ -523,6 +619,7 @@ function PlanRows({
   editable,
   shortVisible,
   cellErrors,
+  highlighted,
   baseline,
   todayIndex,
   onCell,
@@ -536,6 +633,8 @@ function PlanRows({
   /** Còn thiếu do server tính lúc tải; sửa ô thì số cũ không còn đúng nên chỉ hiện khi chưa có thay đổi nào. */
   shortVisible: boolean;
   cellErrors: Set<string>;
+  /** Dòng được tô vì vào từ "+ Lịch giao" mà PO đã có dòng trong tuần (AC-SUP-06.11). */
+  highlighted: boolean;
   baseline: Baseline;
   todayIndex: number;
   onCell(key: string, day: number, value: string): void;
@@ -551,11 +650,13 @@ function PlanRows({
   const shortOk = line.short !== null && shortVisible;
   // Dòng nháp "Đề xuất": vạch vàng bên trái (nền ô dính phải đặc nên không tô cả hàng).
   const draftEdge = line.draft ? 'border-l-4 border-l-highlight' : 'border-l-4 border-l-transparent';
+  // Dòng được tô: ô dính trái phải đặc (đè nội dung cuộn bên dưới) nên dùng màu nền đặc của theme + vạch vàng; các ô còn lại phủ nhẹ màu nhấn.
+  const mark = highlighted ? 'bg-primary-tint! border-l-highlight!' : '';
   const todayCol = (d: number) => (d === todayIndex ? 'bg-primary-tint' : '');
   return (
     <>
-      <tr className="group">
-        <td className={`${COL1} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
+      <tr className={`group ${highlighted ? 'bg-highlight/20' : ''}`} data-line-key={line.key}>
+        <td className={`${COL1} ${mark} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
           {/* Mã + chip nhà máy một dòng, tên NL hai dòng, tooltip đủ tên (AC-SUP-06.8; nợ UI 06/11: tên bị cắt). */}
           <div className="flex items-center gap-1.5 font-semibold">
             <span title={`${t.deliveryPlans.filter.factory}: ${line.factoryCode}`} className="shrink-0 whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
@@ -625,8 +726,8 @@ function PlanRows({
           </td>
         )}
       </tr>
-      <tr className={muted}>
-        <td className={`${COL1} ${draftEdge} px-3 pb-1`}>{g.received}</td>
+      <tr className={`${muted} ${highlighted ? 'bg-highlight/20' : ''}`}>
+        <td className={`${COL1} ${mark} ${draftEdge} px-3 pb-1`}>{g.received}</td>
         <td className={`${COL2} xl:z-[1]`} />
         {line.received.map((v, d) => (
           <td key={d} className={`px-2 pb-1 text-right ${todayCol(d)}`}>
@@ -636,8 +737,8 @@ function PlanRows({
         <td className="px-2 pb-1 text-right">{tons(receivedTotal)}</td>
         {editable && <td className={ACT} />}
       </tr>
-      <tr className={muted}>
-        <td className={`${COL1} ${draftEdge} px-3 pb-2`}>{g.short}</td>
+      <tr className={`${muted} ${highlighted ? 'bg-highlight/20' : ''}`}>
+        <td className={`${COL1} ${mark} ${draftEdge} px-3 pb-2`}>{g.short}</td>
         <td className={`${COL2} xl:z-[1]`} />
         {line.cells.map((_, d) => (
           <td key={d} className={`px-2 pb-2 text-right ${todayCol(d)} ${shortOk && line.short![d] < 0 ? 'text-warning' : ''}`}>
