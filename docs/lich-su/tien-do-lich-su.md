@@ -929,3 +929,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #133 (chỉ tài liệu): AC-LOC-02.6 → .8, AC-LOC-03.6, .7, AC-POS-01.21, .22, AC-SUP-06.10 → .14, AC-VIE-01.5; UF-09 thêm hai nhánh; 13 dòng truy vết.
 - Chủ dự án chốt 15/11 ba điểm khác FE: không tự điền số lượng vào ô ngày (G3), tuần mở ra là tuần mặc định, không tô dòng "vừa lưu". Ngữ cảnh đi lại đặt trên URL (`open=`, `from=position`), không giữ trong bộ nhớ như FE.
 - Gói module M04, M05, M06, M07 thêm mục I-P-O cho 13 AC (PR tiến độ này). Không API, SP, quyền mới. Code chia hai task chỉ client; nhóm ưu tiên 3 (mục "Đề nghị mua đang gửi", "Lịch giao của cặp", thanh nhảy mục) chưa có AC.
+
+## L13. 15/11/2026 (tối): code 13 AC chi tiết cặp (PR #135, #136)
+
+- Hai phiên task (Sonnet, worktree riêng), chỉ client, không SP, API, quyền hay thư viện mới. Phiên điều phối xem danh sách file, mô tả PR, chờ CI xanh trên commit cuối rồi merge.
+- PR #135 (`1aef03e`), 6 AC: `DemandOverrideSection.tsx` thành một khối một nút "Sửa" (chọn tháng trong hộp thoại), lịch sử gập hai dòng mỗi mục; bảng PO ở khung trượt chỉ mã NCC (tooltip tên), ẩn "Trạng thái dòng"; nút "Khóa hàng" (`CreateBlockDialog` nhận cặp chỉ đọc và ngày chốt đang xem) và "Mở khóa". Thêm `position/detailLogic.ts`, test `positionDetailActions.test.ts` 27 ca. Đo (API giả): bảng PO 678 / 678 px, lịch sử 678 / 678 và 301 / 301 px.
+- PR #136 (`ca402ca`), 7 AC: `open=<factoryId>-<materialId>` mở khung trượt (gỡ bằng replace khi đóng), ô ma trận Bảng điều khiển đổi đích, nút "+ Lịch giao" và "Thêm lịch giao (PO bổ sung sau)", Kế hoạch giao đọc `factoryId`, `materialId`, `po`, `from` từ URL (lọc sẵn, mở sẵn hộp "Thêm dòng", đã có dòng thì tô), nút "← Quay lại Vị thế". Thêm `position/pairLinks.ts`, test `positionPlanLinks.test.ts` 35 ca. `npm test` 3320 PASS.
+- Lỗi cũ sửa ở #136: `filtersFromUrl` trong `PositionPage.tsx` viết `/^d{4}-d{2}-d{2}$/` và `/^d+$/` (thiếu `\`), nên `snapshotDate`, `factoryId` trên URL luôn bị bỏ (thẻ mức ở Bảng điều khiển sang Vị thế không giữ ngày chốt, nhà máy). Phiên điều phối đã xác nhận lỗi trên `dev` trước khi merge.
+- Còn lại: chưa deploy, chưa kiểm trên dữ liệu thật; Back của trình duyệt sau "Quay lại Vị thế" mở lại hộp "Thêm dòng" (ghi ở 3l).
