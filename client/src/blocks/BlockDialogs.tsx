@@ -34,15 +34,24 @@ function useFocusFirstInvalid(error: BlockFieldError | null) {
   return form;
 }
 
-export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSaved(block: Block): void }) {
+/** Cặp cố định khi mở từ chi tiết cặp (AC-LOC-02.6): điền sẵn, không đổi được. */
+export interface FixedBlockPair {
+  factoryId: number;
+  factoryCode: string;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+}
+
+export function CreateBlockDialog({ onClose, onSaved, pair, defaultStartDate }: { onClose(): void; onSaved(block: Block): void; pair?: FixedBlockPair; /** Ngày khóa mặc định (ngày chốt đang xem); không truyền thì lấy ngày chốt mới nhất. */ defaultStartDate?: string }) {
   const { t, fmt } = useI18n();
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
-  const [factoryId, setFactoryId] = useState('');
-  const [materialId, setMaterialId] = useState('');
+  const [factoryId, setFactoryId] = useState(pair ? String(pair.factoryId) : '');
+  const [materialId, setMaterialId] = useState(pair ? String(pair.materialId) : '');
   const [kg, setKg] = useState('');
   const [reason, setReason] = useState('');
-  const [startDate, setStartDate] = useState('');
+  const [startDate, setStartDate] = useState(defaultStartDate ?? '');
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<BlockFieldError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,12 +64,13 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   }, [factoryId, materialId, kg, startDate, t]);
 
   useEffect(() => {
-    listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    // Ngày bắt đầu mặc định = ngày chốt mới nhất (đặc tả 5.6).
-    listSnapshotDates().then((d) => setStartDate((cur) => cur || d[0] || '')).catch(() => undefined);
-  }, []);
+    if (!pair) listFactoryOptions().then(setFactories).catch(() => setFactories([]));
+    // Ngày bắt đầu mặc định = ngày chốt đang xem (từ chi tiết cặp) hoặc ngày chốt mới nhất (đặc tả 5.6).
+    if (!defaultStartDate) listSnapshotDates().then((d) => setStartDate((cur) => cur || d[0] || '')).catch(() => undefined);
+  }, [pair, defaultStartDate]);
 
   useEffect(() => {
+    if (pair) return; // cặp cố định: không có ô chọn nên không cần tải danh sách NL
     setMaterialId('');
     setMaterials([]);
     if (!factoryId) return;
@@ -69,7 +79,7 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
       .then((res) => setMaterials(res.data.filter((m) => m.isActive)))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [factoryId]);
+  }, [factoryId, pair]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -91,30 +101,39 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   return (
     <Dialog title={t.blocks.create.title} onClose={onClose} wide>
       <form ref={form} noValidate className="flex flex-col gap-3" onSubmit={submit}>
-        <Field label={t.blocks.create.factory} error={fieldErr('factoryId')}>
-          {(c) => (
-            <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
-            <option value="">{t.blocks.create.pickFactory}</option>
-            {factories.map((f) => (
-              <option key={f.factoryId} value={f.factoryId}>
-                {f.factoryCode}
-              </option>
-            ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={t.blocks.create.material} error={fieldErr('materialId')}>
-          {(c) => (
-            <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
-            <option value="">{t.blocks.create.pickMaterial}</option>
-            {materials.map((m) => (
-              <option key={m.materialId} value={m.materialId}>
-                {m.materialCode} — {m.materialName}
-              </option>
-            ))}
-            </Select>
-          )}
-        </Field>
+        {pair ? (
+          <>
+            <Field label={t.blocks.create.factory}>{(c) => <Input {...c} readOnly value={pair.factoryCode} />}</Field>
+            <Field label={t.blocks.create.material}>{(c) => <Input {...c} readOnly value={`${pair.materialCode} — ${pair.materialName}`} />}</Field>
+          </>
+        ) : (
+          <>
+            <Field label={t.blocks.create.factory} error={fieldErr('factoryId')}>
+              {(c) => (
+                <Select {...c} value={factoryId} onChange={(e) => setFactoryId(e.target.value)}>
+                  <option value="">{t.blocks.create.pickFactory}</option>
+                  {factories.map((f) => (
+                    <option key={f.factoryId} value={f.factoryId}>
+                      {f.factoryCode}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label={t.blocks.create.material} error={fieldErr('materialId')}>
+              {(c) => (
+                <Select {...c} value={materialId} onChange={(e) => setMaterialId(e.target.value)} disabled={!factoryId}>
+                  <option value="">{t.blocks.create.pickMaterial}</option>
+                  {materials.map((m) => (
+                    <option key={m.materialId} value={m.materialId}>
+                      {m.materialCode} — {m.materialName}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </>
+        )}
         <Field label={t.blocks.create.kg} error={fieldErr('kg')}>
           {(c) => <Input {...c} type="number" min={1} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} />}
         </Field>
@@ -139,7 +158,10 @@ export function CreateBlockDialog({ onClose, onSaved }: { onClose(): void; onSav
   );
 }
 
-export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Block; onClose(): void; onSaved(block: Block): void }) {
+/** Phần của lệnh khóa mà hộp thoại cần: dùng được cả với dòng của trang Tồn bị khóa lẫn dòng trong chi tiết cặp (AC-LOC-02.7). */
+export type ReleasableBlock = Pick<Block, 'blockId' | 'factoryCode' | 'materialCode' | 'materialName' | 'blockedKg' | 'startDate'>;
+
+export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: ReleasableBlock; onClose(): void; onSaved(block: Block): void }) {
   const { t, fmt } = useI18n();
   const { user } = useAuth();
   const [endDate, setEndDate] = useState(block.startDate);

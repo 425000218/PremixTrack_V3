@@ -1,0 +1,45 @@
+// Logic thuần của chi tiết cặp (US-LOC-03, US-LOC-02, US-POS-01): chọn tháng mặc định, nút nào hiện, cột nào hiện theo khung.
+// Không gọi API, không tính số nghiệp vụ (G3): chỉ chọn từ dữ liệu server đã trả. Server vẫn là nơi kiểm quyền và phạm vi (G5);
+// ở đây chỉ quyết định hiện hay ẩn nút.
+import type { EditableMonth } from './demandOverrideApi';
+
+/** 'YYYY-MM-DD' → 'YYYY-MM-01': tháng của ngày chốt (khóa tháng của server). */
+export const monthOfSnapshot = (snapshotDate: string): string => `${snapshotDate.slice(0, 7)}-01`;
+
+/**
+ * Tháng mặc định của hộp Sửa (AC-LOC-03.6): tháng của ngày chốt đang xem; tháng đó không còn sửa được thì tháng đầu tiên server trả.
+ * Không có tháng nào sửa được thì null (chưa nạp ngày chốt).
+ */
+export function defaultEditableMonth(months: readonly EditableMonth[], snapshotDate: string | null | undefined): EditableMonth | null {
+  if (months.length === 0) return null;
+  const wanted = snapshotDate ? monthOfSnapshot(snapshotDate) : null;
+  return months.find((m) => m.periodMonth === wanted) ?? months[0];
+}
+
+/** Nút "Bỏ sửa tay" chỉ khi tháng đang có sửa tay; "Dùng Forecast mới" chỉ khi cặp mang cờ FORECAST_NEWER_THAN_OVERRIDE (AC-LOC-03.6). */
+export function demandActions(month: EditableMonth | null, forecastNewer: boolean): { edit: boolean; clear: boolean; useForecast: boolean } {
+  return {
+    edit: month !== null,
+    clear: month?.hasActiveOverride === true,
+    useForecast: month?.hasActiveOverride === true && forecastNewer,
+  };
+}
+
+interface Actor {
+  permissions: readonly string[];
+  factoryScope: string;
+  factoryIds: readonly number[];
+}
+
+const inScope = (user: Actor, factoryId: number) => user.factoryScope === 'ALL' || user.factoryIds.includes(factoryId);
+
+/** Nút "Khóa hàng": cần `block.create` và cặp thuộc nhà máy được gán (AC-LOC-02.6, AC-LOC-02.8). */
+export const canShowCreateBlock = (user: Actor | null, factoryId: number): boolean =>
+  user !== null && user.permissions.includes('block.create') && inScope(user, factoryId);
+
+/** Nút "Mở khóa": cần `block.release`, cặp trong phạm vi và lệnh chưa có ngày mở (AC-LOC-02.7, AC-LOC-02.8). */
+export const canShowReleaseBlock = (user: Actor | null, factoryId: number, endDate: string | null): boolean =>
+  user !== null && endDate === null && user.permissions.includes('block.release') && inScope(user, factoryId);
+
+/** Bảng "PO chưa giao": cột "Trạng thái dòng" chỉ hiện ở trang đầy đủ, khung trượt ẩn để không cuộn ngang (AC-POS-01.21). */
+export const showPoLineStatus = (layout: 'page' | 'drawer'): boolean => layout === 'page';

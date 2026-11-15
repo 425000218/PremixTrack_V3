@@ -446,7 +446,7 @@ export function PositionPage() {
             </>
           }
         >
-          <PositionDetailBody key={selectedId} factoryId={String(selected.factoryId)} materialId={String(selected.materialId)} snapshotDate={effectiveDate || undefined} layout="drawer" />
+          <PositionDetailBody key={selectedId} factoryId={String(selected.factoryId)} materialId={String(selected.materialId)} snapshotDate={effectiveDate || undefined} layout="drawer" onChanged={() => setReloadKey((k) => k + 1)} />
         </Drawer>
       )}
     </section>

@@ -3,14 +3,17 @@
 // ngày hết hàng, tiêu hao/ngày) nằm trên cùng. Thứ tự: số chính → tồn kho và nhu cầu → dự phóng → đơn hàng và vận chuyển → khóa tồn.
 // 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi. Chữ qua t, số và ngày qua fmt (US-ALL-04);
 // thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4). Công thức ở server (G3), đây chỉ hiển thị.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
+import { useAuth } from '../auth/AuthProvider';
+import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../blocks/BlockDialogs';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
+import { canShowCreateBlock, canShowReleaseBlock, showPoLineStatus } from './detailLogic';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -75,18 +78,28 @@ export interface PositionDetailBodyProps {
   snapshotDate?: string;
   /** page: có tiêu đề h1 của cặp; drawer: tiêu đề đã nằm ở Drawer nên bỏ. */
   layout: 'page' | 'drawer';
+  /** Gọi sau khi sửa nhu cầu hoặc khóa / mở khóa xong, để màn chứa (bảng Vị thế phía sau khung trượt) tải lại số đã tính. */
+  onChanged?(): void;
 }
 
-export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout }: PositionDetailBodyProps) {
+export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged }: PositionDetailBodyProps) {
   const { t, kg, doi, date } = useDisplay();
+  const { user } = useAuth();
   const d = t.position.detail;
   const [detail, setDetail] = useState<PositionDetail | null>(null);
   const [error, setError] = useState<Failure | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  // Hộp thoại khóa / mở khóa mở từ mục "Lệnh khóa" (AC-LOC-02.6, AC-LOC-02.7); notice là thông báo sau khi lưu.
+  const [blockDialog, setBlockDialog] = useState<null | { kind: 'create' } | { kind: 'release'; block: ReleasableBlock }>(null);
+  const [notice, setNotice] = useState<((m: typeof t) => string) | null>(null);
   // Lọc bảng TO theo kho đi (Q-061 a): chỉ lọc dữ liệu đã có trên màn hình, không gọi thêm API; '' = tất cả.
   const [transitFrom, setTransitFrom] = useState('');
-  useEffect(() => setTransitFrom(''), [factoryId, materialId, snapshotDate]);
+  useEffect(() => {
+    setTransitFrom('');
+    setNotice(null);
+    setBlockDialog(null);
+  }, [factoryId, materialId, snapshotDate]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,6 +124,16 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const emptyList = <p className="text-sm text-fg-muted">{d.emptyList}</p>;
 
   const p = detail?.position;
+  const lockPair = useMemo(
+    () => (p ? { factoryId: p.factoryId, factoryCode: p.factoryCode, materialId: p.materialId, materialCode: p.materialCode, materialName: p.materialName } : null),
+    [p?.factoryId, p?.factoryCode, p?.materialId, p?.materialCode, p?.materialName], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const changed = () => {
+    setReloadKey((k) => k + 1);
+    onChanged?.();
+  };
+  const drawer = layout === 'drawer';
+  const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
   const transitAll = detail?.lines.inTransit ?? [];
   const transitFromOptions = [...new Set(transitAll.map((x) => x.fromFactoryCode))].sort();
@@ -181,8 +204,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <DemandOverrideSection
               factoryId={p.factoryId}
               materialId={p.materialId}
+              snapshotDate={detail.snapshotDate}
+              usedKg={p.demandMonthKg}
+              override={p.demandOverride}
               forecastNewer={p.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE')}
-              onSaved={() => setReloadKey((k) => k + 1)}
+              onSaved={changed}
             />
 
             <Section title={d.thresholds.title}>
@@ -204,8 +230,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               {detail.lines.purchaseOrders.length === 0 ? (
                 emptyList
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-max text-left text-sm">
+                <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
+                  <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
                     <thead className={HEAD}>
                       <tr>
                         <th className={TH}>{d.po.poNumber}</th>
@@ -213,7 +239,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                         <th className={`${TH} text-right`}>{d.po.remaining}</th>
                         <th className={TH}>{d.po.created}</th>
                         <th className={TH}>{d.po.age}</th>
-                        <th className={TH}>{d.po.status}</th>
+                        {showPoLineStatus(layout) && <th className={TH}>{d.po.status}</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -221,7 +247,19 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                         <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
                           <td className={TD}>{l.poNumber}</td>
                           <td className={TD}>
-                            {l.supplierCode} · {l.supplierName}
+                            {drawer ? (
+                              // Khung trượt chỉ hiện mã NCC; tên đầy đủ hiện khi rê chuột hoặc nhận tiêu điểm (AC-POS-01.21).
+                              <span tabIndex={0} title={l.supplierName ?? undefined} aria-label={`${l.supplierCode} · ${l.supplierName}`} className={`group relative cursor-help rounded ${FOCUS_RING}`}>
+                                {l.supplierCode}
+                                <span aria-hidden="true" className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-max max-w-56 rounded border border-line bg-surface-raised px-2 py-1 text-xs text-fg group-hover:block group-focus:block">
+                                  {l.supplierName}
+                                </span>
+                              </span>
+                            ) : (
+                              <>
+                                {l.supplierCode} · {l.supplierName}
+                              </>
+                            )}
                           </td>
                           <td className={`${TD} text-right`}>{kg(l.remainingKg)}</td>
                           <td className={TD}>{date(l.createdDate)}</td>
@@ -229,7 +267,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                             {formatAge(t, l.age)}
                             {l.lateReceipt && <span className="ml-2 rounded border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
                           </td>
-                          <td className={TD}>{l.lineStatus ?? t.position.dash}</td>
+                          {showPoLineStatus(layout) && <td className={TD}>{l.lineStatus ?? t.position.dash}</td>}
                         </tr>
                       ))}
                     </tbody>
@@ -319,17 +357,34 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <Group title={d.group.blocks}>
             <Section title={d.blocks.title(detail.lines.blocks.length)}>
+              {notice && (
+                <p role="status" className={ALERT_OK}>
+                  {notice(t)}
+                </p>
+              )}
+              {canShowCreateBlock(user, p.factoryId) && (
+                <div>
+                  <Button variant="primary" onClick={() => setBlockDialog({ kind: 'create' })}>
+                    {d.blocks.lock}
+                  </Button>
+                </div>
+              )}
               {detail.lines.blocks.length === 0 ? (
                 emptyList
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-max text-left text-sm">
+                <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
+                  <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
                     <thead className={HEAD}>
                       <tr>
                         <th className={`${TH} text-right`}>{d.blocks.kg}</th>
                         <th className={TH}>{d.blocks.reason}</th>
                         <th className={TH}>{d.blocks.from}</th>
                         <th className={TH}>{d.blocks.to}</th>
+                        {anyRelease && (
+                          <th className={TH}>
+                            <span className="sr-only">{d.blocks.actions}</span>
+                          </th>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
@@ -339,6 +394,15 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                           <td className={TD}>{b.reason ?? t.position.dash}</td>
                           <td className={TD}>{date(b.startDate)}</td>
                           <td className={TD}>{b.endDate ? date(b.endDate) : d.blocks.open}</td>
+                          {anyRelease && (
+                            <td className={`${TD} text-right`}>
+                              {canShowReleaseBlock(user, p.factoryId, b.endDate) && (
+                                <Button onClick={() => setBlockDialog({ kind: 'release', block: { blockId: b.blockId, factoryCode: p.factoryCode, materialCode: p.materialCode, materialName: p.materialName, blockedKg: b.blockedKg, startDate: b.startDate } })}>
+                                  {d.blocks.release}
+                                </Button>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -347,6 +411,30 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               )}
             </Section>
           </Group>
+
+          {blockDialog?.kind === 'create' && lockPair && (
+            <CreateBlockDialog
+              pair={lockPair}
+              defaultStartDate={detail.snapshotDate}
+              onClose={() => setBlockDialog(null)}
+              onSaved={() => {
+                setBlockDialog(null);
+                setNotice(() => (m: typeof t) => m.position.detail.blocks.created);
+                changed();
+              }}
+            />
+          )}
+          {blockDialog?.kind === 'release' && (
+            <ReleaseBlockDialog
+              block={blockDialog.block}
+              onClose={() => setBlockDialog(null)}
+              onSaved={() => {
+                setBlockDialog(null);
+                setNotice(() => (m: typeof t) => m.position.detail.blocks.released);
+                changed();
+              }}
+            />
+          )}
         </>
       )}
     </div>
