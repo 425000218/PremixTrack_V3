@@ -132,7 +132,13 @@ flowchart TD
   N -- "Không" --> O["400, nêu lỗi, không ghi"] --> M
   N -- "Có" --> P["Thêm một dòng mới (không sửa dòng cũ), ghi nhật ký giá trị cũ và mới"]
   P --> Q["Tính lại DOI, mức; hiện cờ nhu cầu sửa tay"] --> I
+  I --> R{"Muốn khóa hàng hoặc mở khóa ngay tại chi tiết cặp?"}
+  R -- "Có, đủ quyền và trong phạm vi" --> S["Hộp thoại khóa (cặp điền sẵn, ngày chốt đang xem) hoặc mở khóa: tiếp UF-04"]
+  S --> T["Lưu xong: tải lại chi tiết cặp và bảng Vị thế"] --> I
+  R -- "Không có quyền" --> U["Không hiện nút; API vẫn 403"] --> Z2
 ```
+
+Nhánh R → T (AC-LOC-02.6 → AC-LOC-02.8) và bố cục gọn của mục "Nhu cầu tháng" (AC-LOC-03.6, AC-LOC-03.7), bảng PO không cuộn ngang (AC-POS-01.21): chủ dự án duyệt 15/11/2026, **chưa code**. Luật khóa, mở khóa không đổi (UF-04).
 
 ## 6. UF-10 Tài khoản: tạo, khóa, xóa (US-ADM-01, US-ADM-02; A6, A7, D3)
 
