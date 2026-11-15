@@ -43,3 +43,12 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 - Chỉ giao diện (`client/src/delivery-plans/`): chép từ bản FE `planExport.ts` (hàm `planExportRows` kèm test), `snapshotCanvas.ts`, `zipStore.ts`; dựng lại hộp thoại theo khung bản 3 (#100). Bỏ `snapshotStore.ts` ("Đã gửi" trong `localStorage`) vì `AC-ALL-07.4`.
 - Không thêm API, SP, bảng, quyền (`delivery-plan.view`, Q-078). Audit: không.
 - Test phải có: dựng chuyến từ `PlanLine`, xếp thứ tự, nháp có trạng thái "Nháp"; chụp lịch chỉ lấy chuyến đã lưu và đúng một NCC; ZIP đúng số ảnh; ảnh không chứa tồn, mức, ghi chú dòng.
+
+## Đề xuất lên lịch giao từ chi tiết cặp và quay lại Vị thế (chủ dự án duyệt 15/11/2026)
+
+Chưa code (PR #133). Chủ dự án chốt 15/11/2026 ba điểm khác bản FE: giao diện không tự điền số lượng vào ô ngày (G3), tuần mở ra là tuần mặc định của trang, không tô dòng "vừa lưu" khi quay lại Vị thế.
+
+- Story, AC: US-SUP-06 `AC-SUP-06.10` (nút "+ Lịch giao" từng dòng PO và nút chung ở chi tiết cặp), `.11` (trang đọc `factoryId`, `materialId`, `po` từ URL, lọc sẵn, mở sẵn hộp "Thêm dòng"; đã có dòng cùng khóa thì tô dòng đó), `.12` (tham số sai thì bỏ qua), `.13` (nút "← Quay lại Vị thế" khi `from=position`), `.14` (ẩn nút khi thiếu `delivery-plan.edit` hoặc ngoài phạm vi). Flow: UF-09 nhánh V → Y, tiếp UF-03.
+- I-P-O: không thêm API. Vào: tham số URL `factoryId`, `materialId`, `po`, `from`, `snapshotDate`. Xử lý ở giao diện: đặt bộ lọc, điền sẵn `AddLineDialog` (nhà máy, nguyên liệu, PO, nhà cung cấp theo PO từ `GET /delivery-plans/po-options` hiện có), hỏi bỏ nháp bằng `guard()` hiện có. Ra: chưa bấm "Lưu kế hoạch" thì chưa ghi; quay lại `/position?snapshotDate=…&open=…` (`AC-POS-01.22`, M04).
+- Chỉ giao diện: `client/src/delivery-plans/DeliveryPlanPage.tsx`, `AddLineDialog.tsx`; `client/src/position/PositionDetailBody.tsx`. SP, migration, quyền mới, audit: không.
+- Test phải có (tên ca chứa mã AC): đọc tham số URL hợp lệ và sai; hộp "Thêm dòng" điền sẵn đúng, không có số lượng; PO không còn thì "không PO" kèm thông báo; nút quay lại chỉ có khi `from=position`; thiếu quyền thì không mở hộp.

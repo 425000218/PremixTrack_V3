@@ -921,3 +921,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - Console LXC 101 (Proxmox, Chrome; chủ dự án tự đăng nhập), chỉ in dòng không bí mật: `NODE_ENV=production` đã có dòng riêng (dòng 1); dòng 15 là `IMPORT_RAW_DIR=/app/storage_data/importsNODE_ENV=production`. Sao lưu `/root/premixtrack_v3.env.bak-20261114` (600, ngoài thư mục deploy vì `rsync --delete`), `sed` khớp đúng dòng → `/app/storage_data/imports` (384 → 365 byte, giữ `runnerv3` 600).
 - `mv -T 'importsNODE_ENV=production' imports` (chưa có `imports/`): 6 thư mục con, 44 file, uid 1001.
 - Deploy `0ff5133` (run 43616404567): container Recreate; trong container `IMPORT_RAW_DIR=/app/storage_data/imports`, `NODE_ENV=production`, giới hạn 1,5 GiB. Tải lại #5832: 200, SHA-256 trùng file gốc.
+
+## L12. 15/11/2026: đối chiếu UX bản FE và bản 3, 13 AC cho chi tiết cặp (PR #133)
+
+- Chủ dự án thấy UX bản 3 chưa ổn ở chi tiết cặp. Đi thử cùng luồng bằng Playwright trên hai bản đang chạy (chủ dự án tự đăng nhập; không lưu dữ liệu): Bảng điều khiển → chi tiết cặp BD · 2300138 → khóa hàng → lịch giao → quay lại.
+- FE: 5 nút thao tác trong khung chi tiết, không bảng nào cuộn ngang, khung dài 2087 px. Bản 3: chỉ hai nút "Sửa"; lịch sử sửa tay 801 px và bảng PO 892 px trong khung 678 px; khung dài 2737 px; `/delivery-plans` không đọc bộ lọc từ URL; ô ma trận nhảy sang `/position/detail` (lệch AC-VIE-01.2).
+- PR #133 (chỉ tài liệu): AC-LOC-02.6 → .8, AC-LOC-03.6, .7, AC-POS-01.21, .22, AC-SUP-06.10 → .14, AC-VIE-01.5; UF-09 thêm hai nhánh; 13 dòng truy vết.
+- Chủ dự án chốt 15/11 ba điểm khác FE: không tự điền số lượng vào ô ngày (G3), tuần mở ra là tuần mặc định, không tô dòng "vừa lưu". Ngữ cảnh đi lại đặt trên URL (`open=`, `from=position`), không giữ trong bộ nhớ như FE.
+- Gói module M04, M05, M06, M07 thêm mục I-P-O cho 13 AC (PR tiến độ này). Không API, SP, quyền mới. Code chia hai task chỉ client; nhóm ưu tiên 3 (mục "Đề nghị mua đang gửi", "Lịch giao của cặp", thanh nhảy mục) chưa có AC.
