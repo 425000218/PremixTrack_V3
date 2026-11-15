@@ -52,3 +52,12 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 - I-P-O: bộ lọc, sắp xếp, cột đang hiện → **API xuất riêng `GET /position/export`** (chốt khi code, 14/11/2026: dựng file ở server để lấy đủ mọi trang, kiểm phạm vi nhà máy ở server, giao diện không thêm thư viện) theo mẫu `export-purchase-requests.service.ts` → file `.xlsx` ô số, ô ngày, chống công thức. **Đã code.**
 - SP: không thêm (dùng SP đọc vị thế đang có). Quyền: `position.view`, phạm vi nhà máy như màn xem (Q-078). Audit: không (chỉ đọc).
 - Test phải có: hàm thuần dựng hàng Excel (tiêu đề theo ngôn ngữ, ô số, ô ngày, chống công thức), FACTORY chỉ ra cặp nhà máy gán.
+
+## Đề xuất thao tác tại chi tiết cặp và mở khung bằng URL (chủ dự án duyệt 15/11/2026)
+
+Chưa code. Nguồn: đi thử cùng luồng trên bản FE và bản 3 ngày 15/11/2026 (PR #133).
+
+- Story, AC: US-LOC-03 `AC-LOC-03.6`, `.7` (mục "Nhu cầu tháng" một khối, lịch sử gập, không cuộn ngang); US-POS-01 `AC-POS-01.21` (bảng PO ở khung trượt không cuộn ngang), `AC-POS-01.22` (`/position?…&open=<factoryId>-<materialId>` tự mở khung). Chi tiết cặp còn là nơi đặt nút của `AC-LOC-02.6 → .8` (M06) và `AC-SUP-06.10`, `.14` (M07). Flow: UF-09 (nhánh R → T, V → Y).
+- I-P-O: không thêm API. Vào: `GET /position/detail`, `GET /demand-overrides/history` (tháng được sửa, lịch sử), tham số `open` trên URL. Xử lý ở giao diện: chọn tháng trong hộp thoại (mặc định tháng của ngày chốt đang xem, không còn thì tháng đầu tiên server trả), gập lịch sử, ẩn cột theo `layout`, đọc và gỡ `open`. Ra: `POST /demand-overrides` như hiện có; DOI, mức do server tính lại (G3).
+- Chỉ giao diện: `client/src/position/` (`PositionDetailBody.tsx`, `DemandOverrideSection.tsx`, `PositionPage.tsx`). SP, migration, bảng: không. Quyền: không thêm mã (`position.view`, `demand-override.edit`); phạm vi nhà máy do server kiểm (G5). Audit: không đổi.
+- Test phải có (tên ca chứa mã AC): mục nhu cầu chỉ một nút "Sửa", nút "Bỏ sửa tay" và "Dùng Forecast mới" theo điều kiện; lịch sử đóng mặc định, đủ 6 thông tin; khung trượt không có cột "Trạng thái dòng"; `open=` hợp lệ mở khung, sai định dạng thì bỏ qua, đóng khung gỡ `open`.

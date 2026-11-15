@@ -35,3 +35,12 @@ Domain (đã có): `blockRules` (AC-T27.01, AC-06.04, AC-T27.02, AC-06.05). Thê
 
 ## 10. Phụ thuộc
 `import` (SOH), `position` đọc lệnh khóa qua SP. Không phụ thuộc mã module khác.
+
+## Đề xuất khóa và mở khóa ngay tại chi tiết cặp (chủ dự án duyệt 15/11/2026)
+
+Chưa code (PR #133).
+
+- Story, AC: US-LOC-02 `AC-LOC-02.6` (nút "Khóa hàng", cặp điền sẵn không đổi được, ngày mặc định là ngày chốt đang xem), `AC-LOC-02.7` (nút "Mở khóa" trên dòng chưa có ngày mở), `AC-LOC-02.8` (ẩn nút khi thiếu quyền hoặc ngoài phạm vi). Flow: UF-09 nhánh R → T, luật theo UF-04.
+- I-P-O: không thêm API. Vào: cặp và ngày chốt từ chi tiết cặp, số kg, lý do. Xử lý: `POST /blocks`, `POST /blocks/:id/release` hiện có (BR-28, BR-28a, lỗi 400 / 403 / 409 hiện nguyên văn). Ra: chi tiết cặp và bảng Vị thế tải lại.
+- Chỉ giao diện: `client/src/blocks/BlockDialogs.tsx` (`CreateBlockDialog` thêm tham số cặp điền sẵn; trang Tồn bị khóa không đổi), `client/src/position/PositionDetailBody.tsx`. SP, migration: không. Quyền: `block.create`, `block.release` đã có trong ma trận. Audit: không đổi (server đã ghi).
+- Test phải có (tên ca chứa mã AC): hộp thoại mở từ chi tiết có cặp khóa cứng và ngày mặc định đúng; dòng đã có ngày mở không có nút; thiếu quyền thì không có nút.

@@ -34,3 +34,12 @@ Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô 
 
 ## 10. Phụ thuộc
 `position` (hàm tính, SP). Không phụ thuộc module khác. `data-freshness` (thanh BR-48) dùng chung ở giao diện.
+
+## Đề xuất ô cặp mở khung chi tiết trên bảng Vị thế (chủ dự án duyệt 15/11/2026)
+
+Chưa code (PR #133).
+
+- Story, AC: US-VIE-01 `AC-VIE-01.5` (hiện thực đúng `AC-VIE-01.2`; code hiện nay nhảy sang `/position/detail`). Flow: UF-09 (điểm vào từ Bảng điều khiển).
+- I-P-O: không thêm API. Ô cặp của ma trận đổi đích sang `/position?snapshotDate=…&open=<factoryId>-<materialId>`; phần mở khung thuộc `AC-POS-01.22` (M04). Trang `/position/detail` giữ nguyên.
+- Chỉ giao diện: `client/src/dashboard/DashboardPage.tsx`. SP, quyền, audit: không đổi. Phụ thuộc: làm sau hoặc cùng `AC-POS-01.22`.
+- Test phải có: đường dẫn của ô cặp có `open` và `snapshotDate` đúng.
