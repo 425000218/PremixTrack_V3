@@ -55,7 +55,7 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 
 ## Đề xuất thao tác tại chi tiết cặp và mở khung bằng URL (chủ dự án duyệt 15/11/2026)
 
-Chưa code. Nguồn: đi thử cùng luồng trên bản FE và bản 3 ngày 15/11/2026 (PR #133).
+Đã code phần AC-LOC-03.6, .7 và AC-POS-01.21 (15/11/2026); `AC-POS-01.22` (`open=`) làm ở task sau. Nguồn: đi thử cùng luồng trên bản FE và bản 3 ngày 15/11/2026 (PR #133).
 
 - Story, AC: US-LOC-03 `AC-LOC-03.6`, `.7` (mục "Nhu cầu tháng" một khối, lịch sử gập, không cuộn ngang); US-POS-01 `AC-POS-01.21` (bảng PO ở khung trượt không cuộn ngang), `AC-POS-01.22` (`/position?…&open=<factoryId>-<materialId>` tự mở khung). Chi tiết cặp còn là nơi đặt nút của `AC-LOC-02.6 → .8` (M06) và `AC-SUP-06.10`, `.14` (M07). Flow: UF-09 (nhánh R → T, V → Y).
 - I-P-O: không thêm API. Vào: `GET /position/detail`, `GET /demand-overrides/history` (tháng được sửa, lịch sử), tham số `open` trên URL. Xử lý ở giao diện: chọn tháng trong hộp thoại (mặc định tháng của ngày chốt đang xem, không còn thì tháng đầu tiên server trả), gập lịch sử, ẩn cột theo `layout`, đọc và gỡ `open`. Ra: `POST /demand-overrides` như hiện có; DOI, mức do server tính lại (G3).

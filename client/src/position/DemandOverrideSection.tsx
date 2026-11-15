@@ -1,10 +1,12 @@
-// Mục "Nhu cầu tháng" của chi tiết cặp (F04b, US-LOC-03; BR-05a, BR-05b; UF-09): trạng thái của tháng ngày chốt mới nhất và tháng sau,
-// lịch sử (mỗi lần sửa hoặc bỏ là một dòng, không sửa dòng cũ), nút Sửa / Bỏ sửa tay / Dùng Forecast mới chỉ hiện khi có quyền
-// demand-override.edit và cặp thuộc nhà máy được gán. Luật thật do server kiểm và lỗi 400 / 403 / 409 hiện nguyên văn.
+// Mục "Nhu cầu tháng" của chi tiết cặp (F04b, US-LOC-03; BR-05a, BR-05b; UF-09): MỘT khối gồm số đang dùng để tính kèm nhãn "Sửa tay" hoặc
+// "Dự báo file", người sửa, ngày áp dụng và lý do khi đang sửa tay, và một nút "Sửa" (hộp thoại có ô chọn tháng). Nút "Bỏ sửa tay" chỉ hiện khi
+// tháng đang có sửa tay, "Dùng Forecast mới" chỉ khi có cờ FORECAST_NEWER_THAN_OVERRIDE (AC-LOC-03.6). Lịch sử đóng mặc định, mỗi lần sửa là
+// mục hai dòng, không cuộn ngang ở khung trượt và ở 375 px (AC-LOC-03.7). Mỗi lần sửa hoặc bỏ là một dòng riêng, không sửa dòng cũ.
+// Nút chỉ hiện khi có quyền demand-override.edit và cặp thuộc nhà máy được gán; luật thật do server kiểm và lỗi 400 / 403 / 409 hiện nguyên văn.
 // DOI, mức tính lại ở server: lưu xong gọi onSaved để tải lại chi tiết (giao diện không tính lại, G3).
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04). Thông báo và lỗi do client sinh được giữ dạng hàm `(t) => chữ` trong state, dịch lúc vẽ,
 // nên đổi ngôn ngữ khi hộp thoại đang mở hay thông báo đang hiện vẫn đúng; lỗi do server trả giữ nguyên (AC-ALL-04.4).
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -12,9 +14,11 @@ import type { Messages } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
-import { Field, Input, Textarea } from '../ui/Field';
+import { Field, Input, Select, Textarea } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { getDemandOverrideHistory, saveDemandOverride, type DemandOverrideHistory, type DemandOverrideItem, type EditableMonth } from './demandOverrideApi';
+import { defaultEditableMonth, demandActions } from './detailLogic';
+import type { DemandOverrideInEffect } from './positionApi';
 import { useDisplay } from './positionUi';
 
 /** Chữ chọn theo ngôn ngữ lúc vẽ. Bọc trong object khi cất vào state để React không tưởng là hàm cập nhật. */
@@ -44,15 +48,27 @@ interface DialogProps {
   onSaved(message: Held): void;
 }
 
-/** Sửa nhu cầu tháng: kg ≥ 0, lý do bắt buộc, ngày áp dụng trong khoảng server cho phép. */
-function EditDemandDialog({ factoryId, materialId, month, onClose, onSaved }: DialogProps) {
+const kgOf = (m: EditableMonth) => (m.hasActiveOverride && m.current?.demandKg != null ? String(m.current.demandKg) : '');
+
+/** Sửa nhu cầu tháng: chọn tháng (các tháng server cho sửa), kg ≥ 0, lý do bắt buộc, ngày áp dụng trong khoảng server cho phép. */
+function EditDemandDialog({ factoryId, materialId, months, month: initial, onClose, onSaved }: Omit<DialogProps, 'month'> & { months: EditableMonth[]; month: EditableMonth }) {
   const { t, kg: kgText } = useDisplay();
   const dd = t.position.demand;
-  const [kg, setKg] = useState(month.hasActiveOverride && month.current?.demandKg != null ? String(month.current.demandKg) : '');
+  const [month, setMonth] = useState(initial);
+  const [kg, setKg] = useState(kgOf(initial));
   const [reason, setReason] = useState('');
-  const [effectiveDate, setEffectiveDate] = useState(month.defaultEffectiveDate);
+  const [effectiveDate, setEffectiveDate] = useState(initial.defaultEffectiveDate);
   const [error, setError] = useState<Held | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Đổi tháng thì số kg và ngày áp dụng theo tháng đó (khoảng ngày do server trả theo từng tháng).
+  function pickMonth(periodMonth: string) {
+    const next = months.find((m) => m.periodMonth === periodMonth);
+    if (!next) return;
+    setMonth(next);
+    setKg(kgOf(next));
+    setEffectiveDate(next.defaultEffectiveDate);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -75,6 +91,17 @@ function EditDemandDialog({ factoryId, materialId, month, onClose, onSaved }: Di
   return (
     <Dialog title={dd.editDialog.title(formatMonth(month.periodMonth))} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={submit}>
+        <Field label={dd.editDialog.month}>
+          {(c) => (
+            <Select {...c} value={month.periodMonth} onChange={(e) => pickMonth(e.target.value)}>
+              {months.map((m) => (
+                <option key={m.periodMonth} value={m.periodMonth}>
+                  {formatMonth(m.periodMonth)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <Field label={dd.editDialog.kg}>
           {(c) => <Input {...c} type="number" min={0} step={1} inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value)} required />}
         </Field>
@@ -162,11 +189,20 @@ type Action = { kind: 'edit' | 'clear' | 'forecast'; month: EditableMonth };
 export function DemandOverrideSection({
   factoryId,
   materialId,
+  snapshotDate,
+  usedKg,
+  override,
   forecastNewer,
   onSaved,
 }: {
   factoryId: number;
   materialId: number;
+  /** Ngày chốt đang xem: tháng của nó là tháng mặc định của hộp Sửa (AC-LOC-03.6). */
+  snapshotDate: string;
+  /** Nhu cầu tháng đang dùng để tính (kg), do server trả; null khi không có dự báo. */
+  usedKg: number | null;
+  /** Số sửa tay đang áp dụng (người sửa, ngày áp dụng, lý do); null = đang dùng dự báo của file. */
+  override: DemandOverrideInEffect | null;
   /** Cặp đang mang cờ FORECAST_NEWER_THAN_OVERRIDE: nhắc xem lại, gợi ý "Dùng Forecast mới" (BR-05a). */
   forecastNewer: boolean;
   /** Gọi sau khi lưu để trang chi tiết tải lại số liệu đã tính. */
@@ -175,12 +211,14 @@ export function DemandOverrideSection({
   const { user } = useAuth();
   const { t, kg, date, dateTime } = useDisplay();
   const dd = t.position.demand;
+  const historyId = useId();
   const inScope = user !== null && (user.factoryScope === 'ALL' || user.factoryIds.includes(factoryId));
   const canEdit = can(user, 'demand-override.edit') && inScope;
   const [history, setHistory] = useState<DemandOverrideHistory | null>(null);
   const [error, setError] = useState<Held | null>(null);
   const [notice, setNotice] = useState<Held | null>(null);
   const [action, setAction] = useState<Action | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -206,12 +244,9 @@ export function DemandOverrideSection({
     [onSaved],
   );
 
-  const stateText = (m: EditableMonth): string => {
-    if (m.current === null) return dd.stateNone;
-    if (m.current.demandKg === null) return dd.stateCleared(date(m.current.effectiveDate));
-    return dd.stateActive(kg(m.current.demandKg), date(m.current.effectiveDate));
-  };
-
+  const months = history?.editableMonths ?? [];
+  const month = defaultEditableMonth(months, snapshotDate);
+  const actions = demandActions(month, forecastNewer);
   const items = history?.items ?? [];
   return (
     <Card title={dd.title} band bodyClassName="flex flex-col gap-3 p-4">
@@ -227,73 +262,57 @@ export function DemandOverrideSection({
       )}
       {forecastNewer && <p className={ALERT_WARN}>{dd.forecastNewer}</p>}
 
-      {history && history.editableMonths.length === 0 && <p className="text-sm text-fg-muted">{dd.noSnapshot}</p>}
+      {history && months.length === 0 && <p className="text-sm text-fg-muted">{dd.noSnapshot}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {history?.editableMonths.map((m) => (
-          <div key={m.periodMonth} className="flex flex-col gap-2 rounded border border-line bg-primary-soft p-3">
-            <p className="font-medium">{dd.month(formatMonth(m.periodMonth))}</p>
-            <p className="text-sm text-fg-muted">{stateText(m)}</p>
-            {m.current && m.current.demandKg !== null && (
-              <p className="text-xs text-fg-muted">
-                {m.current.createdByName}: {m.current.reason}
-              </p>
+      <div className="flex flex-col gap-1 rounded border border-line bg-primary-soft p-3">
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="text-lg font-bold leading-tight">{usedKg === null ? dd.noForecast : `${kg(usedKg)} kg`}</span>
+          <span className="rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-primary">{override ? dd.sourceManual : dd.sourceForecast}</span>
+        </p>
+        {override && <p className="text-xs text-fg-muted">{dd.manualLine(override.createdBy, date(override.effectiveDate), override.reason)}</p>}
+        {canEdit && (actions.edit || actions.clear || actions.useForecast) && (
+          <div className="mt-1 flex flex-wrap gap-2">
+            {actions.edit && month && (
+              <Button variant="primary" onClick={() => setAction({ kind: 'edit', month })}>
+                {dd.edit}
+              </Button>
             )}
-            {canEdit && (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => setAction({ kind: 'edit', month: m })}>
-                  {dd.edit}
-                </Button>
-                {m.hasActiveOverride && (
-                  <Button onClick={() => setAction({ kind: 'clear', month: m })}>{dd.clear}</Button>
-                )}
-                {m.hasActiveOverride && forecastNewer && (
-                  <Button onClick={() => setAction({ kind: 'forecast', month: m })}>{dd.useForecast}</Button>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-medium">{dd.history(items.length)}</h3>
-        {items.length === 0 ? (
-          <p className="text-sm text-fg-muted">{dd.historyEmpty}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-max text-left text-sm">
-              <thead className="bg-primary-tint text-primary">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">{dd.col.month}</th>
-                  <th className="px-3 py-2 font-semibold">{dd.col.from}</th>
-                  <th className="px-3 py-2 text-right font-semibold">{dd.col.kg}</th>
-                  <th className="px-3 py-2 font-semibold">{dd.col.reason}</th>
-                  <th className="px-3 py-2 font-semibold">{dd.col.by}</th>
-                  <th className="px-3 py-2 font-semibold">{dd.col.at}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i: DemandOverrideItem) => (
-                  <tr key={i.overrideId} className="border-t border-line even:bg-primary-soft">
-                    <td className="px-3 py-2">
-                      {formatMonth(i.periodMonth)}
-                      {i.isLatestOfMonth && <span className="ml-2 rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs text-primary">{dd.latest}</span>}
-                    </td>
-                    <td className="px-3 py-2">{date(i.effectiveDate)}</td>
-                    <td className="px-3 py-2 text-right">{i.demandKg === null ? dd.clearedCell : kg(i.demandKg)}</td>
-                    <td className="px-3 py-2">{i.reason}</td>
-                    <td className="px-3 py-2">{i.createdByName}</td>
-                    <td className="px-3 py-2">{dateTime(i.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {actions.clear && month && <Button onClick={() => setAction({ kind: 'clear', month })}>{dd.clear}</Button>}
+            {actions.useForecast && month && <Button onClick={() => setAction({ kind: 'forecast', month })}>{dd.useForecast}</Button>}
           </div>
         )}
       </div>
 
-      {action?.kind === 'edit' && <EditDemandDialog factoryId={factoryId} materialId={materialId} month={action.month} onClose={() => setAction(null)} onSaved={saved} />}
+      <div className="flex flex-col gap-2">
+        <Button variant="ghost" size="sm" className="self-start" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen((o) => !o)}>
+          <span aria-hidden="true">{historyOpen ? '▾' : '▸'}</span>
+          {dd.historyToggle(items.length)}
+        </Button>
+        <div id={historyId} hidden={!historyOpen}>
+          {items.length === 0 ? (
+            <p className="text-sm text-fg-muted">{dd.historyEmpty}</p>
+          ) : (
+            <>
+              <p className="mb-1 text-xs text-fg-muted">{dd.historyHint}</p>
+              <ol className="flex flex-col">
+                {items.map((i: DemandOverrideItem) => (
+                  <li key={i.overrideId} className="flex flex-col gap-0.5 border-t border-line py-2 text-sm first:border-t-0 even:bg-primary-soft">
+                    <p className="flex flex-wrap items-center gap-x-2 font-medium [overflow-wrap:anywhere]">
+                      <span>{dd.historyTop(formatMonth(i.periodMonth), i.demandKg === null ? dd.clearedCell : `${kg(i.demandKg)} kg`, date(i.effectiveDate))}</span>
+                      {i.isLatestOfMonth && <span className="rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs text-primary">{dd.latest}</span>}
+                    </p>
+                    <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{dd.historyBottom(i.createdByName, dateTime(i.createdAt), i.reason)}</p>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
+      </div>
+
+      {action?.kind === 'edit' && (
+        <EditDemandDialog factoryId={factoryId} materialId={materialId} months={months} month={action.month} onClose={() => setAction(null)} onSaved={saved} />
+      )}
       {(action?.kind === 'clear' || action?.kind === 'forecast') && (
         <ClearDemandDialog factoryId={factoryId} materialId={materialId} month={action.month} onClose={() => setAction(null)} onSaved={saved} kind={action.kind} />
       )}

@@ -88,7 +88,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.18 | BR-54, BR-05a, BR-14, Q-066 | Test thật: `unit/positionDomain.test.ts` AC-POS-01.18 (đáp án tính tay 132,913 ÷ 177,596 = 74,8; số sửa tay thay dự báo; null khi thiếu MTD hoặc nhu cầu ≤ 0); `unit/positionServices.test.ts` (sắp xếp); `unit/uiComponents.test.ts` (cột tắt mặc định) | Chụp bảng: xem mô tả PR |
 | POS-01.19 | BR-54, BR-34, Q-067 | Test thật: `unit/positionDomain.test.ts` AC-POS-01.19 (biên C và C+7 tính, C+8 không, không PO tính, không có kế hoạch → 0); `unit/positionServices.test.ts` (sắp xếp); `unit/uiComponents.test.ts` | Chụp bảng: xem mô tả PR |
 | POS-01.20 | BR-55, Q-068 | PR-A: `unit/forecastSelectionDomain.test.ts` "AC-POS-01.20" (đáp án tính tay); `unit/positionSqlContract.test.ts` "AC-POS-01.20" (SP bỏ OUTER APPLY, 3 tập thô; toSnapshot chọn bằng domain); `db/position.db.test.ts` (15 tập, viết, **chưa chạy**) | PR-B: `e2e/position.e2e.test.ts` "AC-POS-01.20" (`forecastSource` ở GET /position và chi tiết cặp). PR-C (UI): `unit/forecastVersionUi.test.ts` "AC-POS-01.20" (chi tiết cặp "Dự báo theo file ngày … (mặc định / đã chọn)" VI/EN; cột Dự báo tháng có tooltip và nhãn "file đã chọn"). Dọn hai cột chuyển tiếp ở tập 2 của SP: việc FC-DROP-OLD-COLS (plan mục 8) |
-| POS-01.21 | — (bố cục khung trượt) | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện, tên ca chứa mã AC |
+| POS-01.21 | — (bố cục khung trượt) | Test thật: `unit/positionDetailActions.test.ts` AC-POS-01.21 (cột "Trạng thái dòng" chỉ ở trang đầy đủ, NCC chỉ mã ở khung trượt, bảng không ép min-w-max); đo trình duyệt 1280 px: bảng 678 / khung 678, không cuộn ngang | Đo bằng trình duyệt trên API giả (không chạm SQL Server); chưa kiểm trên bản chạy thật |
 | POS-01.22 | G5 | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện (`open=` trên URL), tên ca chứa mã AC |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có các mã ghi); `e2e/demandOverride.e2e.test.ts` AC-VIE-02.2 (VIEWER `POST /demand-overrides` → 403, không có dòng mới); giao diện Playwright MCP `kq-suatay-viewer.png` (không có nút sửa) | API ghi khóa, kế hoạch giao: 403 kiểm ở `blocks.e2e` (bước 8) và bước 10 |
@@ -155,9 +155,9 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-02.3 | BR-28a | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.3 (vượt SOH → 400 kèm 4231 kg, chưa có SOH → 400); `unit/blockServices.test.ts` (184,8 tấn − 66 − 33 → tối đa 85,8 tấn); `unit/blockSqlContract.test.ts`; `unit/blockDialogValidation.test.ts` (chữ lỗi VI/EN của hộp thoại, số kg tối đa định dạng 4,828); `db/blocks.db.test.ts` (PASS) | **Hai lệnh khóa cạnh tranh thật (hai kết nối): NOT_RUN** (G8: test ghi chỉ trong transaction) |
 | LOC-02.4 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.4 (409 mở lần hai, 404); `db/blocks.db.test.ts` (50409, 50404) | |
 | LOC-02.5 | BR-35, G5 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.5 (FACTORY ngoài phạm vi → 403; ADMIN → 403; danh sách chỉ nhà máy gán); `db/blocks.db.test.ts` | |
-| LOC-02.6 | BR-28, BR-28a | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện, tên ca chứa mã AC |
-| LOC-02.7 | BR-28 | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện, tên ca chứa mã AC |
-| LOC-02.8 | BR-35, G5 | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện ẩn nút; API 403 đã có ở LOC-02.5 |
+| LOC-02.6 | BR-28, BR-28a | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.6 (cặp điền sẵn chỉ đọc, ngày = ngày chốt đang xem, tải lại chi tiết và bảng Vị thế); đo trình duyệt: POST /blocks đúng thân, chi tiết và bảng tải lại | Luật BR-28, BR-28a do server kiểm (AC-LOC-02.3); API giả nên chưa thấy lỗi 400 thật |
+| LOC-02.7 | BR-28 | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.7 (chỉ lệnh chưa có ngày mở có nút; dùng lại `ReleaseBlockDialog`) | Đo trình duyệt: nút chỉ ở dòng chưa có ngày mở |
+| LOC-02.8 | BR-35, G5 | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.8 (thiếu quyền, ngoài nhà máy gán, phạm vi ALL); đo trình duyệt: vai trò chỉ `position.view` không có nút nào | API 403 đã có ở LOC-02.5 |
 
 ## 3. Story code sau cùng (bước 12, 15; trước đây là "story chưa code, chưa có test")
 
@@ -180,8 +180,8 @@ Trạng thái 28/10/2026: mọi AC dưới đây đã có test thật. Cột cu�
 | LOC-03.3 | BR-05a | Test thật: `unit/demandOverrideDomain.test.ts`; `e2e/demandOverride.e2e.test.ts` AC-LOC-03.3 (thiếu lý do → 400); `db/demandOverride.db.test.ts` | `db/` chờ chủ dự án chạy SP |
 | LOC-03.4 | BR-05a, BR-05b, BR-53, G2a | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.4 (mỗi lần sửa hoặc bỏ là dòng mới, dòng cũ không đổi; nhật ký old/new); `unit/demandOverrideSqlContract.test.ts` (3 SP không UPDATE, DELETE); `db/demandOverride.db.test.ts` (3 lần sửa = 3 dòng) | `db/` chờ chủ dự án chạy SP |
 | LOC-03.5 | G5 | Test thật: `e2e/demandOverride.e2e.test.ts` AC-LOC-03.5 (FACTORY nhà máy ngoài phạm vi → 403, ADMIN → 403, lịch sử và danh sách cũng 403); `db/demandOverride.db.test.ts` (OnlyUserID) | `db/` chờ chủ dự án chạy SP |
-| LOC-03.6 | BR-05a, BR-05b, G3 | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện, tên ca chứa mã AC |
-| LOC-03.7 | G2a | — (duyệt 15/11/2026, chưa code) | Khi code: test giao diện, tên ca chứa mã AC |
+| LOC-03.6 | BR-05a, BR-05b, G3 | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-03.6 (tháng mặc định, nút Bỏ sửa tay và Dùng Forecast mới theo điều kiện, một nút "Sửa", ô chọn tháng); đo trình duyệt: đổi tháng thì kg và khoảng ngày theo tháng | Luật và lỗi 400 / 403 / 409 giữ nguyên (AC-LOC-03.1 → .5) |
+| LOC-03.7 | G2a | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-03.7 (nút "Lịch sử (n)" có aria-expanded, đóng mặc định, không còn bảng, đủ 6 thông tin VI/EN); đo trình duyệt 1280 px và 375 px: danh sách 678 / 678 và 301 / 301, không cuộn ngang | |
 
 ## 3b. Story mới 01/11/2026 (US-ALL-03, task feat/auth-refresh-token)
 
