@@ -23,6 +23,7 @@ import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboa
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
+import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
 import { exportColumnsOf, exportPosition, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
 import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, ForecastCell, useDisplay } from './positionUi';
 
@@ -41,10 +42,9 @@ function filtersFromUrl(params: URLSearchParams): Filters {
   const flag = params.get('flag') ?? '';
   const group = params.get('materialGroup') ?? '';
   const factoryId = params.get('factoryId') ?? '';
-  const date = params.get('snapshotDate') ?? '';
   return {
-    snapshotDate: /^d{4}-d{2}-d{2}$/.test(date) ? date : '',
-    factoryId: /^d+$/.test(factoryId) ? factoryId : '',
+    snapshotDate: dateOrEmpty(params.get('snapshotDate')),
+    factoryId: idOrEmpty(factoryId),
     category: params.get('category') ?? '',
     materialGroup: (MATERIAL_GROUPS as readonly string[]).includes(group) ? group : '',
     level: (LEVELS as readonly string[]).includes(level) ? level : '',
@@ -61,7 +61,7 @@ const failureOf = (err: unknown): Failure => ({ server: err instanceof ApiError 
 export function PositionPage() {
   const { user } = useAuth();
   const { t, kg, doi, date } = useDisplay();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [dates, setDates] = useState<string[] | null>(null);
   const [optionsError, setOptionsError] = useState(false); // RS-14
   const [datesError, setDatesError] = useState<Failure | null>(null);
@@ -74,7 +74,9 @@ export function PositionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [selected, setSelected] = useState<PositionRow | null>(null); // dòng đang mở ở panel chi tiết
+  // Cặp đang mở ở khung trượt nằm trên URL (`open=<factoryId>-<materialId>`, AC-POS-01.22): đi sang Kế hoạch giao rồi Back, hoặc F5, vẫn đúng cặp.
+  const openPair = useMemo(() => parseOpenParam(params.get('open')), [params]);
+  const [loadedTitle, setLoadedTitle] = useState<{ id: string; title: string } | null>(null); // tên cặp khi cặp không nằm trong trang đang hiện
   const tableRef = useRef<HTMLDivElement>(null);
   const { language } = useI18n();
   const [visibleKeys, setVisibleKeys] = useState<string[]>([]); // cột đang hiện của bảng, để file Excel có đúng các cột đó
@@ -158,12 +160,21 @@ export function PositionPage() {
   const detailLink = (r: PositionRow) =>
     `/position/detail?factoryId=${r.factoryId}&materialId=${r.materialId}${effectiveDate ? `&snapshotDate=${effectiveDate}` : ''}`;
   const rowId = (r: PositionRow) => `${r.factoryId}-${r.materialId}`;
-  const selectedId = selected ? rowId(selected) : null;
-  const selectedIndex = selected ? rows.findIndex((r) => rowId(r) === selectedId) : -1;
-  /** Alt+↑/↓ hoặc nút trước/sau trong panel: đổi sang dòng kế trong trang đang hiện (không tự đổi trang). */
+  const selectedId = openPair ? openParamOf(openPair.factoryId, openPair.materialId) : null;
+  const selectedIndex = selectedId ? rows.findIndex((r) => rowId(r) === selectedId) : -1;
+  const selected = selectedIndex >= 0 ? rows[selectedIndex] : null;
+  /** Mở hoặc đóng khung bằng cách THAY `open` trên URL (không thêm mục lịch sử: nút Back về đúng trang trước đó). */
+  const setOpen = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('open', id);
+    else next.delete('open');
+    setParams(next, { replace: true });
+  };
+  /** Alt+↑/↓ hoặc nút trước/sau trong panel: đổi sang dòng kế trong trang đang hiện (không tự đổi trang). Cặp ngoài trang thì không có dòng kế. */
   const moveSelection = (step: -1 | 1) => {
+    if (selectedIndex < 0) return;
     const next = rows[stepIndex(rows.length, selectedIndex, step)];
-    if (next) setSelected(next);
+    if (next) setOpen(rowId(next));
   };
   // Đổi dòng bằng phím thì cuộn bảng phía sau để dòng đang chọn luôn thấy được.
   useEffect(() => {
@@ -417,17 +428,17 @@ export function PositionPage() {
               wrap
               columnsId="position"
               onVisibleColumns={setVisibleKeys}
-              onRowClick={(r: PositionRow) => setSelected(r)}
+              onRowClick={(r: PositionRow) => setOpen(rowId(r))}
               selectedKey={selectedId}
             />
           </div>
         </>
       )}
 
-      {selected && (
+      {openPair && selectedId && dates !== null && (
         <Drawer
-          title={`${selected.factoryCode} · ${selected.materialCode} — ${selected.materialName}`}
-          onClose={() => setSelected(null)}
+          title={selected ? `${selected.factoryCode} · ${selected.materialCode} — ${selected.materialName}` : loadedTitle?.id === selectedId ? loadedTitle.title : dd.pairFallbackTitle}
+          onClose={() => setOpen(null)}
           restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${selectedId}"]`)}
           onNavigate={moveSelection}
           footer={
@@ -440,13 +451,21 @@ export function PositionPage() {
               <Button disabled={selectedIndex < 0 || selectedIndex >= rows.length - 1} onClick={() => moveSelection(1)}>
                 {dd.nextRow}
               </Button>
-              <Link className={BUTTON} to={detailLink(selected)}>
+              <Link className={BUTTON} to={`/position/detail?factoryId=${openPair.factoryId}&materialId=${openPair.materialId}${effectiveDate ? `&snapshotDate=${effectiveDate}` : ''}`}>
                 {dd.openFull}
               </Link>
             </>
           }
         >
-          <PositionDetailBody key={selectedId} factoryId={String(selected.factoryId)} materialId={String(selected.materialId)} snapshotDate={effectiveDate || undefined} layout="drawer" onChanged={() => setReloadKey((k) => k + 1)} />
+          <PositionDetailBody
+            key={selectedId}
+            factoryId={String(openPair.factoryId)}
+            materialId={String(openPair.materialId)}
+            snapshotDate={effectiveDate || undefined}
+            layout="drawer"
+            onChanged={() => setReloadKey((k) => k + 1)}
+            onLoaded={(info) => setLoadedTitle({ id: selectedId, title: `${info.factoryCode} · ${info.materialCode} — ${info.materialName}` })}
+          />
         </Drawer>
       )}
     </section>

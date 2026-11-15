@@ -11,9 +11,10 @@ import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, ALERT_OK, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowReleaseBlock, showPoLineStatus } from './detailLogic';
+import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, showPoLineStatus } from './detailLogic';
+import { deliveryPlanPath } from './pairLinks';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -80,9 +81,11 @@ export interface PositionDetailBodyProps {
   layout: 'page' | 'drawer';
   /** Gọi sau khi sửa nhu cầu hoặc khóa / mở khóa xong, để màn chứa (bảng Vị thế phía sau khung trượt) tải lại số đã tính. */
   onChanged?(): void;
+  /** Gọi khi tải xong chi tiết: khung trượt dùng để đặt tiêu đề khi cặp không nằm trong trang đang hiện của bảng (AC-POS-01.22). */
+  onLoaded?(info: { factoryCode: string; materialCode: string; materialName: string }): void;
 }
 
-export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged }: PositionDetailBodyProps) {
+export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged, onLoaded }: PositionDetailBodyProps) {
   const { t, kg, doi, date } = useDisplay();
   const { user } = useAuth();
   const d = t.position.detail;
@@ -124,6 +127,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const emptyList = <p className="text-sm text-fg-muted">{d.emptyList}</p>;
 
   const p = detail?.position;
+  useEffect(() => {
+    if (p) onLoaded?.({ factoryCode: p.factoryCode, materialCode: p.materialCode, materialName: p.materialName });
+  }, [p?.factoryId, p?.materialId]); // eslint-disable-line react-hooks/exhaustive-deps
   const lockPair = useMemo(
     () => (p ? { factoryId: p.factoryId, factoryCode: p.factoryCode, materialId: p.materialId, materialCode: p.materialCode, materialName: p.materialName } : null),
     [p?.factoryId, p?.factoryCode, p?.materialId, p?.materialCode, p?.materialName], // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,6 +139,10 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     onChanged?.();
   };
   const drawer = layout === 'drawer';
+  // Nút lịch giao (AC-SUP-06.10, .14): chỉ ẩn / hiện; quyền và phạm vi nhà máy do server kiểm khi mở Kế hoạch giao (G5).
+  const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
+  const planPath = (po: string | null) => (p && detail ? deliveryPlanPath(p, po, detail.snapshotDate) : '#');
+  const planButton = `${BUTTON} min-h-8 px-2 py-0.5 text-xs`;
   const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
   const transitAll = detail?.lines.inTransit ?? [];
@@ -227,6 +237,13 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <Group title={d.group.orders}>
             <Section title={d.po.title(detail.lines.purchaseOrders.length)}>
+              {showPlanButtons && (
+                <div>
+                  <Link className={`${BUTTON} text-sm`} to={planPath(null)}>
+                    {d.po.addScheduleGeneral}
+                  </Link>
+                </div>
+              )}
               {detail.lines.purchaseOrders.length === 0 ? (
                 emptyList
               ) : (
@@ -245,7 +262,14 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     <tbody>
                       {detail.lines.purchaseOrders.map((l) => (
                         <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
-                          <td className={TD}>{l.poNumber}</td>
+                          <td className={TD}>
+                            {l.poNumber}
+                            {showPlanButtons && (
+                              <Link className={`${planButton} ml-2`} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
+                                {d.po.addSchedule}
+                              </Link>
+                            )}
+                          </td>
                           <td className={TD}>
                             {drawer ? (
                               // Khung trượt chỉ hiện mã NCC; tên đầy đủ hiện khi rê chuột hoặc nhận tiêu điểm (AC-POS-01.21).

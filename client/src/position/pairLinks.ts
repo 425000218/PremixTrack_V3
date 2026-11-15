@@ -1,0 +1,117 @@
+// Đường dẫn đi lại giữa Bảng điều khiển, Vị thế và Kế hoạch giao cho một cặp (nhà máy, NL) (UF-09, AC-POS-01.22, AC-VIE-01.5,
+// AC-SUP-06.10 → .14). Ngữ cảnh đi lại nằm trên URL, không giữ trong bộ nhớ: F5 và nút Back của trình duyệt đều đúng.
+// Hàm thuần, không gọi API, không tính số nghiệp vụ (G3). Mọi tham số URL đều là dữ liệu không tin cậy: sai định dạng thì bỏ qua
+// (không báo lỗi, không trắng trang). Quyền và phạm vi nhà máy do server kiểm (G5); ở đây chỉ quyết định hiện hay ẩn nút.
+
+export interface PairIds {
+  factoryId: number;
+  materialId: number;
+}
+
+const POSITIVE_INT = /^[1-9]\d{0,9}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const OPEN_PARAM = /^([1-9]\d{0,9})-([1-9]\d{0,9})$/;
+/** Số PO: không khoảng trắng, không ký tự điều khiển, tối đa 50 ký tự (đủ cho số PO của D365, không cho chuỗi lạ đi vào thông báo). */
+const PO_NUMBER = /^[^\s\u0000-\u001f<>"'`]{1,50}$/;
+
+/** Chuỗi số nguyên dương (id) hoặc '' nếu sai định dạng. */
+export const idOrEmpty = (v: string | null | undefined): string => (v && POSITIVE_INT.test(v) ? v : '');
+
+/** Ngày 'YYYY-MM-DD' (đúng định dạng) hoặc ''. Server vẫn kiểm ngày có nạp hay chưa. */
+export const dateOrEmpty = (v: string | null | undefined): string => (v && ISO_DATE.test(v) ? v : '');
+
+/** Giá trị `open` của URL Vị thế: `<factoryId>-<materialId>` (khớp `rowKey` của bảng). Sai định dạng thì null (AC-POS-01.22). */
+export function parseOpenParam(value: string | null | undefined): PairIds | null {
+  const m = value ? OPEN_PARAM.exec(value) : null;
+  return m ? { factoryId: Number(m[1]), materialId: Number(m[2]) } : null;
+}
+
+export const openParamOf = (factoryId: number | string, materialId: number | string): string => `${factoryId}-${materialId}`;
+
+/** Ô cặp ở Bảng điều khiển (AC-VIE-01.5) và nút "Quay lại Vị thế" (AC-SUP-06.13): `/position?snapshotDate=…&open=…`. */
+export function positionOpenPath(snapshotDate: string | null | undefined, factoryId: number | string, materialId: number | string): string {
+  const q = new URLSearchParams();
+  const date = dateOrEmpty(snapshotDate);
+  if (date) q.set('snapshotDate', date);
+  q.set('open', openParamOf(factoryId, materialId));
+  return `/position?${q.toString()}`;
+}
+
+/** Nút "+ Lịch giao" (có `po`) và "Thêm lịch giao (PO bổ sung sau)" (không `po`) ở chi tiết cặp (AC-SUP-06.10). Chỉ id và số PO đi lên URL. */
+export function deliveryPlanPath(pair: { factoryId: number | string; materialId: number | string }, po: string | null, snapshotDate: string | null | undefined): string {
+  const q = new URLSearchParams();
+  q.set('factoryId', String(pair.factoryId));
+  q.set('materialId', String(pair.materialId));
+  if (po) q.set('po', po);
+  q.set('from', 'position');
+  const date = dateOrEmpty(snapshotDate);
+  if (date) q.set('snapshotDate', date);
+  return `/delivery-plans?${q.toString()}`;
+}
+
+/** Tham số URL của Kế hoạch giao sau khi lọc định dạng (AC-SUP-06.11, .12). Chưa kiểm cặp có được theo dõi hay không (cần dữ liệu từ server). */
+export interface DeliveryPlanLink {
+  factoryId: string;
+  materialId: string;
+  /** Rỗng = nút chung (không có PO). */
+  po: string;
+  fromPosition: boolean;
+  snapshotDate: string;
+}
+
+/** Đọc tham số URL. Thiếu một trong `factoryId`, `materialId` hợp lệ thì cả cặp bị bỏ (không lọc nửa chừng); `po` sai thì coi như không có. */
+export function parseDeliveryPlanLink(params: URLSearchParams): DeliveryPlanLink {
+  const factoryId = idOrEmpty(params.get('factoryId'));
+  const materialId = idOrEmpty(params.get('materialId'));
+  const hasPair = factoryId !== '' && materialId !== '';
+  const po = params.get('po')?.trim() ?? '';
+  return {
+    factoryId: hasPair ? factoryId : '',
+    materialId: hasPair ? materialId : '',
+    po: hasPair && PO_NUMBER.test(po) ? po : '',
+    fromPosition: hasPair && params.get('from') === 'position',
+    snapshotDate: dateOrEmpty(params.get('snapshotDate')),
+  };
+}
+
+/** Một dòng của lưới kế hoạch, chỉ các trường dùng để so khóa. */
+export interface PlanLineKey {
+  key: string;
+  factoryId: number;
+  materialId: number;
+  supplierId: number;
+  poNumber: string | null;
+}
+
+export interface PoChoice {
+  poNumber: string;
+  supplierId: number;
+}
+
+/** Việc cần làm sau khi trang tải xong lưới của cặp (AC-SUP-06.11, .12, .14). */
+export type DeliveryPlanLinkAction =
+  | { kind: 'none' }
+  /** Đã có dòng cùng nhà máy, NL, NCC, PO trong tuần đang xem: cuộn tới và tô, không mở hộp. */
+  | { kind: 'highlight'; lineKey: string }
+  /** Mở hộp "Thêm dòng" điền sẵn; `missingPo` có giá trị khi số PO trong URL không còn trong danh sách PO còn lại. */
+  | { kind: 'dialog'; poNumber: string; supplierId: string; missingPo: string | null };
+
+/**
+ * Quyết định hành động khi vào Kế hoạch giao bằng URL có cặp.
+ * - Không có `delivery-plan.edit`: chỉ lọc, không mở hộp (AC-SUP-06.14).
+ * - Có `po` còn trong `poOptions`: nhà cung cấp theo PO; tuần đang xem đã có dòng cùng khóa thì tô dòng đó.
+ * - Có `po` không còn: hộp mở ở "không PO" kèm `missingPo` để nêu số PO (AC-SUP-06.12).
+ * - Không có `po`: hộp mở ở "không PO", nhà cung cấp để trống (không có gì để so khóa nên không bao giờ tô dòng).
+ */
+export function decideDeliveryPlanLinkAction(input: { canEdit: boolean; link: Pick<DeliveryPlanLink, 'po'>; poOptions: readonly PoChoice[]; lines: readonly PlanLineKey[]; factoryId: number; materialId: number }): DeliveryPlanLinkAction {
+  if (!input.canEdit) return { kind: 'none' };
+  const { po } = input.link;
+  if (!po) return { kind: 'dialog', poNumber: '', supplierId: '', missingPo: null };
+  const found = input.poOptions.find((o) => o.poNumber === po);
+  if (!found) return { kind: 'dialog', poNumber: '', supplierId: '', missingPo: po };
+  const existing = input.lines.find(
+    (l) => l.factoryId === input.factoryId && l.materialId === input.materialId && l.supplierId === found.supplierId && l.poNumber === po,
+  );
+  if (existing) return { kind: 'highlight', lineKey: existing.key };
+  return { kind: 'dialog', poNumber: po, supplierId: String(found.supplierId), missingPo: null };
+}

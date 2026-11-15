@@ -167,6 +167,12 @@ export const vi = {
     needFactoryMaterial: 'Chọn nhà máy và nguyên liệu',
     needSupplier: 'Chọn nhà cung cấp',
     submit: 'Thêm dòng',
+    poGone: (po: string) => `PO ${po} không còn trong danh sách PO còn lại. Chọn "Không PO" hoặc một PO khác.`,
+  },
+  /** Mở từ chi tiết cặp ở Vị thế (AC-SUP-06.11, .13). */
+  fromPosition: {
+    back: (pair: string) => `← Quay lại Vị thế${pair ? ` · ${pair}` : ''}`,
+    existing: (po: string) => `PO ${po} đã có dòng trong tuần này: dòng đó được tô sáng, nhập số tấn vào các ô ngày.`,
   },
 };
 
@@ -332,5 +338,10 @@ export const en: typeof vi = {
     needFactoryMaterial: 'Choose a factory and a material',
     needSupplier: 'Choose a supplier',
     submit: 'Add row',
+    poGone: (po: string) => `PO ${po} is no longer in the list of remaining POs. Choose "No PO" or another PO.`,
+  },
+  fromPosition: {
+    back: (pair: string) => `← Back to Position${pair ? ` · ${pair}` : ''}`,
+    existing: (po: string) => `PO ${po} already has a row this week: it is highlighted, enter tons in its day cells.`,
   },
 };
