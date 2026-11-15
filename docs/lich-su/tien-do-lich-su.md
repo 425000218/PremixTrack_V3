@@ -937,3 +937,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #136 (`ca402ca`), 7 AC: `open=<factoryId>-<materialId>` mở khung trượt (gỡ bằng replace khi đóng), ô ma trận Bảng điều khiển đổi đích, nút "+ Lịch giao" và "Thêm lịch giao (PO bổ sung sau)", Kế hoạch giao đọc `factoryId`, `materialId`, `po`, `from` từ URL (lọc sẵn, mở sẵn hộp "Thêm dòng", đã có dòng thì tô), nút "← Quay lại Vị thế". Thêm `position/pairLinks.ts`, test `positionPlanLinks.test.ts` 35 ca. `npm test` 3320 PASS.
 - Lỗi cũ sửa ở #136: `filtersFromUrl` trong `PositionPage.tsx` viết `/^d{4}-d{2}-d{2}$/` và `/^d+$/` (thiếu `\`), nên `snapshotDate`, `factoryId` trên URL luôn bị bỏ (thẻ mức ở Bảng điều khiển sang Vị thế không giữ ngày chốt, nhà máy). Phiên điều phối đã xác nhận lỗi trên `dev` trước khi merge.
 - Còn lại: chưa deploy, chưa kiểm trên dữ liệu thật; Back của trình duyệt sau "Quay lại Vị thế" mở lại hộp "Thêm dòng" (ghi ở 3l).
+
+## L14. 15/11/2026 (đêm): deploy `5c0ac49`, kiểm 13 AC chi tiết cặp trên production (PR #137 và PR tiến độ này)
+
+- PR #137: tiến độ cho #135, #136 (mục L13). Chủ dự án yêu cầu deploy: `gh workflow run deploy.yml --ref dev`, run 43729718065 thành công, commit `5c0ac49`.
+- Kiểm bằng Playwright trên `premixv3.dangbacnam.site` với phiên đăng nhập sẵn có (không nhập mật khẩu), cặp BD · 2300138, ngày chốt 30/10/2026; chỉ xem và mở hộp thoại rồi đóng, không lưu dữ liệu.
+- Đạt: ô ma trận sang `/position?snapshotDate=2026-10-30&open=1494-1379` và khung tự mở; khung có "Sửa", "Lịch sử (2)", "Khóa hàng", hai "+ Lịch giao", "Thêm lịch giao (PO bổ sung sau)"; hộp Sửa có ô chọn tháng 10/2026, 11/2026; lịch sử đóng mặc định, mở ra không cuộn ngang; bảng PO 678 / 678 px (trước 892 / 678); hộp Khóa hàng có nhà máy, nguyên liệu chỉ đọc, ngày 30/10/2026.
+- Đạt: "+ Lịch giao" PO 000900009 → Kế hoạch giao lọc BD, 2300138, PO đã có dòng nên tô dòng và báo; nút không PO mở hộp "Thêm dòng" điền sẵn, không số lượng; "← Quay lại Vị thế" mở lại khung; đóng khung gỡ `open`, `history.length` không đổi; `po` sai có thông báo, `factoryId=abc` như vào từ menu, `open=abc` không mở khung.
+- Chưa kiểm: ẩn nút theo quyền (tài khoản khác), 375 px, tối, EN, lưu thật. Phát hiện ngoài AC: bảng dự phóng 28 ngày cuộn ngang 776 / 663 px; khung dài 2672 px (trước 2737). Mỗi trang có 1 lỗi console có từ trước deploy, chưa xem.
