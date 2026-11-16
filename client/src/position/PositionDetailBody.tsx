@@ -28,7 +28,7 @@ interface Failure {
 /** Khung trượt giảm đệm thẻ (AC-POS-01.29); trang đầy đủ giữ đệm cũ. */
 const CompactContext = createContext(false);
 
-function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+function Section({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const compact = useContext(CompactContext);
   return (
     <Card title={title} band actions={actions} compact={compact} headingAs="h3" bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
@@ -47,21 +47,32 @@ function JumpTarget({ id, children }: { id: JumpKey; children: ReactNode }) {
 }
 
 /** Ô lưới chồng đôi (AC-POS-01.23): hai dòng "nhãn — số"; dòng 2 có thể bỏ (ô một số); `note` là dòng chú thích nhỏ phía dưới. */
-function Pair({ a, b, note }: { a: { label: string; value: ReactNode }; b?: { label: string; value: ReactNode }; note?: ReactNode }) {
+function Pair({ a, b, note }: { a: { label: ReactNode; value: ReactNode }; b?: { label: ReactNode; value: ReactNode }; note?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded border border-line bg-surface px-2 py-1.5">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded border border-line bg-surface px-1.5 py-1.5 sm:px-2">
       <div className="flex items-baseline justify-between gap-2">
-        <dt className="text-xs text-fg-muted">{a.label}</dt>
+        <dt className="whitespace-nowrap text-xs text-fg-muted sm:whitespace-normal">{a.label}</dt>
         <dd className="font-medium tabular-nums">{a.value}</dd>
       </div>
       {b && (
         <div className="flex items-baseline justify-between gap-2">
-          <dt className="text-xs text-fg-muted">{b.label}</dt>
+          <dt className="whitespace-nowrap text-xs text-fg-muted sm:whitespace-normal">{b.label}</dt>
           <dd className="font-medium tabular-nums">{b.value}</dd>
         </div>
       )}
-      {note && <dd className="text-xs text-fg-muted">{note}</dd>}
+      {/* AC-POS-01.30: dưới 640 px chú thích của ô gom về một dòng chung cuối thẻ, ô chỉ còn các dòng "nhãn — số". */}
+      {note && <dd className="text-xs text-fg-muted max-sm:hidden">{note}</dd>}
     </div>
+  );
+}
+
+/** Nhãn hai bản (AC-POS-01.30): dưới 640 px nhãn ngắn một dòng, từ 640 px nhãn đầy đủ như cũ. */
+function Lbl({ short, full }: { short: string; full: string }) {
+  return (
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="max-sm:hidden">{full}</span>
+    </>
   );
 }
 
@@ -86,7 +97,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   const compact = useContext(CompactContext);
   return (
-    <div className={`flex flex-col gap-0.5 rounded border border-line bg-surface ${compact ? 'p-2' : 'p-3'}`}>
+    <div className={`flex flex-col rounded border border-line bg-surface ${compact ? 'gap-0 p-1.5 sm:gap-0.5 sm:p-2' : 'gap-0.5 p-3'}`}>
       <dt className="text-xs text-fg-muted">{label}</dt>
       <dd className="text-lg font-bold leading-tight">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
@@ -191,6 +202,17 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       heading.focus({ preventScroll: true });
     }
   };
+  const forecastNote = p?.forecastVersionDate
+    ? p.forecastSource
+      ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate))
+      : d.usage.forecastVersion(date(p.forecastVersionDate))
+    : undefined;
+  const factsTitle = (
+    <>
+      {d.facts.title}
+      <span className="sm:hidden">{d.facts.unitSuffix}</span>
+    </>
+  );
   const transitEmpty = transitAll.length === 0;
   const receiptsEmpty = (detail?.lines.receiptsAfter.length ?? 0) === 0;
   const emptyLine = (text: string) => <p className="text-sm text-fg-muted">{text}</p>;
@@ -208,9 +230,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       {detail && p && (
         <>
           {showJumpBar(layout) && (
-            <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex flex-wrap gap-1 border-b border-line bg-surface-raised px-3 py-1.5 before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
+            <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex gap-1 border-b border-line bg-surface-raised px-3 py-1.5 max-sm:py-px sm:flex-wrap before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
               {JUMP_KEYS.map((key) => (
-                <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-8 px-2.5 text-xs">
+                <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-8 whitespace-nowrap px-2.5 text-xs max-sm:min-w-0 max-sm:flex-1 max-sm:px-1">
                   {d.jump[key]}
                 </Button>
               ))}
@@ -231,7 +253,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <FlagChips flags={p.dataWarnings} poLateAge={p.poLateAge} usageDeviation={p.usageDeviation} />
           </header>
 
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className={`grid grid-cols-2 sm:grid-cols-4 ${drawer ? 'gap-1.5 sm:gap-2' : 'gap-2'}`}>
             <Key label={d.stock.doi} value={doi(p.doi)} />
             <Key label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />
             <Key label={d.stock.stockoutDate} value={date(p.stockoutDate)} />
@@ -240,18 +262,18 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <Group title={d.group.stockDemand}>
             <JumpTarget id="stock">
-              <Section title={d.facts.title}>
-                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  <Pair a={{ label: d.stock.soh, value: kg(p.sohKg) }} b={{ label: d.stock.blocked, value: <BlockedKg value={p.blockedKg} /> }} />
-                  <Pair a={{ label: d.stock.inTransit, value: kg(p.inTransitKg) }} b={{ label: d.stock.poPending, value: kg(p.poPendingKg) }} />
+              <Section title={factsTitle}>
+                <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
+                  <Pair a={{ label: <Lbl short={d.facts.short.soh} full={d.stock.soh} />, value: kg(p.sohKg) }} b={{ label: <Lbl short={d.facts.short.blocked} full={d.stock.blocked} />, value: <BlockedKg value={p.blockedKg} /> }} />
+                  <Pair a={{ label: <Lbl short={d.facts.short.inTransit} full={d.stock.inTransit} />, value: kg(p.inTransitKg) }} b={{ label: <Lbl short={d.facts.short.poPending} full={d.stock.poPending} />, value: kg(p.poPendingKg) }} />
                   <Pair
-                    a={{ label: d.usage.demand, value: kg(p.demandMonthKg) }}
-                    b={{ label: d.usage.forecast, value: kg(p.forecastMonthKg) }}
-                    note={p.forecastVersionDate ? (p.forecastSource ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate)) : d.usage.forecastVersion(date(p.forecastVersionDate))) : undefined}
+                    a={{ label: <Lbl short={d.facts.short.demand} full={d.usage.demand} />, value: kg(p.demandMonthKg) }}
+                    b={{ label: <Lbl short={d.facts.short.forecast} full={d.usage.forecast} />, value: kg(p.forecastMonthKg) }}
+                    note={forecastNote}
                   />
-                  <Pair a={{ label: d.usage.planned, value: kg(p.stdDailyKg) }} b={{ label: d.usage.actual, value: kg(p.actualDailyKg) }} />
-                  <Pair a={{ label: d.usage.mtd, value: kg(p.mtdUsageKg) }} b={{ label: d.facts.activeDays, value: p.activeDays }} />
-                  <Pair a={{ label: d.stock.cover, value: doi(p.coverDoi) }} note={d.stock.coverHint} />
+                  <Pair a={{ label: <Lbl short={d.facts.short.planned} full={d.usage.planned} />, value: kg(p.stdDailyKg) }} b={{ label: <Lbl short={d.facts.short.actual} full={d.usage.actual} />, value: kg(p.actualDailyKg) }} />
+                  <Pair a={{ label: <Lbl short={d.facts.short.mtd} full={d.usage.mtd} />, value: kg(p.mtdUsageKg) }} b={{ label: <Lbl short={d.facts.short.activeDays} full={d.facts.activeDays} />, value: p.activeDays }} />
+                  <Pair a={{ label: <Lbl short={d.facts.short.cover} full={d.stock.cover} />, value: doi(p.coverDoi) }} note={d.stock.coverHint} />
                 </dl>
                 {p.demandOverride && (
                   <p className="text-sm text-fg-muted">
@@ -262,6 +284,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                   {d.facts.thresholdLine(p.thresholds.criticalDays, p.thresholds.warningDays, p.thresholds.overstockDays, d.thresholdSource[p.thresholds.source])}
                   <span className="text-xs text-fg-muted"> · {d.stock.doiHint}</span>
                 </p>
+                {/* AC-POS-01.30: dưới 640 px các chú thích phụ của ô gom thành một dòng chung cuối thẻ. */}
+                <p className="text-xs text-fg-muted sm:hidden">{[d.facts.dailyUnitNote, forecastNote, d.stock.coverHint].filter(Boolean).join(' · ')}</p>
               </Section>
             </JumpTarget>
 
@@ -292,8 +316,10 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 title={d.po.title(detail.lines.purchaseOrders.length)}
                 actions={
                   showPlanButtons && (
-                    <Link className={`${planButton}`} to={planPath(null)}>
-                      {d.po.addScheduleGeneral}
+                    <Link className={`${planButton}`} to={planPath(null)} aria-label={d.po.addScheduleGeneral}>
+                      {/* AC-POS-01.31: dưới 640 px nhãn rút gọn; tên đầy đủ vẫn là nhãn cho trình đọc màn hình. */}
+                      <span className="sm:hidden">{d.po.addScheduleShort}</span>
+                      <span className="max-sm:hidden">{d.po.addScheduleGeneral}</span>
                     </Link>
                   )
                 }
@@ -302,7 +328,40 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                   emptyList
                 ) : (
                   // AC-POS-01.26: ô chồng hai dòng, không đặt độ rộng tối thiểu nên không cuộn ngang ở 375 px; cột "Trạng thái dòng" chỉ ở trang đầy đủ (AC-POS-01.21).
-                  <div className="overflow-x-auto">
+                  <>
+                  {/* AC-POS-01.31: dưới 640 px mỗi PO là khối hai dòng (trên: số PO, còn lại; dưới: mã NCC, ngày tạo, tuổi, nhãn trễ hạn, nút lịch giao); từ 640 px giữ bảng. */}
+                  <div className="sm:hidden" role="list" aria-label={d.po.title(detail.lines.purchaseOrders.length)}>
+                    <div className={`flex items-baseline justify-between gap-2 text-sm ${HEAD} ${TH_C}`} aria-hidden="true">
+                      <span>{d.po.poNumber}</span>
+                      <span>{d.po.remaining}</span>
+                    </div>
+                    {detail.lines.purchaseOrders.map((l) => (
+                      <div key={`${l.poNumber}-${l.createdDate ?? ''}`} role="listitem" className={`${ROW} px-2 py-1.5 ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
+                          <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{l.poNumber}</span>
+                          <span className="shrink-0 tabular-nums">{kg(l.remainingKg)}</span>
+                        </div>
+                        <div className={`mt-0.5 flex items-center justify-between gap-2 text-xs ${l.lateReceipt ? '' : 'text-fg-muted'}`}>
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span title={l.supplierName ?? undefined} aria-label={`${l.supplierCode} · ${l.supplierName}`}>
+                              {l.supplierCode}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{date(l.createdDate)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatAge(t, l.age)}</span>
+                            {l.lateReceipt && <span className="inline-block rounded border border-danger/40 bg-surface px-1.5 py-0 text-xs font-semibold text-danger">{d.po.late}</span>}
+                          </span>
+                          {showPlanButtons && (
+                            <Link className={`${planButton} shrink-0`} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
+                              {d.po.addSchedule}
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="overflow-x-auto max-sm:hidden">
                     <table className="w-full text-left text-sm">
                       <thead className={HEAD}>
                         <tr>
@@ -358,6 +417,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       </tbody>
                     </table>
                   </div>
+                  </>
                 )}
                 <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
               </Section>

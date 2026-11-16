@@ -124,7 +124,8 @@ describe('AC-POS-01.23: một thẻ lưới ô chồng đôi thay ba thẻ', () 
     expect(src).not.toContain('d.usage.title');
     expect(src).not.toContain('d.thresholds.title');
     expect(facts.match(/<Section /g)).toHaveLength(1);
-    expect(facts).toContain('d.facts.title');
+    expect(src).toContain('{d.facts.title}');
+    expect(facts).toContain('factsTitle');
   });
 
   it('sáu ô theo đúng cặp nhãn; không mất số nào đang hiện (SOH, khóa, đi đường, PO chưa giao, nhu cầu, dự báo, kế hoạch, thực tế, MTD, số ngày chạy máy, ngày được bảo vệ)', () => {
@@ -144,7 +145,8 @@ describe('AC-POS-01.23: một thẻ lưới ô chồng đôi thay ba thẻ', () 
   });
 
   it('nguồn dự báo (AC-POS-01.20) và dòng số sửa tay vẫn hiện; "Khóa" > 0 vẫn tô cảnh báo qua BlockedKg (AC-POS-01.9)', () => {
-    expect(facts).toContain('d.usage.forecastSource[p.forecastSource]');
+    expect(src).toContain('d.usage.forecastSource[p.forecastSource]');
+    expect(facts).toContain('note={forecastNote}');
     expect(facts).toContain('d.usage.override(');
     expect(facts).toContain('<BlockedKg value={p.blockedKg} />');
   });
