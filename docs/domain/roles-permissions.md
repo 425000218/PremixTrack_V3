@@ -79,3 +79,14 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.
 - `/auth/login`, `/auth/me` trả `role`, `roleName`, `factoryScope`, `permissions`; giao diện kiểm `can(user, '<mã>')`, menu và trang theo `TAB_PERMISSION` (`src/features/auth/permissions.ts`).
 - Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì tick ở màn hình Phân quyền (ADMIN có mã mới ngay, không cần tick; thêm dòng ADMIN vào seed `02_sys_Role.sql` và một migration để dữ liệu khớp) (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).
+
+## 5. Quyền dự kiến, chưa có trong CSDL (TASK-TR, chủ dự án duyệt 16/11/2026)
+
+Bốn mã dưới đây thuộc chức năng Đề nghị điều chuyển (BR-66, US-SUP-13). Chúng **chưa** có trong seed và CSDL nên chưa nằm trong bảng mục 2 (bảng mục 2 phải khớp đúng danh mục đang chạy; test `permissionMatrix.test.ts`). Task TR-DB thêm bằng migration 009, khi đó chuyển bốn dòng này lên mục 2 và sửa số mã (31 → 35).
+
+| Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
+|---|---|---|:-:|:-:|:-:|:-:|
+| Đề nghị điều chuyển | `transfer-request.view` | tab "Đề nghị điều chuyển", danh sách, mục đề nghị đang gửi ở chi tiết cặp (BR-66) | ✓ | ✓ | ✓ (NM gán: bên cho hoặc bên nhận) | ✓ |
+| Đề nghị điều chuyển | `transfer-request.create` | xem đề xuất nguồn, tạo đề nghị (BR-60, BR-61, BR-63) | ✓ | ✓ |  |  |
+| Đề nghị điều chuyển | `transfer-request.status` | đổi trạng thái, xác nhận khớp TO (BR-63, BR-65) | ✓ | ✓ |  |  |
+| Đề nghị điều chuyển | `transfer-request.export` | xuất Excel | ✓ | ✓ |  |  |
