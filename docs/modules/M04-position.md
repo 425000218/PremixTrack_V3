@@ -61,3 +61,12 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 - I-P-O: không thêm API. Vào: `GET /position/detail`, `GET /demand-overrides/history` (tháng được sửa, lịch sử), tham số `open` trên URL. Xử lý ở giao diện: chọn tháng trong hộp thoại (mặc định tháng của ngày chốt đang xem, không còn thì tháng đầu tiên server trả), gập lịch sử, ẩn cột theo `layout`, đọc và gỡ `open`. Ra: `POST /demand-overrides` như hiện có; DOI, mức do server tính lại (G3).
 - Chỉ giao diện: `client/src/position/` (`PositionDetailBody.tsx`, `DemandOverrideSection.tsx`, `PositionPage.tsx`). SP, migration, bảng: không. Quyền: không thêm mã (`position.view`, `demand-override.edit`); phạm vi nhà máy do server kiểm (G5). Audit: không đổi.
 - Test phải có (tên ca chứa mã AC): mục nhu cầu chỉ một nút "Sửa", nút "Bỏ sửa tay" và "Dùng Forecast mới" theo điều kiện; lịch sử đóng mặc định, đủ 6 thông tin; khung trượt không có cột "Trạng thái dòng"; `open=` hợp lệ mở khung, sai định dạng thì bỏ qua, đóng khung gỡ `open`.
+
+## Đề xuất tối ưu khung chi tiết cặp (chủ dự án duyệt 16/11/2026)
+
+Chưa code. Nguồn: kiểm production `5c0ac49` ngày 15 → 16/11/2026: khung dài 2672 px trong vùng nhìn 615 px; ba thẻ Tồn kho, Tiêu hao, Ngưỡng cộng 550 px; bảng dự phóng 776 px trong 663 px; ba mục rỗng cộng 401 px.
+
+- Story, AC: US-POS-01 `AC-POS-01.23` (một thẻ lưới chồng đôi), `.24` (bảng dự phóng 3 cột chồng), `.25` (mặc định chỉ ngày có sự kiện), `.26` (bảng PO chồng ô), `.27` (mục rỗng một dòng), `.28` (thanh nhảy mục), `.29` (khung ≤ 1500 px ở 1536 × 730 px với cặp mẫu). Chủ dự án chốt 16/11/2026: `.23 → .27` áp dụng cho cả khung trượt và trang đầy đủ; thanh nhảy mục và giảm đệm chỉ ở khung trượt.
+- I-P-O: không thêm API. Vào: `GET /position/detail` (đã có đủ `position`, `projection.days` kèm `state1`, `state2`, `lines`). Xử lý ở giao diện: sắp xếp lại ô, chọn ngày có sự kiện theo giá trị và trạng thái server trả (không tính lại số, G3), ẩn thẻ rỗng. Ra: không ghi gì.
+- Chỉ giao diện: `client/src/position/PositionDetailBody.tsx`, `ProjectionSection.tsx`, `detailLogic.ts`, `ui/Drawer.tsx` nếu cần chỗ cho thanh nhảy mục, chuỗi i18n. SP, migration, quyền, audit: không.
+- Test phải có (tên ca chứa mã AC): hàm thuần chọn ngày có sự kiện (ngày đầu, cuối, có hàng về, đổi trạng thái); thẻ lưới đủ mọi số cũ; mục rỗng không vẽ bảng; đo trình duyệt cho `.24`, `.26` (không cuộn ngang ở 1280 px và 375 px) và `.29` (ghi số đo thật).
