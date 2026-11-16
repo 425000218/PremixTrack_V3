@@ -5,7 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcedureExecutor, type ProcParams } from '../../../database/procedure.service.js';
 import type { AuditActor } from '../../auth/ports.js';
-import type { FullSystemConfig } from '../domain/fullSystemConfig.js';
+import type { SystemConfigUpdate } from '../domain/fullSystemConfig.js';
 import type { PoAgeReference } from '../domain/thresholds.js';
 import type {
   ConfigRepository,
@@ -41,6 +41,7 @@ export function toSystemConfigRecord(r: Row): SystemConfigRecord {
     usageDeviationPct: num(r.UsageDeviationPct),
     staleDataDays: num(r.StaleDataDays),
     transitAlertDays: num(r.TransitAlertDays),
+    transferLeadDays: num(r.TransferLeadDays),
     updatedByName: str(r.UpdatedByName),
     updatedAt: instant(r.UpdatedAt),
   };
@@ -74,8 +75,8 @@ export function actorParams(actor: AuditActor): ProcParams {
   };
 }
 
-/** Tham số của usp_Config_Update: đủ 17 tham số; mỗi kiểu khai riêng cho từng cột (mssql ghi tên cột vào đối tượng kiểu). */
-export function configParams(c: FullSystemConfig): ProcParams {
+/** Tham số của usp_Config_Update: đủ 18 tham số (transferLeadDays vắng → NULL = SP giữ nguyên); mỗi kiểu khai riêng cho từng cột (mssql ghi tên cột vào đối tượng kiểu). */
+export function configParams(c: SystemConfigUpdate): ProcParams {
   return {
     StandardMonthDays: { type: sql.SmallInt, value: c.standardMonthDays },
     CriticalDays: { type: sql.Decimal(6, 1), value: c.criticalDays },
@@ -94,6 +95,7 @@ export function configParams(c: FullSystemConfig): ProcParams {
     UsageDeviationPct: { type: sql.Decimal(5, 1), value: c.usageDeviationPct },
     StaleDataDays: { type: sql.SmallInt, value: c.staleDataDays },
     TransitAlertDays: { type: sql.SmallInt, value: c.transitAlertDays },
+    TransferLeadDays: { type: sql.TinyInt, value: c.transferLeadDays ?? null },
   };
 }
 

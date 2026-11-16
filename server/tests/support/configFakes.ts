@@ -4,7 +4,7 @@
 import type { AuditEntry } from '../../src/common/audit/audit-writer.js';
 import type { AuditActor } from '../../src/modules/auth/ports.js';
 import type { MaterialAttributes } from '../../src/modules/master-data/domain/catalogRules.js';
-import type { FullSystemConfig } from '../../src/modules/master-data/domain/fullSystemConfig.js';
+import type { SystemConfigUpdate } from '../../src/modules/master-data/domain/fullSystemConfig.js';
 import type {
   CatalogWriteRepository,
   ConfigRepository,
@@ -104,6 +104,7 @@ export function fakeSystemConfig(): SystemConfigRecord {
     usageDeviationPct: 30,
     staleDataDays: 2,
     transitAlertDays: 7,
+    transferLeadDays: 2,
     updatedByName: null,
     updatedAt: null,
   };
@@ -163,7 +164,7 @@ export class FakeConfigRepository implements ConfigRepository {
   }
 
   async updateSystemConfig(
-    next: FullSystemConfig,
+    next: SystemConfigUpdate,
     actor: AuditActor,
     guard: (current: SystemConfigRecord, overrides: ThresholdRecord[]) => void,
   ): Promise<void> {
@@ -179,7 +180,7 @@ export class FakeConfigRepository implements ConfigRepository {
       }
     }
     this.audit.push(auditOf(actor, 'config.update', 'cfg_System', '1', { old: changedOld, new: changedNew }));
-    this.config = { ...next, updatedByName: actor.username, updatedAt: '2026-10-26T04:00:00.000Z' };
+    this.config = { ...this.config, ...next, updatedByName: actor.username, updatedAt: '2026-10-26T04:00:00.000Z' };
   }
 
   async upsertThreshold(

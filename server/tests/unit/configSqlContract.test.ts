@@ -60,7 +60,7 @@ const actor = { userId: 3, username: 'plan', ipAddress: '10.0.0.5' };
 const configRow = {
   StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: '1000', MinActiveDays: 3, ActualWindowDays: 14,
   PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000, UnusedStockDays: 60, ReorderCoverDays: 20, UsageDeviationPct: 30, StaleDataDays: 2,
-  TransitAlertDays: 7, UpdatedByName: 'admin', UpdatedAt: new Date('2026-10-26T04:00:00Z'),
+  TransitAlertDays: 7, TransferLeadDays: 2, UpdatedByName: 'admin', UpdatedAt: new Date('2026-10-26T04:00:00Z'),
 };
 
 describe('usp_Material_UpdateAttributes, usp_Supplier_UpdateLeadTime, usp_FactoryMaterial_SetTracking khớp repository', () => {
@@ -129,12 +129,12 @@ describe('usp_Material_UpdateAttributes, usp_Supplier_UpdateLeadTime, usp_Factor
 });
 
 describe('usp_Config_Get, usp_Config_Update khớp repository (AC-ADM-05.1 → .4; BR-12, BR-12b, BR-53)', () => {
-  it('usp_Config_Update khai báo đủ 17 tham số theo thứ tự FULL_CONFIG_FIELDS + @TransferLeadDays (F09, tùy chọn) + người thao tác; repository truyền đúng tên', async () => {
+  it('usp_Config_Update khai báo đủ 18 tham số theo thứ tự FULL_CONFIG_FIELDS (gồm @TransferLeadDays, F09, tùy chọn) + người thao tác; repository truyền đúng tên', async () => {
     const declaredAll = names(files.configUpdate, 'usp_Config_Update');
-    expect(declaredAll).toEqual([...FULL_CONFIG_FIELDS.map((f) => f[0].toUpperCase() + f.slice(1)), 'TransferLeadDays', 'ActorUserID', 'ActorUsername', 'IpAddress']);
-    // @TransferLeadDays có DEFAULT NULL (giữ nguyên giá trị): repository hiện chưa truyền; TASK-TR-API thêm 'transferLeadDays' vào FULL_CONFIG_FIELDS rồi bỏ dòng lọc này.
+    expect(declaredAll).toEqual([...FULL_CONFIG_FIELDS.map((f) => f[0].toUpperCase() + f.slice(1)), 'ActorUserID', 'ActorUsername', 'IpAddress']);
+    // @TransferLeadDays có DEFAULT NULL (giữ nguyên giá trị): repository truyền NULL khi cấu hình gửi lên không có transferLeadDays.
     expect(noComments(files.configUpdate)).toMatch(/@TransferLeadDays\s+TINYINT\s*=\s*NULL/);
-    const declared = declaredAll.filter((n) => n !== 'TransferLeadDays');
+    const declared = declaredAll;
     const { calls, service } = recorder({ usp_Config_Get: [[configRow]] });
     await new SqlConfigRepository(service).updateSystemConfig(
       { ...fakeSystemConfig(), warningDays: 20 },
@@ -145,6 +145,12 @@ describe('usp_Config_Get, usp_Config_Update khớp repository (AC-ADM-05.1 → .
     expect(Object.keys(update.params)).toEqual(declared);
     expect(update.params.WarningDays).toMatchObject({ value: 20 });
     expect(update.params.PoAgeReference.value).toBe('SNAPSHOT');
+    // AC-SUP-13.11 (BR-64): TINYINT; có giá trị thì truyền, vắng thì NULL (SP giữ nguyên)
+    expect(update.params.TransferLeadDays).toMatchObject({ type: sql.TinyInt, value: 2 });
+    const { transferLeadDays: _omit, ...withoutLead } = fakeSystemConfig();
+    const again = recorder({ usp_Config_Get: [[configRow]] });
+    await new SqlConfigRepository(again.service).updateSystemConfig(withoutLead, actor, () => undefined);
+    expect(again.calls.find((c) => c.procedure === 'usp_Config_Update')!.params.TransferLeadDays.value).toBeNull();
   });
 
   it('BR-12b: một transaction — usp_Config_Get @ForUpdate = 1, đọc MỌI ngưỡng (không giới hạn), chạy guard, rồi usp_Config_Update; guard ném thì không ghi', async () => {
@@ -176,13 +182,13 @@ describe('usp_Config_Get, usp_Config_Update khớp repository (AC-ADM-05.1 → .
     expect(calls[1].params.DeliveryQtyKg.type).toBeTypeOf('object');
   });
 
-  it('usp_Config_Get: trả đủ 17 cột + người sửa + thời điểm, có nhánh khóa UPDLOCK, HOLDLOCK; toSystemConfigRecord đổi sang number', () => {
+  it('usp_Config_Get: trả đủ 18 cột + người sửa + thời điểm, có nhánh khóa UPDLOCK, HOLDLOCK; toSystemConfigRecord đổi sang number', () => {
     const code = noComments(files.configGet);
     for (const col of FULL_CONFIG_FIELDS) expect(code, col).toContain(`c.${col[0].toUpperCase() + col.slice(1)}`);
     expect(code).toMatch(/cfg_System c WITH \(UPDLOCK, HOLDLOCK\)/i);
     expect(code).toContain('UpdatedByName');
     const rec = toSystemConfigRecord(configRow);
-    expect(rec).toMatchObject({ criticalDays: 7, lowUsageKgPerMonth: 1000, unusedStockDays: 60, transitAlertDays: 7, updatedByName: 'admin', updatedAt: '2026-10-26T04:00:00.000Z' });
+    expect(rec).toMatchObject({ criticalDays: 7, lowUsageKgPerMonth: 1000, unusedStockDays: 60, transitAlertDays: 7, transferLeadDays: 2, updatedByName: 'admin', updatedAt: '2026-10-26T04:00:00.000Z' });
     expect(Object.keys(rec)).toEqual([...FULL_CONFIG_FIELDS, 'updatedByName', 'updatedAt']);
   });
 

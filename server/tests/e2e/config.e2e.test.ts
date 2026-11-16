@@ -178,7 +178,7 @@ describe('GET /config/system (A5: mọi người đã đăng nhập)', () => {
     await http().get('/api/v1/config/system').expect(401);
   });
 
-  it.each(['admin', 'planner', 'factory', 'viewer'] as const)('AC-ADM-05.1: %s đọc được 17 tham số kèm người sửa', async (who) => {
+  it.each(['admin', 'planner', 'factory', 'viewer'] as const)('AC-ADM-05.1: %s đọc được 18 tham số kèm người sửa', async (who) => {
     const res = await http().get('/api/v1/config/system').set(bearer(tok[who])).expect(200);
     expect(Object.keys(res.body.data).sort()).toEqual([...Object.keys(FULL_CONFIG()), 'updatedAt', 'updatedByName'].sort());
     expect(res.body.data).toMatchObject({ criticalDays: 7, warningDays: 15, overstockDays: 75, overstockDaysLowUsage: 90, staleDataDays: 2 });
@@ -208,6 +208,36 @@ describe('PUT /config/system', () => {
     const body = { ...FULL_CONFIG(), staleDataDays: 5, transitAlertDays: 10, unusedStockDays: 90, reorderCoverDays: 25.5, usageDeviationPct: 40 };
     const res = await http().put('/api/v1/config/system').set(bearer(tok.admin)).send(body).expect(200);
     expect(res.body.data).toMatchObject({ staleDataDays: 5, transitAlertDays: 10, unusedStockDays: 90, reorderCoverDays: 25.5, usageDeviationPct: 40 });
+  });
+
+  it('AC-SUP-13.11 (BR-64): sửa transferLeadDays 2 → 5 → 200, nhật ký cũ và mới; 0 và 30 hợp lệ; client cũ không gửi trường này → giữ nguyên', async () => {
+    const res = await http().put('/api/v1/config/system').set(bearer(tok.admin)).send({ ...FULL_CONFIG(), transferLeadDays: 5 }).expect(200);
+    expect(res.body.data.transferLeadDays).toBe(5);
+    expect(JSON.parse(config.audit[0].detail!)).toEqual({ old: { transferLeadDays: 2 }, new: { transferLeadDays: 5 } });
+    for (const v of [0, 30]) {
+      const ok = await http().put('/api/v1/config/system').set(bearer(tok.admin)).send({ ...FULL_CONFIG(), transferLeadDays: v }).expect(200);
+      expect(ok.body.data.transferLeadDays).toBe(v);
+    }
+    const { transferLeadDays: _omit, ...legacy } = FULL_CONFIG();
+    const kept = await http().put('/api/v1/config/system').set(bearer(tok.admin)).send({ ...legacy, staleDataDays: 4 }).expect(200);
+    expect(kept.body.data).toMatchObject({ transferLeadDays: 30, staleDataDays: 4 });
+  });
+
+  it.each([
+    ['31', 31],
+    ['-1', -1],
+    ['2,5', 2.5],
+    ['chữ', 'hai'],
+  ])('AC-SUP-13.11 (BR-64): transferLeadDays %s → 400, không lưu, không ghi nhật ký', async (_name, value) => {
+    const res = await http().put('/api/v1/config/system').set(bearer(tok.admin)).send({ ...FULL_CONFIG(), transferLeadDays: value }).expect(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(config.config.transferLeadDays).toBe(2);
+    expect(config.audit).toHaveLength(0);
+  });
+
+  it.each(['planner', 'factory', 'viewer'] as const)('AC-SUP-13.11: %s không có system-config.edit → 403', async (who) => {
+    await http().put('/api/v1/config/system').set(bearer(tok[who])).send({ ...FULL_CONFIG(), transferLeadDays: 5 }).expect(403);
+    expect(config.config.transferLeadDays).toBe(2);
   });
 
   it.each([
