@@ -441,6 +441,7 @@ export function PositionPage() {
           onClose={() => setOpen(null)}
           restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${selectedId}"]`)}
           onNavigate={moveSelection}
+          compact
           footer={
             <>
               <span className="mr-auto hidden text-xs text-fg-muted sm:inline">{dd.rowNavHint}</span>

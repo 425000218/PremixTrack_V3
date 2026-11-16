@@ -37,12 +37,16 @@ export function positionOpenPath(snapshotDate: string | null | undefined, factor
   return `/position?${q.toString()}`;
 }
 
-/** Nút "+ Lịch giao" (có `po`) và "Thêm lịch giao (PO bổ sung sau)" (không `po`) ở chi tiết cặp (AC-SUP-06.10). Chỉ id và số PO đi lên URL. */
+/**
+ * Nút "+ Lịch giao" (có `po`) và "Thêm lịch giao (PO bổ sung sau)" (không `po`) ở chi tiết cặp (AC-SUP-06.10). Chỉ id và số PO đi lên URL.
+ * `add=1` là tham số dùng một lần: chỉ khi có nó trang Kế hoạch giao mới tự mở hộp hoặc tô dòng, rồi gỡ đi (AC-SUP-06.15).
+ */
 export function deliveryPlanPath(pair: { factoryId: number | string; materialId: number | string }, po: string | null, snapshotDate: string | null | undefined): string {
   const q = new URLSearchParams();
   q.set('factoryId', String(pair.factoryId));
   q.set('materialId', String(pair.materialId));
   if (po) q.set('po', po);
+  q.set('add', '1');
   q.set('from', 'position');
   const date = dateOrEmpty(snapshotDate);
   if (date) q.set('snapshotDate', date);
@@ -57,6 +61,8 @@ export interface DeliveryPlanLink {
   po: string;
   fromPosition: boolean;
   snapshotDate: string;
+  /** `add=1`: được phép tự mở hộp "Thêm dòng" hoặc tô dòng một lần (AC-SUP-06.15). Không có thì chỉ lọc. */
+  add: boolean;
 }
 
 /** Đọc tham số URL. Thiếu một trong `factoryId`, `materialId` hợp lệ thì cả cặp bị bỏ (không lọc nửa chừng); `po` sai thì coi như không có. */
@@ -71,7 +77,20 @@ export function parseDeliveryPlanLink(params: URLSearchParams): DeliveryPlanLink
     po: hasPair && PO_NUMBER.test(po) ? po : '',
     fromPosition: hasPair && params.get('from') === 'position',
     snapshotDate: dateOrEmpty(params.get('snapshotDate')),
+    add: hasPair && params.get('add') === '1',
   };
+}
+
+/**
+ * URL sau khi trang Kế hoạch giao xử lý xong tham số dùng một lần: gỡ `add` và `po`, giữ nguyên các tham số còn lại
+ * (`factoryId`, `materialId`, `from`, `snapshotDate`). Trả null khi không có gì để gỡ (không cần đổi URL). Dùng với replace (AC-SUP-06.15).
+ */
+export function withoutOneShotParams(params: URLSearchParams): URLSearchParams | null {
+  if (!params.has('add') && !params.has('po')) return null;
+  const next = new URLSearchParams(params);
+  next.delete('add');
+  next.delete('po');
+  return next;
 }
 
 /** Một dòng của lưới kế hoạch, chỉ các trường dùng để so khóa. */
@@ -98,13 +117,13 @@ export type DeliveryPlanLinkAction =
 
 /**
  * Quyết định hành động khi vào Kế hoạch giao bằng URL có cặp.
- * - Không có `delivery-plan.edit`: chỉ lọc, không mở hộp (AC-SUP-06.14).
+ * - Không có `delivery-plan.edit`: chỉ lọc, không mở hộp (AC-SUP-06.14). Không có `add=1`: cũng chỉ lọc (AC-SUP-06.15).
  * - Có `po` còn trong `poOptions`: nhà cung cấp theo PO; tuần đang xem đã có dòng cùng khóa thì tô dòng đó.
  * - Có `po` không còn: hộp mở ở "không PO" kèm `missingPo` để nêu số PO (AC-SUP-06.12).
  * - Không có `po`: hộp mở ở "không PO", nhà cung cấp để trống (không có gì để so khóa nên không bao giờ tô dòng).
  */
-export function decideDeliveryPlanLinkAction(input: { canEdit: boolean; link: Pick<DeliveryPlanLink, 'po'>; poOptions: readonly PoChoice[]; lines: readonly PlanLineKey[]; factoryId: number; materialId: number }): DeliveryPlanLinkAction {
-  if (!input.canEdit) return { kind: 'none' };
+export function decideDeliveryPlanLinkAction(input: { canEdit: boolean; link: Pick<DeliveryPlanLink, 'po' | 'add'>; poOptions: readonly PoChoice[]; lines: readonly PlanLineKey[]; factoryId: number; materialId: number }): DeliveryPlanLinkAction {
+  if (!input.canEdit || !input.link.add) return { kind: 'none' };
   const { po } = input.link;
   if (!po) return { kind: 'dialog', poNumber: '', supplierId: '', missingPo: null };
   const found = input.poOptions.find((o) => o.poNumber === po);

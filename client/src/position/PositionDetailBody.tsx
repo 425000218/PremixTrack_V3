@@ -3,7 +3,7 @@
 // ngày hết hàng, tiêu hao/ngày) nằm trên cùng. Thứ tự: số chính → tồn kho và nhu cầu → dự phóng → đơn hàng và vận chuyển → khóa tồn.
 // 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi. Chữ qua t, số và ngày qua fmt (US-ALL-04);
 // thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4). Công thức ở server (G3), đây chỉ hiển thị.
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
@@ -13,7 +13,7 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, showPoLineStatus } from './detailLogic';
+import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, JUMP_KEYS, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
 import { deliveryPlanPath } from './pairLinks';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
@@ -25,41 +25,68 @@ interface Failure {
   server: string | null;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** Khung trượt giảm đệm thẻ (AC-POS-01.29); trang đầy đủ giữ đệm cũ. */
+const CompactContext = createContext(false);
+
+function Section({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+  const compact = useContext(CompactContext);
   return (
-    <Card title={title} band headingAs="h3" bodyClassName="flex flex-col gap-3 p-4">
+    <Card title={title} band actions={actions} compact={compact} headingAs="h3" bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
       {children}
     </Card>
+  );
+}
+
+/** Vùng đích của thanh nhảy mục (AC-POS-01.28): chừa chỗ dưới thanh dính khi cuộn tới. */
+function JumpTarget({ id, children }: { id: JumpKey; children: ReactNode }) {
+  return (
+    <div data-jump={id} className="scroll-mt-14">
+      {children}
+    </div>
+  );
+}
+
+/** Ô lưới chồng đôi (AC-POS-01.23): hai dòng "nhãn — số"; dòng 2 có thể bỏ (ô một số); `note` là dòng chú thích nhỏ phía dưới. */
+function Pair({ a, b, note }: { a: { label: string; value: ReactNode }; b?: { label: string; value: ReactNode }; note?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 rounded border border-line bg-surface px-2 py-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <dt className="text-xs text-fg-muted">{a.label}</dt>
+        <dd className="font-medium tabular-nums">{a.value}</dd>
+      </div>
+      {b && (
+        <div className="flex items-baseline justify-between gap-2">
+          <dt className="text-xs text-fg-muted">{b.label}</dt>
+          <dd className="font-medium tabular-nums">{b.value}</dd>
+        </div>
+      )}
+      {note && <dd className="text-xs text-fg-muted">{note}</dd>}
+    </div>
   );
 }
 
 /** Nhóm có tiêu đề: gom vài khối cùng chủ đề; tên nhóm là tên của vùng cho trình đọc màn hình. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
+  // Khung trượt bỏ dòng tiêu đề nhìn thấy (thanh nhảy mục thay vai trò); nhóm vẫn có tên cho trình đọc màn hình. Trang đầy đủ giữ tiêu đề (AC-POS-01.29).
+  const compact = useContext(CompactContext);
   return (
-    <div role="group" aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
-        {title}
-      </h2>
+    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col gap-3">
+      {!compact && (
+        <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
+          {title}
+        </h2>
+      )}
       {children}
-    </div>
-  );
-}
-
-function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
-  return (
-    <div className="flex flex-col">
-      <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="font-medium">{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }
 
 /** Ô số chính: chữ lớn, viền mảnh; không tô màu theo mức (màu mức nằm ở LevelBadge, BR-10). */
 function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+  const compact = useContext(CompactContext);
   return (
-    <div className="flex flex-col gap-0.5 rounded border border-line bg-surface p-3">
+    <div className={`flex flex-col gap-0.5 rounded border border-line bg-surface ${compact ? 'p-2' : 'p-3'}`}>
       <dt className="text-xs text-fg-muted">{label}</dt>
       <dd className="text-lg font-bold leading-tight">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
@@ -71,6 +98,9 @@ function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: s
 const HEAD = 'bg-primary-tint text-primary';
 const TH = 'px-3 py-2 font-semibold';
 const TD = 'px-3 py-2';
+// Bảng PO ở dạng ô chồng (AC-POS-01.26): đệm ngang hẹp để vừa 375 px không cuộn ngang.
+const TH_C = 'px-2 py-1.5 font-semibold';
+const TD_C = 'px-2 py-1.5';
 const ROW = 'border-t border-line even:bg-primary-soft';
 
 export interface PositionDetailBodyProps {
@@ -149,8 +179,24 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const transitFromOptions = [...new Set(transitAll.map((x) => x.fromFactoryCode))].sort();
   const transitSelected = transitFromOptions.includes(transitFrom) ? transitFrom : '';
   const transitRows = transitSelected === '' ? transitAll : transitAll.filter((x) => x.fromFactoryCode === transitSelected);
+  // Thanh nhảy mục (AC-POS-01.28): cuộn tới vùng đích rồi đưa tiêu điểm vào tiêu đề mục (bàn phím và trình đọc màn hình theo tới nơi).
+  const jumpTo = (key: JumpKey) => (e: MouseEvent<HTMLButtonElement>) => {
+    const target = e.currentTarget.closest('[data-drawer-body]')?.querySelector<HTMLElement>(`[data-jump="${key}"]`);
+    if (!target) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    const heading = target.querySelector<HTMLElement>('h2, h3, [data-jump-title]');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  };
+  const transitEmpty = transitAll.length === 0;
+  const receiptsEmpty = (detail?.lines.receiptsAfter.length ?? 0) === 0;
+  const emptyLine = (text: string) => <p className="text-sm text-fg-muted">{text}</p>;
   return (
-    <div className="flex flex-col gap-4">
+    <CompactContext.Provider value={drawer}>
+    <div className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'}`}>
       {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
@@ -161,6 +207,15 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
       {detail && p && (
         <>
+          {showJumpBar(layout) && (
+            <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex flex-wrap gap-1 border-b border-line bg-surface-raised px-3 py-1.5 before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
+              {JUMP_KEYS.map((key) => (
+                <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-8 px-2.5 text-xs">
+                  {d.jump[key]}
+                </Button>
+              ))}
+            </nav>
+          )}
           <header className="flex flex-col gap-1">
             {layout === 'page' && (
               <h1 className="text-xl font-bold">
@@ -176,7 +231,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <FlagChips flags={p.dataWarnings} poLateAge={p.poLateAge} usageDeviation={p.usageDeviation} />
           </header>
 
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Key label={d.stock.doi} value={doi(p.doi)} />
             <Key label={d.stock.available} value={kg(p.availableKg)} hint={d.stock.availableHint} />
             <Key label={d.stock.stockoutDate} value={date(p.stockoutDate)} />
@@ -184,34 +239,35 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           </dl>
 
           <Group title={d.group.stockDemand}>
-            <Section title={d.stock.title}>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Fact label={d.stock.soh} value={kg(p.sohKg)} />
-                <Fact label={d.stock.blocked} value={<BlockedKg value={p.blockedKg} />} />
-                <Fact label={d.stock.inTransit} value={kg(p.inTransitKg)} />
-                <Fact label={d.stock.poPending} value={kg(p.poPendingKg)} />
-                <Fact label={d.stock.cover} value={doi(p.coverDoi)} hint={d.stock.coverHint} />
-              </dl>
-              <p className="text-xs text-fg-muted">{d.stock.doiHint}</p>
-            </Section>
-
-            <Section title={d.usage.title}>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Fact label={d.usage.demand} value={kg(p.demandMonthKg)} hint={p.demandOverrideKg !== null ? d.usage.demandManual : d.usage.demandForecast} />
-                <Fact label={d.usage.forecast} value={kg(p.forecastMonthKg)} hint={p.forecastVersionDate ? (p.forecastSource ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate)) : d.usage.forecastVersion(date(p.forecastVersionDate))) : undefined} />
-                <Fact label={d.usage.planned} value={kg(p.stdDailyKg)} />
-                <Fact label={d.usage.mtd} value={kg(p.mtdUsageKg)} hint={d.usage.activeDays(p.activeDays)} />
-                <Fact label={d.usage.actual} value={kg(p.actualDailyKg)} />
-                <Fact label={d.usage.used} value={kg(p.dailyKg)} hint={d.usage.usedHint} />
-              </dl>
-              {p.demandOverride && (
-                <p className="text-sm text-fg-muted">
-                  {d.usage.override(kg(p.demandOverride.demandKg), date(p.demandOverride.effectiveDate), p.demandOverride.createdBy, p.demandOverride.reason)}
+            <JumpTarget id="stock">
+              <Section title={d.facts.title}>
+                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <Pair a={{ label: d.stock.soh, value: kg(p.sohKg) }} b={{ label: d.stock.blocked, value: <BlockedKg value={p.blockedKg} /> }} />
+                  <Pair a={{ label: d.stock.inTransit, value: kg(p.inTransitKg) }} b={{ label: d.stock.poPending, value: kg(p.poPendingKg) }} />
+                  <Pair
+                    a={{ label: d.usage.demand, value: kg(p.demandMonthKg) }}
+                    b={{ label: d.usage.forecast, value: kg(p.forecastMonthKg) }}
+                    note={p.forecastVersionDate ? (p.forecastSource ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate)) : d.usage.forecastVersion(date(p.forecastVersionDate))) : undefined}
+                  />
+                  <Pair a={{ label: d.usage.planned, value: kg(p.stdDailyKg) }} b={{ label: d.usage.actual, value: kg(p.actualDailyKg) }} />
+                  <Pair a={{ label: d.usage.mtd, value: kg(p.mtdUsageKg) }} b={{ label: d.facts.activeDays, value: p.activeDays }} />
+                  <Pair a={{ label: d.stock.cover, value: doi(p.coverDoi) }} note={d.stock.coverHint} />
+                </dl>
+                {p.demandOverride && (
+                  <p className="text-sm text-fg-muted">
+                    {d.usage.override(kg(p.demandOverride.demandKg), date(p.demandOverride.effectiveDate), p.demandOverride.createdBy, p.demandOverride.reason)}
+                  </p>
+                )}
+                <p className="text-sm">
+                  {d.facts.thresholdLine(p.thresholds.criticalDays, p.thresholds.warningDays, p.thresholds.overstockDays, d.thresholdSource[p.thresholds.source])}
+                  <span className="text-xs text-fg-muted"> · {d.stock.doiHint}</span>
                 </p>
-              )}
-            </Section>
+              </Section>
+            </JumpTarget>
 
+            <JumpTarget id="demand">
             <DemandOverrideSection
+              compact={drawer}
               factoryId={p.factoryId}
               materialId={p.materialId}
               snapshotDate={detail.snapshotDate}
@@ -220,89 +276,98 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               forecastNewer={p.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE')}
               onSaved={changed}
             />
+            </JumpTarget>
 
-            <Section title={d.thresholds.title}>
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Fact label={d.thresholds.critical} value={p.thresholds.criticalDays} />
-                <Fact label={d.thresholds.warning} value={p.thresholds.warningDays} />
-                <Fact label={d.thresholds.overstock} value={p.thresholds.overstockDays} />
-                <Fact label={d.thresholds.source} value={d.thresholdSource[p.thresholds.source]} />
-              </dl>
-            </Section>
           </Group>
 
           <Group title={d.group.projection}>
-            <ProjectionSection projection={detail.projection} />
+            <JumpTarget id="projection">
+              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} />
+            </JumpTarget>
           </Group>
 
           <Group title={d.group.orders}>
-            <Section title={d.po.title(detail.lines.purchaseOrders.length)}>
-              {showPlanButtons && (
-                <div>
-                  <Link className={`${BUTTON} text-sm`} to={planPath(null)}>
-                    {d.po.addScheduleGeneral}
-                  </Link>
-                </div>
-              )}
-              {detail.lines.purchaseOrders.length === 0 ? (
-                emptyList
-              ) : (
-                <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
-                  <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
-                    <thead className={HEAD}>
-                      <tr>
-                        <th className={TH}>{d.po.poNumber}</th>
-                        <th className={TH}>{d.po.supplier}</th>
-                        <th className={`${TH} text-right`}>{d.po.remaining}</th>
-                        <th className={TH}>{d.po.created}</th>
-                        <th className={TH}>{d.po.age}</th>
-                        {showPoLineStatus(layout) && <th className={TH}>{d.po.status}</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.lines.purchaseOrders.map((l) => (
-                        <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
-                          <td className={TD}>
-                            {l.poNumber}
-                            {showPlanButtons && (
-                              <Link className={`${planButton} ml-2`} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
-                                {d.po.addSchedule}
-                              </Link>
-                            )}
-                          </td>
-                          <td className={TD}>
-                            {drawer ? (
-                              // Khung trượt chỉ hiện mã NCC; tên đầy đủ hiện khi rê chuột hoặc nhận tiêu điểm (AC-POS-01.21).
-                              <span tabIndex={0} title={l.supplierName ?? undefined} aria-label={`${l.supplierCode} · ${l.supplierName}`} className={`group relative cursor-help rounded ${FOCUS_RING}`}>
-                                {l.supplierCode}
-                                <span aria-hidden="true" className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-max max-w-56 rounded border border-line bg-surface-raised px-2 py-1 text-xs text-fg group-hover:block group-focus:block">
-                                  {l.supplierName}
-                                </span>
-                              </span>
-                            ) : (
-                              <>
-                                {l.supplierCode} · {l.supplierName}
-                              </>
-                            )}
-                          </td>
-                          <td className={`${TD} text-right`}>{kg(l.remainingKg)}</td>
-                          <td className={TD}>{date(l.createdDate)}</td>
-                          <td className={TD}>
-                            {formatAge(t, l.age)}
-                            {l.lateReceipt && <span className="ml-2 rounded border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
-                          </td>
-                          {showPoLineStatus(layout) && <td className={TD}>{l.lineStatus ?? t.position.dash}</td>}
+            <JumpTarget id="orders">
+              <Section
+                title={d.po.title(detail.lines.purchaseOrders.length)}
+                actions={
+                  showPlanButtons && (
+                    <Link className={`${planButton}`} to={planPath(null)}>
+                      {d.po.addScheduleGeneral}
+                    </Link>
+                  )
+                }
+              >
+                {detail.lines.purchaseOrders.length === 0 ? (
+                  emptyList
+                ) : (
+                  // AC-POS-01.26: ô chồng hai dòng, không đặt độ rộng tối thiểu nên không cuộn ngang ở 375 px; cột "Trạng thái dòng" chỉ ở trang đầy đủ (AC-POS-01.21).
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className={HEAD}>
+                        <tr>
+                          <th className={TH_C}>
+                            {d.po.poNumber} · {d.po.supplier}
+                          </th>
+                          <th className={`${TH_C} text-right`}>{d.po.remaining}</th>
+                          <th className={TH_C}>
+                            {d.po.created} · {d.po.age}
+                          </th>
+                          {showPoLineStatus(layout) && <th className={TH_C}>{d.po.status}</th>}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
-            </Section>
+                      </thead>
+                      <tbody>
+                        {detail.lines.purchaseOrders.map((l) => (
+                          <tr key={`${l.poNumber}-${l.createdDate ?? ''}`} className={`${ROW} align-top ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
+                            <td className={TD_C}>
+                              <div className="font-medium [overflow-wrap:anywhere]">{l.poNumber}</div>
+                              <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${l.lateReceipt ? '' : 'text-fg-muted'}`}>
+                                {drawer ? (
+                                  // Khung trượt chỉ hiện mã NCC; tên đầy đủ hiện khi rê chuột hoặc nhận tiêu điểm (AC-POS-01.21, .26).
+                                  <span tabIndex={0} title={l.supplierName ?? undefined} aria-label={`${l.supplierCode} · ${l.supplierName}`} className={`group relative cursor-help rounded ${FOCUS_RING}`}>
+                                    {l.supplierCode}
+                                    <span aria-hidden="true" className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-max max-w-56 rounded border border-line bg-surface-raised px-2 py-1 text-xs text-fg group-hover:block group-focus:block">
+                                      {l.supplierName}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <>
+                                    {l.supplierCode} · {l.supplierName}
+                                  </>
+                                )}
+                                {showPlanButtons && (
+                                  <Link className={planButton} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
+                                    {d.po.addSchedule}
+                                  </Link>
+                                )}
+                              </div>
+                            </td>
+                            <td className={`${TD_C} text-right`}>
+                              <div>{kg(l.remainingKg)}</div>
+                            </td>
+                            <td className={TD_C}>
+                              <div>{date(l.createdDate)}</div>
+                              <div className={`text-xs ${l.lateReceipt ? '' : 'text-fg-muted'}`}>
+                                {formatAge(t, l.age)}
+                                {l.lateReceipt && <span className="ml-1 inline-block rounded border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
+                              </div>
+                            </td>
+                            {showPoLineStatus(layout) && <td className={TD_C}>{l.lineStatus ?? t.position.dash}</td>}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
+              </Section>
+            </JumpTarget>
 
-            <Section title={d.transit.title(transitRows.length)}>
-              {transitAll.length > 0 && (
+            {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}
+            {transitEmpty && receiptsEmpty && emptyLine(`${d.transit.title(0)} · ${d.receipts.title(0)}`)}
+            {transitEmpty && !receiptsEmpty && emptyLine(d.transit.title(0))}
+            {!transitEmpty && (
+              <Section title={d.transit.title(transitRows.length)}>
                 <Field label={d.transit.filterFactory} className="max-w-xs">
                   {(c) => (
                     <Select {...c} value={transitSelected} onChange={(e) => setTransitFrom(e.target.value)}>
@@ -315,43 +380,42 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     </Select>
                   )}
                 </Field>
-              )}
-              {transitRows.length === 0 ? (
-                transitAll.length === 0 ? emptyList : <p className="text-sm text-fg-muted">{d.transit.emptyFiltered}</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-max text-left text-sm">
-                    <thead className={HEAD}>
-                      <tr>
-                        <th className={TH}>{d.transit.toNumber}</th>
-                        <th className={TH}>{d.transit.from}</th>
-                        <th className={TH}>{d.transit.shipped}</th>
-                        <th className={`${TH} text-right`}>{d.transit.shippedKg}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {transitRows.map((tr) => (
-                        <tr key={tr.transferNumber} className={ROW}>
-                          <td className={TD}>
-                            <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
-                              {tr.transferNumber}
-                            </Link>
-                          </td>
-                          <td className={TD}>{tr.fromFactoryCode}</td>
-                          <td className={TD}>{date(tr.shippedDate)}</td>
-                          <td className={`${TD} text-right`}>{kg(tr.shippedKg)}</td>
+                {transitRows.length === 0 ? (
+                  <p className="text-sm text-fg-muted">{d.transit.emptyFiltered}</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-max text-left text-sm">
+                      <thead className={HEAD}>
+                        <tr>
+                          <th className={TH}>{d.transit.toNumber}</th>
+                          <th className={TH}>{d.transit.from}</th>
+                          <th className={TH}>{d.transit.shipped}</th>
+                          <th className={`${TH} text-right`}>{d.transit.shippedKg}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Section>
+                      </thead>
+                      <tbody>
+                        {transitRows.map((tr) => (
+                          <tr key={tr.transferNumber} className={ROW}>
+                            <td className={TD}>
+                              <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
+                                {tr.transferNumber}
+                              </Link>
+                            </td>
+                            <td className={TD}>{tr.fromFactoryCode}</td>
+                            <td className={TD}>{date(tr.shippedDate)}</td>
+                            <td className={`${TD} text-right`}>{kg(tr.shippedKg)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Section>
+            )}
 
-            <Section title={d.receipts.title(detail.lines.receiptsAfter.length)}>
-              {detail.lines.receiptsAfter.length === 0 ? (
-                emptyList
-              ) : (
+            {receiptsEmpty && !transitEmpty && emptyLine(d.receipts.title(0))}
+            {!receiptsEmpty && (
+              <Section title={d.receipts.title(detail.lines.receiptsAfter.length)}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-max text-left text-sm">
                     <thead className={HEAD}>
@@ -374,66 +438,78 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     </tbody>
                   </table>
                 </div>
-              )}
-              <p className="text-xs text-fg-muted">{d.receipts.note}</p>
-            </Section>
+                <p className="text-xs text-fg-muted">{d.receipts.note}</p>
+              </Section>
+            )}
           </Group>
 
           <Group title={d.group.blocks}>
-            <Section title={d.blocks.title(detail.lines.blocks.length)}>
+            <JumpTarget id="blocks">
               {notice && (
-                <p role="status" className={ALERT_OK}>
+                <p role="status" className={`${ALERT_OK} mb-2`}>
                   {notice(t)}
                 </p>
               )}
-              {canShowCreateBlock(user, p.factoryId) && (
-                <div>
-                  <Button variant="primary" onClick={() => setBlockDialog({ kind: 'create' })}>
-                    {d.blocks.lock}
-                  </Button>
-                </div>
-              )}
               {detail.lines.blocks.length === 0 ? (
-                emptyList
+                // AC-POS-01.27: không có lệnh khóa thì một dòng, vẫn có nút "Khóa hàng" khi có quyền (AC-LOC-02.6).
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p data-jump-title className="text-sm text-fg-muted">
+                    {d.blocks.title(0)}
+                  </p>
+                  {canShowCreateBlock(user, p.factoryId) && (
+                    <Button variant="primary" onClick={() => setBlockDialog({ kind: 'create' })}>
+                      {d.blocks.lock}
+                    </Button>
+                  )}
+                </div>
               ) : (
-                <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
-                  <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
-                    <thead className={HEAD}>
-                      <tr>
-                        <th className={`${TH} text-right`}>{d.blocks.kg}</th>
-                        <th className={TH}>{d.blocks.reason}</th>
-                        <th className={TH}>{d.blocks.from}</th>
-                        <th className={TH}>{d.blocks.to}</th>
-                        {anyRelease && (
-                          <th className={TH}>
-                            <span className="sr-only">{d.blocks.actions}</span>
-                          </th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.lines.blocks.map((b) => (
-                        <tr key={b.blockId} className={ROW}>
-                          <td className={`${TD} text-right`}><BlockedKg value={b.blockedKg} /></td>
-                          <td className={TD}>{b.reason ?? t.position.dash}</td>
-                          <td className={TD}>{date(b.startDate)}</td>
-                          <td className={TD}>{b.endDate ? date(b.endDate) : d.blocks.open}</td>
+                <Section title={d.blocks.title(detail.lines.blocks.length)}>
+                  {canShowCreateBlock(user, p.factoryId) && (
+                    <div>
+                      <Button variant="primary" onClick={() => setBlockDialog({ kind: 'create' })}>
+                        {d.blocks.lock}
+                      </Button>
+                    </div>
+                  )}
+                  <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
+                    <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
+                      <thead className={HEAD}>
+                        <tr>
+                          <th className={`${TH} text-right`}>{d.blocks.kg}</th>
+                          <th className={TH}>{d.blocks.reason}</th>
+                          <th className={TH}>{d.blocks.from}</th>
+                          <th className={TH}>{d.blocks.to}</th>
                           {anyRelease && (
-                            <td className={`${TD} text-right`}>
-                              {canShowReleaseBlock(user, p.factoryId, b.endDate) && (
-                                <Button onClick={() => setBlockDialog({ kind: 'release', block: { blockId: b.blockId, factoryCode: p.factoryCode, materialCode: p.materialCode, materialName: p.materialName, blockedKg: b.blockedKg, startDate: b.startDate } })}>
-                                  {d.blocks.release}
-                                </Button>
-                              )}
-                            </td>
+                            <th className={TH}>
+                              <span className="sr-only">{d.blocks.actions}</span>
+                            </th>
                           )}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {detail.lines.blocks.map((b) => (
+                          <tr key={b.blockId} className={ROW}>
+                            <td className={`${TD} text-right`}><BlockedKg value={b.blockedKg} /></td>
+                            <td className={TD}>{b.reason ?? t.position.dash}</td>
+                            <td className={TD}>{date(b.startDate)}</td>
+                            <td className={TD}>{b.endDate ? date(b.endDate) : d.blocks.open}</td>
+                            {anyRelease && (
+                              <td className={`${TD} text-right`}>
+                                {canShowReleaseBlock(user, p.factoryId, b.endDate) && (
+                                  <Button onClick={() => setBlockDialog({ kind: 'release', block: { blockId: b.blockId, factoryCode: p.factoryCode, materialCode: p.materialCode, materialName: p.materialName, blockedKg: b.blockedKg, startDate: b.startDate } })}>
+                                    {d.blocks.release}
+                                  </Button>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Section>
               )}
-            </Section>
+            </JumpTarget>
           </Group>
 
           {blockDialog?.kind === 'create' && lockPair && (
@@ -462,5 +538,6 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
         </>
       )}
     </div>
+    </CompactContext.Provider>
   );
 }

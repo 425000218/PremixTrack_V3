@@ -96,9 +96,9 @@ describe('AC-SUP-06.10: nút "+ Lịch giao" ở mục "PO chưa giao" của chi
   const pair = { factoryId: 3, materialId: 17 };
 
   it('nút từng PO có po; nút chung không có po; chỉ id, số PO, from, ngày chốt đi lên URL', () => {
-    expect(deliveryPlanPath(pair, '4500123', '2026-11-14')).toBe('/delivery-plans?factoryId=3&materialId=17&po=4500123&from=position&snapshotDate=2026-11-14');
-    expect(deliveryPlanPath(pair, null, '2026-11-14')).toBe('/delivery-plans?factoryId=3&materialId=17&from=position&snapshotDate=2026-11-14');
-    expect(deliveryPlanPath(pair, null, undefined)).toBe('/delivery-plans?factoryId=3&materialId=17&from=position');
+    expect(deliveryPlanPath(pair, '4500123', '2026-11-14')).toBe('/delivery-plans?factoryId=3&materialId=17&po=4500123&add=1&from=position&snapshotDate=2026-11-14');
+    expect(deliveryPlanPath(pair, null, '2026-11-14')).toBe('/delivery-plans?factoryId=3&materialId=17&add=1&from=position&snapshotDate=2026-11-14');
+    expect(deliveryPlanPath(pair, null, undefined)).toBe('/delivery-plans?factoryId=3&materialId=17&add=1&from=position');
   });
 
   it('số PO có ký tự đặc biệt được mã hóa, không làm vỡ URL', () => {
@@ -120,18 +120,20 @@ describe('AC-SUP-06.10: nút "+ Lịch giao" ở mục "PO chưa giao" của chi
 
   it('mã nguồn: nút nằm trong ô số PO, không thêm cột (khung trượt không cuộn ngang, AC-POS-01.21)', () => {
     const src = read('position/PositionDetailBody.tsx');
-    expect(src.match(/<th className=\{TH\}>\{d\.po\./g)?.length).toBe(5); // số PO, NCC, còn lại, ngày tạo, tuổi (cột trạng thái ghi riêng, theo khung)
+    expect(src.match(/<th className=\{TH_C\}>/g)?.length).toBe(3); // ô chồng: Số PO + NCC, Ngày tạo + tuổi, Trạng thái dòng (AC-POS-01.26); Còn lại có lớp riêng
+    expect(src.indexOf('to={planPath(l.poNumber)}')).toBeLessThan(src.indexOf('<div>{kg(l.remainingKg)}</div>')); // nút nằm ở dòng dưới của ô Số PO, không thêm cột
   });
 });
 
 describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
   it('đọc factoryId, materialId, po, from, snapshotDate hợp lệ', () => {
-    expect(parseDeliveryPlanLink(q('factoryId=3&materialId=17&po=4500123&from=position&snapshotDate=2026-11-14'))).toEqual({
+    expect(parseDeliveryPlanLink(q('factoryId=3&materialId=17&po=4500123&add=1&from=position&snapshotDate=2026-11-14'))).toEqual({
       factoryId: '3',
       materialId: '17',
       po: '4500123',
       fromPosition: true,
       snapshotDate: '2026-11-14',
+      add: true,
     });
   });
 
@@ -139,17 +141,17 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
   const base = { canEdit: true, factoryId: 3, materialId: 17, lines };
 
   it('PO còn trong danh sách → mở hộp, nhà cung cấp theo PO, không có số lượng', () => {
-    const action = decideDeliveryPlanLinkAction({ ...base, lines: [], link: { po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
+    const action = decideDeliveryPlanLinkAction({ ...base, lines: [], link: { add: true, po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
     expect(action).toEqual({ kind: 'dialog', poNumber: '4500123', supplierId: '9', missingPo: null });
     expect(Object.keys(action)).not.toContain('quantity'); // G3: không tự điền số lượng
   });
 
   it('không có po (nút chung) → mở hộp ở "không PO", nhà cung cấp để trống', () => {
-    expect(decideDeliveryPlanLinkAction({ ...base, link: { po: '' }, poOptions: [] })).toEqual({ kind: 'dialog', poNumber: '', supplierId: '', missingPo: null });
+    expect(decideDeliveryPlanLinkAction({ ...base, link: { add: true, po: '' }, poOptions: [] })).toEqual({ kind: 'dialog', poNumber: '', supplierId: '', missingPo: null });
   });
 
   it('tuần đang xem đã có dòng cùng nhà máy, NL, NCC, PO → không mở hộp, tô dòng đó', () => {
-    const action = decideDeliveryPlanLinkAction({ ...base, link: { po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
+    const action = decideDeliveryPlanLinkAction({ ...base, link: { add: true, po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
     expect(action).toEqual({ kind: 'highlight', lineKey: 's0' });
   });
 
@@ -158,7 +160,7 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
       { key: 'a', factoryId: 3, materialId: 17, supplierId: 8, poNumber: '4500123' },
       { key: 'b', factoryId: 3, materialId: 17, supplierId: 9, poNumber: null },
     ];
-    const action = decideDeliveryPlanLinkAction({ ...base, lines: other, link: { po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
+    const action = decideDeliveryPlanLinkAction({ ...base, lines: other, link: { add: true, po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
     expect(action.kind).toBe('dialog');
   });
 
@@ -187,7 +189,7 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
 });
 
 describe('AC-SUP-06.12: tham số URL sai thì bỏ qua, PO không còn thì nêu số PO', () => {
-  const none = { factoryId: '', materialId: '', po: '', fromPosition: false, snapshotDate: '' };
+  const none = { factoryId: '', materialId: '', po: '', fromPosition: false, snapshotDate: '', add: false };
 
   it('không phải số, âm, bằng 0, quá dài → bỏ cả cặp (và po, from đi kèm)', () => {
     for (const bad of ['factoryId=abc&materialId=17&po=1&from=position', 'factoryId=3&materialId=-1&po=1', 'factoryId=0&materialId=1', 'factoryId=3', 'materialId=17', 'factoryId=3.5&materialId=2', 'factoryId=99999999999&materialId=1']) {
@@ -205,7 +207,7 @@ describe('AC-SUP-06.12: tham số URL sai thì bỏ qua, PO không còn thì nê
   });
 
   it('PO không còn trong danh sách → hộp vẫn mở ở "không PO" kèm số PO để thông báo', () => {
-    const action = decideDeliveryPlanLinkAction({ canEdit: true, factoryId: 3, materialId: 17, lines: [], link: { po: '4500999' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
+    const action = decideDeliveryPlanLinkAction({ canEdit: true, factoryId: 3, materialId: 17, lines: [], link: { add: true, po: '4500999' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] });
     expect(action).toEqual({ kind: 'dialog', poNumber: '', supplierId: '', missingPo: '4500999' });
   });
 
@@ -226,13 +228,13 @@ describe('AC-SUP-06.12: tham số URL sai thì bỏ qua, PO không còn thì nê
 
 describe('AC-SUP-06.13: nút "← Quay lại Vị thế · <nhà máy> · <nguyên liệu>"', () => {
   it('chỉ có khi from=position (vào từ menu thì không)', () => {
-    expect(parseDeliveryPlanLink(q('factoryId=3&materialId=17&from=position')).fromPosition).toBe(true);
+    expect(parseDeliveryPlanLink(q('factoryId=3&materialId=17&add=1&from=position')).fromPosition).toBe(true);
     expect(parseDeliveryPlanLink(q('factoryId=3&materialId=17')).fromPosition).toBe(false);
     expect(parseDeliveryPlanLink(q('')).fromPosition).toBe(false);
   });
 
   it('đích quay lại là /position?snapshotDate=…&open=…', () => {
-    const link = parseDeliveryPlanLink(q('factoryId=3&materialId=17&from=position&snapshotDate=2026-11-14'));
+    const link = parseDeliveryPlanLink(q('factoryId=3&materialId=17&add=1&from=position&snapshotDate=2026-11-14'));
     expect(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId)).toBe('/position?snapshotDate=2026-11-14&open=3-17');
   });
 
@@ -266,9 +268,9 @@ describe('AC-SUP-06.14: thiếu delivery-plan.edit hoặc cặp ngoài nhà máy
 
   it('tự gõ URL: người không sửa được chỉ lọc, không mở hộp "Thêm dòng" (kể cả khi PO đã có dòng)', () => {
     const lines: PlanLineKey[] = [{ key: 's0', factoryId: 3, materialId: 17, supplierId: 9, poNumber: '4500123' }];
-    const input = { factoryId: 3, materialId: 17, lines, link: { po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] };
+    const input = { factoryId: 3, materialId: 17, lines, link: { add: true, po: '4500123' }, poOptions: [{ poNumber: '4500123', supplierId: 9 }] };
     expect(decideDeliveryPlanLinkAction({ ...input, canEdit: false })).toEqual({ kind: 'none' });
-    expect(decideDeliveryPlanLinkAction({ ...input, canEdit: false, link: { po: '' } })).toEqual({ kind: 'none' });
+    expect(decideDeliveryPlanLinkAction({ ...input, canEdit: false, link: { add: true, po: '' } })).toEqual({ kind: 'none' });
   });
 
   it('mã nguồn: giao diện chỉ ẩn nút, không có API mới; hộp chỉ mở khi canEdit (server vẫn kiểm, G5)', () => {

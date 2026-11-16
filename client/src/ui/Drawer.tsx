@@ -28,9 +28,11 @@ export interface DrawerProps {
   restoreFocus?: () => HTMLElement | null | undefined;
   /** Alt+↑ (−1) / Alt+↓ (+1): chuyển sang bản ghi trước/sau. Không truyền thì không bắt phím. */
   onNavigate?(step: -1 | 1): void;
+  /** Đệm vùng nội dung gọn (p-3 thay p-5) cho khung có nhiều thẻ xếp dọc (AC-POS-01.29). */
+  compact?: boolean;
 }
 
-export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg', restoreFocus, onNavigate }: DrawerProps) {
+export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg', restoreFocus, onNavigate, compact = false }: DrawerProps) {
   const { t } = useI18n();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -109,7 +111,7 @@ export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg'
             </svg>
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+        <div className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'p-3' : 'p-5'}`} data-drawer-body>{children}</div>
         {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-raised px-5 py-3">{footer}</div>}
       </div>
     </div>

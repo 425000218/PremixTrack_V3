@@ -47,3 +47,39 @@ export const showPoLineStatus = (layout: 'page' | 'drawer'): boolean => layout =
 /** Nút "+ Lịch giao" và "Thêm lịch giao (PO bổ sung sau)": cần `delivery-plan.edit` và cặp thuộc nhà máy được gán (AC-SUP-06.10, AC-SUP-06.14). */
 export const canShowPlanButtons = (user: Actor | null, factoryId: number): boolean =>
   user !== null && user.permissions.includes('delivery-plan.edit') && inScope(user, factoryId);
+
+/** Phần của một ngày dự phóng mà việc chọn "ngày có sự kiện" cần đọc (giá trị và trạng thái do server trả, không tính lại, G3). */
+export interface ProjectionDayLike {
+  plannedKg: number;
+  inTransitKg: number;
+  suggestedKg: number;
+  state1: string;
+  state2: string;
+}
+
+/**
+ * Chỉ số các ngày có sự kiện của bảng dự phóng (AC-POS-01.25), theo thứ tự ngày: ngày đầu, ngày cuối, ngày có kế hoạch giao, TO hoặc
+ * đề xuất khác 0, và ngày mà trạng thái tồn (theo lịch hoặc theo đề xuất) khác ngày liền trước. Chỉ so giá trị và trạng thái server đã trả.
+ */
+export function projectionEventIndexes(days: readonly ProjectionDayLike[]): number[] {
+  const out: number[] = [];
+  days.forEach((d, i) => {
+    const prev = i > 0 ? days[i - 1] : null;
+    const isEvent =
+      i === 0 ||
+      i === days.length - 1 ||
+      d.plannedKg !== 0 ||
+      d.inTransitKg !== 0 ||
+      d.suggestedKg !== 0 ||
+      (prev !== null && (d.state1 !== prev.state1 || d.state2 !== prev.state2));
+    if (isEvent) out.push(i);
+  });
+  return out;
+}
+
+/** Các mục của thanh nhảy ở khung trượt (AC-POS-01.28); khóa `data-jump` của vùng đích trong PositionDetailBody. */
+export const JUMP_KEYS = ['stock', 'demand', 'projection', 'orders', 'blocks'] as const;
+export type JumpKey = (typeof JUMP_KEYS)[number];
+
+/** Thanh nhảy mục và đệm gọn chỉ ở khung trượt; trang đầy đủ giữ như cũ (AC-POS-01.28, .29). */
+export const showJumpBar = (layout: 'page' | 'drawer'): boolean => layout === 'drawer';

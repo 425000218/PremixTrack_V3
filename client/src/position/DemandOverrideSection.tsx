@@ -194,6 +194,7 @@ export function DemandOverrideSection({
   override,
   forecastNewer,
   onSaved,
+  compact = false,
 }: {
   factoryId: number;
   materialId: number;
@@ -207,6 +208,8 @@ export function DemandOverrideSection({
   forecastNewer: boolean;
   /** Gọi sau khi lưu để trang chi tiết tải lại số liệu đã tính. */
   onSaved(): void;
+  /** Đệm gọn ở khung trượt (AC-POS-01.29). */
+  compact?: boolean;
 }) {
   const { user } = useAuth();
   const { t, kg, date, dateTime } = useDisplay();
@@ -249,7 +252,7 @@ export function DemandOverrideSection({
   const actions = demandActions(month, forecastNewer);
   const items = history?.items ?? [];
   return (
-    <Card title={dd.title} band bodyClassName="flex flex-col gap-3 p-4">
+    <Card title={dd.title} band compact={compact} bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
       {notice && (
         <p role="status" className={ALERT_OK}>
           {notice.msg(t)}

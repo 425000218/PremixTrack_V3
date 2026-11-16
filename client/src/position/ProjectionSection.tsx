@@ -1,6 +1,9 @@
 // Dự phóng tồn 28 ngày của một cặp (F04c, BR-34, BR-34a; AC-POS-01.3, AC-LOC-01.1): hai tầng, "đã lên lịch" (kế hoạch giao + TO đi đường)
 // và "theo đề xuất" (thêm các lần giao đề xuất BR-36). Mọi số do server tính ở domain (G3); đây chỉ hiển thị, không dùng xếp mức (BR-10).
+import { useId, useState } from 'react';
+import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { projectionEventIndexes } from './detailLogic';
 import type { Projection, ProjectionCellState } from './positionApi';
 import { useDisplay } from './positionUi';
 
@@ -15,7 +18,7 @@ const H = 140;
 const PAD = 8;
 
 /** Đường tồn hai tầng + đường mức an toàn; trục dọc tự co theo số lớn nhất / nhỏ nhất. */
-function Chart({ projection, label }: { projection: Projection; label: string }) {
+function Chart({ projection, label, compact }: { projection: Projection; label: string; compact: boolean }) {
   const { days, safetyKg } = projection;
   const all = [...days.flatMap((d) => [d.stock1Kg, d.stock2Kg]), safetyKg, 0];
   const max = Math.max(...all);
@@ -25,7 +28,7 @@ function Chart({ projection, label }: { projection: Projection; label: string })
   const y = (v: number) => H - PAD - ((v - min) * (H - 2 * PAD)) / span;
   const line = (pick: (d: (typeof days)[number]) => number) => days.map((d, i) => `${x(i).toFixed(1)},${y(pick(d)).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-36 w-full" role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={compact ? 'h-28 w-full' : 'h-36 w-full'} role="img" aria-label={label}>
       <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} className="stroke-line-strong" />
       <line x1={PAD} x2={W - PAD} y1={y(safetyKg)} y2={y(safetyKg)} strokeDasharray="4 3" className="stroke-warning" />
       <polyline points={line((d) => d.stock1Kg)} fill="none" strokeWidth="2" className="stroke-primary" />
@@ -44,21 +47,30 @@ function Milestone({ label, value, hint }: { label: string; value: string; hint?
   );
 }
 
-export function ProjectionSection({ projection }: { projection: Projection | null }) {
+export function ProjectionSection({ projection, compact = false }: { projection: Projection | null; compact?: boolean }) {
   const { t, fmt, kg, date } = useDisplay();
+  const tableId = useId();
+  // Mặc định chỉ ngày có sự kiện (AC-POS-01.25); đổi cặp thì PositionDetailBody gắn key mới nên trở về mặc định.
+  const [showAll, setShowAll] = useState(false);
+  // Bảng đóng hẳn mặc định, mở bằng nút "Xem bảng dự phóng" (AC-POS-01.25); biểu đồ và các mốc vẫn hiện.
+  const [tableOpen, setTableOpen] = useState(false);
+  const sectionId = useId();
   const pj = t.position.projection;
   const title = pj.title;
   if (projection === null) {
     return (
-      <Card title={title} band bodyClassName="p-4">
+      <Card title={title} band compact={compact} bodyClassName={compact ? "p-3" : "p-4"}>
         <p className="text-sm text-fg-muted">{pj.noDemand}</p>
       </Card>
     );
   }
   const { tier1, tier2 } = projection;
+  const eventIdx = projectionEventIndexes(projection.days);
+  const rows = showAll ? projection.days : eventIdx.map((i) => projection.days[i]);
+  const hidden = projection.days.length - eventIdx.length;
   const mile = (iso: string | null) => (iso === null ? pj.neverWithin : date(iso));
   return (
-    <Card title={title} band bodyClassName="flex flex-col gap-3 p-4">
+    <Card title={title} band compact={compact} bodyClassName={`flex flex-col ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}>
       <p className="text-xs text-fg-muted">{pj.note(kg(projection.safetyKg))}</p>
       {projection.belowSafetyAtC && (
         <p className="rounded bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg">{pj.belowSafety}</p>
@@ -70,7 +82,7 @@ export function ProjectionSection({ projection }: { projection: Projection | nul
         <Milestone label={pj.orderBy} value={tier2.orderByDate ? date(tier2.orderByDate) : t.position.dash} hint={tier2.orderByMissing ? pj.missing[tier2.orderByMissing] : null} />
         <Milestone label={pj.shortage} value={tier2.sourceShortage ? pj.shortageValue(date(tier2.sourceShortage.fromDate), kg(tier2.sourceShortage.kg)) : pj.shortageNone} />
       </dl>
-      <Chart projection={projection} label={pj.chartLabel} />
+      <Chart projection={projection} label={pj.chartLabel} compact={compact} />
       <p className="flex flex-wrap gap-x-4 text-xs text-fg-muted">
         <span>
           <span className="text-primary">━</span> {pj.legendScheduled}
@@ -103,32 +115,87 @@ export function ProjectionSection({ projection }: { projection: Projection | nul
           </ul>
         </div>
       )}
-      <div className="max-h-96 overflow-auto">
-        <table className="w-full min-w-max text-right text-sm">
-          <thead className="sticky top-0 bg-primary-tint text-primary">
+      {/* AC-POS-01.24, .25: bảng đóng mặc định; mở ra là 3 cột, mỗi ô hai dòng, không cuộn ngang, mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
+      <div>
+        <Button aria-expanded={tableOpen} aria-controls={sectionId} onClick={() => setTableOpen((v) => !v)}>
+          {tableOpen ? pj.closeTable : pj.openTable}
+        </Button>
+      </div>
+      {tableOpen && (
+      <div id={sectionId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-fg-muted">{showAll ? '' : pj.eventsOnly(rows.length, projection.days.length)}</p>
+        {hidden > 0 && (
+          <Button aria-expanded={showAll} aria-controls={tableId} onClick={() => setShowAll((v) => !v)}>
+            {showAll ? pj.collapse(hidden) : pj.showAll(projection.days.length, hidden)}
+          </Button>
+        )}
+      </div>
+      <div id={tableId} className={showAll ? 'max-h-96 overflow-y-auto' : undefined}>
+        <table className="w-full text-right text-sm">
+          <thead className={`bg-primary-tint text-primary ${showAll ? "sticky top-0" : ""}`}>
             <tr>
-              <th className="px-3 py-2 text-left font-semibold">{pj.col.date}</th>
-              <th className="px-3 py-2 font-semibold">{pj.col.planned}</th>
-              <th className="px-3 py-2 font-semibold">{pj.col.inTransit}</th>
-              <th className="px-3 py-2 font-semibold">{pj.col.suggested}</th>
-              <th className="px-3 py-2 font-semibold">{pj.col.stock1}</th>
-              <th className="px-3 py-2 font-semibold">{pj.col.stock2}</th>
+              <th className="px-2 py-1.5 text-left font-semibold">{pj.col.date}</th>
+              <th className="px-2 py-1.5 font-semibold">
+                {pj.col.arrive}
+                <span className="block text-xs font-normal">{pj.col.arriveHint}</span>
+              </th>
+              <th className="px-2 py-1.5 font-semibold">
+                {pj.col.stock}
+                <span className="block text-xs font-normal">{pj.col.stockHint}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {projection.days.map((d) => (
-              <tr key={d.date} className="border-t border-line even:bg-primary-soft">
-                <td className="px-3 py-1 text-left">{date(d.date)}</td>
-                <td className="px-3 py-1">{d.plannedKg ? kg(d.plannedKg) : ''}</td>
-                <td className="px-3 py-1">{d.inTransitKg ? kg(d.inTransitKg) : ''}</td>
-                <td className="px-3 py-1 text-success">{d.suggestedKg ? kg(d.suggestedKg) : ''}</td>
-                <td className={`px-3 py-1 ${STATE_CLASS[d.state1]}`}>{kg(d.stock1Kg)}</td>
-                <td className={`px-3 py-1 ${STATE_CLASS[d.state2]}`}>{kg(d.stock2Kg)}</td>
+            {rows.map((d) => (
+              <tr key={d.date} className="border-t border-line align-top even:bg-primary-soft">
+                <td className="px-2 py-1 text-left">{date(d.date)}</td>
+                <td className="px-2 py-1">
+                  {(d.plannedKg !== 0 || d.inTransitKg !== 0 || d.suggestedKg !== 0) && (
+                    <>
+                      <div className="min-h-5">
+                        {d.plannedKg !== 0 && (
+                          <>
+                            <span className="sr-only">{pj.col.planned}: </span>
+                            {kg(d.plannedKg)}
+                          </>
+                        )}
+                      </div>
+                      <div className="min-h-5">
+                        {d.inTransitKg !== 0 && (
+                          <>
+                            <span className="sr-only">{pj.col.inTransit}: </span>
+                            {kg(d.inTransitKg)}
+                          </>
+                        )}
+                        {d.inTransitKg !== 0 && d.suggestedKg !== 0 && ' · '}
+                        {d.suggestedKg !== 0 && (
+                          <span className="text-success">
+                            <span className="sr-only">{pj.col.suggested}: </span>
+                            {kg(d.suggestedKg)}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </td>
+                <td className="px-2 py-1">
+                  <div className={STATE_CLASS[d.state1]}>
+                    <span className="sr-only">{pj.col.stock1}: </span>
+                    {kg(d.stock1Kg)}
+                  </div>
+                  <div className={STATE_CLASS[d.state2]}>
+                    <span className="sr-only">{pj.col.stock2}: </span>
+                    {kg(d.stock2Kg)}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      </div>
+      )}
     </Card>
   );
 }

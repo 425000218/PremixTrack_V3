@@ -679,7 +679,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
 
   it('AC-POS-01.3: PositionDetailBody gom khối thành nhóm có tên (Group), số chính ở trên cùng, dùng chung cho trang đầy đủ và panel', () => {
     const b = read('position/PositionDetailBody.tsx');
-    expect(b).toContain('role="group" aria-labelledby={id}');
+    expect(b).toContain('role="group"'); // nhóm luôn có tên: aria-labelledby (trang đầy đủ, có tiêu đề) hoặc aria-label (khung trượt, AC-POS-01.29)
+    expect(b).toContain("{ 'aria-label': title } : { 'aria-labelledby': id }");
     for (const g of ['stockDemand', 'projection', 'orders', 'blocks']) expect(b, g).toContain(`d.group.${g}`);
     const key = b.indexOf('<Key label={d.stock.doi}');
     expect(key).toBeGreaterThan(0);
