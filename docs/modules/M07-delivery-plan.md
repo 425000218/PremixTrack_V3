@@ -52,3 +52,12 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 - I-P-O: không thêm API. Vào: tham số URL `factoryId`, `materialId`, `po`, `from`, `snapshotDate`. Xử lý ở giao diện: đặt bộ lọc, điền sẵn `AddLineDialog` (nhà máy, nguyên liệu, PO, nhà cung cấp theo PO từ `GET /delivery-plans/po-options` hiện có), hỏi bỏ nháp bằng `guard()` hiện có. Ra: chưa bấm "Lưu kế hoạch" thì chưa ghi; quay lại `/position?snapshotDate=…&open=…` (`AC-POS-01.22`, M04).
 - Chỉ giao diện: `client/src/delivery-plans/DeliveryPlanPage.tsx`, `AddLineDialog.tsx`; `client/src/position/PositionDetailBody.tsx`. SP, migration, quyền mới, audit: không.
 - Test phải có (tên ca chứa mã AC): đọc tham số URL hợp lệ và sai; hộp "Thêm dòng" điền sẵn đúng, không có số lượng; PO không còn thì "không PO" kèm thông báo; nút quay lại chỉ có khi `from=position`; thiếu quyền thì không mở hộp.
+
+## Đề xuất tham số mở hộp dùng một lần (chủ dự án duyệt 16/11/2026)
+
+Chưa code. Nguồn: kiểm production 16/11/2026, tải lại trang hoặc bấm Back của trình duyệt thì hộp "Thêm dòng" mở lại vì URL còn tham số.
+
+- Story, AC: US-SUP-06 `AC-SUP-06.15` (sửa `AC-SUP-06.10`, `.11`: liên kết từ chi tiết cặp có `add=1`; không có `add=1` thì chỉ lọc).
+- I-P-O: không thêm API. Vào: tham số URL `add`. Xử lý ở giao diện: chỉ mở hộp hoặc tô dòng khi `add=1`, xong thì gỡ `add` và `po` bằng thay thế, giữ `factoryId`, `materialId`, `from`, `snapshotDate`. Ra: không ghi gì.
+- Chỉ giao diện: `client/src/position/pairLinks.ts`, `client/src/delivery-plans/DeliveryPlanPage.tsx`. SP, quyền, audit: không.
+- Test phải có (tên ca chứa mã AC): liên kết có `add=1`; đọc tham số có và không có `add`; URL sau khi xử lý không còn `add`, `po`.
