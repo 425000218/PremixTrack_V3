@@ -418,6 +418,17 @@ Nguồn: PLAN-003 D10, D11 (PT-6). Mục đích: khi nút "Đề xuất" (mục 
 
 Chi tiết cột, tên bảng, AC: `PROPOSED`, soạn khi làm task ở dự án mới.
 
+### 5.10. F09 Đề nghị điều chuyển (bổ sung 16/11/2026, **chưa làm**)
+
+Chủ dự án quyết bổ sung ngày 16/11/2026, ngoài phạm vi bản 1.3 ban đầu. Không vi phạm mục 2.3: không điều xe, không tối ưu tải, không chia lượng tối ưu giữa nhiều nguồn; mỗi nhà máy cho là một đề xuất độc lập.
+
+- Input: cặp nhà máy nhận – nguyên liệu; nhà máy cho; số kg; ngày cần hàng.
+- Processing: server tính lượng dư của nhà máy cho (BR-60) và lượng thiếu của nhà máy nhận (BR-61); tạo đề nghị trạng thái SENT (BR-63, BR-64); đề nghị đang gửi trừ vào gợi ý mua (BR-62); gợi ý khớp với TO thật sau khi nạp file TO, người dùng xác nhận (BR-65). Đề nghị không làm đổi tồn, vị thế, dự phóng.
+- Output: danh sách đề xuất nguồn, danh sách đề nghị, file Excel gửi người tạo TO trên D365, liên kết sang TO đã khớp.
+- Quyền: `transfer-request.view`, `.create`, `.status`, `.export` (BR-66).
+
+Chi tiết: `docs/domain/business-rules.md` mục 7, US-SUP-13, UF-17, Gói module M14, `docs/plans/TASK-TR-plan.md`.
+
 ## 6. Quy trình và trạng thái
 
 User Flow bổ sung (UF-06 → UF-13) và chỉ mục flow ↔ story: `docs/flows/USER-FLOWS.md` (WP4, 26/10/2026). Mục này giữ UF-01 → UF-05.

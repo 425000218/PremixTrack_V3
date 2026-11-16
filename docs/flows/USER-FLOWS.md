@@ -26,6 +26,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-14 | Danh sách cần mua | SUP-10 | mục 10 | Đã có (bước 15, 27/10/2026) |
 | UF-15 | Đổi ngôn ngữ VI/EN và chế độ sáng/tối | ALL-04, ALL-05 | mục 11 | Đã có (task i18n T1 → T4) |
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
+| UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Chưa (duyệt 16/11/2026, TASK-TR) |
 
 Story không có flow riêng và lý do:
 
@@ -336,6 +337,33 @@ flowchart TD
   O -- "Có" --> P(["Vào màn hình, mục đó có aria-current và dấu accent"])
   O -- "Không (mở thẳng đường dẫn)" --> Q(["Trang không có quyền, không gọi API dữ liệu"])
   I -- "Không" --> Z
+```
+
+Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
+
+## 12. UF-17 Đề nghị điều chuyển (US-SUP-13; BR-60 → BR-66)
+
+Chủ dự án duyệt 16/11/2026, **chưa code**. Điểm vào: chi tiết cặp đang thiếu (mục "Nguồn điều chuyển") hoặc tab "Đề nghị điều chuyển" của màn Điều chuyển.
+
+```mermaid
+flowchart TD
+  A(["Mở chi tiết cặp đang thiếu hoặc tab Đề nghị điều chuyển"]) --> B{"Có transfer-request.create và phạm vi ALL?"}
+  B -- "Không" --> C["Chỉ xem đề nghị liên quan nhà máy mình; không có nút tạo; API 403"] --> Z1(["Kết thúc"])
+  B -- "Có" --> D["Server tính dư của từng nhà máy khác (BR-60) và lượng thiếu của nhà máy nhận (BR-61)"]
+  D --> E{"Có nhà máy dư và nhà máy nhận còn thiếu?"}
+  E -- "Không" --> F["Không có đề xuất; vẫn dùng gợi ý mua (BR-25a, BR-62)"] --> Z1
+  E -- "Có" --> G["Hiện dòng đề xuất: nhà máy cho, dư, số kg đề xuất"]
+  G --> H["Bấm Đề nghị điều chuyển: sửa kg, ngày cần (mặc định hôm nay + TransferLeadDays)"]
+  H --> I{"Server tính lại: kg nguyên > 0, không vượt dư, ngày cần hợp lệ?"}
+  I -- "Không" --> J["400, nêu lý do và số kg tối đa, không ghi"] --> H
+  I -- "Có" --> K["Tạo đề nghị SENT, mã TRyyMMdd-nnn, ghi nhật ký"]
+  K --> L["Gợi ý mua của nhà máy nhận giảm theo BR-62"]
+  L --> M["Xuất Excel gửi người tạo TO trên D365"]
+  M --> N["Nạp file TO của ngày chốt sau"]
+  N --> O{"Có TO cùng nguyên liệu, cùng tuyến, nạp sau ngày tạo (BR-65)?"}
+  O -- "Không" --> P["Giữ SENT; người dùng có thể đổi EXPIRED hoặc CANCELLED"] --> Z2(["Kết thúc"])
+  O -- "Có" --> Q["Hiện ứng viên khớp; người dùng xác nhận"]
+  Q --> R["MATCHED kèm số TO; TO thật đi tiếp luồng UF-05: đi đường, đã nhận"] --> Z2
 ```
 
 Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).

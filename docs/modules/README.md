@@ -26,6 +26,7 @@ Quy tắc: không chép nội dung `BR-xx` (chỉ dẫn mã, nguồn `docs/domai
 | M12 | `giao-dien-da-ngon-ngu` (chỉ `client/src/i18n/`, `client/src/theme/`; không có thư mục ở `server/`) | Giao diện VI/EN và sáng/tối (US-ALL-04, US-ALL-05; Q-059) | Task i18n T1 → T4 (`docs/plans/TASK-I18N-plan.md`), ngoài lộ trình E.3 | Chưa code (Gói module v1.0 01/11/2026) |
 
 | M13 | `giao-dien-thuong-hieu` (chỉ `client/src/theme/brand.css`, `client/src/layout/`, `client/src/ui/`, `client/public/fonts/`, `client/public/brand/`; không có thư mục ở `server/`) | Nhận diện ĐH Lạc Hồng, giao diện phẳng, khung sidebar (US-ALL-06, US-ALL-07; Q-060) | Mốc UI M1 → M4 (`docs/plans/TASK-UI-BRAND-plan.md`), ngoài lộ trình E.3 | Chưa code (Gói module v1.0 03/11/2026) |
+| M14 | `transfer-request` | F09 Đề nghị điều chuyển (bổ sung 16/11/2026) | TASK-TR | Chưa (duyệt 16/11/2026; chờ migration 009) |
 
 Ghi chú: `health` là module kỹ thuật (kiểm tra sức khỏe), không có story, không có Gói module. M12 và M13 là module cắt ngang chỉ ở phía client, không có SP, API, quyền; nên không nằm trong bảng phụ thuộc `import` giữa `server/src/modules/` ở mục 3.
 

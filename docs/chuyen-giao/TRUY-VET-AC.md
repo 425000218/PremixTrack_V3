@@ -62,6 +62,17 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-12.4 | Bản FE `safeFileName` | `unit/importRawFile.test.ts` "AC-SUP-12.4" (file cũ `<sha>.xlsx`, file `_tmp`, chống path traversal); `unit/importSqlContract.test.ts` (SP trả `FileChecksum`); `db/importDailySet.db.test.ts` (viết, **chưa chạy**: chờ duyệt chạy SP) | |
 | SUP-12.5 | | `e2e/daily-set-import.e2e.test.ts` "AC-SUP-12.5" (404 hai loại, 400); `unit/importFileViewerUi.test.ts`; trình duyệt: hộp xem báo "không còn trên máy chủ", nút tải tắt; tải ở danh sách báo lỗi trong thẻ | `ĐÃ CÓ` |
 | SUP-12.6 | A5, G5, Q-078 | `e2e/daily-set-import.e2e.test.ts` "AC-SUP-12.6" (401; FACTORY, VIEWER → 403); Swagger có 2 đường dẫn cần Bearer | `ĐÃ CÓ` |
+| SUP-13.1 | BR-60, BR-61 | — (duyệt 16/11/2026, chưa code) | Khi code: domain `transferSuggestion` đáp án tính tay; e2e tên ca chứa mã AC |
+| SUP-13.2 | BR-60, Q-079 | — (duyệt 16/11/2026, chưa code) | Khi code: domain (dư nhỏ, bằng ngưỡng, NO_DEMAND, nhiều nguồn) |
+| SUP-13.3 | BR-63, BR-64, G9 | — (duyệt 16/11/2026, chưa code) | Khi code: domain sinh mã; e2e tạo; `test:db` SP tạo |
+| SUP-13.4 | BR-60, BR-63 | — (duyệt 16/11/2026, chưa code) | Khi code: e2e 400 kèm kg tối đa; `test:db` CHECK |
+| SUP-13.5 | BR-62, BR-25a | — (duyệt 16/11/2026, chưa code) | Khi code: domain gợi ý mua đáp án tính tay; e2e trước và sau khi tạo, hủy |
+| SUP-13.6 | — (xuất Excel) | — (duyệt 16/11/2026, chưa code) | Khi code: hàm thuần dựng hàng Excel; e2e đọc lại file |
+| SUP-13.7 | BR-65 | — (duyệt 16/11/2026, chưa code) | Khi code: domain lọc ứng viên; e2e xác nhận khớp |
+| SUP-13.8 | BR-63, BR-65 | — (duyệt 16/11/2026, chưa code) | Khi code: e2e 400 / 409; `test:db` |
+| SUP-13.9 | G3, GV-08 | — (duyệt 16/11/2026, chưa code) | Khi code: test giao diện; đo trình duyệt 375 / 768 / 1280 px |
+| SUP-13.10 | BR-66, G5 | — (duyệt 16/11/2026, chưa code) | Khi code: e2e 401 / 403, phạm vi FACTORY; test giao diện ẩn nút |
+| SUP-13.11 | BR-64 | — (duyệt 16/11/2026, chưa code) | Khi code: e2e cấu hình; `test:db` CHECK 0 → 30 |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |
