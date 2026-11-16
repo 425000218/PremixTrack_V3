@@ -28,7 +28,7 @@ function Chart({ projection, label, compact }: { projection: Projection; label: 
   const y = (v: number) => H - PAD - ((v - min) * (H - 2 * PAD)) / span;
   const line = (pick: (d: (typeof days)[number]) => number) => days.map((d, i) => `${x(i).toFixed(1)},${y(pick(d)).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={compact ? 'h-28 w-full' : 'h-36 w-full'} role="img" aria-label={label}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={compact ? 'h-24 w-full sm:h-28' : 'h-36 w-full'} role="img" aria-label={label}>
       <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} className="stroke-line-strong" />
       <line x1={PAD} x2={W - PAD} y1={y(safetyKg)} y2={y(safetyKg)} strokeDasharray="4 3" className="stroke-warning" />
       <polyline points={line((d) => d.stock1Kg)} fill="none" strokeWidth="2" className="stroke-primary" />
@@ -115,7 +115,7 @@ export function ProjectionSection({ projection, compact = false }: { projection:
           </ul>
         </div>
       )}
-      {/* AC-POS-01.24, .25: bảng đóng mặc định; mở ra là 3 cột, mỗi ô hai dòng, không cuộn ngang, mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
+      {/* AC-POS-01.34: số kg trong bảng làm tròn số nguyên (fmt.kg), giá trị và màu theo trạng thái server trả giữ nguyên. AC-POS-01.24, .25: bảng đóng mặc định; mở ra là 3 cột, mỗi ô hai dòng, không cuộn ngang, mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
       <div>
         <Button aria-expanded={tableOpen} aria-controls={sectionId} onClick={() => setTableOpen((v) => !v)}>
           {tableOpen ? pj.closeTable : pj.openTable}
@@ -157,7 +157,7 @@ export function ProjectionSection({ projection, compact = false }: { projection:
                         {d.plannedKg !== 0 && (
                           <>
                             <span className="sr-only">{pj.col.planned}: </span>
-                            {kg(d.plannedKg)}
+                            {fmt.kg(d.plannedKg)}
                           </>
                         )}
                       </div>
@@ -165,14 +165,14 @@ export function ProjectionSection({ projection, compact = false }: { projection:
                         {d.inTransitKg !== 0 && (
                           <>
                             <span className="sr-only">{pj.col.inTransit}: </span>
-                            {kg(d.inTransitKg)}
+                            {fmt.kg(d.inTransitKg)}
                           </>
                         )}
                         {d.inTransitKg !== 0 && d.suggestedKg !== 0 && ' · '}
                         {d.suggestedKg !== 0 && (
                           <span className="text-success">
                             <span className="sr-only">{pj.col.suggested}: </span>
-                            {kg(d.suggestedKg)}
+                            {fmt.kg(d.suggestedKg)}
                           </span>
                         )}
                       </div>
@@ -182,11 +182,11 @@ export function ProjectionSection({ projection, compact = false }: { projection:
                 <td className="px-2 py-1">
                   <div className={STATE_CLASS[d.state1]}>
                     <span className="sr-only">{pj.col.stock1}: </span>
-                    {kg(d.stock1Kg)}
+                    {fmt.kg(d.stock1Kg)}
                   </div>
                   <div className={STATE_CLASS[d.state2]}>
                     <span className="sr-only">{pj.col.stock2}: </span>
-                    {kg(d.stock2Kg)}
+                    {fmt.kg(d.stock2Kg)}
                   </div>
                 </td>
               </tr>

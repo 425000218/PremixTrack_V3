@@ -445,15 +445,19 @@ export function PositionPage() {
           footer={
             <>
               <span className="mr-auto hidden text-xs text-fg-muted sm:inline">{dd.rowNavHint}</span>
-              <Button disabled={selectedIndex <= 0} onClick={() => moveSelection(-1)}>
-                {dd.prevRow}
+              {/* AC-POS-01.32: dưới 640 px chân khung một hàng; hai nút dòng trước / sau chỉ còn mũi tên, nhãn đọc qua aria-label. */}
+              <Button disabled={selectedIndex <= 0} onClick={() => moveSelection(-1)} aria-label={dd.prevRowAria}>
+                <span aria-hidden="true" className="sm:hidden">‹</span>
+                <span className="max-sm:hidden">{dd.prevRow}</span>
               </Button>
               {selectedIndex >= 0 && <span className="text-sm text-fg-muted">{dd.rowOf(String(selectedIndex + 1), String(rows.length))}</span>}
-              <Button disabled={selectedIndex < 0 || selectedIndex >= rows.length - 1} onClick={() => moveSelection(1)}>
-                {dd.nextRow}
+              <Button disabled={selectedIndex < 0 || selectedIndex >= rows.length - 1} onClick={() => moveSelection(1)} aria-label={dd.nextRowAria}>
+                <span aria-hidden="true" className="sm:hidden">›</span>
+                <span className="max-sm:hidden">{dd.nextRow}</span>
               </Button>
-              <Link className={BUTTON} to={`/position/detail?factoryId=${openPair.factoryId}&materialId=${openPair.materialId}${effectiveDate ? `&snapshotDate=${effectiveDate}` : ''}`}>
-                {dd.openFull}
+              <Link className={`${BUTTON} max-sm:ml-auto`} to={`/position/detail?factoryId=${openPair.factoryId}&materialId=${openPair.materialId}${effectiveDate ? `&snapshotDate=${effectiveDate}` : ''}`}>
+                <span className="sm:hidden">{dd.openFullShort}</span>
+                <span className="max-sm:hidden">{dd.openFull}</span>
               </Link>
             </>
           }
