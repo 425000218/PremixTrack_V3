@@ -37,13 +37,15 @@ const COLUMNS_READ: Record<string, string[]> = {
   '13.ForecastVersions': ['FactoryID', 'VersionDate'],
   '14.ForecastRows': ['FactoryID', 'MaterialID', 'VersionDate', 'ForecastQtyKg'],
   '15.ForecastSelections': ['SelectionID', 'FactoryID', 'VersionDate', 'EffectiveDate'],
+  // F09 (BR-62, TASK-TR-DB): THÊM Ở CUỐI; repository hiện chưa đọc, task TR-API đọc để trừ vào gợi ý mua.
+  '16.TransferInbound': ['FactoryID', 'MaterialID', 'SentQtyKg'],
 };
 
 describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả E.2)', () => {
   const text = read('usp_Position_LoadSnapshot');
   const sections = resultSetSections(text);
 
-  it('có đúng 15 tập kết quả theo thứ tự repository đọc', () => {
+  it('có đúng 16 tập kết quả theo thứ tự repository đọc (15 tập đầu giữ nguyên, tập 16 thêm ở F09)', () => {
     expect(Object.keys(sections)).toEqual(Object.keys(COLUMNS_READ));
   });
 
@@ -71,11 +73,21 @@ describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả 
     expect(calls[0].params.OnlyUserID.value).toBe(9);
   });
 
+  it('AC-SUP-13.5 (BR-62): tập 16 chỉ cộng đề nghị điều chuyển SENT ĐẾN từng cặp trong phạm vi, không trừ vào gợi ý (G3)', () => {
+    const s16 = sections['16.TransferInbound'];
+    expect(s16).toMatch(/FROM #Pairs p/);
+    expect(s16).toMatch(/fact_Transfer_Request r ON r\.ToFactoryID = p\.FactoryID AND r\.MaterialID = p\.MaterialID/);
+    expect(s16).toMatch(/r\.RequestStatus = N'SENT'/);
+    expect(s16).toMatch(/SUM\(r\.RequestedQtyKg\) AS SentQtyKg/);
+    expect(s16).toMatch(/GROUP BY r\.ToFactoryID, r\.MaterialID/);
+    expect(s16).not.toMatch(/baseKg|@SuggestedKg|-\s*r\.RequestedQtyKg/i);
+  });
+
   it('AC-POS-01.20 (dọn FC-DROP-OLD-COLS): tập 2 KHÔNG còn hai cột cũ ForecastQtyKg, ForecastVersionDate và SP không còn OUTER APPLY chọn version; dự báo chọn bằng domain từ tập 13 → 15', () => {
     expect(sections['2.Pairs']).not.toMatch(/ForecastQtyKg|ForecastVersionDate/);
     expect(noComments(text)).not.toMatch(/OUTER\s+APPLY/i);
     expect(noComments(text)).not.toMatch(/TOP\s*\(\s*1\s*\)\s+d\.ForecastQtyKg/i);
-    expect(Object.keys(sections)).toHaveLength(15); // vẫn đủ 15 tập, thứ tự giữ nguyên
+    expect(Object.keys(sections)).toHaveLength(16); // 15 tập đầu giữ nguyên thứ tự; tập 16 thêm ở F09
     expect(sections['13.ForecastVersions']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['14.ForecastRows']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['15.ForecastSelections']).toMatch(/EffectiveDate\s*<=\s*@SnapshotDate/);

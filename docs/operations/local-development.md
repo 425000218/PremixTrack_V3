@@ -573,3 +573,37 @@ sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS AdminQuyen FROM d
 ```
 
 Hoàn tác: `git revert` PR (code về bộ 21 mã) rồi xóa 10 dòng thêm: `DELETE FROM dbo.sys_Role_Permission WHERE RoleCode = N'ADMIN' AND PermissionCode IN (N'demand-override.edit', N'import.run', N'factory-material.edit', N'block.create', N'block.release', N'delivery-plan.edit', N'purchase-request.create', N'purchase-request.status', N'purchase-request.export', N'purchase-need.edit')`.
+
+## 24. F09 Đề nghị điều chuyển (TASK-TR-DB, migration 009): bảng, cột cấu hình, quyền, 6 SP, 3 SP sửa — chờ chủ dự án sao lưu, duyệt và chạy
+
+Thiết kế đã duyệt 16/11/2026 (`docs/plans/TASK-TR-plan.md`, BR-60 → BR-66, `AC-SUP-13.1 → .11`, `docs/modules/M14-transfer-request.md`). Thêm bảng `fact_Transfer_Request` (kèm 3 chỉ mục), cột `cfg_System.TransferLeadDays` (DEFAULT 2, CHECK 0 → 30), 4 mã quyền `transfer-request.*` (ma trận 67 → 77 dòng: ADMIN +4, PLANNER +4, FACTORY +1, VIEWER +1), 6 SP trong `database/procedures/transfer-request/`; **sửa** 3 SP chỉ bằng cách THÊM ở cuối (`usp_Position_LoadSnapshot` tập 16, `usp_Config_Get` cột cuối, `usp_Config_Update` tham số tùy chọn). Không đổi tên hay xóa bảng, cột nào; mã server hiện chạy trên production vẫn chạy được trước và sau các lệnh này (đã đối chiếu: server đọc 15 tập đầu của vị thế theo vị trí, đọc cấu hình theo tên cột, gọi `usp_Config_Update` bằng tên tham số). Chạy lại được (`IF OBJECT_ID`, `COL_LENGTH`, `NOT EXISTS`, `CREATE OR ALTER`). **Thứ tự bắt buộc: migration trước, SP sau** (SP mới đọc bảng và cột mới).
+
+```powershell
+# 1. Sao lưu DB trước (BACKUP DATABASE PremixTrack_V3 ...)
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/009_transfer_request.sql
+# 2. Ba SP đã sửa
+foreach ($f in 'config/usp_Config_Get','config/usp_Config_Update','position/usp_Position_LoadSnapshot') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+# 3. Sáu SP mới
+foreach ($f in 'LoadSuggestionData','Create','List','ListMatchCandidates','ChangeStatus','GetForExport') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/transfer-request/usp_TransferRequest_$f.sql" }
+# 4. Kiểm tra bằng test (ghi trong transaction rồi hoàn tác)
+cd server; npm run test:db
+```
+
+Kiểm tra sau khi chạy (chỉ đọc):
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS Cot FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.fact_Transfer_Request')"   # 12
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT TransferLeadDays FROM dbo.cfg_System WHERE ConfigID = 1"                                          # 2
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT RoleCode, COUNT(*) AS Quyen FROM dbo.sys_Role_Permission WHERE RoleCode IN (N'ADMIN', N'PLANNER', N'FACTORY', N'VIEWER') GROUP BY RoleCode"   # ADMIN 35, PLANNER 24, FACTORY 11, VIEWER 7
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS SP FROM sys.procedures WHERE name LIKE N'usp[_]TransferRequest[_]%'"                   # 6
+```
+
+Ma trận 77 dòng chỉ đúng khi DB chưa có vai trò tự tạo; vai trò tự tạo (ví dụ `FULL`) không bị migration đụng, nên số dòng của riêng ADMIN, PLANNER, FACTORY, VIEWER mới là số cần đối chiếu.
+
+Hoàn tác (chỉ khi bảng còn rỗng; SP cũ lấy từ git ở commit `2b94820`, trước task này; mã server hiện tại không dùng bảng mới nên rollback không làm hỏng ứng dụng đang chạy):
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "SET XACT_ABORT ON; BEGIN TRANSACTION; DELETE FROM dbo.sys_Role_Permission WHERE PermissionCode IN (N'transfer-request.view', N'transfer-request.create', N'transfer-request.status', N'transfer-request.export'); ALTER TABLE dbo.cfg_System DROP CONSTRAINT CK_cfg_TransferLead; ALTER TABLE dbo.cfg_System DROP CONSTRAINT DF_cfg_TransferLead; ALTER TABLE dbo.cfg_System DROP COLUMN TransferLeadDays; DROP TABLE dbo.fact_Transfer_Request; COMMIT TRANSACTION;"
+foreach ($f in 'config/usp_Config_Get','config/usp_Config_Update','position/usp_Position_LoadSnapshot') { git show "2b94820:database/procedures/$f.sql" | Out-File -Encoding utf8 "$env:TEMP\old_$($f.Replace('/','_')).sql"; sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "$env:TEMP\old_$($f.Replace('/','_')).sql" }
+foreach ($f in 'LoadSuggestionData','Create','List','ListMatchCandidates','ChangeStatus','GetForExport') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP PROCEDURE IF EXISTS dbo.usp_TransferRequest_$f" }
+```

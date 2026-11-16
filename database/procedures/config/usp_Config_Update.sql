@@ -6,6 +6,8 @@
 -- các quy tắc đó; CHECK của bảng (CK_cfg_Order, CK_cfg_Window…) là lớp an toàn cuối cùng.
 -- Nhật ký theo BR-53: {"old":{…},"new":{…}} chỉ gồm tham số ĐỔI (so JSON hàng cũ và mới bằng OPENJSON), nên vừa trong 1000 ký tự;
 -- nếu vẫn dài hơn thì chỉ giữ tên các tham số đổi. Không có dòng cấu hình → 50404.
+-- F09 (BR-64): thêm @TransferLeadDays (0 → 30). Tham số TÙY CHỌN: NULL = giữ nguyên giá trị hiện tại, nên code cũ chưa truyền vẫn chạy;
+-- ngoài 0 → 30 → 50400 (CHECK CK_cfg_TransferLead là lớp an toàn cuối). Giá trị đổi được ghi vào nhật ký như các tham số khác (AC-SUP-13.11).
 -- Trả MỘT dòng: ConfigID.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Config_Update
@@ -26,6 +28,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_Config_Update
     @UsageDeviationPct     DECIMAL(5,1),
     @StaleDataDays         SMALLINT,
     @TransitAlertDays      SMALLINT,
+    @TransferLeadDays      TINYINT = NULL,
     @ActorUserID           INT,
     @ActorUsername         NVARCHAR(50),
     @IpAddress             NVARCHAR(45) = NULL
@@ -38,6 +41,8 @@ BEGIN
 
         IF NOT EXISTS (SELECT 1 FROM dbo.cfg_System WITH (UPDLOCK, HOLDLOCK) WHERE ConfigID = 1)
             THROW 50404, N'Chưa có dòng cấu hình chung', 1;
+        IF @TransferLeadDays IS NOT NULL AND @TransferLeadDays > 30
+            THROW 50400, N'Số ngày vận chuyển điều chuyển phải từ 0 đến 30', 1;
 
         DECLARE @OldRow NVARCHAR(MAX) = (
             SELECT StandardMonthDays AS standardMonthDays, CriticalDays AS criticalDays, WarningDays AS warningDays,
@@ -45,7 +50,7 @@ BEGIN
                    MinActiveDays AS minActiveDays, ActualWindowDays AS actualWindowDays, PoLateMonths AS poLateMonths,
                    PoAgeReference AS poAgeReference, DeliveryDays AS deliveryDays, BulkDeliveryKg AS bulkDeliveryKg,
                    UnusedStockDays AS unusedStockDays, ReorderCoverDays AS reorderCoverDays, UsageDeviationPct AS usageDeviationPct,
-                   StaleDataDays AS staleDataDays, TransitAlertDays AS transitAlertDays
+                   StaleDataDays AS staleDataDays, TransitAlertDays AS transitAlertDays, TransferLeadDays AS transferLeadDays
             FROM dbo.cfg_System WHERE ConfigID = 1
             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
 
@@ -56,6 +61,7 @@ BEGIN
             PoAgeReference = @PoAgeReference, DeliveryDays = @DeliveryDays, BulkDeliveryKg = @BulkDeliveryKg,
             UnusedStockDays = @UnusedStockDays, ReorderCoverDays = @ReorderCoverDays, UsageDeviationPct = @UsageDeviationPct,
             StaleDataDays = @StaleDataDays, TransitAlertDays = @TransitAlertDays,
+            TransferLeadDays = ISNULL(@TransferLeadDays, TransferLeadDays),
             UpdatedBy = @ActorUserID, UpdatedAt = SYSUTCDATETIME()
         WHERE ConfigID = 1;
 
@@ -65,7 +71,7 @@ BEGIN
                    MinActiveDays AS minActiveDays, ActualWindowDays AS actualWindowDays, PoLateMonths AS poLateMonths,
                    PoAgeReference AS poAgeReference, DeliveryDays AS deliveryDays, BulkDeliveryKg AS bulkDeliveryKg,
                    UnusedStockDays AS unusedStockDays, ReorderCoverDays AS reorderCoverDays, UsageDeviationPct AS usageDeviationPct,
-                   StaleDataDays AS staleDataDays, TransitAlertDays AS transitAlertDays
+                   StaleDataDays AS staleDataDays, TransitAlertDays AS transitAlertDays, TransferLeadDays AS transferLeadDays
             FROM dbo.cfg_System WHERE ConfigID = 1
             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
 

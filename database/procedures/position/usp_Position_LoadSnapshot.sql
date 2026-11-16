@@ -11,7 +11,7 @@
 -- Chọn dự báo (TASK-du-bao-chot, BR-55 thay BR-14; PR-A): dự báo của cặp do domain/forecastSelection.ts chọn từ tập 13 → 15 (mặc định,
 -- file chốt do người dùng chọn, giới hạn <= C). Hai cột chuyển tiếp ForecastQtyKg, ForecastVersionDate (BR-14 cũ) ở tập 2 và phép
 -- OUTER APPLY chọn version đã BỎ (FC-DROP-OLD-COLS) vì mã trên production không còn đọc chúng.
--- Trả 15 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
+-- Trả 16 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
 --   1 Config        : một dòng cfg_System (ConfigID = 1), gồm UnusedStockDays, ReorderCoverDays, UsageDeviationPct
 --   2 Pairs         : mỗi cặp một dòng + SOH tại C (NULL nếu không có dòng On Hand, BR-15c), ghi đè ngưỡng cfg_Stock_Threshold, BagKg
 --   3 Movement      : Wip Issue MTD các ngày chốt từ ngày 1 tháng trước (hoặc đầu tháng của C − UnusedStockDays nếu sớm hơn) đến C
@@ -28,6 +28,9 @@
 --  13 ForecastVersions : (FactoryID, VersionDate) có ít nhất một dòng dự báo của nhà máy trong tháng của C, VersionDate <= C (BR-55)
 --  14 ForecastRows     : dòng dự báo (FactoryID, MaterialID, VersionDate, ForecastQtyKg) của cặp trong phạm vi, tháng của C, VersionDate <= C
 --  15 ForecastSelections: dòng chọn file chốt (SelectionID, FactoryID, VersionDate hoặc NULL = về mặc định, EffectiveDate) của tháng C, EffectiveDate <= C (BR-57)
+--  16 TransferInbound  : (FactoryID, MaterialID, SentQtyKg) = tổng kg đề nghị điều chuyển SENT ĐẾN từng cặp trong phạm vi (F09, BR-62;
+--                        chỉ cặp có đề nghị SENT, không có dòng thì tổng = 0). THÊM Ở CUỐI nên mã đọc 15 tập đầu theo vị trí vẫn chạy;
+--                        domain gợi ý mua trừ số này ở TASK-TR-API. SP chỉ cộng, không trừ vào gợi ý (G3).
 -- LeadTimeDays giữ nguyên NULL, mặc định lead time do domain quyết định.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Position_LoadSnapshot
@@ -180,6 +183,13 @@ BEGIN
         FROM dbo.cfg_Forecast_Selection s
         WHERE s.PeriodMonth = @MonthStart AND s.EffectiveDate <= @SnapshotDate
           AND s.FactoryID IN (SELECT FactoryID FROM #Pairs);
+
+        -- 16. TransferInbound
+        SELECT r.ToFactoryID AS FactoryID, r.MaterialID, SUM(r.RequestedQtyKg) AS SentQtyKg
+        FROM #Pairs p
+        JOIN dbo.fact_Transfer_Request r ON r.ToFactoryID = p.FactoryID AND r.MaterialID = p.MaterialID
+        WHERE r.RequestStatus = N'SENT'
+        GROUP BY r.ToFactoryID, r.MaterialID;
     END TRY
     BEGIN CATCH
         THROW;

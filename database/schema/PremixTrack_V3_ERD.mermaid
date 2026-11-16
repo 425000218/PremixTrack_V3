@@ -147,6 +147,7 @@ erDiagram
         DECIMAL UsageDeviationPct "30 %, BR-51 (ban 3)"
         SMALLINT StaleDataDays "2, BR-48 (ban 3)"
         SMALLINT TransitAlertDays "7, BR-44 (plan TASK-TO): TO di duong lau"
+        TINYINT TransferLeadDays "2, BR-64 (TASK-TR): ngay van chuyen dieu chuyen, 0-30"
         INT UpdatedBy FK
         DATETIME2 UpdatedAt
     }
@@ -309,6 +310,21 @@ erDiagram
         DATETIME2 CreatedAt "UTC"
     }
 
+    fact_Transfer_Request {
+        INT TransferRequestID PK
+        NVARCHAR RequestCode UK "TRyyMMdd-nnn"
+        DATE RequestDate
+        INT FromFactoryID FK "nha may cho"
+        INT ToFactoryID FK "nha may nhan, khac nha may cho"
+        INT MaterialID FK
+        DECIMAL RequestedQtyKg "> 0"
+        DATE NeedByDate ">= RequestDate"
+        NVARCHAR RequestStatus "SENT / MATCHED / EXPIRED / CANCELLED"
+        NVARCHAR MatchedTransferNumber "bat buoc khi MATCHED, UK co dieu kien"
+        INT CreatedBy FK
+        DATETIME2 CreatedAt "UTC"
+    }
+
     %% ===== QUAN HE: NHA MAY (14) =====
     dim_Factory ||--o{ dim_Factory_Material : "theo doi"
     dim_Factory_Material ||--o{ fact_Demand_Override : "nhu cau sua tay"
@@ -326,6 +342,8 @@ erDiagram
     dim_Factory ||--o{ fact_Inventory_Block : "chan ton"
     dim_Factory ||--o{ fact_Delivery_Plan : "lich giao"
     dim_Factory ||--o{ fact_Purchase_Request : "de nghi mua"
+    dim_Factory ||--o{ fact_Transfer_Request : "nha may cho"
+    dim_Factory ||--o{ fact_Transfer_Request : "nha may nhan"
 
     %% ===== QUAN HE: NGUYEN LIEU (14) =====
     dim_Material ||--o{ dim_Factory_Material : "theo doi"
@@ -342,6 +360,7 @@ erDiagram
     dim_Material ||--o{ fact_Inventory_Block : "chan ton"
     dim_Material ||--o{ fact_Delivery_Plan : "lich giao"
     dim_Material ||--o{ fact_Purchase_Request : "de nghi mua"
+    dim_Material ||--o{ fact_Transfer_Request : "de nghi dieu chuyen"
 
     %% ===== QUAN HE: NHA CUNG CAP (4) =====
     dim_Supplier ||--o{ fact_PO_Pending : "cung cap"
@@ -361,6 +380,7 @@ erDiagram
     sys_User |o--o{ fact_Inventory_Block : "bo chan"
     sys_User ||--o{ fact_Delivery_Plan : "tao"
     sys_User ||--o{ fact_Purchase_Request : "tao"
+    sys_User ||--o{ fact_Transfer_Request : "tao"
     sys_User ||--o{ fact_Demand_Override : "sua tay"
     sys_User ||--o{ fact_Purchase_Need : "them vao danh sach"
     sys_User |o--o{ sys_Audit_Log : "thao tac (ban 3)"

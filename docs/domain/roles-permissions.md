@@ -18,7 +18,7 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 
 ## 2. Danh mục quyền và dữ liệu khởi tạo `CONFIRMED` (chủ dự án duyệt 12/10/2026, TASK-039; giữ đúng hành vi TASK-038)
 
-31 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, `audit.view` mới và `purchase-need.view`, `purchase-need.edit` thêm ở F08b, migration 005), 11 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 31 (đủ mọi mã, từ 08/11/2026; trước đó 21), PLANNER 20, FACTORY 10, VIEWER 6 (67 dòng; 57 dòng trước 08/11/2026). Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 (cột ADMIN sau đó đổi thành đủ mọi mã ngày 08/11/2026, xem dưới). Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026). **08/11/2026 (BR-58):** cột ADMIN có ✓ ở mọi dòng; DB đã dựng cần migration `008_admin_full_permissions.sql` (ADMIN 21 → 31 dòng, 57 → 67).
+35 mã (28 mã hiện có, gồm `transfer.view` thêm ở PR #8, `audit.view` mới và `purchase-need.view`, `purchase-need.edit` thêm ở F08b, migration 005; thêm 4 mã `transfer-request.*` ở F09, migration 009, 16/11/2026), 12 nhóm. Số mã mỗi vai trò đã đối chiếu với seed `02_sys_Role.sql` (WP2, Q-020): ADMIN 35 (đủ mọi mã, từ 08/11/2026; trước đó 21), PLANNER 24, FACTORY 11, VIEWER 7 (77 dòng; 67 dòng trước migration 009, 57 dòng trước 08/11/2026). Cột vai trò là dữ liệu khởi tạo (script DM-27). **Ma trận dưới đây là bản sau thay đổi 25/10/2026** (Q2 → Q4, Q7): ADMIN 20, PLANNER 18, FACTORY 10, VIEWER 6 (cột ADMIN sau đó đổi thành đủ mọi mã ngày 08/11/2026, xem dưới). Seed (54 dòng), code và test đã sửa ở bước 5a (26/10/2026); DB đã dựng cần migration `003_permission_matrix_5a.sql` (59 → 54 dòng). ADMIN giữ quyền xem: `CONFIRMED` (Q-018, 26/10/2026). **08/11/2026 (BR-58):** cột ADMIN có ✓ ở mọi dòng; DB đã dựng cần migration `008_admin_full_permissions.sql` (ADMIN 21 → 31 dòng, 57 → 67). **16/11/2026 (F09, BR-66):** thêm 4 mã `transfer-request.*` (ADMIN, PLANNER đủ 4; FACTORY, VIEWER chỉ `view`); DB đã dựng cần migration `009_transfer_request.sql` (67 → 77 dòng).
 
 > **Rủi ro phân tách nhiệm vụ (để chủ dự án nắm):** ADMIN nay vừa quản tài khoản, phân quyền, xem nhật ký, vừa nạp file, khóa tồn, sửa kế hoạch giao, tạo đề nghị mua. Một tài khoản ADMIN làm được cả việc nghiệp vụ lẫn việc tự cấp quyền cho mình hoặc người khác, nên nhật ký thao tác (`audit.view`) là nguồn đối soát duy nhất. Chấp nhận cho giai đoạn thử nghiệm; nếu lên sản xuất thật nên có ít nhất một vai trò tự tạo không phải ADMIN cho người làm nghiệp vụ, và giữ số tài khoản ADMIN ít.
 
@@ -41,6 +41,10 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
 | Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) | ✓ | ✓ | ✓ (NM gán) |  |
 | Điều chuyển | `transfer.view` | màn hình Điều chuyển, `GET /transfers`, chi tiết theo số TO (BR-42 → BR-47; migration 002, PR #8) | ✓ | ✓ | ✓ (NM gán: kho đi hoặc kho đến) | ✓ |
+| Đề nghị điều chuyển | `transfer-request.view` | tab "Đề nghị điều chuyển", danh sách, mục đề nghị đang gửi ở chi tiết cặp (BR-66) | ✓ | ✓ | ✓ (NM gán: bên cho hoặc bên nhận) | ✓ |
+| Đề nghị điều chuyển | `transfer-request.create` | xem đề xuất nguồn, tạo đề nghị (BR-60, BR-61, BR-63) | ✓ | ✓ |  |  |
+| Đề nghị điều chuyển | `transfer-request.status` | đổi trạng thái, xác nhận khớp TO (BR-63, BR-65) | ✓ | ✓ |  |  |
+| Đề nghị điều chuyển | `transfer-request.export` | xuất Excel | ✓ | ✓ |  |  |
 | Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
 | Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ |  |  |
 | Đề nghị mua | `purchase-request.status` | đổi trạng thái | ✓ | ✓ |  |  |
@@ -79,14 +83,3 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.
 - `/auth/login`, `/auth/me` trả `role`, `roleName`, `factoryScope`, `permissions`; giao diện kiểm `can(user, '<mã>')`, menu và trang theo `TAB_PERMISSION` (`src/features/auth/permissions.ts`).
 - Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì tick ở màn hình Phân quyền (ADMIN có mã mới ngay, không cần tick; thêm dòng ADMIN vào seed `02_sys_Role.sql` và một migration để dữ liệu khớp) (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).
-
-## 5. Quyền dự kiến, chưa có trong CSDL (TASK-TR, chủ dự án duyệt 16/11/2026)
-
-Bốn mã dưới đây thuộc chức năng Đề nghị điều chuyển (BR-66, US-SUP-13). Chúng **chưa** có trong seed và CSDL nên chưa nằm trong bảng mục 2 (bảng mục 2 phải khớp đúng danh mục đang chạy; test `permissionMatrix.test.ts`). Task TR-DB thêm bằng migration 009, khi đó chuyển bốn dòng này lên mục 2 và sửa số mã (31 → 35).
-
-| Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER |
-|---|---|---|:-:|:-:|:-:|:-:|
-| Đề nghị điều chuyển | `transfer-request.view` | tab "Đề nghị điều chuyển", danh sách, mục đề nghị đang gửi ở chi tiết cặp (BR-66) | ✓ | ✓ | ✓ (NM gán: bên cho hoặc bên nhận) | ✓ |
-| Đề nghị điều chuyển | `transfer-request.create` | xem đề xuất nguồn, tạo đề nghị (BR-60, BR-61, BR-63) | ✓ | ✓ |  |  |
-| Đề nghị điều chuyển | `transfer-request.status` | đổi trạng thái, xác nhận khớp TO (BR-63, BR-65) | ✓ | ✓ |  |  |
-| Đề nghị điều chuyển | `transfer-request.export` | xuất Excel | ✓ | ✓ |  |  |

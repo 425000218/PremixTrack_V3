@@ -15,6 +15,7 @@ export const PERMISSION_GROUPS = [
   'delivery-plan',
   'purchase-request',
   'purchase-need',
+  'transfer-request',
   'user',
   'system',
 ] as const;
@@ -44,6 +45,10 @@ export const PERMISSIONS = [
   'purchase-need.view', //       xem danh sách cần mua (F08b, Q-028)
   'purchase-need.edit', //       đưa cặp thiếu nguồn vào danh sách, đổi trạng thái (F08b)
   'transfer.view', //             tra cứu TO: danh sách, lọc, chi tiết (plan TASK-TO)
+  'transfer-request.view', //    xem đề nghị điều chuyển (F09, BR-66; NM gán: bên cho hoặc bên nhận)
+  'transfer-request.create', //  xem đề xuất nguồn, tạo đề nghị điều chuyển (BR-60, BR-61, BR-63)
+  'transfer-request.status', //  đổi trạng thái, xác nhận khớp TO (BR-63, BR-65)
+  'transfer-request.export', //  xuất Excel đề nghị điều chuyển
   'user.view', //                màn hình Tài khoản, danh sách
   'user.create', //              tạo tài khoản
   'user.update', //              sửa tài khoản, gán vai trò, nhà máy, khóa, đặt lại mật khẩu
