@@ -37,12 +37,13 @@ function Chart({ projection, label, compact }: { projection: Projection; label: 
   );
 }
 
+/** Mốc: dưới 640 px một dòng "nhãn … giá trị" (AC-POS-01.33), từ 640 px nhãn trên giá trị dưới như cũ. */
 function Milestone({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
   return (
-    <div>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 sm:block">
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="font-medium">{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      <dd className="text-right font-medium sm:text-left">{value}</dd>
+      {hint && <dd className="basis-full text-right text-xs text-fg-muted sm:text-left">{hint}</dd>}
     </div>
   );
 }
@@ -71,11 +72,12 @@ export function ProjectionSection({ projection, compact = false }: { projection:
   const mile = (iso: string | null) => (iso === null ? pj.neverWithin : date(iso));
   return (
     <Card title={title} band compact={compact} bodyClassName={`flex flex-col ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}>
-      <p className="text-xs text-fg-muted">{pj.note(kg(projection.safetyKg))}</p>
+      {/* AC-POS-01.33: dưới 640 px ghi chú dài nằm sau nút "Xem bảng dự phóng" (còn mở ra được), từ 640 px hiện như cũ. */}
+      <p className="text-xs text-fg-muted max-sm:hidden">{pj.note(kg(projection.safetyKg))}</p>
       {projection.belowSafetyAtC && (
         <p className="rounded bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg">{pj.belowSafety}</p>
       )}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
         <Milestone label={pj.stockout1} value={mile(tier1.stockoutDate)} />
         <Milestone label={pj.needBy1} value={mile(tier1.needByDate)} />
         <Milestone label={pj.needBy2} value={mile(tier2.needByDate)} />
@@ -123,6 +125,7 @@ export function ProjectionSection({ projection, compact = false }: { projection:
       </div>
       {tableOpen && (
       <div id={sectionId} className="flex flex-col gap-2">
+      <p className="text-xs text-fg-muted sm:hidden">{pj.note(kg(projection.safetyKg))}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-fg-muted">{showAll ? '' : pj.eventsOnly(rows.length, projection.days.length)}</p>
         {hidden > 0 && (

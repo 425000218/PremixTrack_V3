@@ -28,10 +28,10 @@ interface Failure {
 /** Khung trượt giảm đệm thẻ (AC-POS-01.29); trang đầy đủ giữ đệm cũ. */
 const CompactContext = createContext(false);
 
-function Section({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
+function Section({ title, actions, children, tight = false }: { title: ReactNode; actions?: ReactNode; children: ReactNode; tight?: boolean }) {
   const compact = useContext(CompactContext);
   return (
-    <Card title={title} band actions={actions} compact={compact} headingAs="h3" bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
+    <Card title={title} band actions={actions} compact={compact} headingAs="h3" bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}${compact && tight ? ' max-sm:gap-1.5 max-sm:p-2' : ''}`}>
       {children}
     </Card>
   );
@@ -82,7 +82,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   // Khung trượt bỏ dòng tiêu đề nhìn thấy (thanh nhảy mục thay vai trò); nhóm vẫn có tên cho trình đọc màn hình. Trang đầy đủ giữ tiêu đề (AC-POS-01.29).
   const compact = useContext(CompactContext);
   return (
-    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col gap-3">
+    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col gap-2 sm:gap-3">
       {!compact && (
         <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
           {title}
@@ -218,7 +218,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const emptyLine = (text: string) => <p className="text-sm text-fg-muted">{text}</p>;
   return (
     <CompactContext.Provider value={drawer}>
-    <div className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'}`}>
+    <div className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
       {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
@@ -232,7 +232,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           {showJumpBar(layout) && (
             <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex gap-1 border-b border-line bg-surface-raised px-3 py-1.5 max-sm:py-px sm:flex-wrap before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
               {JUMP_KEYS.map((key) => (
-                <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-8 whitespace-nowrap px-2.5 text-xs max-sm:min-w-0 max-sm:flex-1 max-sm:px-1">
+                <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-10 whitespace-nowrap px-2.5 lg:min-h-8 text-xs max-sm:min-w-0 max-sm:flex-1 max-sm:px-1">
                   {d.jump[key]}
                 </Button>
               ))}
@@ -313,6 +313,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           <Group title={d.group.orders}>
             <JumpTarget id="orders">
               <Section
+                tight
                 title={d.po.title(detail.lines.purchaseOrders.length)}
                 actions={
                   showPlanButtons && (
@@ -336,7 +337,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       <span>{d.po.remaining}</span>
                     </div>
                     {detail.lines.purchaseOrders.map((l) => (
-                      <div key={`${l.poNumber}-${l.createdDate ?? ''}`} role="listitem" className={`${ROW} px-2 py-1.5 ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
+                      <div key={`${l.poNumber}-${l.createdDate ?? ''}`} role="listitem" className={`${ROW} px-2 py-1 ${l.lateReceipt ? 'bg-danger-soft text-danger-soft-fg even:bg-danger-soft' : ''}`}>
                         <div className="flex items-baseline justify-between gap-2 text-sm">
                           <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{l.poNumber}</span>
                           <span className="shrink-0 tabular-nums">{kg(l.remainingKg)}</span>

@@ -11,6 +11,7 @@ const read = (file: string) => readFileSync(path.join(client, file), 'utf8').rep
 const body = read('position/PositionDetailBody.tsx');
 const page = read('position/PositionPage.tsx');
 const projection = read('position/ProjectionSection.tsx');
+const demand = read('position/DemandOverrideSection.tsx');
 const drawer = read('ui/Drawer.tsx');
 const section = (src: string, from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
 
@@ -104,6 +105,36 @@ describe('AC-POS-01.32: chân khung một hàng, thanh nhảy mục thấp, vùn
     expect(nav).not.toMatch(/(^|\s)flex-wrap/);
     expect(nav).toContain('max-sm:min-w-0 max-sm:flex-1');
     expect(read('ui/styles.ts')).toContain('max-md:min-h-10 max-md:min-w-10');
+  });
+});
+
+describe('AC-POS-01.33 (sửa 16/11/2026 sau số đo production 1878 px): dự phóng, nhu cầu, PO gọn dưới 640 px', () => {
+  it('ghi chú dự phóng: hiện đầu thẻ từ 640 px; dưới 640 px nằm trong phần mở ra cùng nút "Xem bảng dự phóng" (không mất)', () => {
+    expect(projection).toContain('text-xs text-fg-muted max-sm:hidden">{pj.note(kg(projection.safetyKg))}');
+    const open = section(projection, 'id={sectionId}', 'eventsOnly');
+    expect(open).toContain('text-xs text-fg-muted sm:hidden">{pj.note(kg(projection.safetyKg))}');
+  });
+  it('cảnh báo dưới mức an toàn vẫn hiện mặc định (không ẩn theo bề rộng)', () => {
+    const warn = section(projection, 'projection.belowSafetyAtC &&', '</p>');
+    expect(warn).not.toMatch(/hidden/);
+  });
+  it('mốc dự phóng: một dòng "nhãn … giá trị" dưới 640 px (một cột, justify-between), nhãn trên giá trị từ 640 px', () => {
+    expect(projection).toContain('grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5');
+    expect(projection).toContain('flex flex-wrap items-baseline justify-between gap-x-3 sm:block');
+    expect(projection).toContain('text-right font-medium sm:text-left');
+  });
+  it('thẻ Nhu cầu tháng: nút "Lịch sử (n)" cùng hàng với nút Sửa dưới 640 px (sm:hidden), từ 640 px nằm riêng (max-sm:hidden); quyền sửa vẫn gate từng nút', () => {
+    expect(demand).toContain("historyButton('sm:hidden')");
+    expect(demand).toContain("historyButton('self-start max-sm:hidden')");
+    for (const k of ['actions.edit', 'actions.clear', 'actions.useForecast']) expect(demand, k).toContain('canEdit && ' + k);
+  });
+  it('khối PO: đệm hẹp dưới 640 px (tight), hàng py-1; khoảng cách giữa nhóm gap-2 dưới 640 px', () => {
+    expect(body).toContain("compact && tight ? ' max-sm:gap-1.5 max-sm:p-2' : ''");
+    expect(body).toContain('role="listitem" className={`${ROW} px-2 py-1 ');
+    expect(body).toContain("drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2");
+  });
+  it('thanh nhảy mục: nút cao tối thiểu 40 px dưới 1024 px (máy tính bảng), từ 1024 px giữ min-h-8', () => {
+    expect(body).toContain('min-h-10 whitespace-nowrap px-2.5 lg:min-h-8');
   });
 });
 
