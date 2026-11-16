@@ -70,3 +70,12 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 - I-P-O: không thêm API. Vào: `GET /position/detail` (đã có đủ `position`, `projection.days` kèm `state1`, `state2`, `lines`). Xử lý ở giao diện: sắp xếp lại ô, chọn ngày có sự kiện theo giá trị và trạng thái server trả (không tính lại số, G3), ẩn thẻ rỗng. Ra: không ghi gì.
 - Chỉ giao diện: `client/src/position/PositionDetailBody.tsx`, `ProjectionSection.tsx`, `detailLogic.ts`, `ui/Drawer.tsx` nếu cần chỗ cho thanh nhảy mục, chuỗi i18n. SP, migration, quyền, audit: không.
 - Test phải có (tên ca chứa mã AC): hàm thuần chọn ngày có sự kiện (ngày đầu, cuối, có hàng về, đổi trạng thái); thẻ lưới đủ mọi số cũ; mục rỗng không vẽ bảng; đo trình duyệt cho `.24`, `.26` (không cuộn ngang ở 1280 px và 375 px) và `.29` (ghi số đo thật).
+
+## Đề xuất tối ưu khung chi tiết trên điện thoại (chủ dự án duyệt 16/11/2026)
+
+Chưa code. Nguồn: đo production `ebc4f0e` ở 375 × 812 px ngày 16/11/2026: nội dung cuộn 2080 px, vùng nhìn 630 px (tiêu đề 52, thanh nhảy 53, chân khung 113 px); thẻ Tồn kho 627 px (ô cao tới 126 px do nhãn xuống dòng); thẻ PO 456 px cho 2 dòng.
+
+- Story, AC: US-POS-01 `AC-POS-01.30` (nhãn một dòng, ô ≤ 80 px), `.31` (dòng PO thành khối hai dòng), `.32` (chân khung một hàng, vùng nhìn ≥ 680 px), `.33` (nội dung cuộn ≤ 1750 px với cặp mẫu), `.34` (bảng dự phóng hiện kg số nguyên, mọi bề rộng). `.30 → .33` chỉ áp dụng dưới 640 px.
+- I-P-O: không thêm API. Vào: `GET /position/detail` như hiện có. Xử lý ở giao diện: đổi bố cục theo bề rộng, làm tròn khi hiển thị (không đổi giá trị, G3). Ra: không ghi gì.
+- Chỉ giao diện: `client/src/position/PositionDetailBody.tsx`, `ProjectionSection.tsx`, `PositionPage.tsx` (chân khung), `ui/Drawer.tsx` nếu cần, chuỗi i18n. SP, migration, quyền, audit: không.
+- Test phải có (tên ca chứa mã AC): nhãn ngắn và nút rút gọn có trong VI và EN; số dự phóng làm tròn; đo trình duyệt ở 375 × 812 px cho `.30`, `.32`, `.33` (ghi số đo thật) và kiểm lại 1536 px không đổi (AC-POS-01.29).
