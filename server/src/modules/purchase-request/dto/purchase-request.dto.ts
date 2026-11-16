@@ -142,7 +142,8 @@ export class SuggestionView {
   @ApiProperty({ description: 'Lượng BR-25 = số ngày × tiêu hao/ngày' }) baseKg: number;
   @ApiProperty({ description: 'PO chưa giao của cặp ở ngày chốt (BR-19b)' }) poPendingKg: number;
   @ApiProperty({ description: 'Tổng đề nghị đang SENT của cặp' }) sentKg: number;
-  @ApiProperty({ description: 'max(0, baseKg − poPendingKg − sentKg) (BR-25a); chỉ trả dòng > 0' }) suggestedKg: number;
+  @ApiProperty({ description: 'Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62)' }) transferInboundKg: number;
+  @ApiProperty({ description: 'max(0, baseKg − poPendingKg − sentKg − transferInboundKg) (BR-25a, BR-62); chỉ trả dòng > 0' }) suggestedKg: number;
   @ApiProperty({ type: String, format: 'date', nullable: true }) stockoutDate: string | null;
   @ApiProperty({ type: Number, nullable: true, description: 'NCC điền sẵn (NCC của dòng PO Pending gần nhất)' }) supplierId: number | null;
   @ApiProperty({ type: String, nullable: true }) supplierName: string | null;

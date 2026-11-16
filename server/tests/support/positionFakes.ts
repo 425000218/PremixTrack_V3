@@ -113,6 +113,7 @@ export function pairFromFixture(p: ExpectedPair, index: number): PositionPairDat
     receiptsAfter: [],
     deliveryPlans: [],
     lastSupplier: null,
+    transferInboundKg: 0,
   };
 }
 
