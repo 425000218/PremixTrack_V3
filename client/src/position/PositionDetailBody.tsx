@@ -68,11 +68,15 @@ function Pair({ a, b, note }: { a: { label: string; value: ReactNode }; b?: { la
 /** Nhóm có tiêu đề: gom vài khối cùng chủ đề; tên nhóm là tên của vùng cho trình đọc màn hình. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
+  // Khung trượt bỏ dòng tiêu đề nhìn thấy (thanh nhảy mục thay vai trò); nhóm vẫn có tên cho trình đọc màn hình. Trang đầy đủ giữ tiêu đề (AC-POS-01.29).
+  const compact = useContext(CompactContext);
   return (
-    <div role="group" aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
-        {title}
-      </h2>
+    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col gap-3">
+      {!compact && (
+        <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
+          {title}
+        </h2>
+      )}
       {children}
     </div>
   );

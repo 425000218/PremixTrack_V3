@@ -46,6 +46,23 @@ describe('AC-POS-01.25: chọn ngày có sự kiện của bảng dự phóng (�
     expect(projectionEventIndexes([day(), day()])).toEqual([0, 1]);
   });
 
+  it('bảng đóng mặc định sau nút "Xem bảng dự phóng" (aria-expanded); biểu đồ, mốc và chú giải vẫn hiện; mở ra mới có bảng', () => {
+    const src = read('position/ProjectionSection.tsx');
+    expect(src).toContain('const [tableOpen, setTableOpen] = useState(false);');
+    expect(src).toContain('aria-expanded={tableOpen}');
+    expect(src).toContain('aria-controls={sectionId}');
+    expect(src).toContain('{tableOpen ? pj.closeTable : pj.openTable}');
+    const open = src.indexOf('{tableOpen && (');
+    expect(open).toBeGreaterThan(0);
+    expect(src.indexOf('<table')).toBeGreaterThan(open); // bảng nằm trong nhánh đã mở
+    expect(src.indexOf('<Chart ')).toBeLessThan(open); // biểu đồ nằm ngoài, luôn hiện
+    expect(src.indexOf('Milestone label={pj.stockout1}')).toBeLessThan(open);
+    expect(src.indexOf('pj.deliveries(projection.deliveries.length)')).toBeLessThan(open); // "Lần giao đề xuất" giữ hiện
+    expect(posVi.projection.openTable).toBe('Xem bảng dự phóng');
+    expect(posEn.projection.openTable).toBeTruthy();
+    expect(posEn.projection.closeTable).toBeTruthy();
+  });
+
   it('mã nguồn: nút đổi "Xem đủ N ngày" / "Thu gọn" có aria-expanded, aria-controls và số ngày đang ẩn; đổi cặp thì về mặc định', () => {
     const src = read('position/ProjectionSection.tsx');
     expect(src).toContain('aria-expanded={showAll}');
@@ -237,6 +254,18 @@ describe('AC-POS-01.28: thanh nhảy mục dính đầu vùng cuộn của khung
 });
 
 describe('AC-POS-01.29: giảm đệm thẻ ở khung trượt, trang đầy đủ giữ đệm', () => {
+  it('khung trượt không có dòng tiêu đề nhóm (vẫn có role="group" và aria-label), trang đầy đủ có tiêu đề nhóm', () => {
+    const src = read('position/PositionDetailBody.tsx');
+    const group = src.slice(src.indexOf('function Group('), src.indexOf('/** Ô số chính'));
+    expect(group).toContain("const compact = useContext(CompactContext);");
+    expect(group).toContain("compact ? { 'aria-label': title } : { 'aria-labelledby': id }");
+    expect(group).toContain('{!compact && (');
+    expect(group).toMatch(/\{!compact && \(\s*<h2 id=\{id\}/); // tiêu đề h2 chỉ vẽ khi không gọn (trang đầy đủ)
+    expect(group).toContain('role="group"');
+    expect(src).toContain('<CompactContext.Provider value={drawer}>'); // gọn = khung trượt
+    expect(src.match(/<Group title=/g)).toHaveLength(4);
+  });
+
   it('Drawer của Vị thế đặt compact; PositionDetailBody chỉ bật chế độ gọn khi layout = drawer', () => {
     expect(read('position/PositionPage.tsx')).toMatch(/<Drawer[^>]*\n[^]*?\bcompact\b/);
     const src = read('position/PositionDetailBody.tsx');

@@ -52,6 +52,9 @@ export function ProjectionSection({ projection, compact = false }: { projection:
   const tableId = useId();
   // Mặc định chỉ ngày có sự kiện (AC-POS-01.25); đổi cặp thì PositionDetailBody gắn key mới nên trở về mặc định.
   const [showAll, setShowAll] = useState(false);
+  // Bảng đóng hẳn mặc định, mở bằng nút "Xem bảng dự phóng" (AC-POS-01.25); biểu đồ và các mốc vẫn hiện.
+  const [tableOpen, setTableOpen] = useState(false);
+  const sectionId = useId();
   const pj = t.position.projection;
   const title = pj.title;
   if (projection === null) {
@@ -112,7 +115,14 @@ export function ProjectionSection({ projection, compact = false }: { projection:
           </ul>
         </div>
       )}
-      {/* AC-POS-01.24, .25: 3 cột, mỗi ô hai dòng, không cuộn ngang; mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
+      {/* AC-POS-01.24, .25: bảng đóng mặc định; mở ra là 3 cột, mỗi ô hai dòng, không cuộn ngang, mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
+      <div>
+        <Button aria-expanded={tableOpen} aria-controls={sectionId} onClick={() => setTableOpen((v) => !v)}>
+          {tableOpen ? pj.closeTable : pj.openTable}
+        </Button>
+      </div>
+      {tableOpen && (
+      <div id={sectionId} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-fg-muted">{showAll ? '' : pj.eventsOnly(rows.length, projection.days.length)}</p>
         {hidden > 0 && (
@@ -184,6 +194,8 @@ export function ProjectionSection({ projection, compact = false }: { projection:
           </tbody>
         </table>
       </div>
+      </div>
+      )}
     </Card>
   );
 }

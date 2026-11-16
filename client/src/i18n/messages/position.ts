@@ -243,6 +243,8 @@ export const vi = {
     eventsOnly: (shown: number, total: number) => `Đang hiện ${shown}/${total} ngày có sự kiện (ngày đầu, ngày cuối, có hàng về, đổi trạng thái tồn).`,
     showAll: (total: number, hidden: number) => `Xem đủ ${total} ngày (đang ẩn ${hidden})`,
     collapse: (hidden: number) => `Thu gọn (ẩn ${hidden} ngày)`,
+    openTable: 'Xem bảng dự phóng',
+    closeTable: 'Ẩn bảng dự phóng',
   },
 
   demand: {
@@ -531,6 +533,8 @@ export const en: typeof vi = {
     eventsOnly: (shown: number, total: number) => `Showing ${shown} of ${total} days with events (first, last, arrivals, stock state changes).`,
     showAll: (total: number, hidden: number) => `Show all ${total} days (${hidden} hidden)`,
     collapse: (hidden: number) => `Collapse (hide ${hidden} days)`,
+    openTable: 'Show projection table',
+    closeTable: 'Hide projection table',
   },
 
   demand: {
