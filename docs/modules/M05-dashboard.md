@@ -46,7 +46,7 @@ Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô 
 
 ## Đề xuất tab "Ma trận" và thẻ "Lịch NCC giao" (chủ dự án duyệt 16/11/2026)
 
-Chưa code. Nguồn: chủ dự án yêu cầu 16/11/2026; thẻ lịch theo khối "Lịch NCC giao" của bản FE (`src/features/dashboard/DeliveryScheduleSection.tsx`, TASK-059 B).
+Đã code (nhánh `feat/ui-dashboard-tab-lich-giao`; `client/src/dashboard/`: `dashboardTab.ts`, `deliverySchedule.ts`, `DeliveryScheduleCard.tsx`; `client/src/delivery-plans/weekLink.ts`). Nguồn: chủ dự án yêu cầu 16/11/2026; thẻ lịch theo khối "Lịch NCC giao" của bản FE (`src/features/dashboard/DeliveryScheduleSection.tsx`, TASK-059 B).
 
 - Story, AC: US-VIE-01 `AC-VIE-01.6` (hai tab "Tổng quan" / "Ma trận", `?tab=matrix`), `.7` (thẻ lịch theo ngày, nút ngày trước / sau / Hôm nay, gom theo NCC, trạng thái chuyến), `.8` (bấm chuyến mở Kế hoạch giao đúng nhà máy và tuần; trang đó đọc `weekStart` từ URL), `.9` (thiếu `delivery-plan.view` thì ẩn thẻ và không gọi API).
 - I-P-O: không thêm API. Vào: `GET /dashboard/summary` như hiện có; `GET /delivery-plans?weekStart=…&factoryId=…` hiện có (trả `planned`, `received` theo 7 ngày). Xử lý ở giao diện: gom chuyến của một ngày theo NCC, trạng thái bằng `tripStatus` của `client/src/delivery-plans/planTrips.ts`, "hôm nay" bằng `todayIn(user.timeZone)` như trang Kế hoạch giao; không tính số mới (G3). Ra: không ghi gì.

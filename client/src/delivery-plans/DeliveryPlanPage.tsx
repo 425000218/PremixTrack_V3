@@ -24,6 +24,7 @@ import { OverPoBanner } from './OverPoBanner';
 import { exportPlanXlsx, planExportFileName } from './planExport';
 import { tripsFromDraft } from './planTrips';
 import { SnapshotDialog } from './SnapshotDialog';
+import { addDays, mondayOf, parseWeekLink } from './weekLink';
 import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -32,13 +33,6 @@ import { FilterCard } from '../ui/FilterCard';
 import { countActiveFilters } from '../ui/filterCount';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
-
-const addDays = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 let keySeed = 0;
 const nextKey = () => `n${++keySeed}`;
@@ -80,7 +74,10 @@ export function DeliveryPlanPage() {
   const tons = (v: number) => fmt.dec(v, 3);
   const canEdit = can(user, 'delivery-plan.edit');
   const canAddNeed = can(user, 'purchase-need.edit');
-  const [weekRequest, setWeekRequest] = useState('');
+  // AC-VIE-01.8: `weekStart` (thứ 2) và `factoryId` trên URL (từ thẻ Lịch NCC giao ở Bảng điều khiển) chỉ đọc MỘT lần lúc mở trang; sai định dạng hoặc không phải thứ 2 thì bỏ.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [weekLink] = useState(() => parseWeekLink(searchParams));
+  const [weekRequest, setWeekRequest] = useState(weekLink.weekStart);
   const [factoryId, setFactoryId] = useState('');
   const [materialId, setMaterialId] = useState('');
   // Lọc NCC và tìm chỉ ẩn dòng khi vẽ (Q-062): không đi vào truy vấn tải lưới.
@@ -111,7 +108,6 @@ export function DeliveryPlanPage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   // Vào từ chi tiết cặp ở Vị thế (AC-SUP-06.10 → .14): tham số URL chỉ đọc MỘT lần lúc mở trang, sai định dạng thì bỏ.
-  const [searchParams, setSearchParams] = useSearchParams();
   const [link] = useState(() => parseDeliveryPlanLink(searchParams));
   // AC-SUP-06.15: `add` và `po` chỉ dùng một lần. Xử lý xong thì gỡ khỏi URL bằng thay thế (không thêm mục lịch sử), giữ factoryId, materialId, from, snapshotDate;
   // nhờ vậy F5 hoặc Back về trang này không mở lại hộp. `link` đã đọc vào state nên bộ lọc và nút "← Quay lại Vị thế" không đổi.
@@ -122,7 +118,9 @@ export function DeliveryPlanPage() {
   };
   const hasLink = link.factoryId !== '';
   /** Chưa kiểm xong cặp trên URL thì chưa tải lưới (tránh tải lưới "tất cả" rồi tải lại theo cặp). */
-  const [linkReady, setLinkReady] = useState(!hasLink);
+  // Nhà máy trên URL không kèm NL (từ Bảng điều khiển): phải thuộc phạm vi của người dùng mới lọc; chưa kiểm xong thì chưa tải lưới.
+  const hasWeekFactory = !hasLink && weekLink.factoryId !== '';
+  const [linkReady, setLinkReady] = useState(!hasLink && !hasWeekFactory);
   const linkPending = useRef(false); // true: cặp trên URL hợp lệ, đang chờ lưới của cặp để quyết định mở hộp hay tô dòng
   const [linkValid, setLinkValid] = useState(false); // cặp trên URL đã qua kiểm phạm vi và theo dõi: chỉ khi đó mới có nút quay lại
   const [loadedScope, setLoadedScope] = useState('');
@@ -158,6 +156,20 @@ export function DeliveryPlanPage() {
       alive = false;
     };
   }, [hasLink, link.factoryId, link.materialId]);
+
+  useEffect(() => {
+    if (!hasWeekFactory) return;
+    let alive = true;
+    listFactoryOptions()
+      .then((fs) => {
+        if (alive && fs.some((f) => String(f.factoryId) === weekLink.factoryId)) setFactoryId(weekLink.factoryId);
+      })
+      .catch(() => undefined)
+      .finally(() => alive && setLinkReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [hasWeekFactory, weekLink.factoryId]);
 
   useEffect(() => {
     if (!linkReady) return;
