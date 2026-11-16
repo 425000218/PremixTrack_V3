@@ -3,9 +3,11 @@
 // Mức và DOI lấy nguyên từ server (kết quả vị thế đã tính); giao diện không tính lại. Bấm ô mức hoặc ô cặp → sang màn hình Vị thế
 // (UF-09) với bộ lọc giữ nhà máy, Category, Nhóm. Thanh "dữ liệu cũ" (BR-48, UF-11a) nằm ở đầu trang.
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
+// Hai tab (AC-VIE-01.6): "Tổng quan" (mặc định; có thẻ "Lịch NCC giao" khi có delivery-plan.view, AC-VIE-01.7 → .9) và "Ma trận"; bộ lọc dùng chung.
 // Giao diện thương hiệu (M4a, US-ALL-06): ô tổng quan, ô bản đồ nhiệt và chú giải đều có biểu tượng riêng của mức (cùng bộ với LevelBadge) bên cạnh màu và số.
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { todayIn } from '../delivery-plans/planView';
 import { positionOpenPath } from '../position/pairLinks';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
@@ -19,7 +21,10 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { LevelIcon } from '../ui/LevelBadge';
+import { TabPanel, Tabs } from '../ui/Tabs';
 import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { DASHBOARD_TABS, parseDashboardTab, withDashboardTab } from './dashboardTab';
+import { DeliveryScheduleCard } from './DeliveryScheduleCard';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
 
 interface Filters {
@@ -76,6 +81,11 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { t, fmt, kg, doi, date, dateTime } = useDisplay();
   const d = t.dashboard;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = parseDashboardTab(searchParams); // AC-VIE-01.6: tab giữ trên URL như trang Danh mục
+  // AC-VIE-01.9: thiếu quyền thì không gắn thẻ lịch, nên không có lời gọi API kế hoạch giao nào; phạm vi nhà máy do server lọc.
+  const canViewSchedule = can(user, 'delivery-plan.view');
+  const todayIso = todayIn(user?.timeZone ?? 'UTC');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [dates, setDates] = useState<string[]>([]);
   const [factories, setFactories] = useState<Factory[]>([]);
@@ -220,7 +230,17 @@ export function DashboardPage() {
       {data?.hasData && (
         <>
           {filterBar}
+          <Tabs
+            label={d.tabs.label}
+            idPrefix="dashboard"
+            active={tab}
+            onChange={(next) => setSearchParams(withDashboardTab(searchParams, next), { replace: true })}
+            tabs={DASHBOARD_TABS.map((key) => ({ id: key, label: d.tabs[key] }))}
+          />
           <div aria-busy={loading} className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
+            <TabPanel idPrefix="dashboard" id={tab}>
+            {tab === 'overview' && (
+            <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded border border-line bg-primary-soft px-4 py-2 text-sm" data-testid="dashboard-snapshot">
               <span>
                 {d.snapshot}
@@ -284,6 +304,8 @@ export function DashboardPage() {
               </div>
             </div>
 
+            {canViewSchedule && <DeliveryScheduleCard factoryId={filters.factoryId} todayIso={todayIso} />}
+
             <div data-testid="dashboard-imports">
               <Card title={d.imports.title} band bodyClassName="p-4">
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -299,7 +321,10 @@ export function DashboardPage() {
                 </dl>
               </Card>
             </div>
+            </div>
+            )}
 
+            {tab === 'matrix' && (
             <Card title={d.matrix.title} band bodyClassName="p-4">
               <p className="mb-2 text-xs text-fg-muted">{d.matrix.help}</p>
               {data.matrix.materials.length === 0 ? (
@@ -370,6 +395,8 @@ export function DashboardPage() {
                 <li className="px-2 py-0.5 text-fg-muted">{d.matrix.flagLegend}</li>
               </ul>
             </Card>
+            )}
+            </TabPanel>
           </div>
         </>
       )}
