@@ -64,7 +64,7 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 
 ## Đề xuất tối ưu khung chi tiết cặp (chủ dự án duyệt 16/11/2026)
 
-Chưa code. Nguồn: kiểm production `5c0ac49` ngày 15 → 16/11/2026: khung dài 2672 px trong vùng nhìn 615 px; ba thẻ Tồn kho, Tiêu hao, Ngưỡng cộng 550 px; bảng dự phóng 776 px trong 663 px; ba mục rỗng cộng 401 px.
+Đã code 16/11/2026 (`AC-POS-01.23` → `.28`; `.29` chưa đạt: đo 2016 px bằng API giả so với 1500 px, ghi ở mô tả PR). Hàm thuần `projectionEventIndexes` ở `detailLogic.ts`; khung trượt dùng `compact` của `Drawer`, `Card`. Nguồn: kiểm production `5c0ac49` ngày 15 → 16/11/2026: khung dài 2672 px trong vùng nhìn 615 px; ba thẻ Tồn kho, Tiêu hao, Ngưỡng cộng 550 px; bảng dự phóng 776 px trong 663 px; ba mục rỗng cộng 401 px.
 
 - Story, AC: US-POS-01 `AC-POS-01.23` (một thẻ lưới chồng đôi), `.24` (bảng dự phóng 3 cột chồng), `.25` (mặc định chỉ ngày có sự kiện), `.26` (bảng PO chồng ô), `.27` (mục rỗng một dòng), `.28` (thanh nhảy mục), `.29` (khung ≤ 1500 px ở 1536 × 730 px với cặp mẫu). Chủ dự án chốt 16/11/2026: `.23 → .27` áp dụng cho cả khung trượt và trang đầy đủ; thanh nhảy mục và giảm đệm chỉ ở khung trượt.
 - I-P-O: không thêm API. Vào: `GET /position/detail` (đã có đủ `position`, `projection.days` kèm `state1`, `state2`, `lines`). Xử lý ở giao diện: sắp xếp lại ô, chọn ngày có sự kiện theo giá trị và trạng thái server trả (không tính lại số, G3), ẩn thẻ rỗng. Ra: không ghi gì.

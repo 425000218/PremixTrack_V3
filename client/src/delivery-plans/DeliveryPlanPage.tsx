@@ -16,7 +16,7 @@ import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN } from '../ui/styles';
-import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath } from '../position/pairLinks';
+import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath, withoutOneShotParams } from '../position/pairLinks';
 import { AddLineDialog, type AddLinePrefill, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
@@ -111,8 +111,15 @@ export function DeliveryPlanPage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   // Vào từ chi tiết cặp ở Vị thế (AC-SUP-06.10 → .14): tham số URL chỉ đọc MỘT lần lúc mở trang, sai định dạng thì bỏ.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [link] = useState(() => parseDeliveryPlanLink(searchParams));
+  // AC-SUP-06.15: `add` và `po` chỉ dùng một lần. Xử lý xong thì gỡ khỏi URL bằng thay thế (không thêm mục lịch sử), giữ factoryId, materialId, from, snapshotDate;
+  // nhờ vậy F5 hoặc Back về trang này không mở lại hộp. `link` đã đọc vào state nên bộ lọc và nút "← Quay lại Vị thế" không đổi.
+  const consumeOneShotParams = useRef(() => {});
+  consumeOneShotParams.current = () => {
+    const next = withoutOneShotParams(searchParams);
+    if (next) setSearchParams(next, { replace: true });
+  };
   const hasLink = link.factoryId !== '';
   /** Chưa kiểm xong cặp trên URL thì chưa tải lưới (tránh tải lưới "tất cả" rồi tải lại theo cặp). */
   const [linkReady, setLinkReady] = useState(!hasLink);
@@ -135,7 +142,11 @@ export function DeliveryPlanPage() {
     Promise.all([listFactoryOptions(), listCatalog('/factory-materials', `factoryId=${link.factoryId}&pageSize=all&sort=materialCode`)])
       .then(([fs, fm]) => {
         const valid = fs.some((f) => String(f.factoryId) === link.factoryId) && fm.data.some((m) => String(m.materialId) === link.materialId && m.isActive);
-        if (!alive || !valid) return;
+        if (!alive) return;
+        if (!valid) {
+          consumeOneShotParams.current(); // cặp sai: bỏ cả cặp, và không để tham số dùng một lần nằm lại trên URL
+          return;
+        }
         linkPending.current = true;
         setLinkValid(true);
         setFactoryId(link.factoryId);
@@ -336,6 +347,7 @@ export function DeliveryPlanPage() {
       }
       if (!alive) return;
       linkPending.current = false;
+      consumeOneShotParams.current();
       const action = decideDeliveryPlanLinkAction({ canEdit, link, poOptions, lines: draft, factoryId: factory, materialId: material });
       if (action.kind === 'highlight') {
         setHighlightKey(action.lineKey);

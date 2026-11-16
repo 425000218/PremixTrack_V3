@@ -144,6 +144,14 @@ export const vi = {
       overstock: 'Tồn dư trên (ngày)',
       source: 'Nguồn ngưỡng',
     },
+    // AC-POS-01.23: một thẻ lưới ô chồng đôi thay cho ba thẻ Tồn kho, Tiêu hao, Ngưỡng.
+    facts: {
+      title: 'Tồn kho, tiêu hao và ngưỡng',
+      activeDays: 'Số ngày chạy máy',
+      thresholdLine: (critical: number, warning: number, overstock: number, source: string) => `Ngưỡng (ngày): Nguy cấp < ${critical} · Cảnh báo < ${warning} · Tồn dư > ${overstock} (${source})`,
+    },
+    // AC-POS-01.28: thanh nhảy mục ở khung trượt.
+    jump: { label: 'Chuyển nhanh tới mục', stock: 'Tồn', demand: 'Nhu cầu', projection: 'Dự phóng', orders: 'PO', blocks: 'Khóa' },
     po: {
       title: (n: number) => `PO chưa giao (${n} dòng, cũ trước)`,
       poNumber: 'Số PO',
@@ -225,7 +233,16 @@ export const vi = {
       suggested: 'Đề xuất (kg)',
       stock1: 'Tồn đã lên lịch (kg)',
       stock2: 'Tồn theo đề xuất (kg)',
+      // AC-POS-01.24: 3 cột, mỗi ô hai dòng; đầu cột ghi nghĩa dòng trên và dòng dưới.
+      arrive: 'Hàng về (kg)',
+      arriveHint: 'Trên: kế hoạch giao. Dưới: TO đi đường, đề xuất (xanh)',
+      stock: 'Tồn (kg)',
+      stockHint: 'Trên: theo lịch. Dưới: theo đề xuất',
     },
+    // AC-POS-01.25: mặc định chỉ ngày có sự kiện.
+    eventsOnly: (shown: number, total: number) => `Đang hiện ${shown}/${total} ngày có sự kiện (ngày đầu, ngày cuối, có hàng về, đổi trạng thái tồn).`,
+    showAll: (total: number, hidden: number) => `Xem đủ ${total} ngày (đang ẩn ${hidden})`,
+    collapse: (hidden: number) => `Thu gọn (ẩn ${hidden} ngày)`,
   },
 
   demand: {
@@ -419,6 +436,12 @@ export const en: typeof vi = {
       overstock: 'Overstock above (days)',
       source: 'Threshold source',
     },
+    facts: {
+      title: 'Stock, usage and thresholds',
+      activeDays: 'Production days',
+      thresholdLine: (critical: number, warning: number, overstock: number, source: string) => `Thresholds (days): Critical < ${critical} · Warning < ${warning} · Overstock > ${overstock} (${source})`,
+    },
+    jump: { label: 'Jump to section', stock: 'Stock', demand: 'Demand', projection: 'Projection', orders: 'POs', blocks: 'Blocks' },
     po: {
       title: (n: number) => `Undelivered POs (${n} ${n === 1 ? 'row' : 'rows'}, oldest first)`,
       poNumber: 'PO number',
@@ -500,7 +523,14 @@ export const en: typeof vi = {
       suggested: 'Suggested (kg)',
       stock1: 'Scheduled stock (kg)',
       stock2: 'Suggested stock (kg)',
+      arrive: 'Arrivals (kg)',
+      arriveHint: 'Top: delivery plan. Bottom: TO in transit, suggested (green)',
+      stock: 'Stock (kg)',
+      stockHint: 'Top: scheduled. Bottom: suggested',
     },
+    eventsOnly: (shown: number, total: number) => `Showing ${shown} of ${total} days with events (first, last, arrivals, stock state changes).`,
+    showAll: (total: number, hidden: number) => `Show all ${total} days (${hidden} hidden)`,
+    collapse: (hidden: number) => `Collapse (hide ${hidden} days)`,
   },
 
   demand: {

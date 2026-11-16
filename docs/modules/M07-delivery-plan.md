@@ -55,7 +55,7 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 
 ## Đề xuất tham số mở hộp dùng một lần (chủ dự án duyệt 16/11/2026)
 
-Chưa code. Nguồn: kiểm production 16/11/2026, tải lại trang hoặc bấm Back của trình duyệt thì hộp "Thêm dòng" mở lại vì URL còn tham số.
+Đã code 16/11/2026 (`AC-SUP-06.15`; `withoutOneShotParams` ở `pairLinks.ts`, `DeliveryPlanPage.tsx` gỡ bằng `replace`). Nguồn: kiểm production 16/11/2026, tải lại trang hoặc bấm Back của trình duyệt thì hộp "Thêm dòng" mở lại vì URL còn tham số.
 
 - Story, AC: US-SUP-06 `AC-SUP-06.15` (sửa `AC-SUP-06.10`, `.11`: liên kết từ chi tiết cặp có `add=1`; không có `add=1` thì chỉ lọc).
 - I-P-O: không thêm API. Vào: tham số URL `add`. Xử lý ở giao diện: chỉ mở hộp hoặc tô dòng khi `add=1`, xong thì gỡ `add` và `po` bằng thay thế, giữ `factoryId`, `materialId`, `from`, `snapshotDate`. Ra: không ghi gì.
