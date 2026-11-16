@@ -251,6 +251,14 @@ export function DemandOverrideSection({
   const month = defaultEditableMonth(months, snapshotDate);
   const actions = demandActions(month, forecastNewer);
   const items = history?.items ?? [];
+  const hasActions = canEdit && (actions.edit || actions.clear || actions.useForecast);
+  // Nút "Lịch sử (n)": dưới 640 px nằm cùng hàng với các nút Sửa (AC-POS-01.33), từ 640 px nằm riêng dưới khối như cũ; chỉ một bản hiện.
+  const historyButton = (className: string) => (
+    <Button variant="ghost" size="sm" className={className} aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen((o) => !o)}>
+      <span aria-hidden="true">{historyOpen ? '▾' : '▸'}</span>
+      {dd.historyToggle(items.length)}
+    </Button>
+  );
   return (
     <Card title={dd.title} band compact={compact} bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
       {notice && (
@@ -273,24 +281,20 @@ export function DemandOverrideSection({
           <span className="rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-primary">{override ? dd.sourceManual : dd.sourceForecast}</span>
         </p>
         {override && <p className="text-xs text-fg-muted">{dd.manualLine(override.createdBy, date(override.effectiveDate), override.reason)}</p>}
-        {canEdit && (actions.edit || actions.clear || actions.useForecast) && (
-          <div className="mt-1 flex flex-wrap gap-2">
-            {actions.edit && month && (
+        <div className={`flex flex-wrap items-center gap-2 sm:mt-1 ${hasActions ? 'mt-1' : 'sm:hidden'}`}>
+            {canEdit && actions.edit && month && (
               <Button variant="primary" onClick={() => setAction({ kind: 'edit', month })}>
                 {dd.edit}
               </Button>
             )}
-            {actions.clear && month && <Button onClick={() => setAction({ kind: 'clear', month })}>{dd.clear}</Button>}
-            {actions.useForecast && month && <Button onClick={() => setAction({ kind: 'forecast', month })}>{dd.useForecast}</Button>}
-          </div>
-        )}
+            {canEdit && actions.clear && month && <Button onClick={() => setAction({ kind: 'clear', month })}>{dd.clear}</Button>}
+            {canEdit && actions.useForecast && month && <Button onClick={() => setAction({ kind: 'forecast', month })}>{dd.useForecast}</Button>}
+            {historyButton('sm:hidden')}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button variant="ghost" size="sm" className="self-start" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen((o) => !o)}>
-          <span aria-hidden="true">{historyOpen ? '▾' : '▸'}</span>
-          {dd.historyToggle(items.length)}
-        </Button>
+        {historyButton('self-start max-sm:hidden')}
         <div id={historyId} hidden={!historyOpen}>
           {items.length === 0 ? (
             <p className="text-sm text-fg-muted">{dd.historyEmpty}</p>
