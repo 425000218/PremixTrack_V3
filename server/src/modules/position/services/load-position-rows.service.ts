@@ -19,6 +19,8 @@ export interface LoadPositionRowsInput {
   /** Bỏ trống → ngày chốt mới nhất. */
   snapshotDate?: string;
   factoryId?: number;
+  /** Chỉ một nguyên liệu (đề xuất nguồn điều chuyển cần cùng nguyên liệu ở mọi nhà máy, F09). */
+  materialId?: number;
   /** true: chạy thêm dự phóng 28 ngày cho từng cặp để có mốc cần hàng về trước, đặt muộn nhất (bảng vị thế). Bảng điều khiển không cần. */
   withSchedule?: boolean;
 }
@@ -56,6 +58,7 @@ export class LoadPositionRowsService {
     const scope = factoryScope(user);
     const snapshot = await this.positions.loadSnapshot(snapshotDate, {
       factoryId: input.factoryId,
+      materialId: input.materialId,
       onlyUserId: scope === null ? null : user.userId,
     });
 

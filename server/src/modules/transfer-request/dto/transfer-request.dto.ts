@@ -1,0 +1,177 @@
+// DTO của /transfer-requests (F09; GV-05 class-validator, GV-12 Swagger).
+// DTO chỉ kiểm dạng dữ liệu; quy tắc (kg nguyên > 0, hai nhà máy khác nhau, ngày cần ≥ hôm nay, MATCHED cần số TO, kg ≤ dư) service kiểm lại
+// bằng domain/requestRules.ts và transferSuggestion.ts nên lỗi theo trường có thông báo tiếng Việt thống nhất.
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
+import { ALERT_LEVELS } from '../../position/domain/calculatePosition.js';
+import { MAX_EXPORT_IDS, TARGET_STATUSES, TRANSFER_NUMBER_MAX_LENGTH, TRANSFER_REQUEST_STATUSES, type TransferRequestStatus } from '../domain/requestRules.js';
+import { TRANSFER_REQUEST_SORT_COLUMNS } from '../ports.js';
+
+const dateMessage = (field: string) => ({ message: `${field} phải là ngày YYYY-MM-DD` });
+const num = { message: 'Phải là số' };
+
+export class ListSourcesQueryDto {
+  @ApiProperty({ minimum: 1, description: 'Id nhà máy NHẬN (cặp đang thiếu)' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId: number;
+
+  @ApiProperty({ minimum: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId: number;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Ngày chốt YYYY-MM-DD; bỏ trống = ngày chốt mới nhất đã nạp On Hand' })
+  @IsOptional()
+  @IsDateString({ strict: true }, dateMessage('snapshotDate'))
+  snapshotDate?: string;
+}
+
+export class ListTransferRequestsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: TRANSFER_REQUEST_SORT_COLUMNS, default: 'createdAt', description: 'Mặc định: đề nghị mới nhất trước' })
+  @IsOptional()
+  @IsIn(TRANSFER_REQUEST_SORT_COLUMNS as unknown as string[], { message: `Chỉ sắp xếp theo: ${TRANSFER_REQUEST_SORT_COLUMNS.join(', ')}` })
+  declare sort?: string;
+
+  @ApiPropertyOptional({ enum: TRANSFER_REQUEST_STATUSES })
+  @IsOptional()
+  @IsIn(TRANSFER_REQUEST_STATUSES as unknown as string[], { message: `Trạng thái chỉ là: ${TRANSFER_REQUEST_STATUSES.join(', ')}` })
+  status?: TransferRequestStatus;
+
+  @ApiPropertyOptional({ description: 'Id nhà máy CHO' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  fromFactoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Id nhà máy NHẬN' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  toFactoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Id nhà máy là bên cho HOẶC bên nhận (chi tiết cặp: mục "đang gửi"); ngoài phạm vi được giao → 403' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Id nguyên liệu (chi tiết cặp: dùng cùng factoryId)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId?: number;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Từ ngày tạo (gồm cả ngày này)' })
+  @IsOptional()
+  @IsDateString({ strict: true }, dateMessage('dateFrom'))
+  dateFrom?: string;
+
+  @ApiPropertyOptional({ format: 'date', description: 'Đến ngày tạo (gồm cả ngày này)' })
+  @IsOptional()
+  @IsDateString({ strict: true }, dateMessage('dateTo'))
+  dateTo?: string;
+}
+
+export class CreateTransferRequestDto {
+  @ApiProperty({ minimum: 1, description: 'Nhà máy CHO' }) @IsNumber({}, num) fromFactoryId: number;
+  @ApiProperty({ minimum: 1, description: 'Nhà máy NHẬN; phải khác nhà máy cho' }) @IsNumber({}, num) toFactoryId: number;
+  @ApiProperty({ minimum: 1 }) @IsNumber({}, num) materialId: number;
+  @ApiProperty({ minimum: 1, description: 'Số kg nguyên > 0, không vượt lượng dư của nhà máy cho (server tính lại, BR-60, BR-63)' }) @IsNumber({}, num) requestedQtyKg: number;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Không trước hôm nay; bỏ trống = hôm nay + TransferLeadDays (BR-64)' })
+  @IsOptional()
+  @IsString({ message: 'needByDate phải là chuỗi YYYY-MM-DD' })
+  needByDate?: string | null;
+}
+
+export class ChangeTransferStatusDto {
+  @ApiProperty({ enum: TARGET_STATUSES, description: 'MATCHED (bắt buộc transferNumber), EXPIRED hoặc CANCELLED (BR-63)' })
+  @IsString({ message: `status bắt buộc, một trong ${TARGET_STATUSES.join(', ')}` })
+  status: string;
+
+  @ApiPropertyOptional({ maxLength: TRANSFER_NUMBER_MAX_LENGTH, nullable: true, description: 'Số TO; chỉ dùng và bắt buộc khi MATCHED (BR-63, BR-65)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  transferNumber?: string | null;
+}
+
+export class ExportTransferRequestsDto {
+  @ApiProperty({ type: [Number], description: `Mã các đề nghị cần xuất, 1 → ${MAX_EXPORT_IDS}` })
+  @IsArray({ message: 'ids bắt buộc, là mảng' })
+  @ArrayMinSize(1, { message: 'ids cần ít nhất một mã' })
+  @ArrayMaxSize(MAX_EXPORT_IDS, { message: `ids tối đa ${MAX_EXPORT_IDS} mã` })
+  @IsInt({ each: true, message: 'Mỗi mã là số nguyên dương' })
+  @Min(1, { each: true, message: 'Mỗi mã là số nguyên dương' })
+  ids: number[];
+}
+
+/** Một đề nghị điều chuyển trả ra API. */
+export class TransferRequestView {
+  @ApiProperty() transferRequestId: number;
+  @ApiProperty({ example: 'TR261116-001' }) requestCode: string;
+  @ApiProperty({ type: String, format: 'date' }) requestDate: string;
+  @ApiProperty() fromFactoryId: number;
+  @ApiProperty() fromFactoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) fromFactoryName: string | null;
+  @ApiProperty() toFactoryId: number;
+  @ApiProperty() toFactoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) toFactoryName: string | null;
+  @ApiProperty() materialId: number;
+  @ApiProperty() materialCode: string;
+  @ApiProperty() materialName: string;
+  @ApiProperty() requestedQtyKg: number;
+  @ApiProperty({ type: String, format: 'date' }) needByDate: string;
+  @ApiProperty({ enum: TRANSFER_REQUEST_STATUSES }) requestStatus: string;
+  @ApiProperty({ type: String, nullable: true }) matchedTransferNumber: string | null;
+  @ApiProperty() createdByName: string;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt: string;
+}
+
+/** Một dòng đề xuất nguồn điều chuyển trả ra API. */
+export class TransferSourceView {
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày chốt đã dùng để tính' }) snapshotDate: string;
+  @ApiProperty() fromFactoryId: number;
+  @ApiProperty() fromFactoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) fromFactoryName: string | null;
+  @ApiProperty() toFactoryId: number;
+  @ApiProperty() materialId: number;
+  @ApiProperty({ description: 'Lượng dư của nhà máy cho (BR-60), kg nguyên' }) surplusKg: number;
+  @ApiProperty({ description: 'Lượng thiếu của nhà máy nhận = gợi ý mua BR-25a sau BR-62 (BR-61)' }) shortageKg: number;
+  @ApiProperty({ description: 'min(thiếu, dư) (BR-61); chỉ trả dòng > 0' }) suggestedKg: number;
+  @ApiProperty({ enum: ALERT_LEVELS, description: 'Mức cảnh báo của cặp nhà máy cho' }) level: string;
+  @ApiProperty({ description: 'Tồn khả dụng của nhà máy cho (BR-03)' }) availableKg: number;
+  @ApiProperty({ description: 'Tiêu hao/ngày của nhà máy cho (BR-08)' }) dailyKg: number;
+  @ApiProperty({ description: 'Số ngày Cảnh báo hiệu lực của cặp nhà máy cho (kể cả ghi đè)' }) warningDays: number;
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày cần mặc định = hôm nay + TransferLeadDays (BR-64)' }) needByDate: string;
+}
+
+/** Một dòng TO gợi ý khớp (BR-65). */
+export class MatchCandidateView {
+  @ApiProperty() transferId: number;
+  @ApiProperty() transferNumber: string;
+  @ApiProperty() materialId: number;
+  @ApiProperty() materialCode: string;
+  @ApiProperty() materialName: string;
+  @ApiProperty() fromFactoryId: number;
+  @ApiProperty() fromFactoryCode: string;
+  @ApiProperty() toFactoryId: number;
+  @ApiProperty() toFactoryCode: string;
+  @ApiProperty() transferStatus: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) shippedDate: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) receivedDate: string | null;
+  @ApiProperty() transferQtyKg: number;
+  @ApiProperty() shippedQtyKg: number;
+  @ApiProperty() receivedQtyKg: number;
+  @ApiProperty() batchId: number;
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày chốt của lần nạp ghi dòng TO này (≥ ngày tạo đề nghị)' }) batchSnapshotDate: string;
+  @ApiProperty({ type: String, format: 'date-time' }) batchImportedAt: string;
+}

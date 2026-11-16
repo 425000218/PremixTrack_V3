@@ -15,8 +15,9 @@ import { MasterDataModule } from './modules/master-data/master-data.module.js';
 import { PositionModule } from './modules/position/position.module.js';
 import { PurchaseRequestModule } from './modules/purchase-request/purchase-request.module.js';
 import { TransferModule } from './modules/transfer/transfer.module.js';
+import { TransferRequestModule } from './modules/transfer-request/transfer-request.module.js';
 
 @Module({
-  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, AuditModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
+  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, AuditModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, TransferRequestModule, DashboardModule, DataFreshnessModule, HealthModule],
 })
 export class AppModule {}

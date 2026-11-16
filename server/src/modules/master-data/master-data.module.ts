@@ -55,5 +55,7 @@ export const MASTER_DATA_CONTROLLERS = [FactoriesController, MaterialsController
     { provide: CONFIG_REPOSITORY, useClass: SqlConfigRepository },
     ...MASTER_DATA_SERVICES,
   ],
+  // Đề nghị điều chuyển (F09) đọc TransferLeadDays (BR-64) qua service này.
+  exports: [GetSystemConfigService],
 })
 export class MasterDataModule {}

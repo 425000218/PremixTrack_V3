@@ -39,5 +39,7 @@ export const PURCHASE_REQUEST_CONTROLLERS = [PurchaseRequestsController, Purchas
     { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
     ...PURCHASE_REQUEST_SERVICES,
   ],
+  // Đề xuất nguồn điều chuyển (F09) lấy lượng thiếu = gợi ý mua BR-25a sau BR-62 từ đúng service này, không tính lại (G3).
+  exports: [ListSuggestionsService],
 })
 export class PurchaseRequestModule {}
