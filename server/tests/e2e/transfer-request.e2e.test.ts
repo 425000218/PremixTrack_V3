@@ -7,6 +7,7 @@
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
 import * as XLSX from 'xlsx';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -262,6 +263,27 @@ afterAll(async () => {
 
 it('AppModule thật có TransferRequestModule (dùng cho chạy thật)', () => {
   expect(AppModule).toBeDefined();
+});
+
+describe('Swagger (GV-12)', () => {
+  it('sáu đường dẫn có trong tài liệu, có Bearer, mô tả mã lỗi 401 / 403 và dạng dữ liệu trả về', () => {
+    const doc = SwaggerModule.createDocument(app, new DocumentBuilder().addBearerAuth().build());
+    const expected: [string, string, number[]][] = [
+      ['/api/v1/transfer-requests/suggestions', 'get', [200, 400, 401, 403, 404]],
+      ['/api/v1/transfer-requests', 'get', [200, 400, 401, 403]],
+      ['/api/v1/transfer-requests', 'post', [201, 400, 401, 403, 404, 409]],
+      ['/api/v1/transfer-requests/{id}/match-candidates', 'get', [200, 401, 403, 404]],
+      ['/api/v1/transfer-requests/{id}/status', 'put', [200, 400, 401, 403, 404, 409]],
+      ['/api/v1/transfer-requests/export', 'post', [200, 400, 401, 403, 404]],
+    ];
+    for (const [path, method, statuses] of expected) {
+      const op = (doc.paths[path] as Record<string, { security?: unknown[]; responses: Record<string, unknown>; summary?: string }>)[method];
+      expect(op, `${method} ${path}`).toBeDefined();
+      expect(op.summary).toBeTruthy();
+      expect(op.security?.length, `${method} ${path} Bearer`).toBeGreaterThan(0);
+      for (const s of statuses) expect(op.responses[String(s)], `${method} ${path} ${s}`).toBeDefined();
+    }
+  });
 });
 
 describe('AC-SUP-13.10: đăng nhập, quyền và phạm vi (BR-66)', () => {
