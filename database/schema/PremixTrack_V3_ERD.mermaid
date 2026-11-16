@@ -147,9 +147,9 @@ erDiagram
         DECIMAL UsageDeviationPct "30 %, BR-51 (ban 3)"
         SMALLINT StaleDataDays "2, BR-48 (ban 3)"
         SMALLINT TransitAlertDays "7, BR-44 (plan TASK-TO): TO di duong lau"
-        TINYINT TransferLeadDays "2, BR-64 (TASK-TR): ngay van chuyen dieu chuyen, 0-30"
         INT UpdatedBy FK
         DATETIME2 UpdatedAt
+        TINYINT TransferLeadDays "2, BR-64 (TASK-TR): ngay van chuyen dieu chuyen, 0-30"
     }
     cfg_Stock_Threshold {
         INT ThresholdID PK

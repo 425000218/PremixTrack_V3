@@ -69,7 +69,7 @@ describe.skipIf(!dbConfigured)('PremixTrack_V3 trên SQL Server', () => {
   });
 
   // Chỉ kiểm 4 vai trò GỐC; bỏ qua vai trò tự tạo (vd FULL) vì chủ dự án có thể tạo thêm ở màn Phân quyền.
-  it('seed: một dòng cfg_System, 4 vai trò gốc đủ quyền (ADMIN = toàn bộ danh mục, PLANNER 20, FACTORY 10, VIEWER 6; DB cũ cần migration 003, 005, 008)', async () => {
+  it('seed: một dòng cfg_System, 4 vai trò gốc đủ quyền (ADMIN = toàn bộ danh mục, PLANNER 24, FACTORY 11, VIEWER 7; DB cũ cần migration 003, 005, 008, 009)', async () => {
     const [cfg] = await q<{ n: number; stale: number }>('SELECT COUNT(*) AS n, MAX(StaleDataDays) AS stale FROM dbo.cfg_System');
     expect(cfg).toEqual({ n: 1, stale: 2 });
     const perms = await q<{ r: string; n: number }>(
@@ -78,9 +78,9 @@ describe.skipIf(!dbConfigured)('PremixTrack_V3 trên SQL Server', () => {
     );
     expect(perms).toEqual([
       { r: 'ADMIN', n: PERMISSIONS.length },
-      { r: 'FACTORY', n: 10 },
-      { r: 'PLANNER', n: 20 },
-      { r: 'VIEWER', n: 6 },
+      { r: 'FACTORY', n: 11 },
+      { r: 'PLANNER', n: 24 },
+      { r: 'VIEWER', n: 7 },
     ]);
     const roles = await q<{ r: string }>(`SELECT RoleCode AS r FROM dbo.sys_Role WHERE RoleCode IN (N'ADMIN', N'PLANNER', N'FACTORY', N'VIEWER')`);
     expect(roles.map((x) => x.r).sort()).toEqual(['ADMIN', 'FACTORY', 'PLANNER', 'VIEWER']);

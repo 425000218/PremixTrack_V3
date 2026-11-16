@@ -291,10 +291,10 @@ describe('migration 009 và schema khớp nhau (G2, 6 loại ràng buộc, AC-SU
     expect(schema).toMatch(/CREATE NONCLUSTERED INDEX IX_TrReq_From ON dbo\.fact_Transfer_Request \(FromFactoryID, MaterialID, RequestStatus\)/);
   });
 
-  it('AC-SUP-13.11: cột cfg_System.TransferLeadDays TINYINT NOT NULL DEFAULT 2, CHECK 0 → 30, đặt trước UpdatedBy; migration thêm cột, DEFAULT, CHECK trong MỘT câu ALTER', () => {
+  it('AC-SUP-13.11: cột cfg_System.TransferLeadDays TINYINT NOT NULL DEFAULT 2, CHECK 0 → 30, đặt Ở CUỐI bảng (khớp ALTER TABLE ADD trên DB thật); migration thêm cột, DEFAULT, CHECK trong MỘT câu ALTER', () => {
     expect(schema).toMatch(/TransferLeadDays\s+TINYINT\s+NOT NULL CONSTRAINT DF_cfg_TransferLead\s+DEFAULT 2/);
     expect(schema).toMatch(/CONSTRAINT CK_cfg_TransferLead\s+CHECK \(TransferLeadDays BETWEEN 0 AND 30\)/);
-    expect(summarizeSchema(schema).tables.cfg_System.slice(-3)).toEqual(['TransferLeadDays', 'UpdatedBy', 'UpdatedAt']);
+    expect(summarizeSchema(schema).tables.cfg_System.slice(-3)).toEqual(['UpdatedBy', 'UpdatedAt', 'TransferLeadDays']);
     const code = noComments(migration);
     expect(code).toMatch(/ALTER TABLE dbo\.cfg_System ADD TransferLeadDays TINYINT NOT NULL\s+CONSTRAINT DF_cfg_TransferLead DEFAULT 2\s+CONSTRAINT CK_cfg_TransferLead CHECK \(TransferLeadDays BETWEEN 0 AND 30\)/);
   });

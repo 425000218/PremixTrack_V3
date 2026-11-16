@@ -329,9 +329,9 @@ CREATE TABLE dbo.cfg_System (
     UsageDeviationPct      DECIMAL(5,1)  NOT NULL CONSTRAINT DF_cfg_UsageDev       DEFAULT 30,         -- BR-51 (%)
     StaleDataDays          SMALLINT      NOT NULL CONSTRAINT DF_cfg_StaleData      DEFAULT 2,          -- BR-48
     TransitAlertDays       SMALLINT      NOT NULL CONSTRAINT DF_cfg_TransitAlert   DEFAULT 7,          -- BR-44 (plan TASK-TO T3): TO đi đường từ N ngày thì gắn cờ
-    TransferLeadDays       TINYINT       NOT NULL CONSTRAINT DF_cfg_TransferLead   DEFAULT 2,          -- BR-64 (TASK-TR, migration 009): ngày vận chuyển điều chuyển; ngày cần mặc định = hôm nay + số này
     UpdatedBy              INT           NULL,
     UpdatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_cfg_Updated        DEFAULT SYSUTCDATETIME(),
+    TransferLeadDays       TINYINT       NOT NULL CONSTRAINT DF_cfg_TransferLead   DEFAULT 2, -- BR-64 (TASK-TR, migration 009): ngày vận chuyển điều chuyển; ngày cần mặc định = hôm nay + số này
     CONSTRAINT PK_cfg_System        PRIMARY KEY (ConfigID),
     CONSTRAINT CK_cfg_OneRow        CHECK (ConfigID = 1),
     CONSTRAINT FK_cfg_System_User   FOREIGN KEY (UpdatedBy) REFERENCES dbo.sys_User(UserID),

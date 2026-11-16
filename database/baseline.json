@@ -623,9 +623,9 @@
         "UsageDeviationPct",
         "StaleDataDays",
         "TransitAlertDays",
-        "TransferLeadDays",
         "UpdatedBy",
-        "UpdatedAt"
+        "UpdatedAt",
+        "TransferLeadDays"
       ],
       "cfg_Stock_Threshold": [
         "ThresholdID",
