@@ -84,6 +84,8 @@ export interface PositionPairData {
   receiptsAfter: ReceiptAfterLine[];
   deliveryPlans: DeliveryPlanLine[];
   lastSupplier: LastSupplier | null;
+  /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62, tập 16 của usp_Position_LoadSnapshot); 0 khi không có. */
+  transferInboundKg: number;
 }
 
 /** Dữ liệu thô cho ba cờ BR-49 → BR-51 (domain/stockFlags.ts tính). */

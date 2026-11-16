@@ -28,9 +28,14 @@ export class UpdateSystemConfigDto {
   @ApiProperty({ description: 'BR-51, %' }) @IsNumber({}, num) usageDeviationPct: number;
   @ApiProperty({ description: 'BR-48: dữ liệu cũ khi quá số ngày này' }) @IsNumber({}, num) staleDataDays: number;
   @ApiProperty({ description: 'BR-44: TO đi đường từ N ngày thì gắn cờ, 1–365' }) @IsNumber({}, num) transitAlertDays: number;
+  @ApiPropertyOptional({ minimum: 0, maximum: 30, description: 'BR-64 (F09): số ngày vận chuyển điều chuyển chung, cộng vào ngày cần hàng mặc định của đề nghị điều chuyển. Bỏ trống = giữ giá trị hiện tại; ngoài 0–30 → 400' })
+  @IsOptional()
+  @IsNumber({}, num)
+  transferLeadDays?: number;
 }
 
 export class SystemConfigView extends UpdateSystemConfigDto {
+  @ApiProperty({ minimum: 0, maximum: 30, description: 'BR-64 (F09): số ngày vận chuyển điều chuyển chung' }) declare transferLeadDays: number;
   @ApiProperty({ type: String, nullable: true, description: 'Tên đăng nhập người sửa gần nhất' }) updatedByName: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) updatedAt: string | null;
 }

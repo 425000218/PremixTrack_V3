@@ -86,7 +86,9 @@ const P_SENT = craft(305, 'PR-SENT', 'BD', 690);
 const P_PO = craft(306, 'PR-PO', 'HG', 690, {
   purchaseOrders: [{ poNumber: 'PO-400', remainingKg: 400, createdDate: '2026-09-20', supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', lineStatus: 'Open Order' }],
 });
-const ALL_PAIRS = [P_691, P_149, P_150, P_151, P_SENT, P_PO];
+// BR-62: đề nghị điều chuyển SENT đến cặp 600 kg (SP trả ở tập 16 của usp_Position_LoadSnapshot) → gợi ý mua 1.000 còn 400.
+const P_TR = craft(307, 'PR-TR', 'DN', 690, { transferInboundKg: 600 });
+const ALL_PAIRS = [P_691, P_149, P_150, P_151, P_SENT, P_PO, P_TR];
 const toRequestPair = (p: PositionPairData): FakeRequestPair => ({ factoryId: p.factoryId, factoryCode: p.factoryCode, materialId: p.materialId, materialCode: p.materialCode, materialName: p.materialName });
 
 type Suggestion = { materialCode: string; suggestedKg: number; baseKg: number; coverDays: number; sentKg: number; poPendingKg: number; supplierId: number | null; supplierName: string | null; needByDate: string; snapshotDate: string; stockoutDate: string | null; level: string };
@@ -207,6 +209,11 @@ describe('GET /purchase-requests/suggestions (AC-SUP-07.1, AC-08.01 → AC-08.03
     expect(rows.find((r) => r.materialCode === 'PR-DOI69')).toMatchObject({ sentKg: 0, suggestedKg: 1000 });
   });
 
+  it('AC-SUP-13.5 (BR-62): đề nghị điều chuyển SENT đến cặp 600 kg → gợi ý mua 1.000 còn 400, trả kèm transferInboundKg', async () => {
+    const row = (await suggestions('planner')).find((r) => r.materialCode === 'PR-TR')! as Suggestion & { transferInboundKg: number };
+    expect(row).toMatchObject({ baseKg: 1000, sentKg: 0, transferInboundKg: 600, suggestedKg: 400 });
+  });
+
   it('BR-25a: trừ cả PO chưa giao (1.000 − PO 400 = 600)', async () => {
     const row = (await suggestions('planner')).find((r) => r.materialCode === 'PR-PO')!;
     expect(row).toMatchObject({ poPendingKg: 400, suggestedKg: 600 });
@@ -232,7 +239,7 @@ describe('GET /purchase-requests/suggestions (AC-SUP-07.1, AC-08.01 → AC-08.03
     const sorted = await suggestions('planner', '&sort=suggestedKg&order=desc');
     expect(sorted.map((r) => r.suggestedKg)).toEqual(sorted.map((r) => r.suggestedKg).sort((x, y) => y - x));
     const page = await http().get('/api/v1/purchase-requests/suggestions?pageSize=10&page=1').set(bearer(tok.planner)).expect(200);
-    expect(page.body.meta).toMatchObject({ page: 1, pageSize: 10, totalItems: 5, totalPages: 1 });
+    expect(page.body.meta).toMatchObject({ page: 1, pageSize: 10, totalItems: 6, totalPages: 1 });
     const two = await http().get('/api/v1/purchase-requests/suggestions?pageSize=10&page=2').set(bearer(tok.planner)).expect(200);
     expect(two.body.data).toEqual([]);
   });

@@ -1,5 +1,5 @@
 // Use case: gợi ý mua (US-SUP-07; BR-25, BR-25a, đặc tả 5.8). Lấy KẾT QUẢ vị thế đã tính (LoadPositionRowsService, không tính lại DOI,
-// mức, tiêu hao), gọi suggestPurchaseQty (nơi duy nhất tính lượng; G3), trừ đề nghị đang SENT của cặp, rồi chỉ giữ dòng gợi ý > 0.
+// mức, tiêu hao), gọi suggestPurchaseQty (nơi duy nhất tính lượng; G3), trừ đề nghị mua đang SENT và (BR-62) đề nghị điều chuyển đang SENT đến cặp, rồi chỉ giữ dòng gợi ý > 0.
 // NCC điền sẵn = NCC của dòng PO Pending gần nhất (BR-27d, mức đầu); ngày cần điền sẵn = ngày hết hàng, sớm hơn hôm nay → hôm nay.
 // Phạm vi nhà máy (G5): LoadPositionRowsService kiểm; đề nghị SENT cũng chỉ cộng trong phạm vi của người gọi.
 import { Inject, Injectable } from '@nestjs/common';
@@ -23,6 +23,8 @@ export interface ListSuggestionsInput {
   /** Bỏ trống → ngày chốt mới nhất. */
   snapshotDate?: string;
   factoryId?: number;
+  /** Chỉ một nguyên liệu (đề xuất nguồn điều chuyển lấy lượng thiếu BR-25a, BR-62 của đúng cặp, F09). */
+  materialId?: number;
   level?: AlertLevel;
 }
 
@@ -36,7 +38,7 @@ export class ListSuggestionsService {
 
   async execute(input: ListSuggestionsInput): Promise<{ items: SuggestionRow[]; meta: PageMeta }> {
     const { user, page } = input;
-    const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId });
+    const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, materialId: input.materialId });
     if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
 
     // Tổng đề nghị SENT theo cặp (BR-25a). Số đề nghị đang chờ nhỏ nên lấy hết một lần.
@@ -62,7 +64,8 @@ export class ListSuggestionsService {
     for (const r of loaded.rows) {
       const key = pairKey(r.factoryId, r.materialId);
       const sentKg = sentKgOf.get(key) ?? 0;
-      const s = suggestPurchaseQty({ doiExact: r.doiExact, dailyKg: r.dailyKg, criticalDays, warningDays, poPendingKg: r.poPendingKg, sentKg });
+      const transferInboundKg = loaded.transferInbound.get(key) ?? 0;
+      const s = suggestPurchaseQty({ doiExact: r.doiExact, dailyKg: r.dailyKg, criticalDays, warningDays, poPendingKg: r.poPendingKg, sentKg, transferInboundKg });
       if (s.suggestedKg <= 0) continue; // bằng 0 thì không hiện (BR-25a)
       const supplier = loaded.lastSuppliers.get(key) ?? null;
       rows.push({
@@ -80,6 +83,7 @@ export class ListSuggestionsService {
         baseKg: s.baseKg,
         poPendingKg: r.poPendingKg,
         sentKg,
+        transferInboundKg,
         suggestedKg: s.suggestedKg,
         stockoutDate: r.stockoutDate,
         supplierId: supplier?.supplierId ?? null,

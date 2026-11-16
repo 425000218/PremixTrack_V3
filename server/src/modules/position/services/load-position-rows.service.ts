@@ -19,6 +19,8 @@ export interface LoadPositionRowsInput {
   /** Bỏ trống → ngày chốt mới nhất. */
   snapshotDate?: string;
   factoryId?: number;
+  /** Chỉ một nguyên liệu (đề xuất nguồn điều chuyển cần cùng nguyên liệu ở mọi nhà máy, F09). */
+  materialId?: number;
   /** true: chạy thêm dự phóng 28 ngày cho từng cặp để có mốc cần hàng về trước, đặt muộn nhất (bảng vị thế). Bảng điều khiển không cần. */
   withSchedule?: boolean;
 }
@@ -32,6 +34,8 @@ export interface LoadedPositionRows {
   config: SystemConfig;
   /** NCC của dòng PO Pending gần nhất của từng cặp, khóa `${factoryId}|${materialId}` (BR-27d); null khi cặp chưa có. */
   lastSuppliers: ReadonlyMap<string, LastSupplier | null>;
+  /** Tổng đề nghị điều chuyển SENT đến từng cặp, khóa `${factoryId}|${materialId}` (BR-62); thiếu khóa = 0. */
+  transferInbound: ReadonlyMap<string, number>;
 }
 
 export const pairKey = (factoryId: number, materialId: number) => `${factoryId}|${materialId}`;
@@ -54,6 +58,7 @@ export class LoadPositionRowsService {
     const scope = factoryScope(user);
     const snapshot = await this.positions.loadSnapshot(snapshotDate, {
       factoryId: input.factoryId,
+      materialId: input.materialId,
       onlyUserId: scope === null ? null : user.userId,
     });
 
@@ -61,10 +66,11 @@ export class LoadPositionRowsService {
     const visible = snapshot.pairs.filter((p) => canAccessFactory(user, p.factoryId));
     const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p).row);
     const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
+    const transferInbound = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.transferInboundKg] as const));
     const schedules = new Map<string, PositionSchedule>();
     if (input.withSchedule) {
       visible.forEach((p, i) => schedules.set(pairKey(p.factoryId, p.materialId), scheduleOf(projectStock(projectionInputOf(snapshotDate, snapshot.config, p, rows[i])))));
     }
-    return { snapshotDate, rows, schedules, config: snapshot.config, lastSuppliers };
+    return { snapshotDate, rows, schedules, config: snapshot.config, lastSuppliers, transferInbound };
   }
 }

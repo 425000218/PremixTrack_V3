@@ -1,6 +1,6 @@
 # M14 — `transfer-request` (F09 Đề nghị điều chuyển)
 
-Gói module v1.0 (16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Chưa code.** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
+Gói module v1.0 (16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện chưa làm (TR-UI).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
 
 ## 1. Story và AC
 SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25a của M08).

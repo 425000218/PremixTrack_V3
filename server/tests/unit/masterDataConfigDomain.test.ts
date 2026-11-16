@@ -74,17 +74,29 @@ describe('checkSystemConfig — thứ tự ngưỡng BR-12', () => {
     expect(fields(checkSystemConfig({ ...BASE, ...change }))).toEqual([field]);
   });
 
-  it('SYSTEM_CONFIG_FIELDS đủ 12 tham số; FULL_CONFIG_FIELDS thêm 5 tham số bản 3', () => {
+  it('SYSTEM_CONFIG_FIELDS đủ 12 tham số; FULL_CONFIG_FIELDS thêm 6 tham số bản 3', () => {
     expect(SYSTEM_CONFIG_FIELDS).toHaveLength(12);
-    expect(FULL_CONFIG_FIELDS).toHaveLength(17);
+    expect(FULL_CONFIG_FIELDS).toHaveLength(18);
     expect(FULL_CONFIG_FIELDS.slice(12)).toEqual([...EXTRA_CONFIG_FIELDS]);
   });
 });
 
 describe('fullSystemConfig — 5 tham số BR-49 → BR-51, BR-48, BR-44', () => {
   it('AC-ADM-05.4: mặc định đã chốt 60 ngày, 20 ngày, 30 %, 2 ngày, 7 ngày; đủ 17 tham số hợp lệ', () => {
-    expect(EXTRA_CONFIG_DEFAULTS).toEqual({ unusedStockDays: 60, reorderCoverDays: 20, usageDeviationPct: 30, staleDataDays: 2, transitAlertDays: 7 });
+    expect(EXTRA_CONFIG_DEFAULTS).toEqual({ unusedStockDays: 60, reorderCoverDays: 20, usageDeviationPct: 30, staleDataDays: 2, transitAlertDays: 7, transferLeadDays: 2 });
     expect(checkFullSystemConfig(FULL)).toEqual([]);
+  });
+
+  it.each([
+    ['0 (biên dưới)', 0, []],
+    ['30 (biên trên)', 30, []],
+    ['vắng (giữ giá trị hiện tại)', undefined, []],
+    ['31', 31, ['transferLeadDays']],
+    ['-1', -1, ['transferLeadDays']],
+    ['2,5', 2.5, ['transferLeadDays']],
+  ])('AC-SUP-13.11 (BR-64): transferLeadDays %s', (_name, value, expected) => {
+    const { transferLeadDays: _omit, ...rest } = FULL;
+    expect(fields(checkFullSystemConfig(value === undefined ? rest : { ...rest, transferLeadDays: value }))).toEqual(expected);
   });
 
   it('mặc định khớp DEFAULT của schema A.11 (không lệch giữa code và SQL)', () => {

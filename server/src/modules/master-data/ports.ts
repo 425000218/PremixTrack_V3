@@ -3,7 +3,7 @@
 
 import type { AuditActor } from '../auth/ports.js';
 import type { MaterialAttributes } from './domain/catalogRules.js';
-import type { FullSystemConfig } from './domain/fullSystemConfig.js';
+import type { FullSystemConfig, SystemConfigUpdate } from './domain/fullSystemConfig.js';
 
 export const REGIONS = ['SOUTH', 'NORTH', 'CENTRAL'] as const;
 export type Region = (typeof REGIONS)[number];
@@ -228,7 +228,7 @@ export interface ConfigRepository {
    * `guard` là quy tắc của Service (domain), ném lỗi thì không ghi gì; khóa bảo đảm không ai ghi đè ngưỡng chen giữa (BR-12b).
    */
   updateSystemConfig(
-    next: FullSystemConfig,
+    next: SystemConfigUpdate,
     actor: AuditActor,
     guard: (current: SystemConfigRecord, overrides: ThresholdRecord[]) => void,
   ): Promise<void>;

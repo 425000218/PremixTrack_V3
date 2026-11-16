@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { suggestPurchaseQty, type SuggestPurchaseInput } from '../../src/modules/position/domain/suggestPurchaseQty.js';
 import { calculatePosition, NO_SUPPLY } from '../../src/modules/position/domain/calculatePosition.js';
 
-const base: SuggestPurchaseInput = { doiExact: 6.9, dailyKg: 100, criticalDays: 7, warningDays: 15, poPendingKg: 0, sentKg: 0 };
+const base: SuggestPurchaseInput = { doiExact: 6.9, dailyKg: 100, criticalDays: 7, warningDays: 15, poPendingKg: 0, sentKg: 0, transferInboundKg: 0 };
 const suggest = (over: Partial<SuggestPurchaseInput>) => suggestPurchaseQty({ ...base, ...over });
 
 describe('suggestPurchaseQty (BR-25)', () => {
@@ -34,6 +34,19 @@ describe('suggestPurchaseQty (BR-25)', () => {
   it('AC-T29.01 (BR-25a): 1.000 − PO 300 − SENT 500 → 200; PO 2.000 → 0', () => {
     expect(suggest({ poPendingKg: 300, sentKg: 500 }).suggestedKg).toBe(200);
     expect(suggest({ poPendingKg: 2000 })).toEqual({ coverDays: 10, baseKg: 1000, suggestedKg: 0 });
+  });
+
+  it('AC-SUP-13.5 (BR-62): gợi ý 1.000, điều chuyển SENT đến 600 → 400; hủy (0) → 1.000; trừ cả PO, SENT mua và điều chuyển', () => {
+    expect(suggest({ transferInboundKg: 600 })).toEqual({ coverDays: 10, baseKg: 1000, suggestedKg: 400 });
+    expect(suggest({ transferInboundKg: 0 }).suggestedKg).toBe(1000);
+    // 1.000 − PO 300 − mua SENT 200 − điều chuyển 400 = 100
+    expect(suggest({ poPendingKg: 300, sentKg: 200, transferInboundKg: 400 }).suggestedKg).toBe(100);
+  });
+
+  it('AC-SUP-13.5 (BR-62): điều chuyển SENT vượt phần còn thiếu → 0, không âm; cặp không gợi ý vẫn 0', () => {
+    expect(suggest({ transferInboundKg: 1000 }).suggestedKg).toBe(0);
+    expect(suggest({ transferInboundKg: 1500 }).suggestedKg).toBe(0);
+    expect(suggest({ doiExact: 20, transferInboundKg: 300 }).suggestedKg).toBe(0);
   });
 
   it('AC-08.03: đã SENT 500 → 500', () => {

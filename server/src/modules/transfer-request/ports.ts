@@ -1,0 +1,132 @@
+// Cổng của module Đề nghị điều chuyển (F09, M14): Service chỉ biết giao diện này; repository gọi usp_TransferRequest_* (GV-03).
+// Dữ liệu là THÔ như SP trả về. Lượng dư, thiếu, đề xuất tính ở domain/transferSuggestion.ts (G3), không ở SP.
+import type { PageRequest } from '../../common/pagination/pagination.js';
+import type { AuditActor } from '../auth/ports.js';
+import type { MatchLineFacts } from './domain/matchCandidates.js';
+import type { NewTransferRequest, TransferRequestStatus } from './domain/requestRules.js';
+
+export interface TransferRequestRecord {
+  transferRequestId: number;
+  requestCode: string;
+  requestDate: string;
+  fromFactoryId: number;
+  fromFactoryCode: string;
+  fromFactoryName: string | null;
+  toFactoryId: number;
+  toFactoryCode: string;
+  toFactoryName: string | null;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  requestedQtyKg: number;
+  needByDate: string;
+  requestStatus: TransferRequestStatus;
+  matchedTransferNumber: string | null;
+  createdByName: string;
+  /** UTC, ISO 8601. */
+  createdAt: string;
+}
+
+/** Cột sắp xếp của GET /transfer-requests (khớp CASE trong usp_TransferRequest_List). */
+export const TRANSFER_REQUEST_SORT_COLUMNS = [
+  'requestCode',
+  'requestDate',
+  'fromFactoryCode',
+  'toFactoryCode',
+  'materialCode',
+  'materialName',
+  'requestedQtyKg',
+  'needByDate',
+  'status',
+  'matchedTransferNumber',
+  'createdAt',
+] as const;
+export type TransferRequestSortColumn = (typeof TRANSFER_REQUEST_SORT_COLUMNS)[number];
+
+export interface TransferRequestListFilter {
+  transferRequestId?: number;
+  search?: string;
+  status?: TransferRequestStatus;
+  fromFactoryId?: number;
+  toFactoryId?: number;
+  /** Nhà máy là bên cho HOẶC bên nhận (mục "đang gửi" của chi tiết cặp). */
+  factoryId?: number;
+  materialId?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  /** Tài khoản có phạm vi ASSIGNED: chỉ đề nghị có bên cho hoặc bên nhận thuộc nhà máy gán (G5, BR-66); null = không giới hạn. */
+  onlyUserId: number | null;
+  sort: TransferRequestSortColumn;
+  order: PageRequest['order'];
+  offset: number;
+  limit: number | null;
+}
+
+/** usp_TransferRequest_LoadSuggestionData, tập 1: cặp (nhà máy, NL) đang theo dõi kèm số tồn ngày chốt (null = không có dòng On Hand). */
+export interface SuggestionPair {
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  sohKg: number | null;
+}
+
+export interface SentTotal {
+  factoryId: number;
+  sentKg: number;
+}
+
+export interface SuggestionData {
+  pairs: SuggestionPair[];
+  /** Tổng đề nghị SENT đi từ từng nhà máy (trừ vào dư, BR-60). */
+  sentOut: SentTotal[];
+  /** Tổng đề nghị SENT đến từng nhà máy (BR-62; gợi ý mua đã trừ qua tập 16 của usp_Position_LoadSnapshot). */
+  sentIn: SentTotal[];
+}
+
+export interface CreatedTransferRequest {
+  transferRequestId: number;
+  requestCode: string;
+}
+
+/** Một dòng TO thô của usp_TransferRequest_ListMatchCandidates. */
+export interface MatchCandidateLine extends MatchLineFacts {
+  transferId: number;
+  materialCode: string;
+  materialName: string;
+  fromFactoryCode: string;
+  toFactoryCode: string;
+  transferStatus: string;
+  shippedDate: string | null;
+  receivedDate: string | null;
+  transferQtyKg: number;
+  shippedQtyKg: number;
+  receivedQtyKg: number;
+  batchId: number;
+  batchImportedAt: string;
+}
+
+export interface TransferRequestRepository {
+  /** usp_TransferRequest_LoadSuggestionData: 404 không có nguyên liệu. */
+  loadSuggestionData(snapshotDate: string, materialId: number): Promise<SuggestionData>;
+  /** usp_TransferRequest_List. */
+  list(filter: TransferRequestListFilter): Promise<{ items: TransferRequestRecord[]; totalItems: number }>;
+  /** usp_TransferRequest_List với một TransferRequestID, không lọc phạm vi; null khi không có. */
+  findById(transferRequestId: number): Promise<TransferRequestRecord | null>;
+  /** usp_TransferRequest_GetForExport: đề nghị theo danh sách id, mã tăng dần; onlyUserId lọc phạm vi (G5). */
+  getByIds(ids: readonly number[], onlyUserId: number | null): Promise<TransferRequestRecord[]>;
+  /** usp_TransferRequest_Create: sinh mã dưới khóa, ghi đề nghị và nhật ký cùng transaction; sai dữ liệu → 50400, trùng mã → 2627. */
+  create(input: NewTransferRequest, requestDate: string, actor: AuditActor): Promise<CreatedTransferRequest>;
+  /** usp_TransferRequest_ChangeStatus: 50404 không có, 50409 trạng thái cuối hoặc số TO đã gắn, 50400 sai dữ liệu; nhật ký cùng transaction. */
+  changeStatus(transferRequestId: number, status: string, transferNumber: string | null, actor: AuditActor): Promise<void>;
+  /** usp_TransferRequest_ListMatchCandidates: dòng TO thô theo BR-65; 404 không có đề nghị. */
+  listMatchCandidates(transferRequestId: number): Promise<MatchCandidateLine[]>;
+}
+
+export const TRANSFER_REQUEST_REPOSITORY = Symbol('TransferRequestRepository');
+
+/** Dựng file Excel đề nghị điều chuyển (đặc tả E.2: xuất Excel ở ứng dụng, cài đặt dùng xlsx ở infrastructure/). */
+export interface TransferWorkbookBuilder {
+  build(requests: readonly TransferRequestRecord[]): Buffer;
+}
+
+export const TRANSFER_WORKBOOK_BUILDER = Symbol('TransferWorkbookBuilder');

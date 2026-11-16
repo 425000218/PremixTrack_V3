@@ -1,7 +1,7 @@
 // Lớp 3: đọc dữ liệu thô của vị thế qua usp_Position_ListSnapshotDates và usp_Position_LoadSnapshot (GV-03), tham số khai kiểu.
 // Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
-// Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô cuối (13 → 15), không chọn trong SQL.
-// Thứ tự 15 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
+// Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô (13 → 15); tập 16 là tổng đề nghị điều chuyển SENT đến cặp, không chọn trong SQL.
+// Thứ tự 16 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
@@ -59,9 +59,9 @@ function toConfig(row: Row | undefined): SystemConfig {
   };
 }
 
-/** Ghép 15 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C. */
+/** Ghép 16 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C. */
 export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapshot {
-  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections] = sets;
+  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections, transferInbound] = sets;
 
   const forecastVersions = (fcVersions ?? []).map((r) => ({ factoryId: Number(r.FactoryID), versionDate: requiredDate(r.VersionDate) }));
   const forecastRows = (fcRows ?? []).map((r) => ({
@@ -122,6 +122,9 @@ export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapsho
     supplierId: num(r.SupplierID),
     plannedKg: Number(r.PlannedQtyKg),
   }));
+  // Tập 16 (BR-62): tổng đề nghị điều chuyển SENT đến từng cặp; SP đã cộng, ở đây chỉ chuyển sang map.
+  const inboundKg = new Map<string, number>();
+  for (const r of transferInbound ?? []) inboundKg.set(pairKey(r.FactoryID, r.MaterialID), Number(r.SentQtyKg));
   const lastSuppliers = new Map<string, LastSupplier>();
   for (const r of suppliers ?? []) {
     lastSuppliers.set(pairKey(r.FactoryID, r.MaterialID), {
@@ -171,6 +174,7 @@ export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapsho
         receiptsAfter: receiptLines.get(k) ?? [],
         deliveryPlans: planLines.get(k) ?? [],
         lastSupplier: lastSuppliers.get(k) ?? null,
+        transferInboundKg: inboundKg.get(k) ?? 0,
       };
     }),
   };

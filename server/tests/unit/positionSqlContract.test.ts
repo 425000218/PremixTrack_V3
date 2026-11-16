@@ -113,7 +113,7 @@ describe('usp_Position_ListSnapshotDates khớp repository', () => {
   });
 });
 
-describe('toSnapshot: ghép 15 tập kết quả theo cặp (nhà máy, NL)', () => {
+describe('toSnapshot: ghép 16 tập kết quả theo cặp (nhà máy, NL)', () => {
   const d = (s: string) => new Date(`${s}T00:00:00Z`);
   const sets = [
     [{ StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: 1000, MinActiveDays: 3, ActualWindowDays: 14, PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000, UnusedStockDays: 60, ReorderCoverDays: '20.0', UsageDeviationPct: '30.0' }],
@@ -159,6 +159,14 @@ describe('toSnapshot: ghép 15 tập kết quả theo cặp (nhà máy, NL)', ()
     expect(b).toMatchObject({ sohKg: null, forecastMonthKg: null, forecastVersionDate: null, forecastSource: null, override: null, factoryName: null, bagKg: null });
     expect([b.wipIssueHistory, b.demandOverrides, b.blocks, b.transit, b.purchaseOrders, b.receiptsAfter, b.deliveryPlans].every((x) => x.length === 0)).toBe(true);
     expect(b.lastSupplier).toBeNull();
+  });
+
+  it('AC-SUP-13.5 (BR-62): tập 16 → transferInboundKg của đúng cặp (số thành number); cặp không có dòng → 0; thiếu tập 16 → 0', () => {
+    const withInbound = [...sets, [{ FactoryID: 1, MaterialID: 10, SentQtyKg: '600' }]];
+    const [a, b] = toSnapshot(withInbound, C).pairs;
+    expect(a.transferInboundKg).toBe(600);
+    expect(b.transferInboundKg).toBe(0);
+    expect(toSnapshot(sets, C).pairs.map((x) => x.transferInboundKg)).toEqual([0, 0]);
   });
 
   it('PoBatchCount = 0 → chưa nạp PO Pending; thiếu dòng cấu hình → lỗi', () => {

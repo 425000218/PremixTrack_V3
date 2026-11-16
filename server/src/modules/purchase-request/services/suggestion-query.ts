@@ -22,7 +22,9 @@ export interface SuggestionRow {
   poPendingKg: number;
   /** Tổng đề nghị đang SENT của cặp. */
   sentKg: number;
-  /** max(0, baseKg − poPendingKg − sentKg) (BR-25a); chỉ trả dòng > 0. */
+  /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62). */
+  transferInboundKg: number;
+  /** max(0, baseKg − poPendingKg − sentKg − transferInboundKg) (BR-25a, BR-62); chỉ trả dòng > 0. */
   suggestedKg: number;
   stockoutDate: string | null;
   /** NCC điền sẵn = NCC của dòng PO Pending gần nhất của cặp (BR-27d); null khi chưa có. */
