@@ -966,3 +966,11 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - Chủ dự án duyệt cắt thêm. Phiên điều phối đo từng phần trên production (Dự phóng 570, PO 360, Tồn kho 349, Nhu cầu 203 px) và yêu cầu dữ liệu giả phải khớp production trước khi sửa (gốc 1869 so với 1878 px), mục tiêu 1650 px. PR #145 (`4a3dc92`): ghi chú dự phóng sau nút xem bảng, mốc một dòng, thẻ Nhu cầu gọn, giảm đệm khối PO, nút thanh nhảy ≥ 40 px dưới 1024 px; đo API giả 1636 px; `npm test` 3395 PASS.
 - Deploy `4a3dc92`: run 43838026125 kẹt "queued" phía GitHub (không tạo job, không hủy được; runner online, rảnh; GitHub báo bình thường); kích lại run 43839421793 thành công. Đo production: 375 × 812 px cuộn 1652 px (EN tối 1748 px), vùng nhìn 686 px, ô lưới cao nhất 64 px; 768 × 1024 px 1455 px, nút thanh nhảy 40 px; 1536 × 730 px 1419 px; không cuộn ngang ở cả ba cỡ; bảng dự phóng hiện số nguyên.
 - Còn lại: ghi ở mục 3l (kiểm theo quyền; bản EN sát trần; hai mục cần server).
+
+## L17. 16/11/2026 (tối): kiểm ẩn nút theo quyền bằng tài khoản viewer (PR #146 và PR tiến độ này)
+
+- PR #146: tiến độ cho #142 → #145 và deploy `4a3dc92` (mục L16). Lưu trữ ba phiên task 3, 4, 5 sau khi kiểm worktree sạch và không còn commit ngoài `dev`.
+- Chủ dự án tự đăng nhập "Demo Viewer" (vai trò Chỉ xem) trong cửa sổ Playwright; phiên điều phối chỉ xem, không gửi lệnh ghi. Production `4a3dc92`, cặp BD · 2300138, ngày chốt 30/10/2026.
+- Đạt: khung trượt và trang đầy đủ của chi tiết cặp không có "Sửa", "Bỏ sửa tay", "Khóa hàng", "+ Lịch giao", "Thêm lịch giao" (AC-LOC-02.8, AC-SUP-06.14); Tồn bị khóa không có nút khóa, mở khóa; Kế hoạch giao mở bằng URL có `add=1` thì lọc BD, 2300138 nhưng không mở hộp "Thêm dòng", không có ô nhập, "Thêm dòng", "Lưu kế hoạch", "Đề xuất" (còn "Xuất Excel", "Chụp lịch" theo Q-078); Tài khoản, Phân quyền, Nhật ký, Nạp dữ liệu báo "Không có quyền"; Danh mục xem được; menu 7 mục.
+- Bảng điều khiển với viewer có hai tab và thẻ "Lịch NCC giao" (viewer có `delivery-plan.view`), nên AC-VIE-01.9 chưa kiểm được trường hợp ẩn.
+- Chưa kiểm: ghi ở mục 3l (tài khoản factory, vai trò thiếu `delivery-plan.view`, nút "Mở khóa" với viewer, gọi thẳng API ghi để thấy 403: dựa vào test tự động).

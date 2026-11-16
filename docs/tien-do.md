@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 16/11/2026 (lịch sử mục 3z8, L1 → L16: PR #76 → #145, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `4a3dc92`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
+Cập nhật: 16/11/2026 (lịch sử mục 3z8, L1 → L17: PR #76 → #146, file chốt dự báo, khung giao diện, thanh bên và thanh trên cố định, chặn leo thang đặc quyền BR-59, deploy tới `4a3dc92`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn: đóng băng code 20/11/2026 (dời từ 09/11, chủ dự án 05/11), nộp 25/11/2026 (chủ dự án xác nhận 06/11).
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
@@ -65,7 +65,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 
 Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026; sửa 14/11/2026). Chỉ ghi việc **phải chờ** (cần chủ dự án quyết, cần phiên task, cần quyền ghi SQL); việc phiên điều phối tự làm được thì làm luôn trong PR tiến độ. Muốn gộp một mục vào PR của task nào thì viết mục đó vào prompt giao task. Làm xong thì xóa dòng khỏi danh sách.
 
-- 16/11/2026: trên production `4a3dc92` còn chưa kiểm: ẩn nút theo quyền bằng tài khoản viewer / factory (AC-LOC-02.8, AC-SUP-06.14, AC-VIE-01.9; cần chủ dự án đăng nhập tài khoản đó trong cửa sổ Playwright, phiên điều phối không nhập mật khẩu trên trang thật), trình đọc màn hình thật cho thanh nhảy mục và nút mũi tên chân khung. Chủ dự án nên đổi mật khẩu admin (đã gửi qua trò chuyện 15 → 16/11).
+- 16/11/2026: trên production `4a3dc92` còn chưa kiểm: phạm vi nhà máy bằng tài khoản factory (cặp ngoài nhà máy được gán; cần chủ dự án đăng nhập tài khoản đó trong cửa sổ Playwright), AC-VIE-01.9 với một vai trò không có `delivery-plan.view`, nút "Mở khóa" ẩn với viewer khi cặp có lệnh khóa đang mở (AC-LOC-02.7), trình đọc màn hình thật. Đã kiểm với viewer 16/11 (mục L17). Chủ dự án nên đổi mật khẩu admin (đã gửi qua trò chuyện 15 → 16/11).
 - 16/11/2026: cần chủ dự án quyết (chưa có AC): khung chi tiết bản EN ở 375 px đo 1748 px, chỉ dưới trần 1750 px 2 px (cặp khác có thể vượt); hai mục cần server: "Đề nghị mua đang gửi" tại chi tiết cặp, danh sách NCC và lead time.
 - 16/11/2026: run deploy 43838026125 kẹt ở "queued" phía GitHub (không tạo job dù runner `lxc101-v3` online, rảnh; không hủy được). Không chặn deploy sau; lệnh chờ deploy của phiên điều phối nên có giới hạn thời gian.
 - 10/11/2026: kiểm tay tài khoản viewer trên production `c0f101e` (Claude in Chrome, chỉ đọc): menu 7 mục, 5 màn quản trị báo "Không có quyền", không có nút ghi, 11 màn không tràn ngang; chưa kiểm trường hợp BR-59 chặn trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
