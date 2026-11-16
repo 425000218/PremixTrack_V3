@@ -135,7 +135,7 @@ describe('AC-SUP-11.4: đăng nhập và quyền', () => {
   });
 });
 
-describe('AC-SUP-11.4: ADMIN (đủ 31 quyền từ PR #94)', () => {
+describe('AC-SUP-11.4: ADMIN (đủ 35 quyền từ PR #94)', () => {
   it('ADMIN có import.run và phạm vi ALL nên chọn được file chốt', async () => {
     await put(choose(), 'admin').expect(200);
     expect(forecasts.selections).toHaveLength(1);

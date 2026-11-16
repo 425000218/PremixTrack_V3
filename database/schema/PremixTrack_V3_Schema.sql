@@ -6,6 +6,7 @@
 --   A.6  đổi tên DB thành PremixTrack_V3                   A.8  TypeORM synchronize: false (không ở file này)
 --   A.11 cfg_System thêm UnusedStockDays, ReorderCoverDays, UsageDeviationPct, StaleDataDays (BR-49 → BR-51, BR-48)
 --   A.12 dim_Factory_Material thêm IsActive (BR-31a)       Seed (tham số mặc định, vai trò, quyền) tách ra database/seed/.
+--   F09  fact_Transfer_Request + cfg_System.TransferLeadDays (BR-60 → BR-66, TASK-TR, migration 009).
 -- Máy chủ có thể là SQL Server 2022 nhưng KHÔNG dùng hàm chỉ có ở 2022 (GREATEST, LEAST, DATETRUNC, ... — G10).
 -- Số CHECK / FK / UNIQUE phải khớp database/baseline.json (G2; test server/tests/unit/schemaBaseline.test.ts).
 --
@@ -330,6 +331,7 @@ CREATE TABLE dbo.cfg_System (
     TransitAlertDays       SMALLINT      NOT NULL CONSTRAINT DF_cfg_TransitAlert   DEFAULT 7,          -- BR-44 (plan TASK-TO T3): TO đi đường từ N ngày thì gắn cờ
     UpdatedBy              INT           NULL,
     UpdatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_cfg_Updated        DEFAULT SYSUTCDATETIME(),
+    TransferLeadDays       TINYINT       NOT NULL CONSTRAINT DF_cfg_TransferLead   DEFAULT 2, -- BR-64 (TASK-TR, migration 009): ngày vận chuyển điều chuyển; ngày cần mặc định = hôm nay + số này
     CONSTRAINT PK_cfg_System        PRIMARY KEY (ConfigID),
     CONSTRAINT CK_cfg_OneRow        CHECK (ConfigID = 1),
     CONSTRAINT FK_cfg_System_User   FOREIGN KEY (UpdatedBy) REFERENCES dbo.sys_User(UserID),
@@ -346,7 +348,8 @@ CREATE TABLE dbo.cfg_System (
     CONSTRAINT CK_cfg_ReorderCover  CHECK (ReorderCoverDays > 0),
     CONSTRAINT CK_cfg_UsageDev      CHECK (UsageDeviationPct > 0),
     CONSTRAINT CK_cfg_StaleData     CHECK (StaleDataDays >= 1),
-    CONSTRAINT CK_cfg_TransitAlert  CHECK (TransitAlertDays BETWEEN 1 AND 365)
+    CONSTRAINT CK_cfg_TransitAlert  CHECK (TransitAlertDays BETWEEN 1 AND 365),
+    CONSTRAINT CK_cfg_TransferLead  CHECK (TransferLeadDays BETWEEN 0 AND 30)
 );
 
 -- 3.2 Ngưỡng riêng cho từng cặp (nhà máy, nguyên liệu). CHỈ lưu phần người dùng ghi đè;
@@ -708,6 +711,43 @@ CREATE TABLE dbo.cfg_Forecast_Selection (
     CONSTRAINT CK_FcSel_Month     CHECK (DAY(PeriodMonth) = 1),
     CONSTRAINT CK_FcSel_Effective CHECK (EffectiveDate >= PeriodMonth AND EffectiveDate < DATEADD(MONTH, 1, PeriodMonth))
 );
+
+-- 6.7 Đề nghị điều chuyển nguyên liệu giữa các nhà máy (F09, BR-60 → BR-66, US-SUP-13; thêm ở bản 3, migration 009). Khung soi: fact_Purchase_Request.
+--     Chỉ là đề nghị của hệ thống, KHÔNG làm đổi tồn, vị thế hay dự phóng (chỉ TO thật ở fact_Internal_Transfer mới tính, BR-20, BR-66).
+--     RequestCode = 'TR' + yyMMdd + '-' + số thứ tự trong ngày (BR-63). MATCHED phải có số TO (MatchedTransferNumber); một số TO chỉ gắn một
+--     đề nghị MATCHED (UX_TrReq_MatchedTO, BR-65). Không FK tới fact_Internal_Transfer: khóa TO là (TransferNumber, MaterialID) và số TO có thể
+--     chưa được nạp lúc xác nhận. SENT không tự hết hạn (BR-63). Lượng dư, lượng thiếu, đề xuất do domain tính, SP không tính (G3).
+CREATE TABLE dbo.fact_Transfer_Request (
+    TransferRequestID      INT IDENTITY(1,1) NOT NULL,
+    RequestCode            NVARCHAR(30)  NOT NULL,
+    RequestDate            DATE          NOT NULL,
+    FromFactoryID          INT           NOT NULL,
+    ToFactoryID            INT           NOT NULL,
+    MaterialID             INT           NOT NULL,
+    RequestedQtyKg         DECIMAL(18,0) NOT NULL,
+    NeedByDate             DATE          NOT NULL,
+    RequestStatus          NVARCHAR(10)  NOT NULL CONSTRAINT DF_TrReq_Status DEFAULT N'SENT',
+    MatchedTransferNumber  NVARCHAR(30)  NULL,
+    CreatedBy              INT           NOT NULL,
+    CreatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_TrReq_Created DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_fact_Transfer_Request PRIMARY KEY (TransferRequestID),
+    CONSTRAINT UQ_TrReq_Code      UNIQUE (RequestCode),
+    CONSTRAINT FK_TrReq_From      FOREIGN KEY (FromFactoryID) REFERENCES dbo.dim_Factory(FactoryID),
+    CONSTRAINT FK_TrReq_To        FOREIGN KEY (ToFactoryID)   REFERENCES dbo.dim_Factory(FactoryID),
+    CONSTRAINT FK_TrReq_Material  FOREIGN KEY (MaterialID)    REFERENCES dbo.dim_Material(MaterialID),
+    CONSTRAINT FK_TrReq_User      FOREIGN KEY (CreatedBy)     REFERENCES dbo.sys_User(UserID),
+    CONSTRAINT CK_TrReq_Qty       CHECK (RequestedQtyKg > 0),
+    CONSTRAINT CK_TrReq_Status    CHECK (RequestStatus IN (N'SENT', N'MATCHED', N'EXPIRED', N'CANCELLED')),
+    CONSTRAINT CK_TrReq_Factories CHECK (FromFactoryID <> ToFactoryID),
+    CONSTRAINT CK_TrReq_Matched   CHECK (RequestStatus <> N'MATCHED' OR MatchedTransferNumber IS NOT NULL),
+    CONSTRAINT CK_TrReq_NeedBy    CHECK (NeedByDate >= RequestDate)
+);
+-- Tổng đề nghị SENT theo cặp, chiều đến (trừ vào gợi ý mua, BR-62) và chiều đi (trừ vào lượng dư, BR-60)
+CREATE NONCLUSTERED INDEX IX_TrReq_To   ON dbo.fact_Transfer_Request (ToFactoryID, MaterialID, RequestStatus)   INCLUDE (RequestedQtyKg);
+CREATE NONCLUSTERED INDEX IX_TrReq_From ON dbo.fact_Transfer_Request (FromFactoryID, MaterialID, RequestStatus) INCLUDE (RequestedQtyKg);
+-- Một số TO chỉ gắn với một đề nghị MATCHED (BR-65)
+CREATE UNIQUE NONCLUSTERED INDEX UX_TrReq_MatchedTO ON dbo.fact_Transfer_Request (MatchedTransferNumber)
+    WHERE RequestStatus = N'MATCHED';
 
 COMMIT TRANSACTION;
 PRINT N'>>> Đã tạo xong schema PremixTrack_V3 (chưa có seed: chạy database/seed/).';

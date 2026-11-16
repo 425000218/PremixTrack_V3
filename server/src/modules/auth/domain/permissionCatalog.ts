@@ -12,6 +12,7 @@ export const PERMISSION_GROUP_LABELS: Readonly<Record<PermissionGroup, string>> 
   'delivery-plan': 'Kế hoạch giao',
   'purchase-request': 'Đề nghị mua',
   'purchase-need': 'Danh sách cần mua',
+  'transfer-request': 'Đề nghị điều chuyển',
   user: 'Tài khoản, phân quyền',
   system: 'Hệ thống',
 };
@@ -40,6 +41,10 @@ export const PERMISSION_LABELS: Readonly<Record<Permission, string>> = {
   'purchase-request.export': 'Xuất Excel đề nghị mua',
   'purchase-need.view': 'Xem danh sách cần mua',
   'purchase-need.edit': 'Đưa cặp thiếu nguồn vào danh sách cần mua, đổi trạng thái',
+  'transfer-request.view': 'Xem đề nghị điều chuyển',
+  'transfer-request.create': 'Xem đề xuất nguồn, tạo đề nghị điều chuyển',
+  'transfer-request.status': 'Đổi trạng thái đề nghị điều chuyển, xác nhận khớp TO',
+  'transfer-request.export': 'Xuất Excel đề nghị điều chuyển',
   'user.view': 'Xem danh sách tài khoản',
   'user.create': 'Tạo tài khoản',
   'user.update': 'Sửa, khóa tài khoản, gán vai trò, nhà máy, đặt lại mật khẩu',

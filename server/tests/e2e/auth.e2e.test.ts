@@ -180,7 +180,7 @@ describe('POST /auth/login, GET /auth/me (AC-01.01)', () => {
     const admin = await t.http().get('/api/v1/auth/me').set(bearer(adminToken)).expect(200);
     expect(admin.body.data.permissions).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
     expect(admin.body.data.permissions).toEqual([...PERMISSIONS]);
-    expect(admin.body.data.permissions).toHaveLength(31);
+    expect(admin.body.data.permissions).toHaveLength(35);
     const factory = await t.http().get('/api/v1/auth/me').set(bearer(factoryToken)).expect(200);
     expect(factory.body.data).toMatchObject({ factoryScope: 'ASSIGNED', factoryIds: [2, 5] });
   });

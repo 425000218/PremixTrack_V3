@@ -265,17 +265,18 @@
     }
   },
   "v3": {
-    "tables": 27,
-    "columns": 249,
-    "check": 70,
-    "foreignKey": 58,
-    "unique": 18,
+    "tables": 28,
+    "columns": 262,
+    "check": 76,
+    "foreignKey": 62,
+    "unique": 20,
     "added": {
       "tables": [
         "sys_Audit_Log",
         "fact_Purchase_Need",
         "sys_Refresh_Token",
-        "cfg_Forecast_Selection"
+        "cfg_Forecast_Selection",
+        "fact_Transfer_Request"
       ],
       "columns": [
         "dim_Factory_Material.IsActive",
@@ -283,7 +284,8 @@
         "cfg_System.ReorderCoverDays",
         "cfg_System.UsageDeviationPct",
         "cfg_System.StaleDataDays",
-        "cfg_System.TransitAlertDays"
+        "cfg_System.TransitAlertDays",
+        "cfg_System.TransferLeadDays"
       ],
       "check": [
         "CK_Audit_Action",
@@ -297,7 +299,13 @@
         "CK_Need_Status",
         "CK_Refresh_Expiry",
         "CK_FcSel_Month",
-        "CK_FcSel_Effective"
+        "CK_FcSel_Effective",
+        "CK_cfg_TransferLead",
+        "CK_TrReq_Qty",
+        "CK_TrReq_Status",
+        "CK_TrReq_Factories",
+        "CK_TrReq_Matched",
+        "CK_TrReq_NeedBy"
       ],
       "foreignKey": [
         "FK_Audit_User",
@@ -305,11 +313,17 @@
         "FK_Need_User",
         "FK_Refresh_User",
         "FK_FcSel_Factory",
-        "FK_FcSel_User"
+        "FK_FcSel_User",
+        "FK_TrReq_From",
+        "FK_TrReq_To",
+        "FK_TrReq_Material",
+        "FK_TrReq_User"
       ],
       "unique": [
         "UX_Need_Waiting",
-        "UQ_Refresh_Hash"
+        "UQ_Refresh_Hash",
+        "UQ_TrReq_Code",
+        "UX_TrReq_MatchedTO"
       ]
     },
     "names": {
@@ -383,7 +397,13 @@
         "CK_Need_Status",
         "CK_Refresh_Expiry",
         "CK_FcSel_Month",
-        "CK_FcSel_Effective"
+        "CK_FcSel_Effective",
+        "CK_cfg_TransferLead",
+        "CK_TrReq_Qty",
+        "CK_TrReq_Status",
+        "CK_TrReq_Factories",
+        "CK_TrReq_Matched",
+        "CK_TrReq_NeedBy"
       ],
       "foreignKey": [
         "FK_FacMat_Factory",
@@ -443,7 +463,11 @@
         "FK_Need_User",
         "FK_Refresh_User",
         "FK_FcSel_Factory",
-        "FK_FcSel_User"
+        "FK_FcSel_User",
+        "FK_TrReq_From",
+        "FK_TrReq_To",
+        "FK_TrReq_Material",
+        "FK_TrReq_User"
       ],
       "unique": [
         "UQ_dim_Factory_Code",
@@ -463,7 +487,9 @@
         "UQ_Req_Code",
         "UX_Plan_Key",
         "UX_Need_Waiting",
-        "UQ_Refresh_Hash"
+        "UQ_Refresh_Hash",
+        "UQ_TrReq_Code",
+        "UX_TrReq_MatchedTO"
       ]
     },
     "tableColumns": {
@@ -598,7 +624,8 @@
         "StaleDataDays",
         "TransitAlertDays",
         "UpdatedBy",
-        "UpdatedAt"
+        "UpdatedAt",
+        "TransferLeadDays"
       ],
       "cfg_Stock_Threshold": [
         "ThresholdID",
@@ -769,6 +796,20 @@
         "Reason",
         "SelectedBy",
         "SelectedAt"
+      ],
+      "fact_Transfer_Request": [
+        "TransferRequestID",
+        "RequestCode",
+        "RequestDate",
+        "FromFactoryID",
+        "ToFactoryID",
+        "MaterialID",
+        "RequestedQtyKg",
+        "NeedByDate",
+        "RequestStatus",
+        "MatchedTransferNumber",
+        "CreatedBy",
+        "CreatedAt"
       ]
     }
   }

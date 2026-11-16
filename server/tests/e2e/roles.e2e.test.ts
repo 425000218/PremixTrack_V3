@@ -140,14 +140,14 @@ describe('F01c: quyền và 401 / 403 cho /roles, /permissions, /audit-logs', ()
     expect(t.roles.writes).toEqual([]);
   });
 
-  it('AC-ADM-04.1: GET /permissions cần role.view — member 200, PLANNER, VIEWER 403; trả đủ 31 mã, cả 31 mã đều thuộc ADMIN cố định (BR-58)', async () => {
+  it('AC-ADM-04.1: GET /permissions cần role.view — member 200, PLANNER, VIEWER 403; trả đủ 35 mã, cả 35 mã đều thuộc ADMIN cố định (BR-58)', async () => {
     await t.http().get('/api/v1/permissions').set(bearer(tok.planner)).expect(403);
     await t.http().get('/api/v1/permissions').set(bearer(tok.viewer)).expect(403);
     await t.http().get('/api/v1/permissions').set(bearer(tok.member)).expect(200);
     const res = await t.http().get('/api/v1/permissions').set(bearer(tok.admin)).expect(200);
     const { groups, permissions } = res.body.data as { groups: { group: string }[]; permissions: { code: string; group: string; label: string; adminFixed: boolean }[] };
     expect(permissions.map((p) => p.code)).toEqual([...PERMISSIONS]);
-    expect(permissions.filter((p) => p.adminFixed)).toHaveLength(31);
+    expect(permissions.filter((p) => p.adminFixed)).toHaveLength(35);
     expect(permissions.every((p) => p.label.length > 0 && groups.some((g) => g.group === p.group))).toBe(true);
   });
 
@@ -271,7 +271,7 @@ describe('F01c: tạo, sửa, xóa vai trò (AC-ADM-04.1 → .5)', () => {
     }
   });
 
-  it('AC-ADM-04.8: ADMIN (đủ 31 mã, BR-58) tạo vai trò chứa mọi mã quyền → 201, không bị chặn', async () => {
+  it('AC-ADM-04.8: ADMIN (đủ 35 mã, BR-58) tạo vai trò chứa mọi mã quyền → 201, không bị chặn', async () => {
     await t.http().post('/api/v1/roles').set(bearer(tok.admin)).send({ roleCode: 'DU_QUYEN', roleName: 'Đủ quyền', factoryScope: 'ALL', permissions: [...PERMISSIONS] }).expect(201);
   });
 

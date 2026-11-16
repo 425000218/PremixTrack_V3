@@ -69,4 +69,19 @@ Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau
 
 ## Dự báo của usp_Position_LoadSnapshot (đã dọn FC-DROP-OLD-COLS)
 
-`usp_Position_LoadSnapshot` trả 15 tập: dự báo của cặp do `position/domain/forecastSelection.ts` chọn từ tập 13 → 15 (BR-55). Hai cột chuyển tiếp `ForecastQtyKg`, `ForecastVersionDate` (BR-14 cũ, `OUTER APPLY` chọn version) ở tập 2 **đã bỏ** vì mã trên production không còn đọc chúng; chạy SP mới trước hay sau khi deploy mã đều an toàn. Không thêm lại phép chọn version trong SQL.
+`usp_Position_LoadSnapshot` trả 16 tập (15 tập đầu như dưới; tập 16 `TransferInbound` thêm ở F09, BR-62, xem mục F09 cuối file): dự báo của cặp do `position/domain/forecastSelection.ts` chọn từ tập 13 → 15 (BR-55). Hai cột chuyển tiếp `ForecastQtyKg`, `ForecastVersionDate` (BR-14 cũ, `OUTER APPLY` chọn version) ở tập 2 **đã bỏ** vì mã trên production không còn đọc chúng; chạy SP mới trước hay sau khi deploy mã đều an toàn. Không thêm lại phép chọn version trong SQL.
+
+## F09 Đề nghị điều chuyển (TASK-TR-DB, migration 009)
+
+6 SP mới trong `transfer-request/` (mỗi SP một file; chỉ trả dữ liệu thô, công thức dư, thiếu, đề xuất nằm ở `domain/` của server, G3):
+
+| Module | Procedure | Việc |
+|---|---|---|
+| transfer-request | `usp_TransferRequest_LoadSuggestionData` | 3 tập: cặp (NM, NL) đang theo dõi kèm tồn ngày chốt; tổng SENT đi từ cặp; tổng SENT đến cặp. Vị thế của từng nhà máy lấy bằng `usp_Position_LoadSnapshot` (@MaterialID, mọi nhà máy), không chép lại |
+| transfer-request | `usp_TransferRequest_Create` | Tạo MỘT đề nghị + nhật ký trong một transaction; mã `TRyyMMdd-nnn` dưới khóa dải; kiểm hai cặp đang theo dõi |
+| transfer-request | `usp_TransferRequest_List` | Lọc, tìm, sắp xếp, phân trang (Tất cả / 50 / 20 / 10), phạm vi nhà máy (bên cho HOẶC bên nhận); 2 tập (tổng, trang) |
+| transfer-request | `usp_TransferRequest_ListMatchCandidates` | Dòng TO thật có thể khớp một đề nghị (BR-65) |
+| transfer-request | `usp_TransferRequest_ChangeStatus` | SENT → MATCHED (kèm số TO) / EXPIRED / CANCELLED + nhật ký; 404, 409, 400 |
+| transfer-request | `usp_TransferRequest_GetForExport` | Đề nghị đã chọn để xuất Excel (TVP `dbo.IdList`) |
+
+3 SP đã sửa, **chỉ THÊM ở cuối** nên mã đọc theo vị trí hoặc theo tên cột cũ vẫn chạy: `usp_Position_LoadSnapshot` (tập 16 `TransferInbound`: tổng SENT đến từng cặp, để trừ vào gợi ý mua theo BR-62), `usp_Config_Get` (cột cuối `TransferLeadDays`), `usp_Config_Update` (tham số tùy chọn `@TransferLeadDays`, NULL = giữ nguyên). Chạy migration 009 trước, rồi các SP: `docs/operations/local-development.md` mục 24.

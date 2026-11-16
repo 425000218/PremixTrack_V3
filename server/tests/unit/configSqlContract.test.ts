@@ -129,9 +129,12 @@ describe('usp_Material_UpdateAttributes, usp_Supplier_UpdateLeadTime, usp_Factor
 });
 
 describe('usp_Config_Get, usp_Config_Update khớp repository (AC-ADM-05.1 → .4; BR-12, BR-12b, BR-53)', () => {
-  it('usp_Config_Update khai báo đủ 17 tham số theo thứ tự FULL_CONFIG_FIELDS + người thao tác; repository truyền đúng tên', async () => {
-    const declared = names(files.configUpdate, 'usp_Config_Update');
-    expect(declared).toEqual([...FULL_CONFIG_FIELDS.map((f) => f[0].toUpperCase() + f.slice(1)), 'ActorUserID', 'ActorUsername', 'IpAddress']);
+  it('usp_Config_Update khai báo đủ 17 tham số theo thứ tự FULL_CONFIG_FIELDS + @TransferLeadDays (F09, tùy chọn) + người thao tác; repository truyền đúng tên', async () => {
+    const declaredAll = names(files.configUpdate, 'usp_Config_Update');
+    expect(declaredAll).toEqual([...FULL_CONFIG_FIELDS.map((f) => f[0].toUpperCase() + f.slice(1)), 'TransferLeadDays', 'ActorUserID', 'ActorUsername', 'IpAddress']);
+    // @TransferLeadDays có DEFAULT NULL (giữ nguyên giá trị): repository hiện chưa truyền; TASK-TR-API thêm 'transferLeadDays' vào FULL_CONFIG_FIELDS rồi bỏ dòng lọc này.
+    expect(noComments(files.configUpdate)).toMatch(/@TransferLeadDays\s+TINYINT\s*=\s*NULL/);
+    const declared = declaredAll.filter((n) => n !== 'TransferLeadDays');
     const { calls, service } = recorder({ usp_Config_Get: [[configRow]] });
     await new SqlConfigRepository(service).updateSystemConfig(
       { ...fakeSystemConfig(), warningDays: 20 },
