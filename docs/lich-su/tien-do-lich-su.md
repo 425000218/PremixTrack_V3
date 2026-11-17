@@ -985,3 +985,37 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026). Làm
 - PR #151 (TR-UI, Sonnet; dừng một lần vì hết giới hạn tuần): tab, hai mục ở chi tiết cặp, hộp tạo có xác nhận, ô cấu hình. Đo API giả: có đề xuất hoặc đề nghị thì khung vượt trần (1560 → 1720 px; 1859 → 2035 px). Chủ dự án chốt gập hai mục sau nút đếm số: 1454 px và 1732 px (VI) mọi trường hợp; EN 375 px 1764 px, ghi nhận.
 - Deploy `814ad9d` (run 44025158147). FACTORY: tab có, không nút, không gọi API đề xuất. PLANNER (cặp BD · 2300138, ngày chốt 30/10): HG dư 28,648 kg (56,763 − 15 × 1,874.33), thiếu BD 61,187 kg (10 × 15,126.33 − 90,076); 30,000 kg → 400 "tối đa 28648"; tạo 1 kg `TR261117-001` → gợi ý mua 61,186, dư HG 28,647, panel Gợi ý ghi "Điều chuyển đang gửi đến: 1"; xuất Excel đúng ô; MATCHED thiếu số TO bị chặn; hủy → số về như cũ. Khung với PLANNER: 1464 / 1500 / 1700 px (1536 / 768 / 375).
 - Còn lại: ghi ở mục 3l.
+
+## L19. 17/11/2026: sửa nhỏ F09 (PR #153), dọn bảng tiến độ, mở đợt việc A → D
+
+- PR #153: file Excel đề nghị điều chuyển ghi trạng thái bằng chữ thay mã `SENT`; hộp đổi trạng thái xóa câu "cần nhập số TO" khi đổi sang "Đã hủy". Điểm "bấm dòng không mở chi tiết" không phải lỗi, bỏ khỏi 3l. Production chạy `a5ab34a`.
+- `docs/tien-do.md` gần trần 20 KB: chuyển 23 dòng bảng mục 1 trạng thái `DONE` (bước DB → UI6) xuống đây, nguyên văn bên dưới.
+- Chủ dự án chốt thứ tự đợt cuối (17/11): trước đóng băng 20/11 làm D (tài liệu trả lời góp ý, `docs/chuyen-giao/`), B kéo thả file, C lõi (MOCK_SV thành ERP giả lập, Docker thường trực trong LXC 101) rồi B kéo dữ liệu qua API, A Kế hoạch giao Tuần/Tháng + Ctrl K; sau đóng băng: API ghi của MOCK_SV, B quét thư mục (chủ dự án chưa chọn hướng).
+
+Dòng bảng chuyển từ `docs/tien-do.md` mục 1:
+
+| Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
+|---|---|---|---|---|
+| DB | Dựng DB `PremixTrack_V3`, `test:db` lần đầu | `DONE` (17/10) | #4 | 3e |
+| 4 | F03a: nạp Master Data (xem trước, ghi, lưu file gốc) | `DONE` (`test:db` PASS 46/46, 18/10) | #5 | 3f |
+| TO | Tra cứu Điều chuyển nội bộ; migration 001, 002 | `DONE` (`test:db` PASS 62/62, 25/10) | #8 | 3g |
+| QT | Rà quy trình 6 bước, WP0 → WP8, USER-STORIES, SRS (chỉ tài liệu) | `DONE` (chủ dự án duyệt Q-022, 25/10) | #14 – #26 | 3i, 3j |
+| 5a | Ma trận quyền mới, migration 003, `audit.view` | `DONE` (`test:db` PASS 65/65, 26/10) | #27 | 3k |
+| 6 | F04a: bảng vị thế, chi tiết cặp | `DONE` (`test:db` PASS 84/84, 26/10) | #33 | 3n |
+| 10 | F07: kế hoạch giao tuần | `DONE` | #39 | 3t |
+| 13 | F04c: dự phóng 28 ngày, đề xuất lịch giao; không SP mới | `DONE` (CI xanh; còn `NOT_RUN` ghi ở mục lịch sử) | #40 | 3u |
+| CV | Chốt việc chờ, đóng `NOT_RUN` giao diện, rà soát chéo (28/10) | `DONE` | #44, #45, #46 | 3x, 3z, 3y |
+| Health | Health qua stored procedure | `DONE` (Q-002 chốt) | #48 | 3z2 |
+| Auth | Refresh token HttpOnly (Q-012 Hybrid); migration 006 | `DONE` (`test:db` PASS 253/253, 01/11) | #49 | 3z3 |
+| i18n | Giao diện song ngữ VI/EN (US-ALL-04, US-ALL-05) | `DONE` | #50 – #52 | 3z4 |
+| LHU | Nhận diện thương hiệu LHU, giao diện phẳng, sidebar | `DONE` | #57 – #64 | 3z5 |
+| UI1 | Đợt UI/UX 04 → 05/11: Vị thế, Kế hoạch giao, Đề nghị mua | `DONE` | #68, #71 – #75 | 3z7 |
+| UI2 | Đợt 06 → 08/11: khung mới, cột Vị thế, "PO chưa giao", file chốt dự báo, BR-58 | `DONE` | #76 – #95 | 3z8 |
+| UI3 | Dọn nợ kỹ thuật, khung Đề nghị mua / Kế hoạch giao, chọn cả file, z-index, thanh cố định, BR-59 | `DONE` | #97 – #109 | 3z8 |
+| TD | Cập nhật tiến độ 10/11 (`c0f101e`, test:db xanh, migration 008) | `DONE` | #108, #110 | 3z8 |
+| TD2 | Tách `tien-do.md` (186 KB → 9 KB), đổi quy trình ghi tiến độ, bỏ qua `.claude/worktrees/` | `DONE` | #111, #112 | L1 |
+| UI4 | Cụm VI/EN + sáng/tối chuyển xuống chân thanh bên và ngăn kéo (AC-LAY-06.1) | `DONE` (`NOT_RUN` 375×667 đóng ở #115) | #113 | L2 |
+| TD3 | Dọn worktree và nhánh local cũ; sửa quy tắc gộp việc nhỏ, thư mục chính sạch khi ở `dev`; `.gitignore` thêm 2 mục | `DONE` | #114 | L2 |
+| UI5 | Đo ma trận 375×667 và 375×812 × VI/EN × Sáng/Tối (ALL-07.6, LAY-06.1: 8/8 đạt); kiểm tối/EN 4 màn mới (32 ô đạt); chỉ tài liệu | `DONE` (đo bằng Vite + API giả, không DB thật) | #115 | L3 |
+| TD4 | Tiến độ 14/11 (chiều), đóng việc ghi chú Q-063 (đủ ở `open-questions.md`; `docs/MOCK_DT/` không commit), gộp dòng LAY-06.1 trùng | `DONE` | #116 | L3 |
+| UI6 | Đo lại 5 nợ UI/kỹ thuật 06/11 (mục 3z7): `tsc` e2e, tên NL ở Kế hoạch giao, tab Gợi ý đã hết; tab Nguyên liệu cuộn trong khung (đúng AC-LAY-01.4); ô ngày mm/dd/yyyy ghi thành giới hạn của AC-ALL-04.5 (#119); không đổi mã | `DONE` | #117, #118 | L4 |
