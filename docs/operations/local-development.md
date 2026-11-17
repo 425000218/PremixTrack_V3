@@ -231,6 +231,8 @@ sqlcmd -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/import/usp_Import
 sqlcmd -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/import/usp_Import_FindByChecksum.sql
 ```
 
+Lấy bộ 5 file từ ERP giả lập MOCK_SV (nút "Lấy từ ERP", `AC-SUP-04.8` → `.15`): đặt `ERP_BASE_URL` (gốc MOCK_SV, ví dụ `http://localhost:4100`), `ERP_API_KEY` (khóa `X-API-Key` của MOCK_SV, không commit), tùy chọn `ERP_TIMEOUT_MS` (mặc định 15000) trong `server/.env`; thiếu một trong hai biến thì giao diện báo "chưa cấu hình ERP". Server chỉ gọi đúng địa chỉ này, client không gửi được URL.
+
 Cấu hình: `server/.env` thêm `IMPORT_RAW_DIR` nếu muốn đổi chỗ lưu file gốc (mặc định `storage/imports` trong `server/`, đã chặn trong `.gitignore`).
 
 Kiểm tra sau khi chạy:
