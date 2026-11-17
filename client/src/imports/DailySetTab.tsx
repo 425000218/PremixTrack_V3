@@ -1,16 +1,35 @@
 // Tab "Bộ ngày chốt" (F03b, US-SUP-04, User Flow 2): chọn 5 file → Xem trước (không ghi) → Ghi (gửi lại 5 file, server kiểm lại).
 // Nút Ghi chỉ bật khi bản xem trước của ĐÚNG bộ file đang chọn đủ 5 file, không lỗi; nạp bù (BR-38) phải tick xác nhận.
 // Màn hình không tính gì: chỉ hiện số server trả.
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DropZone } from './DropZone';
+import { ErpPullCard } from './ErpPullCard';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
-import { importDailySet, previewDailySet, type BatchType, type DailySetPreview, type ImportDailySetResult, type RowIssue } from './importsApi';
+import {
+  getErpStatus,
+  importDailySet,
+  importErpDailySet,
+  previewDailySet,
+  previewErpDailySet,
+  type BatchType,
+  type DailySetPreview,
+  type ErpDailySetPreview,
+  type ErpStatus,
+  type ImportDailySetResult,
+  type RowIssue,
+} from './importsApi';
 import { IssueTable } from './IssueTable';
 
-type Busy = 'preview' | 'commit' | null;
+type Busy = 'preview' | 'commit' | 'erp' | null;
+/** Bộ file đang xem trước lấy từ ERP (B3): ghi lại ngày và SHA-256 để gửi khi ghi. Không lẫn với file chọn bằng nút hoặc thả. */
+interface ErpSource {
+  date: string;
+  checksums: Record<string, string>;
+}
 const PREVIEW_COLS = ['type', 'file', 'snapshotDate', 'cutoffDate', 'totalRows', 'validRows', 'skippedRows', 'errors', 'warnings', 'alreadyImported'] as const;
 const RESULT_COLS = ['type', 'batch', 'file', 'inserted', 'replaced'] as const;
 
@@ -30,17 +49,59 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const [error, setError] = useState<ErrorView | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [confirmBackfill, setConfirmBackfill] = useState(false);
+  const [erpStatus, setErpStatus] = useState<ErpStatus | null>(null);
+  const [erpDate, setErpDate] = useState('');
+  const [erpSource, setErpSource] = useState<ErpSource | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getErpStatus()
+      .then((st) => alive && setErpStatus(st))
+      .catch(() => undefined); // không lấy được trạng thái thì ẩn khối ERP, nạp bằng file vẫn dùng bình thường
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   function onPick(e: ChangeEvent<HTMLInputElement>) {
-    setFiles(Array.from(e.target.files ?? []));
+    acceptFiles(Array.from(e.target.files ?? []));
+  }
+  function onDropFiles(dropped: File[]) {
+    if (inputRef.current) inputRef.current.value = '';
+    acceptFiles(dropped); // B1: cùng đường với nút chọn file (thay bộ đã chọn)
+  }
+  function acceptFiles(next: File[]) {
+    setFiles(next);
+    setErpSource(null); // đổi sang nguồn file thì bản xem trước từ ERP không còn đúng
     setPreview(null); // đổi bộ file thì bản xem trước cũ không còn đúng
     setResult(null);
     setError(null);
     setConfirmBackfill(false);
   }
 
+  /** B3: lấy bộ file từ ERP theo ngày xuất rồi xem trước (không ghi). Thay bộ file đã chọn bằng nút, nếu có. */
+  async function pullFromErp(date: string) {
+    setBusy('erp');
+    setError(null);
+    setResult(null);
+    setConfirmBackfill(false);
+    try {
+      const p: ErpDailySetPreview = await previewErpDailySet(date);
+      setFiles([]);
+      if (inputRef.current) inputRef.current.value = '';
+      setPreview(p);
+      setErpSource({ date: p.erp.date, checksums: Object.fromEntries(p.erp.files.map((f) => [f.type, f.sha256])) });
+    } catch (err) {
+      const view = describeError(err);
+      if (view) setError(view);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function run(kind: Exclude<Busy, null>) {
-    if (files.length === 0) return;
+    if (erpSource && kind === 'preview') return pullFromErp(erpSource.date);
+    if (files.length === 0 && !erpSource) return;
     setBusy(kind);
     setError(null);
     try {
@@ -49,9 +110,10 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         setConfirmBackfill(false);
         setPreview(await previewDailySet(files));
       } else {
-        setResult(await importDailySet(files, confirmBackfill));
+        setResult(erpSource ? await importErpDailySet(erpSource.date, erpSource.checksums, confirmBackfill) : await importDailySet(files, confirmBackfill));
         setPreview(null);
         setFiles([]);
+        setErpSource(null);
         setConfirmBackfill(false);
         if (inputRef.current) inputRef.current.value = '';
       }
@@ -73,6 +135,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
           {d.introBefore} <strong>{d.introStrong}</strong> {d.introAfter} <em>On Hand (Cut off 06h DDMMYY)</em>, <em>Inventory Movement Report DDMMYY</em>,{' '}
           <em>PO Pending (Cut off 06h DDMMYY)</em>, <em>PO receipt DDMMYY-DDMMYY</em>, <em>TransferOrderInquiry…</em>. {d.introTail}
         </p>
+        <DropZone multiple disabled={busy !== null} onFiles={onDropFiles}>
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={inputRef}
@@ -84,16 +147,18 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             className={FILE_INPUT_CLASS}
             aria-label={d.fileLabel}
           />
-          <Button disabled={files.length === 0 || busy !== null} onClick={() => run('preview')}>
+          <Button disabled={(files.length === 0 && !erpSource) || busy !== null} onClick={() => run('preview')}>
             {busy === 'preview' ? t.imports.common.previewing : t.imports.common.preview}
           </Button>
           <Button variant="primary"
-            disabled={files.length === 0 || !preview?.canCommit || backfillBlocked || busy !== null}
+            disabled={(files.length === 0 && !erpSource) || !preview?.canCommit || backfillBlocked || busy !== null}
             onClick={() => run('commit')}
           >
             {busy === 'commit' ? t.imports.common.writing : t.imports.common.writeData}
           </Button>
         </div>
+        </DropZone>
+        <ErpPullCard status={erpStatus} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
         {files.length > 0 && (
           <ul className="list-disc pl-5 text-xs text-fg-muted" aria-label={d.selectedFiles}>
             {files.map((f) => (
@@ -104,10 +169,12 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         {files.length > 0 && !preview && !error && <p className="text-xs text-fg-muted">{d.hintPreview}</p>}
       </Card>
 
-      {error && <ErrorAlert error={error} onRetry={() => run('preview')} disabled={files.length === 0 || busy !== null} />}
+      {error && <ErrorAlert error={error} onRetry={() => (erpSource || files.length > 0 ? run('preview') : erpDate ? pullFromErp(erpDate) : undefined)} disabled={(files.length === 0 && !erpSource && erpDate === '') || busy !== null} />}
 
       {preview && (
         <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} band bodyClassName="flex flex-col gap-3 p-4">
+
+          {erpSource && <p className="text-xs text-fg-muted">{d.erp.sourceNote(erpStatus?.host ?? '', date(erpSource.date))}</p>}
 
           {preview.setErrors.length > 0 && (
             <div className={ALERT_ERROR} role="alert">

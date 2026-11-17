@@ -7,9 +7,13 @@ import { Catch, HttpException, HttpStatus, Logger, type ArgumentsHost, type Exce
 import type { Response } from 'express';
 import {
   AppError,
+  BadGatewayError,
   ConflictError,
   ForbiddenError,
+  GatewayTimeoutError,
   NotFoundError,
+  PayloadTooLargeError,
+  ServiceUnavailableError,
   TooManyRequestsError,
   UnauthorizedError,
   ValidationError,
@@ -55,6 +59,10 @@ function appErrorStatus(err: AppError): number {
   if (err instanceof NotFoundError) return HttpStatus.NOT_FOUND;
   if (err instanceof ConflictError) return HttpStatus.CONFLICT;
   if (err instanceof TooManyRequestsError) return HttpStatus.TOO_MANY_REQUESTS;
+  if (err instanceof PayloadTooLargeError) return HttpStatus.PAYLOAD_TOO_LARGE;
+  if (err instanceof BadGatewayError) return HttpStatus.BAD_GATEWAY;
+  if (err instanceof ServiceUnavailableError) return HttpStatus.SERVICE_UNAVAILABLE;
+  if (err instanceof GatewayTimeoutError) return HttpStatus.GATEWAY_TIMEOUT;
   return HttpStatus.INTERNAL_SERVER_ERROR;
 }
 

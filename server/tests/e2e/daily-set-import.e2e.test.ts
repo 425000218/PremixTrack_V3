@@ -30,6 +30,7 @@ import {
 import { IMPORT_CONTROLLERS, IMPORT_SERVICES } from '../../src/modules/import/import.module.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { FORECAST_FILE_NAME, forecastRows, SET_FILE_NAMES, toXlsx, validSetFiles } from '../support/dailySetWorkbooks.js';
+import { erpFilesFromSet, sha256Hex } from '../support/erpFakes.js';
 import { batchRow } from '../support/importDailySetFakes.js';
 import { createImportFakes, importProviders } from '../support/importTestProviders.js';
 
@@ -502,6 +503,9 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       '/api/v1/imports',
       '/api/v1/imports/daily-set',
       '/api/v1/imports/daily-set/preview',
+      '/api/v1/imports/erp/daily-set',
+      '/api/v1/imports/erp/daily-set/preview',
+      '/api/v1/imports/erp/status',
       '/api/v1/imports/forecast',
       '/api/v1/imports/forecast/preview',
       '/api/v1/imports/forecast/selection',
@@ -517,7 +521,123 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       for (const op of Object.values(ops)) expect(op.security, p).toEqual([{ bearer: [] }]);
       if (p === '/api/v1/imports' || p.startsWith('/api/v1/imports/{batch}') || p.endsWith('/forecast/versions') || p.endsWith('/forecast/selections')) expect(Object.keys(ops)).toEqual(['get']);
       else if (p.endsWith('/forecast/selection')) expect(Object.keys(ops)).toEqual(['put']);
+      else if (p.endsWith('/erp/status')) expect(Object.keys(ops)).toEqual(['get']);
+      else if (p.includes('/imports/erp/')) expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['application/json']); // B3: chỉ JSON (ngày), không nhận file hay URL
       else expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['multipart/form-data']);
     }
+  });
+});
+
+// B3 (AC-SUP-04.8 → .14): lấy bộ 5 file từ ERP giả lập qua HTTP thật (Guard, ValidationPipe, Exception Filter thật); cổng ERP là bản giả.
+describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
+  const ERP_STATUS = '/api/v1/imports/erp/status';
+  const ERP_PREVIEW = '/api/v1/imports/erp/daily-set/preview';
+  const ERP_COMMIT = '/api/v1/imports/erp/daily-set';
+  const D = '2026-10-06';
+  const post = (url: string, who: Who, body: unknown) => http().post(url).set(bearer(who)).send(body as object);
+  const checksums = () => Object.fromEntries(erpFilesFromSet().map((f) => [f.type, sha256Hex(f.content)]));
+
+  beforeEach(() => {
+    fakes.erp.configured = true;
+    fakes.erp.reachable = true;
+    fakes.erp.calls.length = 0;
+    fakes.erp.editListing = null;
+    fakes.erp.failDownload = null;
+    fakes.erp.byDate.clear();
+    fakes.erp.byDate.set(D, erpFilesFromSet());
+  });
+
+  it('AC-SUP-04.14: không token → 401 ở cả 3 route', async () => {
+    await http().get(ERP_STATUS).expect(401);
+    await http().post(ERP_PREVIEW).send({ date: D }).expect(401);
+    await http().post(ERP_COMMIT).send({ date: D, checksums: {} }).expect(401);
+    expect(fakes.erp.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.14: FACTORY, VIEWER, vai trò phạm vi ASSIGNED có import.run → 403, ERP chưa bị gọi, không ghi', async () => {
+    for (const who of ['factory', 'viewer', 'assignedImporter'] as Who[]) {
+      expect((await http().get(ERP_STATUS).set(bearer(who)).expect(403)).body.error.code).toBe('FORBIDDEN');
+      await post(ERP_PREVIEW, who, { date: D }).expect(403);
+      await post(ERP_COMMIT, who, { date: D, checksums: checksums() }).expect(403);
+    }
+    expect(fakes.erp.calls).toEqual([]);
+    expect(fakes.uow.runs).toBe(0);
+  });
+
+  it('AC-SUP-04.11: status chỉ trả configured, reachable, host; chưa cấu hình → không gọi ra ngoài', async () => {
+    const ok = await http().get(ERP_STATUS).set(bearer('planner')).expect(200);
+    expect(ok.body.data).toEqual({ configured: true, reachable: true, host: 'erp.test:4100' });
+    fakes.erp.configured = false;
+    fakes.erp.calls.length = 0;
+    const off = await http().get(ERP_STATUS).set(bearer('planner')).expect(200);
+    expect(off.body.data).toEqual({ configured: false, reachable: null, host: null });
+    expect(fakes.erp.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.8: xem trước từ ERP → 200, cùng hình dạng xem trước bộ 5 file + erp.files, không ghi', async () => {
+    const res = await post(ERP_PREVIEW, 'planner', { date: D }).expect(200);
+    expect(res.body.data.canCommit).toBe(true);
+    expect(res.body.data.snapshotDate).toBe('2026-10-05');
+    expect(res.body.data.files).toHaveLength(5);
+    expect(res.body.data.erp.files.map((f: { type: string }) => f.type)).toEqual(['ON_HAND', 'MOVEMENT', 'PO_PENDING', 'PO_RECEIPT', 'TRANSFER_ORDER']);
+    expect(fakes.uow.runs).toBe(0);
+  });
+
+  it('AC-SUP-04.10: body có thêm url, host, path hay type → 400, ERP chưa bị gọi', async () => {
+    for (const extra of [{ url: 'http://169.254.169.254/latest/meta-data' }, { host: 'evil.test' }, { path: '/etc/passwd' }, { type: 'ON_HAND' }, { baseUrl: 'http://evil.test' }]) {
+      const res = await post(ERP_PREVIEW, 'planner', { date: D, ...extra }).expect(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums(), ...extra }).expect(400);
+    }
+    expect(fakes.erp.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.13: ngày thiếu, sai dạng, tương lai → 400, ERP chưa bị gọi', async () => {
+    for (const body of [{}, { date: '' }, { date: '17/11/2026' }, { date: '2026-02-30' }, { date: '2999-01-01' }, { date: 20261006 }, { date: '2026-10-06&type=x' }]) {
+      expect((await post(ERP_PREVIEW, 'planner', body).expect(400)).body.error.code, JSON.stringify(body)).toBe('VALIDATION_ERROR');
+    }
+    expect(fakes.erp.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.13: ERP thiếu một loại → 200, canCommit = false và nêu loại thiếu (BR-17), không ghi', async () => {
+    fakes.erp.byDate.set(D, erpFilesFromSet(undefined, ['TRANSFER_ORDER']));
+    const res = await post(ERP_PREVIEW, 'planner', { date: D }).expect(200);
+    expect(res.body.data.canCommit).toBe(false);
+    expect(JSON.stringify(res.body.data.setErrors)).toContain('Thiếu file');
+    expect(fakes.uow.runs).toBe(0);
+  });
+
+  it('AC-SUP-04.9: ghi từ ERP → 201, MỘT transaction, file gốc lưu theo tên ERP; nhật ký nguồn ERP_API', async () => {
+    const res = await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums() }).expect(201);
+    expect(res.body.data.snapshotDate).toBe('2026-10-05');
+    expect(res.body.data.batches).toHaveLength(5);
+    expect(fakes.uow.runs).toBe(1);
+    expect(fakes.storage.finalized.size).toBe(5);
+    const audit = fakes.uow.committed.find((o) => o.op === 'writeAudit')?.args as { detail: string };
+    expect(audit.detail).toContain('[nguồn ERP_API]');
+  });
+
+  it('AC-SUP-04.9: thiếu checksums → 400; checksums lệch (ERP đã đổi) → 409; thiếu confirmBackfill khi nạp bù → 409; không ghi', async () => {
+    await post(ERP_COMMIT, 'planner', { date: D }).expect(400);
+    const stale = { ...checksums(), ON_HAND: 'f'.repeat(64) };
+    const conflict = await post(ERP_COMMIT, 'planner', { date: D, checksums: stale }).expect(409);
+    expect(conflict.body.error.code).toBe('CONFLICT');
+    expect(fakes.uow.runs).toBe(0);
+    fakes.lookup.latest = { ONHAND: '2026-10-20' };
+    await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums() }).expect(409);
+    expect(fakes.uow.runs).toBe(0);
+    await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums(), confirmBackfill: true }).expect(201);
+  });
+
+  it('AC-SUP-04.12: ERP lỗi → 502, chưa cấu hình → 503; thông báo chung, thân phản hồi không lộ khóa hay địa chỉ', async () => {
+    const { BadGatewayError } = await import('../../src/common/errors.js');
+    fakes.erp.failDownload = new BadGatewayError('ERP trả lỗi');
+    const bad = await post(ERP_PREVIEW, 'planner', { date: D }).expect(502);
+    expect(bad.body.error).toMatchObject({ code: 'BAD_GATEWAY', message: 'ERP trả lỗi' });
+    fakes.erp.failDownload = null;
+    fakes.erp.configured = false;
+    const off = await post(ERP_PREVIEW, 'planner', { date: D }).expect(503);
+    expect(off.body.error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(JSON.stringify([bad.body, off.body])).not.toMatch(/KHOA|X-API-Key|127\.0\.0\.1|localhost/i);
   });
 });
