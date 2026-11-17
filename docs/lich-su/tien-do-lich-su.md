@@ -1019,3 +1019,11 @@ Dòng bảng chuyển từ `docs/tien-do.md` mục 1:
 | UI5 | Đo ma trận 375×667 và 375×812 × VI/EN × Sáng/Tối (ALL-07.6, LAY-06.1: 8/8 đạt); kiểm tối/EN 4 màn mới (32 ô đạt); chỉ tài liệu | `DONE` (đo bằng Vite + API giả, không DB thật) | #115 | L3 |
 | TD4 | Tiến độ 14/11 (chiều), đóng việc ghi chú Q-063 (đủ ở `open-questions.md`; `docs/MOCK_DT/` không commit), gộp dòng LAY-06.1 trùng | `DONE` | #116 | L3 |
 | UI6 | Đo lại 5 nợ UI/kỹ thuật 06/11 (mục 3z7): `tsc` e2e, tên NL ở Kế hoạch giao, tab Gợi ý đã hết; tab Nguyên liệu cuộn trong khung (đúng AC-LAY-01.4); ô ngày mm/dd/yyyy ghi thành giới hạn của AC-ALL-04.5 (#119); không đổi mã | `DONE` | #117, #118 | L4 |
+
+## L20. 17 → 18/11/2026: đợt cuối trước đóng băng — nạp dữ liệu B1/B2/B3, Kế hoạch giao Tuần/Tháng + Ctrl K, trả lời giảng viên (PR #154 → #160)
+
+- Thứ tự chủ dự án chốt 17/11: D → B1 → C lõi + B3 → A; quét thư mục chọn hướng máy chủ (không File System Access API). Phiên điều phối giao bốn phiên con (sonnet), mỗi phiên soạn AC → dừng chờ duyệt → code; điều phối đề xuất trả lời mọi Q, chủ dự án duyệt theo đề xuất: Q-090 → Q-094, Q-095 → Q-097, Q-098, Q-099.
+- Merge lần lượt, CI xanh từng PR: #155 (B1 + B3) → #157 (tài liệu D) → #156 (A, sau khi đo bổ sung AC-DEL-03.13: 1397 / 1700 px) → #158 (B2) → #159 (tiêu đề theo chế độ, lỗi thấy khi kiểm production) → #160 (cột Số TO tràn chữ, chủ dự án báo bằng ảnh).
+- Deploy: `bb0ea53` (run 44096618421), `e85e91b` (run 44101133410), `49f10df` (run 44194255605); health UP, RAM 146–148 MiB. Kiểm production bằng Chrome đã đăng nhập sẵn của chủ dự án (không nhập mật khẩu, không lưu/ghi).
+- MOCK_SV (việc C, ngoài repo V3): git cục bộ, API đọc, reset-demo, Docker; chưa lên LXC 101. Không đổi SP, schema ở đợt này nên không chạy `test:db`.
+
