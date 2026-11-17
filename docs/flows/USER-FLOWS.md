@@ -26,7 +26,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-14 | Danh sách cần mua | SUP-10 | mục 10 | Đã có (bước 15, 27/10/2026) |
 | UF-15 | Đổi ngôn ngữ VI/EN và chế độ sáng/tối | ALL-04, ALL-05 | mục 11 | Đã có (task i18n T1 → T4) |
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
-| UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Chưa (duyệt 16/11/2026, TASK-TR) |
+| UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Có: API (TR-API) và giao diện (TR-UI, 17/11/2026); kiểm production sau deploy |
 
 Story không có flow riêng và lý do:
 

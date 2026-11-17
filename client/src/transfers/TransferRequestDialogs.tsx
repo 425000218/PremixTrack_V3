@@ -2,6 +2,7 @@
 // (AC-SUP-13.8). Giao diện chỉ kiểm nhẹ (kg nguyên > 0, ngày đúng dạng, MATCHED cần số TO); luật thật (kg ≤ dư, ngày cần ≥ hôm nay, trạng thái cuối,
 // TO đã gắn) do server kiểm và lỗi 400 / 403 / 409 hiện nguyên văn (kèm số kg tối đa khi vượt dư, AC-SUP-13.4). Chữ qua t, số qua fmt (US-ALL-04).
 import { useState, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import { held, heldError, type Held } from '../purchase-requests/heldMessage';
 import { Button } from '../ui/Button';
@@ -20,6 +21,7 @@ export interface CreatePair {
 /** Hộp tạo đề nghị từ một dòng "Nguồn điều chuyển": nhà máy cho, nhận chỉ đọc; số kg và ngày cần mặc định do server trả. */
 export function CreateTransferRequestDialog({ source, pair, onClose, onCreated }: { source: TransferSource; pair: CreatePair; onClose(): void; onCreated(request: TransferRequest): void }) {
   const { t, fmt } = useI18n();
+  const { user } = useAuth();
   const c = t.transferRequests.create;
   const [step, setStep] = useState<'form' | 'confirm'>('form');
   const [kgText, setKgText] = useState(String(source.suggestedKg));
@@ -63,7 +65,7 @@ export function CreateTransferRequestDialog({ source, pair, onClose, onCreated }
     return (
       <Dialog title={c.confirmTitle} onClose={busy ? () => undefined : onClose} wide>
         <div className="flex flex-col gap-3 text-sm">
-          <p>{c.summary(source.fromFactoryCode, pair.toFactoryCode, `${pair.materialCode} — ${pair.materialName}`, fmt.int(kg), needBy ?? c.summaryDefaultDate)}</p>
+          <p>{c.summary(source.fromFactoryCode, pair.toFactoryCode, `${pair.materialCode} — ${pair.materialName}`, fmt.int(kg), needBy ? fmt.date(needBy, user?.timeZone ?? 'UTC') : c.summaryDefaultDate)}</p>
           <p className="text-xs text-fg-muted">{c.note}</p>
           {errorBox}
           <div className="flex justify-end gap-2">

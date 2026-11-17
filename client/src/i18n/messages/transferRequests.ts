@@ -7,7 +7,7 @@ export const vi = {
     subtitle: 'Đề nghị chuyển nguyên liệu dư từ nhà máy này sang nhà máy đang thiếu. Mỗi đề nghị gắn với một TO sau khi người dùng xác nhận khớp.',
     exported: (count: string, name: string) => `Đã xuất ${count} đề nghị ra file ${name}`,
     exportError: 'Không xuất được file Excel',
-    changed: (code: string, status: string, to: string | null) => `Đã chuyển đề nghị ${code} sang "${status}"${to ? ` (TO ${to})` : ''}`,
+    changed: (code: string, status: string, to: string | null) => `Đã chuyển đề nghị ${code} sang "${status}"${to ? ` (${to})` : ''}`,
   },
   list: {
     loadError: 'Không tải được danh sách đề nghị điều chuyển',
@@ -37,7 +37,7 @@ export const vi = {
     kg: 'Kg · Ngày cần',
     needBy: (date: string) => `cần ${date}`,
     status: 'Trạng thái',
-    toShort: (to: string) => `TO ${to}`,
+    toShort: (to: string) => `${to}`,
   },
   detail: {
     title: (code: string) => `Đề nghị ${code}`,
@@ -83,7 +83,7 @@ export const vi = {
   pair: {
     jump: 'Chuyển',
     sourcesTitle: (n: string) => `Nguồn điều chuyển (${n})`,
-    sourcesEmpty: 'Nguồn điều chuyển: không có',
+    sourcesEmpty: 'Nguồn điều chuyển (0)',
     sourcesLoadError: 'Không tải được nguồn điều chuyển',
     sourceLine: (surplus: string, suggested: string) => `Dư ${surplus} kg · đề xuất ${suggested} kg`,
     surplusShort: 'Dư',
@@ -92,7 +92,7 @@ export const vi = {
     createButton: 'Đề nghị điều chuyển',
     createAria: (from: string) => `Đề nghị điều chuyển từ ${from}`,
     requestsTitle: (n: string) => `Đề nghị điều chuyển đang gửi (${n})`,
-    requestsEmpty: 'Đề nghị điều chuyển đang gửi: 0',
+    requestsEmpty: 'Đề nghị điều chuyển (0)',
     requestsLoadError: 'Không tải được đề nghị điều chuyển đang gửi',
     openList: 'Mở danh sách',
     openListAria: 'Mở danh sách đề nghị điều chuyển đã lọc theo cặp này',
@@ -141,7 +141,7 @@ export const en: typeof vi = {
     subtitle: 'Requests to move surplus material from one factory to a factory that is short. A request is linked to a TO once a user confirms the match.',
     exported: (count: string, name: string) => `Exported ${count} requests to ${name}`,
     exportError: 'Could not export the Excel file',
-    changed: (code: string, status: string, to: string | null) => `Request ${code} moved to "${status}"${to ? ` (TO ${to})` : ''}`,
+    changed: (code: string, status: string, to: string | null) => `Request ${code} moved to "${status}"${to ? ` (${to})` : ''}`,
   },
   list: {
     loadError: 'Could not load the transfer requests',
@@ -171,7 +171,7 @@ export const en: typeof vi = {
     kg: 'Kg · Need-by date',
     needBy: (date: string) => `need ${date}`,
     status: 'Status',
-    toShort: (to: string) => `TO ${to}`,
+    toShort: (to: string) => `${to}`,
   },
   detail: {
     title: (code: string) => `Request ${code}`,
@@ -217,7 +217,7 @@ export const en: typeof vi = {
   pair: {
     jump: 'Transfer',
     sourcesTitle: (n: string) => `Transfer sources (${n})`,
-    sourcesEmpty: 'Transfer sources: none',
+    sourcesEmpty: 'Transfer sources (0)',
     sourcesLoadError: 'Could not load the transfer sources',
     sourceLine: (surplus: string, suggested: string) => `Surplus ${surplus} kg · suggested ${suggested} kg`,
     surplusShort: 'Surplus',
@@ -226,7 +226,7 @@ export const en: typeof vi = {
     createButton: 'Request transfer',
     createAria: (from: string) => `Request a transfer from ${from}`,
     requestsTitle: (n: string) => `Transfer requests sent (${n})`,
-    requestsEmpty: 'Transfer requests sent: 0',
+    requestsEmpty: 'Transfer requests (0)',
     requestsLoadError: 'Could not load the sent transfer requests',
     openList: 'Open list',
     openListAria: 'Open the transfer request list filtered to this pair',
