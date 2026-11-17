@@ -61,3 +61,22 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 - I-P-O: không thêm API. Vào: tham số URL `add`. Xử lý ở giao diện: chỉ mở hộp hoặc tô dòng khi `add=1`, xong thì gỡ `add` và `po` bằng thay thế, giữ `factoryId`, `materialId`, `from`, `snapshotDate`. Ra: không ghi gì.
 - Chỉ giao diện: `client/src/position/pairLinks.ts`, `client/src/delivery-plans/DeliveryPlanPage.tsx`. SP, quyền, audit: không.
 - Test phải có (tên ca chứa mã AC): liên kết có `add=1`; đọc tham số có và không có `add`; URL sau khi xử lý không còn `add`, `po`.
+
+## Đề xuất chế độ Tuần (thẻ theo ngày) và Tháng (chủ dự án yêu cầu và duyệt 17/11/2026, PR #156; đã code 17/11/2026)
+
+Nguồn: yêu cầu giao diện đẹp hơn (17/11/2026), bản FE `WeekView.tsx`, `MonthView.tsx` (chỉ đọc). Câu hỏi: Q-095 (chế độ mặc định), Q-096 (dời chuyến đã nhận), Q-097 (nguồn dữ liệu Tháng).
+
+- Story, AC: US-DEL-03 `AC-DEL-03.1` → `.14` (thêm cuối mục US-DEL-02 của `USER-STORIES.md`). Nối `AC-SUP-06.x` (lưới tuần giữ nguyên ở chế độ Bảng) và `AC-VIE-01.7` → `.9` (nhóm theo NCC, `tripStatus`). BR: BR-26, BR-26b (đã nhận theo ngày nhận thực tế), BR-26c (sửa: PLANNER, FACTORY nhà máy gán), BR-26d (cảnh báo vượt PO khi Lưu). Quyền: `delivery-plan.view` (xem Tuần, Tháng), `delivery-plan.edit` (kéo thả, "Dời sang ngày…"); không thêm mã.
+- **I-P-O (chỉ giao diện, không API mới):**
+
+| Chức năng | Input | Processing | Output |
+|---|---|---|---|
+| Chọn chế độ | URL `view=week\|month\|table`, `month=yyyy-MM` (chỉ Tháng), tham số hiện có (`factoryId`, `materialId`, `weekStart`, `from`, `snapshotDate`, `add`, `po`) | hàm thuần đọc, kiểm, dựng tham số (cạnh `weekLink.ts`); sai thì bỏ; ghi bằng thay thế | Chế độ Tuần, Tháng hoặc Bảng; Bảng giữ nguyên |
+| Tuần (xem) | nháp `DraftLine[]` đang có (cùng state với Bảng), `days`, `today` | `tripsFromDraft` (đã có) dựng chuyến; thêm hàm thuần gom chuyến một ngày theo NCC (dùng lại `groupBySupplier` của `dashboard/deliverySchedule.ts` hoặc chuyển về `planTrips.ts`); trạng thái qua `tripStatus` (G3); tổng ngày cộng số có sẵn (`dayTotals`) | 7 cột ngày, thẻ theo NCC; 200 từ `GET /delivery-plans` đã có |
+| Dời chuyến | `lineKey`, ngày nguồn, ngày đích | hàm thuần `moveCell` (chép ý bản FE: cộng dồn đích, ô đích nhập dở thì không dời; làm tròn 3 số lẻ), ghi ngăn xếp hoàn tác; **không gọi API** | nháp đổi hai ô, dải "Đã dời … (chưa lưu)" + Hoàn tác; ghi CSDL chỉ khi "Lưu kế hoạch" (`PUT /delivery-plans` hiện có: 200, 400, 403, 409) |
+| Tháng (xem) | tháng, bộ lọc | `weeksOfMonth` (4 → 6 Thứ 2), `GET /delivery-plans?weekStart=` song song từng tuần (Q-097), cộng tấn, đếm chuyến, bậc đậm nhạt bằng hàm thuần | lưới tháng; tuần lỗi thì ô không hiện số; bấm ngày → `view=week&weekStart=` |
+
+- Chỉ giao diện: `client/src/delivery-plans/` (`WeekView.tsx`, `MonthView.tsx`, `TripDialog.tsx`; hàm thuần `planCalendar.ts`; `DeliveryPlanPage.tsx` sửa để đọc `view`), `client/src/i18n/messages/deliveryPlans.ts`. **Không chạm** `server/`, `database/`, khung chi tiết cặp (`AC-POS-01.29`, `.33` giữ nguyên, đo lại).
+- Danh sách (GV-08): Tuần, Tháng là lịch; lọc, tìm dùng bộ lọc chung (mục 6, Q-023); không phân trang.
+- Kéo thả HTML5 gốc, không thêm thư viện (`DANH-SACH-CONG-NGHE-XIN-DUYET.md` không đổi); thay thế cho cảm ứng và bàn phím: hộp chi tiết chuyến + "Dời sang ngày…" (WCAG 2.5.7).
+- Test phải có (tên ca chứa mã AC; test thuần ở `server/tests/unit/` như `deliveryPlanExportSnapshot.test.ts`): gom NCC và thứ tự; trạng thái gọi `tripStatus`; `moveCell` (cộng dồn, ô nhập dở, cùng ngày, ngoài 0 → 6); hoàn tác nhiều bước; đọc và dựng URL `view`, `month`; bậc đậm nhạt; tuần tải lỗi không thành số 0; mặc định theo Q-095; không có `draggable` khi thiếu `delivery-plan.edit`; quét tĩnh (không `localStorage`, không so `received` với `planned` ngoài `tripStatus`). Đo trên API giả (xem `AC-DEL-03.12`, `.13`): không cuộn ngang ở 375, 768, 1280 px; số đo thật ghi vào PR.
