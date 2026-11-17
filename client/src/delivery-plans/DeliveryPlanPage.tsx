@@ -22,8 +22,12 @@ import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type P
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
 import { OverPoBanner } from './OverPoBanner';
 import { exportPlanXlsx, planExportFileName } from './planExport';
-import { tripsFromDraft } from './planTrips';
+import { tripsFromDraft, type Trip } from './planTrips';
 import { SnapshotDialog } from './SnapshotDialog';
+import { MonthView } from './MonthView';
+import { TripDialog } from './TripDialog';
+import { dm, WeekView } from './WeekView';
+import { monthGrid, moveTrip, parseMonth, parseViewMode, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
 import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
@@ -106,6 +110,15 @@ export function DeliveryPlanPage() {
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  // US-DEL-03: chế độ xem nằm trên URL (`view`, Q-095 mặc định Tuần); nháp dùng chung giữa ba chế độ.
+  const mode: ViewMode = parseViewMode(searchParams.get('view'));
+  const month = parseMonth(searchParams.get('month'), todayIn(timeZone));
+  const [moves, setMoves] = useState<MoveRecord[]>([]); // lịch sử dời chuyến để Hoàn tác (AC-DEL-03.5); bỏ khi tải lại lưới
+  const [moveInfo, setMoveInfo] = useState<{ tons: string; day: string; received: string | null } | 'blocked' | null>(null);
+  const [openTrip, setOpenTrip] = useState<Trip | null>(null);
+  const [monthWeeks, setMonthWeeks] = useState<Record<string, PlanWeek | null>>({});
+  const [monthLoading, setMonthLoading] = useState(false);
+  const [monthReload, setMonthReload] = useState(0);
   const navigate = useNavigate();
   // Vào từ chi tiết cặp ở Vị thế (AC-SUP-06.10 → .14): tham số URL chỉ đọc MỘT lần lúc mở trang, sai định dạng thì bỏ.
   const [link] = useState(() => parseDeliveryPlanLink(searchParams));
@@ -189,6 +202,9 @@ export function DeliveryPlanPage() {
         setConflict(false);
         setSuggestion(null);
         setSuggestNotes([]);
+        setMoves([]);
+        setMoveInfo(null);
+        setOpenTrip(null);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -201,17 +217,82 @@ export function DeliveryPlanPage() {
     return () => controller.abort();
   }, [linkReady, weekRequest, factoryId, materialId, reloadKey]);
 
+  // Chế độ Tháng (AC-DEL-03.9, Q-097): gọi GET /delivery-plans?weekStart= hiện có song song cho từng tuần chạm tháng; một tuần lỗi chỉ làm ô của tuần đó báo lỗi.
+  useEffect(() => {
+    if (mode !== 'month' || !linkReady) return;
+    const controller = new AbortController();
+    const mondays = weeksOfMonth(month);
+    setMonthLoading(true);
+    Promise.all(
+      mondays.map((w) =>
+        getWeek({ weekStart: w, factoryId, materialId }, controller.signal).then(
+          (r): [string, PlanWeek | null] => [w, r],
+          (): [string, PlanWeek | null] => [w, null],
+        ),
+      ),
+    ).then((pairs) => {
+      if (controller.signal.aborted) return;
+      setMonthWeeks(Object.fromEntries(pairs));
+      setMonthLoading(false);
+    });
+    return () => controller.abort();
+  }, [mode, linkReady, month, factoryId, materialId, monthReload]);
+
   const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
   const dirty = changed > 0;
   const filter = useMemo(() => ({ supplierId, search }), [supplierId, search]);
   const filtering = isFiltering(filter);
   const view = useMemo(() => visibleLines(draft, filter), [draft, filter]);
   const totals = useMemo(() => dayTotals(view.rows), [view.rows]);
+  const monthData = useMemo(() => monthGrid(month, monthWeeks, filter), [month, monthWeeks, filter]);
+  const monthFailed = useMemo(() => weeksOfMonth(month).filter((w) => monthWeeks[w] === null || (!monthLoading && monthWeeks[w] === undefined)).length, [month, monthWeeks, monthLoading]);
   const editable = canEdit && !loadError && week !== null;
   const weekStart = week?.weekStart ?? weekRequest;
   const today = todayIn(timeZone);
   // Chuyến của lưới ĐANG THẤY (dòng sau lọc, kể cả nháp "Đề xuất" và ô chưa lưu) cho nút Xuất Excel (US-DEL-01); không tính lại gì (G3).
   const exportTrips = useMemo(() => (week ? tripsFromDraft(view.rows, week.days, today, baseline) : []), [week, view.rows, today, baseline]);
+
+  /** Đổi chế độ xem: ghi `view` (và `month`) lên URL bằng thay thế, giữ mọi tham số khác (AC-DEL-03.11). Nháp không mất. */
+  function setMode(next: ViewMode, opts: { month?: string; weekStart?: string } = {}) {
+    const params = withViewParams(searchParams, next, next === 'month' ? (opts.month ?? month) : undefined);
+    if (opts.weekStart) params.set('weekStart', opts.weekStart);
+    setSearchParams(params, { replace: true });
+    setMoveInfo(null);
+  }
+
+  /** Dời chuyến = đổi hai ô của nháp (AC-DEL-03.4); chưa ghi CSDL cho tới khi Lưu. */
+  function handleMove(lineKey: string, from: number, to: number) {
+    const r = moveTrip(draft, lineKey, from, to);
+    if (!r) {
+      setMoveInfo('blocked');
+      return;
+    }
+    setDraft(r.rows);
+    setMoves((m) => [...m, r.record]);
+    setNotice(null);
+    setMoveInfo({ tons: tons(r.record.tons), day: `${dp.weekdaysLong[to]} ${dm(week?.days[to] ?? '')}`, received: r.record.received > 0 ? tons(r.record.received) : null });
+  }
+
+  function undoLastMove() {
+    const rec = moves[moves.length - 1];
+    if (!rec) return;
+    setDraft((d) => undoMove(d, rec));
+    setMoves((m) => m.slice(0, -1));
+    setMoveInfo(null);
+  }
+
+  /** Bấm ngày ở lưới Tháng → chế độ Tuần của tuần chứa ngày đó; tuần khác thì hỏi bỏ nháp như đổi tuần (AC-DEL-03.10). */
+  function pickMonthDay(iso: string) {
+    const target = mondayOf(iso);
+    if (target === weekStart) return setMode('week', { weekStart: target });
+    guard(() => {
+      setWeekRequest(target);
+      setMode('week', { weekStart: target });
+    });
+  }
+
+  /** Đổi tháng ở lưới Tháng (chỉ xem nên không cần hỏi nháp). */
+  const gotoMonth = (ym: string) => setMode('month', { month: ym });
 
   /** Đổi tuần hoặc phạm vi (nhà máy, nguyên liệu) khi còn thay đổi chưa lưu: hỏi trước (mất bản nháp). Lọc NCC và tìm không tải lại nên không cần hỏi. */
   function guard(change: () => void) {
@@ -444,13 +525,13 @@ export function DeliveryPlanPage() {
                 )}
               </Button>
             )}
-            <Button disabled={!week || exportTrips.length === 0 || exporting} onClick={() => void exportExcel()} title={dp.xlsx.title}>
+            <Button disabled={!week || mode === 'month' || exportTrips.length === 0 || exporting} onClick={() => void exportExcel()} title={dp.xlsx.title}>
               {dp.xlsx.button}
             </Button>
-            <Button disabled={!week || (week.lines.length === 0 && !factoryId && !materialId)} onClick={() => setSnapshotOpen(true)} title={dp.snap.buttonTitle}>
+            <Button disabled={!week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId)} onClick={() => setSnapshotOpen(true)} title={dp.snap.buttonTitle}>
               {dp.snap.button}
             </Button>
-            {canEdit && (
+            {canEdit && mode !== 'month' && (
             <>
               <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
                 {suggesting ? dp.suggesting : dp.suggest}
@@ -507,6 +588,50 @@ export function DeliveryPlanPage() {
         </Field>
       </FilterCard>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label={dp.calendar.modeGroup} className="inline-flex gap-1">
+          {(['week', 'month', 'table'] as const).map((m) => (
+            <Button key={m} variant={mode === m ? 'primary' : 'secondary'} aria-pressed={mode === m} onClick={() => mode !== m && setMode(m)}>
+              {dp.calendar[m]}
+            </Button>
+          ))}
+        </div>
+        {mode === 'month' && (
+          <div className="flex items-center gap-1">
+            <Button aria-label={dp.calendar.monthView.prev} onClick={() => gotoMonth(shiftMonth(month, -1))}>
+              ‹
+            </Button>
+            <span className="min-w-28 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+              {dp.calendar.monthView.title(month.slice(5, 7), month.slice(0, 4))}
+            </span>
+            <Button aria-label={dp.calendar.monthView.next} onClick={() => gotoMonth(shiftMonth(month, 1))}>
+              ›
+            </Button>
+            <Button disabled={month === today.slice(0, 7)} onClick={() => gotoMonth(today.slice(0, 7))}>
+              {dp.calendar.monthView.thisMonth}
+            </Button>
+          </div>
+        )}
+      </div>
+      {mode === 'month' && dirty && (
+        <p role="status" className={ALERT_INFO}>
+          {dp.calendar.monthView.unsavedBanner(fmt.int(changed))}
+        </p>
+      )}
+      {moveInfo === 'blocked' && (
+        <p role="alert" className={ALERT_ERROR}>
+          {dp.calendar.cannotMove}
+        </p>
+      )}
+      {moveInfo !== null && moveInfo !== 'blocked' && (
+        <div role="status" className={`${ALERT_INFO} flex flex-wrap items-center justify-between gap-2`}>
+          <div>
+            <p>{dp.calendar.moved(moveInfo.tons, moveInfo.day)}</p>
+            {moveInfo.received !== null && <p className="text-xs">{dp.calendar.movedReceived(moveInfo.received)}</p>}
+          </div>
+          <Button onClick={undoLastMove}>{dp.calendar.undo}</Button>
+        </div>
+      )}
       {filtering && !loadError && week !== null && (
         <div role="status" className={`${ALERT_INFO} flex flex-wrap items-center justify-between gap-2`}>
           <div>
@@ -550,10 +675,16 @@ export function DeliveryPlanPage() {
       )}
 
       <Card title={dp.grid.title} band bodyClassName="p-0" busy={loading}>
-        {loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
-        {!loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
-        {allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
-        {!loading && !loadError && view.rows.length > 0 && (
+        {mode === 'month' && (
+          <MonthView ym={month} grid={monthData} todayIso={today} loading={monthLoading} failedWeeks={monthFailed} onPickDay={pickMonthDay} onReload={() => setMonthReload((k) => k + 1)} />
+        )}
+        {mode !== 'month' && loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
+        {mode === 'week' && !loading && !loadError && week !== null && (
+          <WeekView trips={exportTrips} days={week.days} todayIso={today} canEdit={editable} hideSupplier={supplierId !== ''} onOpen={setOpenTrip} onMove={handleMove} />
+        )}
+        {mode === 'table' && !loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
+        {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
+        {mode === 'table' && !loading && !loadError && view.rows.length > 0 && (
           // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
           <div ref={gridRef} role="region" aria-label={dp.grid.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
             <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
@@ -621,6 +752,18 @@ export function DeliveryPlanPage() {
         )}
       </Card>
 
+      {openTrip && week && (
+        <TripDialog
+          trip={openTrip}
+          days={week.days}
+          canEdit={editable}
+          onMove={(to) => {
+            handleMove(openTrip.lineKey, openTrip.day, to);
+            setOpenTrip(null);
+          }}
+          onClose={() => setOpenTrip(null)}
+        />
+      )}
       {snapshotOpen && week && <SnapshotDialog weekStart={week.weekStart} todayIso={today} timeZone={timeZone} unsaved={dirty} onClose={() => setSnapshotOpen(false)} />}
       {adding && (
         <AddLineDialog

@@ -16,6 +16,7 @@ import { API_DOCS_LINK, MENU, visibleMenu } from './menu';
 import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
+import { QuickSearch } from './QuickSearch';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -81,6 +82,8 @@ export function AppLayout() {
           {/* Thanh bên ẩn thì khối logo đi theo, để vẫn thấy nhận diện (AC-LAY-02.3). */}
           {isMd && sidebarMode === 'hidden' && <BrandLogo height={28} />}
           <Breadcrumb />
+
+          <QuickSearch items={items} wide={isLg} blocked={drawerOpen} />
 
           <div className="flex shrink-0 items-center gap-2">
             <UserMenu

@@ -1,0 +1,273 @@
+// Kế hoạch giao chế độ Tuần và Tháng (US-DEL-03, M07): gom NCC, dời chuyến, hoàn tác, URL, lưới tháng, trạng thái qua `tripStatus` (G3).
+// client/src/delivery-plans/planCalendar.ts là hàm thuần nên chạy được ở đây (như deliveryPlanView.test.ts). Đáp án tính tay ghi cạnh từng ca.
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+type Cells = string[];
+interface Line {
+  key: string;
+  factoryId: number;
+  factoryCode: string;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  supplierId: number;
+  supplierCode: string;
+  supplierName: string;
+  poNumber: string | null;
+  note: string | null;
+  cells: Cells;
+  received: number[];
+  short: number[] | null;
+  hints?: Record<number, unknown>;
+}
+interface Trip {
+  lineKey: string;
+  day: number;
+  tons: number;
+  factoryCode: string;
+  materialCode: string;
+  materialName: string;
+  supplierCode: string;
+  supplierName: string;
+  poNumber: string | null;
+}
+interface Mod {
+  parseViewMode(v: string | null): 'week' | 'month' | 'table';
+  parseMonth(v: string | null, today: string): string;
+  shiftMonth(ym: string, n: number): string;
+  withViewParams(p: URLSearchParams, mode: string, month?: string): URLSearchParams;
+  groupDay(trips: Trip[], day: number): { supplierCode: string; tons: number; trips: Trip[] }[];
+  dayCounts(trips: Trip[]): { count: number[]; tons: number[] };
+  moveTrip(rows: Line[], key: string, from: number, to: number): { rows: Line[]; record: { tons: number; received: number } } | null;
+  undoMove(rows: Line[], rec: unknown): Line[];
+  otherDays(day: number): number[];
+  weeksOfMonth(ym: string): string[];
+  heatLevel(v: number, max: number): number;
+  monthGrid(ym: string, weeks: Record<string, unknown>, f: { supplierId: string; search: string }): { lead: number; cells: { iso: string; day: number; tons: number; trips: number; error: boolean; level: number }[] };
+}
+const clientDir = path.resolve(__dirname, '../../../client/src/delivery-plans');
+const m = (await import(/* @vite-ignore */ pathToFileURL(path.join(clientDir, 'planCalendar.ts')).href)) as Mod;
+
+const line = (key: string, cells: Cells, over: Partial<Line> = {}): Line => ({
+  key,
+  factoryId: 1,
+  factoryCode: 'BD',
+  materialId: 10,
+  materialCode: 'M1',
+  materialName: 'Vật liệu 1',
+  supplierId: 5,
+  supplierCode: 'S1',
+  supplierName: 'NCC một',
+  poNumber: null,
+  note: null,
+  cells,
+  received: Array(7).fill(0),
+  short: [0, 0, 0, 0, 0, 0, 0],
+  ...over,
+});
+const E = ['', '', '', '', '', '', ''];
+const cells = (o: Record<number, string>) => E.map((_, i) => o[i] ?? '');
+const trip = (day: number, tons: number, supplierCode: string, materialCode = 'M1', factoryCode = 'BD', poNumber: string | null = null): Trip => ({
+  lineKey: `${supplierCode}${materialCode}`,
+  day,
+  tons,
+  factoryCode,
+  materialCode,
+  materialName: materialCode,
+  supplierCode,
+  supplierName: `NCC ${supplierCode}`,
+  poNumber,
+});
+
+describe('AC-DEL-03.2: gom chuyến một ngày theo NCC', () => {
+  it('NCC tăng dần theo mã; trong nhóm theo mã NL, nhà máy, PO (không PO trước); tổng nhóm là cộng số có sẵn', () => {
+    const g = m.groupDay([trip(2, 1.1, 'S2'), trip(2, 0.2, 'S1', 'M2'), trip(2, 0.3, 'S1', 'M1', 'BD', 'PO2'), trip(2, 0.4, 'S1', 'M1', 'BD', null), trip(3, 9, 'S1')], 2);
+    expect(g.map((x) => x.supplierCode)).toEqual(['S1', 'S2']);
+    expect(g[0].trips.map((t) => `${t.materialCode}|${t.poNumber ?? ''}`)).toEqual(['M1|', 'M1|PO2', 'M2|']);
+    expect(g[0].tons).toBe(0.9); // 0.2 + 0.3 + 0.4
+    expect(g[1].tons).toBe(1.1);
+  });
+  it('AC-DEL-03.1: số chuyến và tổng tấn từng ngày (0 → 6), ngày trống = 0', () => {
+    const c = m.dayCounts([trip(0, 1.25, 'S1'), trip(0, 2.5, 'S2'), trip(6, 0.001, 'S1')]);
+    expect(c.count).toEqual([2, 0, 0, 0, 0, 0, 1]);
+    expect(c.tons).toEqual([3.75, 0, 0, 0, 0, 0, 0.001]);
+  });
+});
+
+describe('AC-DEL-03.4: dời chuyến = đổi hai ô của cùng dòng', () => {
+  it('chuyển sang ô trống: nguồn để trống, đích nhận số', () => {
+    const r = m.moveTrip([line('a', cells({ 1: '2.5' }))], 'a', 1, 3)!;
+    expect(r.rows[0].cells).toEqual(cells({ 3: '2.5' }));
+    expect(r.record.tons).toBe(2.5);
+  });
+  it('đích đã có số thì cộng dồn, làm tròn 3 số lẻ (0.1 + 0.2 = 0.3)', () => {
+    const r = m.moveTrip([line('a', cells({ 0: '0.1', 4: '0.2' }))], 'a', 0, 4)!;
+    expect(r.rows[0].cells[4]).toBe('0.3');
+    expect(r.rows[0].cells[0]).toBe('');
+  });
+  it('chấp nhận dấu phẩy thập phân', () => {
+    const r = m.moveTrip([line('a', cells({ 0: '1,5' }))], 'a', 0, 2)!;
+    expect(r.rows[0].cells[2]).toBe('1.5');
+  });
+  it('không dời (null): cùng ngày, ngày ngoài 0 → 6, không có dòng, nguồn trống, nguồn sai, đích nhập dở', () => {
+    const rows = [line('a', cells({ 1: '2', 2: 'abc' }))];
+    expect(m.moveTrip(rows, 'a', 1, 1)).toBeNull();
+    expect(m.moveTrip(rows, 'a', 1, 7)).toBeNull();
+    expect(m.moveTrip(rows, 'a', -1, 2)).toBeNull();
+    expect(m.moveTrip(rows, 'zz', 1, 2)).toBeNull();
+    expect(m.moveTrip(rows, 'a', 0, 2)).toBeNull(); // nguồn trống
+    expect(m.moveTrip(rows, 'a', 2, 3)).toBeNull(); // nguồn không phải số
+    expect(m.moveTrip(rows, 'a', 1, 2)).toBeNull(); // đích nhập dở
+  });
+  it('không đụng dòng khác và không đổi số đã nhận (BR-26b)', () => {
+    const a = line('a', cells({ 1: '2' }), { received: [0, 1.5, 0, 0, 0, 0, 0] });
+    const b = line('b', cells({ 1: '7' }));
+    const r = m.moveTrip([a, b], 'a', 1, 2)!;
+    expect(r.rows[1]).toBe(b);
+    expect(r.rows[0].received).toEqual([0, 1.5, 0, 0, 0, 0, 0]);
+  });
+  it('Q-096: ghi lại tấn đã nhận của ô nguồn để báo "chuyến đã nhận X t"', () => {
+    const a = line('a', cells({ 1: '2' }), { received: [0, 1.5, 0, 0, 0, 0, 0] });
+    expect(m.moveTrip([a], 'a', 1, 2)!.record.received).toBe(1.5);
+    expect(m.moveTrip([line('a', cells({ 1: '2' }))], 'a', 1, 2)!.record.received).toBe(0);
+  });
+  it('ghi chú đề xuất đi theo ô được dời', () => {
+    const a = line('a', cells({ 1: '2' }), { hints: { 1: { milestoneDate: 'x' } } });
+    const r = m.moveTrip([a], 'a', 1, 4)!;
+    expect(r.rows[0].hints).toEqual({ 4: { milestoneDate: 'x' } });
+  });
+});
+
+describe('AC-DEL-03.5: hoàn tác trả đúng hai ô', () => {
+  it('dời rồi hoàn tác = trạng thái cũ; ô khác sửa sau đó giữ nguyên', () => {
+    const a = line('a', cells({ 0: '0.1', 4: '0.2', 5: '9' }), { hints: { 0: { k: 1 } } });
+    const moved = m.moveTrip([a], 'a', 0, 4)!;
+    const edited = moved.rows.map((r) => ({ ...r, cells: r.cells.map((c, i) => (i === 6 ? '3' : c)) }));
+    const undone = m.undoMove(edited, moved.record)[0];
+    expect(undone.cells).toEqual(cells({ 0: '0.1', 4: '0.2', 5: '9', 6: '3' }));
+    expect(undone.hints).toEqual({ 0: { k: 1 } });
+  });
+  it('nhiều bước theo thứ tự ngược về đúng ban đầu', () => {
+    const a = line('a', cells({ 1: '2' }));
+    const s1 = m.moveTrip([a], 'a', 1, 2)!;
+    const s2 = m.moveTrip(s1.rows, 'a', 2, 5)!;
+    const back = m.undoMove(m.undoMove(s2.rows, s2.record), s1.record);
+    expect(back[0].cells).toEqual(a.cells);
+  });
+  it('dòng đã bị xóa thì hoàn tác không đổi gì', () => {
+    const s = m.moveTrip([line('a', cells({ 1: '2' }))], 'a', 1, 2)!;
+    expect(m.undoMove([], s.record)).toEqual([]);
+  });
+});
+
+describe('AC-DEL-03.6: danh sách "Dời sang ngày…"', () => {
+  it('sáu ngày còn lại theo thứ tự cột', () => {
+    expect(m.otherDays(2)).toEqual([0, 1, 3, 4, 5, 6]);
+    expect(m.otherDays(0)).toHaveLength(6);
+  });
+});
+
+describe('AC-DEL-03.11: URL chế độ xem (Q-095 mặc định Tuần)', () => {
+  it('đọc view: hợp lệ giữ nguyên, thiếu hoặc sai → week', () => {
+    expect(m.parseViewMode('table')).toBe('table');
+    expect(m.parseViewMode('month')).toBe('month');
+    expect(m.parseViewMode(null)).toBe('week');
+    expect(m.parseViewMode('grid')).toBe('week');
+    expect(m.parseViewMode('')).toBe('week');
+  });
+  it('đọc month: yyyy-MM hợp lệ, sai → tháng chứa hôm nay', () => {
+    expect(m.parseMonth('2026-12', '2026-11-17')).toBe('2026-12');
+    expect(m.parseMonth('2026-13', '2026-11-17')).toBe('2026-11');
+    expect(m.parseMonth('abc', '2026-11-17')).toBe('2026-11');
+    expect(m.parseMonth(null, '2026-11-17')).toBe('2026-11');
+  });
+  it('dựng URL giữ tham số khác, month chỉ có ở Tháng, không đụng add/po', () => {
+    const p = new URLSearchParams('factoryId=2&weekStart=2026-11-16&from=position&add=1&po=P1&month=2026-10');
+    const week = m.withViewParams(p, 'week');
+    expect(week.get('view')).toBe('week');
+    expect(week.has('month')).toBe(false);
+    expect(week.get('factoryId')).toBe('2');
+    expect(week.get('add')).toBe('1');
+    expect(week.get('po')).toBe('P1');
+    expect(m.withViewParams(p, 'month', '2026-12').get('month')).toBe('2026-12');
+    expect(p.get('view')).toBeNull(); // không sửa bản gốc
+  });
+  it('tháng trước và sau, qua năm', () => {
+    expect(m.shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(m.shiftMonth('2026-12', 1)).toBe('2027-01');
+  });
+});
+
+describe('AC-DEL-03.9: lưới tháng', () => {
+  const week = (monday: string, lines: unknown[]) => ({ weekStart: monday, days: [], lastUpdatedAt: null, lines });
+  const pl = (supplierId: number, planned: (number | null)[], over: Record<string, unknown> = {}) => ({
+    factoryId: 1, factoryCode: 'BD', materialId: 1, materialCode: 'M1', materialName: 'V1', supplierId, supplierCode: `S${supplierId}`, supplierName: `NCC ${supplierId}`, poNumber: null, note: null, planned, received: Array(7).fill(0), short: Array(7).fill(0), plannedTotal: 0, receivedTotal: 0, shortTotal: 0, ...over,
+  });
+  it('tuần chạm tháng 11/2026: 1/11/2026 là Chủ nhật → 5 tuần Thứ 2 từ 26/10 đến 23/11 và 30/11', () => {
+    expect(m.weeksOfMonth('2026-11')).toEqual(['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30']);
+    expect(m.weeksOfMonth('2026-02')).toEqual(['2026-01-26', '2026-02-02', '2026-02-09', '2026-02-16', '2026-02-23']);
+  });
+  it('cộng tấn và đếm chuyến theo ngày; ô trống = 0 chuyến; số ô đệm đầu = thứ của ngày 1', () => {
+    const weeks: Record<string, unknown> = {};
+    for (const w of m.weeksOfMonth('2026-11')) weeks[w] = week(w, []);
+    // Thứ 2 16/11 (cột 0) và Thứ 4 18/11 (cột 2)
+    weeks['2026-11-16'] = week('2026-11-16', [pl(1, [1.5, null, 2, null, null, null, null]), pl(2, [0.5, null, null, null, null, null, null])]);
+    const g = m.monthGrid('2026-11', weeks, { supplierId: '', search: '' });
+    expect(g.lead).toBe(6); // 1/11/2026 là Chủ nhật
+    expect(g.cells).toHaveLength(30);
+    const d16 = g.cells[15];
+    expect(d16).toMatchObject({ iso: '2026-11-16', tons: 2, trips: 2, error: false, level: 4 }); // 1.5 + 0.5; ngày nhiều nhất
+    expect(g.cells[17]).toMatchObject({ iso: '2026-11-18', tons: 2, trips: 1 });
+    expect(g.cells[0]).toMatchObject({ tons: 0, trips: 0, level: 0 });
+  });
+  it('lọc NCC và Tìm theo bộ lọc chung của trang', () => {
+    const weeks: Record<string, unknown> = {};
+    for (const w of m.weeksOfMonth('2026-11')) weeks[w] = week(w, []);
+    weeks['2026-11-16'] = week('2026-11-16', [pl(1, [1.5, ...Array(6).fill(null)]), pl(2, [0.5, ...Array(6).fill(null)])]);
+    expect(m.monthGrid('2026-11', weeks, { supplierId: '2', search: '' }).cells[15]).toMatchObject({ tons: 0.5, trips: 1 });
+    expect(m.monthGrid('2026-11', weeks, { supplierId: '', search: 'ncc 1' }).cells[15]).toMatchObject({ tons: 1.5, trips: 1 });
+  });
+  it('AC-DEL-03.10: tuần tải lỗi (null) hoặc chưa tải → ô báo lỗi, không phải số 0 giả', () => {
+    const weeks: Record<string, unknown> = {};
+    for (const w of m.weeksOfMonth('2026-11')) weeks[w] = week(w, []);
+    weeks['2026-11-16'] = null;
+    delete weeks['2026-11-23'];
+    const g = m.monthGrid('2026-11', weeks, { supplierId: '', search: '' });
+    expect(g.cells[15].error).toBe(true); // 16/11
+    expect(g.cells[22].error).toBe(true); // 23/11
+    expect(g.cells[8].error).toBe(false); // 9/11
+  });
+  it('bậc đậm nhạt: 0 khi trống, 1 → 4 theo tỉ lệ so với ngày nhiều nhất', () => {
+    // tỉ lệ so với max = 4: 0 → 0; 0.9 (0.225) → 1; 1 (0.25) → 2; 2 (0.5) → 3; 3 (0.75) → 4; 5 (vượt) → 4
+    expect([0, 0.9, 1, 2, 3, 5].map((v) => m.heatLevel(v, 4))).toEqual([0, 1, 2, 3, 4, 4]);
+    expect(m.heatLevel(1, 0)).toBe(0);
+  });
+});
+
+describe('AC-DEL-03.3: trạng thái chuyến chỉ qua tripStatus (G3)', () => {
+  const read = (f: string) => fs.readFileSync(path.join(clientDir, f), 'utf8');
+  const files = ['WeekView.tsx', 'MonthView.tsx', 'TripDialog.tsx', 'planCalendar.ts'].filter((f) => fs.existsSync(path.join(clientDir, f)));
+  it('các file chế độ Tuần/Tháng có mặt', () => {
+    expect(files).toEqual(expect.arrayContaining(['WeekView.tsx', 'MonthView.tsx', 'TripDialog.tsx', 'planCalendar.ts']));
+  });
+  it('không so received với planned/tons ở các file này (trạng thái do tripStatus ở planTrips.ts)', () => {
+    for (const f of files) {
+      const src = read(f).replace(/\/\/.*$/gm, '');
+      expect(src, f).not.toMatch(/received\s*(>=|<=|>|<|===)\s*(trip\.)?(tons|planned)/);
+      expect(src, f).not.toMatch(/(tons|planned)\s*(>=|<=|>|<|===)\s*(trip\.)?received/);
+    }
+  });
+  it('AC-DEL-03.4: kéo thả HTML5 gốc, thẻ chỉ draggable khi được sửa; không thêm thư viện kéo thả', () => {
+    const w = read('WeekView.tsx');
+    expect(w).toMatch(/draggable=\{canEdit\}/);
+    expect(w).toMatch(/onDragStart/);
+    const pkg = fs.readFileSync(path.resolve(__dirname, '../../../client/package.json'), 'utf8');
+    expect(pkg).not.toMatch(/dnd|sortable|react-beautiful/);
+  });
+  it('AC-ALL-04.7: không dùng kho trình duyệt ở các file mới', () => {
+    for (const f of files) expect(read(f), f).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
+  });
+});

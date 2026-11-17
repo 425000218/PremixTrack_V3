@@ -89,14 +89,14 @@ Số chỗ cần dọn (đo 03/11/2026, phiên điều phối; đếm lại theo
 | Font không có file hợp lệ hoặc giấy phép chưa rõ | Dừng phần font, báo chủ dự án cung cấp; tạm dùng `system-ui` (vẫn đạt AC khác) |
 | Logo chỉ có webp, có thể mờ khi phóng, quyền dùng chưa rà | Dùng đúng kích thước gốc, nhận bản SVG/PNG trong suốt; ghi quyền logo vào danh sách rà trước khi public |
 
-## Đề xuất: "Tìm nhanh màn hình" (Ctrl K) ở thanh trên (chủ dự án yêu cầu 17/11/2026; chờ duyệt, chưa code)
+## Đề xuất: "Tìm nhanh màn hình" (Ctrl K) ở thanh trên (chủ dự án yêu cầu và duyệt 17/11/2026, PR #156; đang code)
 
 Nguồn: bản FE `components/QuickSearch.tsx` (chỉ đọc). Story, AC: US-LAY-07 `AC-LAY-07.1` → `.8` (thêm cuối mục US-LAY, sau `AC-LAY-06.1`). Chỉ giao diện; không API, SP, quyền, khóa `localStorage` (`AC-ALL-04.7` giữ nguyên). Màu và bo viền chỉ qua token hiện có.
 
 | Chức năng | Input | Processing | Output |
 |---|---|---|---|
 | Danh sách mục được phép | `MENU` (`layout/menu.ts`), `can` | `visibleMenu(MENU, can)` (đã có, cùng nguồn thanh bên); không khai báo danh sách thứ hai | Chỉ màn có quyền; Tài liệu API không nằm trong danh sách |
-| Lọc | chuỗi gõ, tên mục VI và EN, tên nhóm | hàm thuần `filterQuickSearch` (dự kiến `layout/quickSearch.ts`): bỏ dấu, `đ` = `d`, không phân biệt hoa thường; khớp cả hai ngôn ngữ; rỗng = tất cả theo thứ tự menu | Danh sách xếp theo thứ tự menu; không kết quả → "Không có màn hình phù hợp" |
+| Lọc | chuỗi gõ, tên mục VI và EN, tên nhóm | hàm thuần `filterQuickSearch` (dự kiến `layout/quickSearchLogic.ts`): bỏ dấu, `đ` = `d`, không phân biệt hoa thường; khớp cả hai ngôn ngữ; rỗng = tất cả theo thứ tự menu | Danh sách xếp theo thứ tự menu; không kết quả → "Không có màn hình phù hợp" |
 | Ô và danh sách (`layout/QuickSearch.tsx` dự kiến, gắn vào thanh trên 52px) | Ctrl K / ⌘K, ↓ ↑, Enter, Esc, bấm ngoài | mẫu ARIA combobox (`aria-activedescendant`); không mở khi có hộp thoại hoặc ngăn kéo (`modalStack`); Enter chuyển trang như mục thanh bên | Điều khiển hoàn toàn bằng bàn phím; Esc đóng và trả tiêu điểm |
 
 - Bố cục: từ 1024px ô 256px kèm nhãn phím; dưới 1024px nút biểu tượng ≥ 40px mở ô phủ hàng breadcrumb; thanh trên giữ 52px một hàng, không cuộn ngang ở 375/768/1280px (`AC-LAY-05.1`, `AC-ALL-07.6`).

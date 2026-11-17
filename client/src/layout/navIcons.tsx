@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { NavIconName } from './menu';
 
-export type UiIconName = NavIconName | 'menu' | 'close' | 'panelLeftClose' | 'panelLeftOpen' | 'chevronDown' | 'key';
+export type UiIconName = NavIconName | 'menu' | 'close' | 'panelLeftClose' | 'panelLeftOpen' | 'chevronDown' | 'key' | 'search';
 
 const PATHS: Record<UiIconName, ReactNode> = {
   dashboard: (
@@ -102,6 +102,12 @@ const PATHS: Record<UiIconName, ReactNode> = {
     </>
   ),
   chevronDown: <path d="M6 9l6 6 6-6" />,
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5L21 21" />
+    </>
+  ),
   key: (
     <>
       <circle cx="8" cy="15" r="4" />
