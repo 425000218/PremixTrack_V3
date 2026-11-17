@@ -350,3 +350,20 @@ describe('AC-SUP-13.9: hai mục điều chuyển ở chi tiết cặp đóng m�
     expect(body).toContain('const transferEmptyParts = hasTransferSection ? [] : [');
   });
 });
+
+describe('AC-SUP-13.8: hộp đổi trạng thái không giữ lỗi của lựa chọn cũ (sửa sau kiểm production 17/11/2026)', () => {
+  const src = read('transfers/TransferRequestDialogs.tsx');
+  const dialog = src.slice(src.indexOf('export function ChangeTransferStatusDialog'));
+
+  it('đổi lựa chọn trạng thái thì xóa lỗi đang hiện (vd "cần nhập số TO" sau khi chọn "Đã hủy")', () => {
+    expect(dialog).toMatch(/onChange=\{\(\) => \{\s*setStatus\(a\);\s*setError\(null\);/);
+  });
+
+  it('gõ số TO thì xóa lỗi "cần nhập số TO"', () => {
+    expect(dialog).toMatch(/setTransferNumber\(e\.target\.value\);\s*setError\(null\);/);
+  });
+
+  it('vẫn chặn MATCHED khi chưa có số TO trước khi gọi API', () => {
+    expect(dialog).toContain("if (status === 'MATCHED' && transferNumber.trim() === '') return setError(held((m) => m.transferRequests.dialog.toRequired));");
+  });
+});

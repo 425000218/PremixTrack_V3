@@ -8,6 +8,8 @@ import type { TransferRequestRecord, TransferWorkbookBuilder } from '../../ports
 
 export const EXPORT_SHEET_NAME = 'De nghi dieu chuyen';
 export const EXPORT_HEADERS = ['Mã đề nghị', 'Ngày tạo', 'Nhà máy cho', 'Nhà máy nhận', 'Mã NL', 'Tên NL', 'Số lượng (kg)', 'Ngày cần', 'Trạng thái', 'Số TO'] as const;
+/** Cột "Trạng thái" ghi chữ tiếng Việt như tiêu đề cột, không ghi mã (người nhận file là người tạo TO trên D365, không dùng mã của ứng dụng). */
+export const STATUS_TEXT: Record<TransferRequestRecord['requestStatus'], string> = { SENT: 'Đã gửi', MATCHED: 'Đã khớp TO', EXPIRED: 'Hết hạn', CANCELLED: 'Đã hủy' };
 
 const text = (v: string | null): XLSX.CellObject | null => (v === null || v === '' ? null : { t: 's', v });
 const date = (v: string): XLSX.CellObject => ({ t: 'n', v: excelSerial(v), z: DATE_FORMAT });
@@ -28,7 +30,7 @@ export function buildTransferWorkbook(requests: readonly TransferRequestRecord[]
       text(q.materialName),
       { t: 'n', v: q.requestedQtyKg },
       date(q.needByDate),
-      text(q.requestStatus),
+      text(STATUS_TEXT[q.requestStatus] ?? q.requestStatus),
       text(q.matchedTransferNumber),
     ];
     row.forEach((cell, c) => put(i + 1, c, cell));
