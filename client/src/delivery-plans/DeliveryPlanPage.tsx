@@ -27,7 +27,7 @@ import { SnapshotDialog } from './SnapshotDialog';
 import { MonthView } from './MonthView';
 import { TripDialog } from './TripDialog';
 import { dm, WeekView } from './WeekView';
-import { monthGrid, moveTrip, parseMonth, parseViewMode, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
+import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
 import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
@@ -113,6 +113,7 @@ export function DeliveryPlanPage() {
   // US-DEL-03: chế độ xem nằm trên URL (`view`, Q-095 mặc định Tuần); nháp dùng chung giữa ba chế độ.
   const mode: ViewMode = parseViewMode(searchParams.get('view'));
   const month = parseMonth(searchParams.get('month'), todayIn(timeZone));
+  const heading = modeHeading(dp, mode);
   const [moves, setMoves] = useState<MoveRecord[]>([]); // lịch sử dời chuyến để Hoàn tác (AC-DEL-03.5); bỏ khi tải lại lưới
   const [moveInfo, setMoveInfo] = useState<{ tons: string; day: string; received: string | null } | 'blocked' | null>(null);
   const [openTrip, setOpenTrip] = useState<Trip | null>(null);
@@ -496,7 +497,7 @@ export function DeliveryPlanPage() {
 
   return (
     <section className="flex flex-col gap-2">
-      <PageHeader title={dp.title} subtitle={dp.subtitle} />
+      <PageHeader title={dp.title} subtitle={heading.subtitle} />
 
       {/* Khung lọc dùng chung với Vị thế (AC-SUP-06.8): tuần luôn hiện; nhà máy, NL, NCC, tìm gập sau "Bộ lọc (n)" dưới 640px; nút hành động luôn hiện. Dính đầu trang từ md. */}
       <FilterCard
@@ -674,7 +675,7 @@ export function DeliveryPlanPage() {
         </div>
       )}
 
-      <Card title={dp.grid.title} band bodyClassName="p-0" busy={loading}>
+      <Card title={heading.title} band bodyClassName="p-0" busy={loading}>
         {mode === 'month' && (
           <MonthView ym={month} grid={monthData} todayIso={today} loading={monthLoading} failedWeeks={monthFailed} onPickDay={pickMonthDay} onReload={() => setMonthReload((k) => k + 1)} />
         )}
@@ -686,7 +687,7 @@ export function DeliveryPlanPage() {
         {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
         {mode === 'table' && !loading && !loadError && view.rows.length > 0 && (
           // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
-          <div ref={gridRef} role="region" aria-label={dp.grid.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
+          <div ref={gridRef} role="region" aria-label={heading.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
             <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
               <thead className="text-left text-primary">
                 <tr>
