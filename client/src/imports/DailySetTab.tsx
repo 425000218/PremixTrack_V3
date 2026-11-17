@@ -7,10 +7,16 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { DropZone } from './DropZone';
 import { ErpPullCard } from './ErpPullCard';
+import { FolderPullCard } from './FolderPullCard';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
 import {
   getErpStatus,
+  getFolderDates,
+  importFolderDailySet,
+  previewFolderDailySet,
+  type FolderDate,
+  type FolderDailySetPreview,
   importDailySet,
   importErpDailySet,
   previewDailySet,
@@ -24,9 +30,10 @@ import {
 } from './importsApi';
 import { IssueTable } from './IssueTable';
 
-type Busy = 'preview' | 'commit' | 'erp' | null;
-/** Bộ file đang xem trước lấy từ ERP (B3): ghi lại ngày và SHA-256 để gửi khi ghi. Không lẫn với file chọn bằng nút hoặc thả. */
-interface ErpSource {
+type Busy = 'preview' | 'commit' | 'erp' | 'folder' | null;
+/** Bộ file đang xem trước lấy từ ERP (B3) hoặc thư mục máy chủ (B2): ghi lại ngày và SHA-256 để gửi khi ghi. Không lẫn với file chọn bằng nút hoặc thả. */
+interface PullSource {
+  kind: 'erp' | 'folder';
   date: string;
   checksums: Record<string, string>;
 }
@@ -51,13 +58,19 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const [confirmBackfill, setConfirmBackfill] = useState(false);
   const [erpStatus, setErpStatus] = useState<ErpStatus | null>(null);
   const [erpDate, setErpDate] = useState('');
-  const [erpSource, setErpSource] = useState<ErpSource | null>(null);
+  const [source, setSource] = useState<PullSource | null>(null);
+  const [folderDates, setFolderDates] = useState<FolderDate[] | null>(null);
+  const [folderDate, setFolderDate] = useState('');
+  const [folderIgnored, setFolderIgnored] = useState<{ name: string; reason: string }[]>([]);
 
   useEffect(() => {
     let alive = true;
     getErpStatus()
       .then((st) => alive && setErpStatus(st))
       .catch(() => undefined); // không lấy được trạng thái thì ẩn khối ERP, nạp bằng file vẫn dùng bình thường
+    getFolderDates()
+      .then((list) => alive && setFolderDates(list))
+      .catch(() => undefined); // lỗi quyền hoặc đọc đĩa: ẩn khối thư mục, các cách nạp khác vẫn dùng được
     return () => {
       alive = false;
     };
@@ -72,7 +85,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   }
   function acceptFiles(next: File[]) {
     setFiles(next);
-    setErpSource(null); // đổi sang nguồn file thì bản xem trước từ ERP không còn đúng
+    setSource(null);
+    setFolderIgnored([]); // đổi sang nguồn file thì bản xem trước từ ERP không còn đúng
     setPreview(null); // đổi bộ file thì bản xem trước cũ không còn đúng
     setResult(null);
     setError(null);
@@ -90,7 +104,29 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
       setFiles([]);
       if (inputRef.current) inputRef.current.value = '';
       setPreview(p);
-      setErpSource({ date: p.erp.date, checksums: Object.fromEntries(p.erp.files.map((f) => [f.type, f.sha256])) });
+      setFolderIgnored([]);
+      setSource({ kind: 'erp', date: p.erp.date, checksums: Object.fromEntries(p.erp.files.map((f) => [f.type, f.sha256])) });
+    } catch (err) {
+      const view = describeError(err);
+      if (view) setError(view);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** B2: đọc thư mục ngày ở máy chủ rồi xem trước (không ghi). Thay bộ file đã chọn bằng nút, nếu có. */
+  async function pullFromFolder(date: string) {
+    setBusy('folder');
+    setError(null);
+    setResult(null);
+    setConfirmBackfill(false);
+    try {
+      const p: FolderDailySetPreview = await previewFolderDailySet(date);
+      setFiles([]);
+      if (inputRef.current) inputRef.current.value = '';
+      setPreview(p);
+      setFolderIgnored(p.folder.ignored);
+      setSource({ kind: 'folder', date: p.folder.date, checksums: Object.fromEntries(p.folder.files.map((f) => [f.type, f.sha256])) });
     } catch (err) {
       const view = describeError(err);
       if (view) setError(view);
@@ -100,8 +136,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   }
 
   async function run(kind: Exclude<Busy, null>) {
-    if (erpSource && kind === 'preview') return pullFromErp(erpSource.date);
-    if (files.length === 0 && !erpSource) return;
+    if (source && kind === 'preview') return source.kind === 'erp' ? pullFromErp(source.date) : pullFromFolder(source.date);
+    if (files.length === 0 && !source) return;
     setBusy(kind);
     setError(null);
     try {
@@ -110,10 +146,16 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         setConfirmBackfill(false);
         setPreview(await previewDailySet(files));
       } else {
-        setResult(erpSource ? await importErpDailySet(erpSource.date, erpSource.checksums, confirmBackfill) : await importDailySet(files, confirmBackfill));
+        setResult(
+          source?.kind === 'erp'
+            ? await importErpDailySet(source.date, source.checksums, confirmBackfill)
+            : source?.kind === 'folder'
+              ? await importFolderDailySet(source.date, source.checksums, confirmBackfill)
+              : await importDailySet(files, confirmBackfill),
+        );
         setPreview(null);
         setFiles([]);
-        setErpSource(null);
+        setSource(null);
         setConfirmBackfill(false);
         if (inputRef.current) inputRef.current.value = '';
       }
@@ -147,17 +189,18 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             className={FILE_INPUT_CLASS}
             aria-label={d.fileLabel}
           />
-          <Button disabled={(files.length === 0 && !erpSource) || busy !== null} onClick={() => run('preview')}>
+          <Button disabled={(files.length === 0 && !source) || busy !== null} onClick={() => run('preview')}>
             {busy === 'preview' ? t.imports.common.previewing : t.imports.common.preview}
           </Button>
           <Button variant="primary"
-            disabled={(files.length === 0 && !erpSource) || !preview?.canCommit || backfillBlocked || busy !== null}
+            disabled={(files.length === 0 && !source) || !preview?.canCommit || backfillBlocked || busy !== null}
             onClick={() => run('commit')}
           >
             {busy === 'commit' ? t.imports.common.writing : t.imports.common.writeData}
           </Button>
         </div>
         </DropZone>
+        <FolderPullCard dates={folderDates} value={folderDate} onChange={setFolderDate} busy={busy === 'folder'} disabled={busy !== null} onPull={() => pullFromFolder(folderDate)} />
         <ErpPullCard status={erpStatus} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
         {files.length > 0 && (
           <ul className="list-disc pl-5 text-xs text-fg-muted" aria-label={d.selectedFiles}>
@@ -169,12 +212,24 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         {files.length > 0 && !preview && !error && <p className="text-xs text-fg-muted">{d.hintPreview}</p>}
       </Card>
 
-      {error && <ErrorAlert error={error} onRetry={() => (erpSource || files.length > 0 ? run('preview') : erpDate ? pullFromErp(erpDate) : undefined)} disabled={(files.length === 0 && !erpSource && erpDate === '') || busy !== null} />}
+      {error && <ErrorAlert error={error} onRetry={() => (source || files.length > 0 ? run('preview') : folderDate ? pullFromFolder(folderDate) : erpDate ? pullFromErp(erpDate) : undefined)} disabled={(files.length === 0 && !source && erpDate === '' && folderDate === '') || busy !== null} />}
 
       {preview && (
         <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} band bodyClassName="flex flex-col gap-3 p-4">
 
-          {erpSource && <p className="text-xs text-fg-muted">{d.erp.sourceNote(erpStatus?.host ?? '', date(erpSource.date))}</p>}
+          {source?.kind === 'erp' && <p className="text-xs text-fg-muted">{d.erp.sourceNote(erpStatus?.host ?? '', date(source.date))}</p>}
+          {source?.kind === 'folder' && (
+            <div className="flex flex-col gap-1 text-xs text-fg-muted">
+              <p>{d.folder.sourceNote(date(source.date))}</p>
+              {folderIgnored.length > 0 && (
+                <ul className="list-disc pl-5" aria-label={d.folder.ignoredTitle}>
+                  {folderIgnored.map((i) => (
+                    <li key={i.name}>{d.folder.ignored(i.name, d.folder.reason[i.reason as keyof typeof d.folder.reason] ?? i.reason)}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           {preview.setErrors.length > 0 && (
             <div className={ALERT_ERROR} role="alert">

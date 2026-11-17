@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, **`AC-SUP-04.16 → .23` (B2 quét thư mục ngày; `ĐÃ DUYỆT 17/11/2026`, mục 13)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -74,3 +74,20 @@ Story/AC: `US-SUP-04`, `AC-SUP-04.5 → .15`. BR: BR-15, BR-15d, BR-15e, BR-17, 
 **Đã code (17/11/2026):** B1: `client/src/imports/DropZone.tsx`, `dropLogic.ts`; B3: `domain/erpExports.ts`, `infrastructure/erp-export-client.ts`, `services/erp-daily-set.service.ts`, `controllers/erp-import.controller.ts`, `dto/erp-import.dto.ts`, giao diện `ErpPullCard.tsx`. Lỗi mới 413/502/503/504 ở `common/errors.ts`. Test: `unit/importDropZone.test.ts`, `unit/erpExportClient.test.ts`, `unit/erpDailySetService.test.ts`, mục "B3" của `e2e/daily-set-import.e2e.test.ts`.
 
 **Test phải có (tên ca mang mã AC):** `AC-SUP-04.10`: host lạ trong `date`/`type` bị từ chối, redirect (kể cả cùng host) → lỗi, không gọi lần hai; `AC-SUP-04.11`: khóa có ở header đi, không ở phản hồi/lỗi/log; `AC-SUP-04.12`: quá 20 MB (cả khi `Content-Length` nói dối), timeout, 5xx, sai SHA-256, thân không phải xlsx; `AC-SUP-04.13`: thiếu loại; `AC-SUP-04.9`: ghi đi qua `ImportDailySetService` (spy) và lệch checksum → 409; `AC-SUP-04.14`: 401/403. Server ERP giả dựng bằng `http.createServer` trong test; thử thêm với MOCK_SV chạy local nếu có. Giao diện: ca logic thuần cho nhận file thả (đuôi, cỡ, một/nhiều file); đo 375/768/1280, Sáng/Tối, VI/EN.
+
+## 13. Đề xuất B2 quét thư mục ngày `<ddmmyy>` ở máy chủ (`ĐÃ DUYỆT 17/11/2026`; Q-098, Q-099 `CONFIRMED`)
+Story/AC: `US-SUP-04`, `AC-SUP-04.16 → .23`. BR: BR-15, BR-15d, BR-15e, BR-17, BR-21, BR-22, BR-38; US-SUP-12 (không đụng thư mục lưu file gốc). Quyền: `import.run` (phạm vi `ALL`), không thêm mã quyền. Hướng do chủ dự án chọn 17/11/2026: thư mục ở máy chủ, không dùng File System Access API. Không đổi SP, schema.
+
+| Chức năng | Input | Processing | Output (HTTP) |
+|---|---|---|---|
+| Danh sách ngày `GET /imports/folder/dates` | không | Đọc `IMPORT_RAW_DIR`, giữ thư mục tên đúng 6 chữ số hợp lệ `ddmmyy`, đếm file .xlsx nhận diện loại; 60 ngày mới nhất | 200 `[{date, folder, fileCount}]`; 401, 403; 503 gốc không đọc được |
+| Xem trước `POST /imports/folder/daily-set/preview` | body `{date}` (YYYY-MM-DD) | Đổi `ddmmyy`; `realpath` trong gốc; chỉ file thường `.xlsx` ≤ 20 MB, chữ ký ZIP; nhận diện loại theo tên; đưa vào **cùng `PreviewDailySetService`** | 200 như xem trước bộ 5 file + `folder.files`, `folder.ignored`; 400 ngày sai; 404 chưa có thư mục; 401, 403; 503 |
+| Ghi `POST /imports/folder/daily-set` | `{date, confirmBackfill, checksums}` | Đọc lại thư mục, so SHA-256 (lệch → 409), đưa vào **cùng `ImportDailySetService`**; nhật ký nguồn `FOLDER` | 201 như `POST /imports/daily-set`; 400; 404; 409 (nạp bù, thư mục đã đổi); 401, 403 |
+
+**Kiến trúc:** Controller `folder-import.controller.ts` + DTO (`date`, `checksums`; không nhận đường dẫn) → Service `folder-daily-set.service.ts` → cổng `DailySetFolderPort` (`ports.ts`) → `infrastructure/local-daily-folder.ts` (`fs/promises`, `realpath`, `lstat`). Phần "ghép bộ file nguồn → xem trước / ghi, so checksum" của B3 (`erp-daily-set.service.ts`) tách thành hàm dùng chung cho hai nguồn, không đổi hành vi B3 (test B3 giữ nguyên). `domain/` chỉ thêm hàm thuần: đổi `YYYY-MM-DD` ↔ `ddmmyy`, kiểm tên thư mục, chọn file hợp lệ. Giới hạn cỡ, chữ ký ZIP dùng lại `hasZipSignature`, `MAX_UPLOAD_BYTES`.
+
+**Cấu hình:** không thêm biến (dùng `IMPORT_RAW_DIR`, Q-098). Production: người vận hành chép file vào `/opt/DataImport_premixtrack_v3/imports/<ddmmyy>/` (container đọc ở `/app/storage_data/imports/<ddmmyy>/`, chủ 1001:1001 hoặc đọc được bởi uid 1001).
+
+**Đã code (17/11/2026):** B2: `domain/dailyFolder.ts`, `infrastructure/local-daily-folder.ts`, `services/folder-daily-set.service.ts`, `services/daily-set-source.ts` (so checksum dùng chung với B3), `controllers/folder-import.controller.ts`, `dto/folder-import.dto.ts`, giao diện `FolderPullCard.tsx`. Test: `unit/localDailyFolder.test.ts`, `unit/folderDailySetService.test.ts`, `unit/folderPullUi.test.ts`, mục "B2" của `e2e/daily-set-import.e2e.test.ts`.
+
+**Test phải có (tên ca mang mã AC):** `AC-SUP-04.18`: `..`, đường dẫn tuyệt đối, thư mục ngày là symlink ra ngoài, file symlink (dùng thư mục tạm của test; ca symlink bỏ qua khi hệ điều hành không cho tạo); `AC-SUP-04.19`: file lạ, `~$`, `.xls`, quá 20 MB, không phải ZIP, hai file cùng loại; `AC-SUP-04.20`: thiếu thư mục (404), thiếu loại, ngày sai, gốc không đọc được; `AC-SUP-04.17`: ghi đi qua `ImportDailySetService`, checksum lệch → 409; `AC-SUP-04.21`: 401/403 trước mọi lần đọc đĩa; `AC-SUP-04.22`: sau xem trước và ghi, thư mục ngày không đổi (liệt kê, kích thước, thời gian sửa), thư mục `ONHAND/`, `_tmp/` không vào danh sách. Giao diện: logic thuần; đo 375/768/1280, Sáng/Tối, VI/EN.

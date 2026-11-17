@@ -459,3 +459,31 @@ export interface ErpExportPort {
 }
 
 export const ERP_EXPORT_CLIENT = Symbol('ErpExportPort');
+
+/** B2 (AC-SUP-04.16 → .22): thư mục ngày `<ddmmyy>` dưới IMPORT_RAW_DIR ở máy chủ. Chỉ đọc; client không chỉ định đường dẫn. */
+export interface DailyFolderFile {
+  type: import('./domain/dailySet.js').DailySetType;
+  fileName: string;
+  size: number;
+  sha256: string;
+  content: Uint8Array;
+}
+
+export interface DailyFolderIgnored {
+  name: string;
+  reason: import('./domain/dailyFolder.js').FolderIgnoreReason;
+}
+
+export interface DailyFolderContent {
+  files: DailyFolderFile[];
+  ignored: DailyFolderIgnored[];
+}
+
+export interface DailyFolderPort {
+  /** Thư mục ngày hợp lệ (tên `ddmmyy` đúng lịch), mới nhất trước, tối đa 60; kèm số file nhận diện được. 503 khi gốc không đọc được. */
+  listDates(): Promise<{ date: string; folder: string; fileCount: number }[]>;
+  /** Đọc thư mục của một ngày (YYYY-MM-DD). 404 khi chưa có; 503 khi không đọc được. */
+  read(date: string): Promise<DailyFolderContent>;
+}
+
+export const DAILY_FOLDER = Symbol('DailyFolderPort');

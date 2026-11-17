@@ -69,14 +69,14 @@ export function checkErpListing(list: readonly ErpExportEntry[]): ErpListingChec
   return { byType, problems };
 }
 
-/** Q-094: `checksums` của lần xem trước phải khớp bộ vừa tải về; trả danh sách loại lệch (rỗng = khớp). Thiếu hoặc sai dạng → 400. */
-export function diffChecksums(expected: unknown, actual: ReadonlyMap<ErpType, string>): ErpType[] {
+/** Q-094 (dùng chung cho thư mục B2, `allowedKeys` là khóa hợp lệ của nguồn): `checksums` của lần xem trước phải khớp bộ vừa tải về; trả danh sách loại lệch (rỗng = khớp). Thiếu hoặc sai dạng → 400. */
+export function diffChecksums(expected: unknown, actual: ReadonlyMap<ErpType, string>, allowedKeys: readonly string[] = ERP_TYPES): ErpType[] {
   if (typeof expected !== 'object' || expected === null || Array.isArray(expected)) {
     throw new ValidationError('Thiếu checksums của bản xem trước', [{ field: 'checksums', message: 'Thiếu checksums của bản xem trước' }]);
   }
   const exp = expected as Record<string, unknown>;
   for (const [k, v] of Object.entries(exp)) {
-    if (!(k in ERP_TYPE_TO_DAILY_SET) || typeof v !== 'string' || !SHA_RE.test(v)) {
+    if (!allowedKeys.includes(k) || typeof v !== 'string' || !SHA_RE.test(v)) {
       throw new ValidationError('checksums sai dạng', [{ field: 'checksums', message: `Khóa ${k} không hợp lệ` }]);
     }
   }
