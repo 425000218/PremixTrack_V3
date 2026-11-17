@@ -42,6 +42,16 @@ export function withViewParams(params: URLSearchParams, mode: ViewMode, month?: 
   return next;
 }
 
+/** Tiêu đề khối, mô tả đầu trang và nhãn vùng cuộn theo chế độ (AC-DEL-03.11): chỉ chọn khóa chữ, không đổi hành vi. `dp` là `t.deliveryPlans`. */
+export function modeHeading(
+  dp: { subtitle: string; grid: { title: string; scrollAria: string }; calendar: { heading: Record<'week' | 'month', { title: string; subtitle: string }> } },
+  mode: ViewMode,
+): { title: string; subtitle: string; scrollAria: string } {
+  if (mode === 'table') return { title: dp.grid.title, subtitle: dp.subtitle, scrollAria: dp.grid.scrollAria };
+  const h = dp.calendar.heading[mode];
+  return { title: h.title, subtitle: h.subtitle, scrollAria: h.title };
+}
+
 // ---------- Tuần ----------
 
 export interface DayGroup<T extends Trip = Trip> {

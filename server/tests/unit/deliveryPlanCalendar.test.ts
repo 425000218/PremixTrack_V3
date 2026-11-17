@@ -35,6 +35,7 @@ interface Trip {
   poNumber: string | null;
 }
 interface Mod {
+  modeHeading(dp: unknown, mode: string): { title: string; subtitle: string; scrollAria: string };
   parseViewMode(v: string | null): 'week' | 'month' | 'table';
   parseMonth(v: string | null, today: string): string;
   shiftMonth(ym: string, n: number): string;
@@ -244,6 +245,27 @@ describe('AC-DEL-03.9: lưới tháng', () => {
     // tỉ lệ so với max = 4: 0 → 0; 0.9 (0.225) → 1; 1 (0.25) → 2; 2 (0.5) → 3; 3 (0.75) → 4; 5 (vượt) → 4
     expect([0, 0.9, 1, 2, 3, 5].map((v) => m.heatLevel(v, 4))).toEqual([0, 1, 2, 3, 4, 4]);
     expect(m.heatLevel(1, 0)).toBe(0);
+  });
+});
+
+describe('AC-DEL-03.11: tiêu đề, mô tả và nhãn vùng cuộn theo chế độ', () => {
+  const dictPath = path.resolve(__dirname, '../../../client/src/i18n/dictionary.ts');
+  it('Bảng giữ nguyên chữ cũ; Tuần và Tháng có tiêu đề riêng, VI và EN, không còn "lưới kế hoạch tuần"', async () => {
+    const { MESSAGES } = (await import(/* @vite-ignore */ pathToFileURL(dictPath).href)) as { MESSAGES: Record<'vi' | 'en', { deliveryPlans: { subtitle: string; grid: { title: string; scrollAria: string } } }> };
+    for (const lang of ['vi', 'en'] as const) {
+      const dp = MESSAGES[lang].deliveryPlans;
+      const table = m.modeHeading(dp, 'table');
+      expect(table).toEqual({ title: dp.grid.title, subtitle: dp.subtitle, scrollAria: dp.grid.scrollAria });
+      const week = m.modeHeading(dp, 'week');
+      const month = m.modeHeading(dp, 'month');
+      expect(new Set([table.title, week.title, month.title]).size).toBe(3);
+      expect(new Set([table.subtitle, week.subtitle, month.subtitle]).size).toBe(3);
+      expect(week.scrollAria).toBe(week.title);
+      expect(month.subtitle).toMatch(lang === 'vi' ? /đã lưu/ : /[Ss]aved/);
+    }
+    const vi = MESSAGES.vi.deliveryPlans;
+    expect(m.modeHeading(vi, 'week').title).toBe('Lịch giao theo ngày');
+    expect(m.modeHeading(vi, 'month').title).toBe('Lịch giao theo tháng');
   });
 });
 

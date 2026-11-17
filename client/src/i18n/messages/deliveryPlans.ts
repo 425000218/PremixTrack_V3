@@ -173,6 +173,17 @@ export const vi = {
   /** Chế độ Tuần (thẻ theo ngày) và Tháng (US-DEL-03, AC-DEL-03.1 → .14). */
   calendar: {
     modeGroup: 'Chế độ xem',
+    /** Tiêu đề khối, mô tả đầu trang và nhãn vùng cuộn theo chế độ đang chọn (AC-DEL-03.11); Bảng dùng `grid.title`, `subtitle`, `grid.scrollAria`. */
+    heading: {
+      week: {
+        title: 'Lịch giao theo ngày',
+        subtitle: 'Bảy ngày Thứ 2 → Chủ nhật, thẻ chuyến gom theo nhà cung cấp. Kéo thẻ sang ngày khác để dời chuyến (chưa ghi cho tới khi bấm Lưu kế hoạch).',
+      },
+      month: {
+        title: 'Lịch giao theo tháng',
+        subtitle: 'Tổng tấn và số chuyến mỗi ngày của cả tháng. Chỉ gồm kế hoạch đã lưu; bấm một ngày để mở tuần đó.',
+      },
+    },
     week: 'Tuần',
     month: 'Tháng',
     table: 'Bảng',
@@ -407,6 +418,16 @@ export const en: typeof vi = {
   /** Week (day cards) and Month views (US-DEL-03, AC-DEL-03.1 to .14). */
   calendar: {
     modeGroup: 'View mode',
+    heading: {
+      week: {
+        title: 'Delivery schedule by day',
+        subtitle: 'Seven days Monday to Sunday, trip cards grouped by supplier. Drag a card to another day to move the trip (nothing is written until you press Save plan).',
+      },
+      month: {
+        title: 'Delivery schedule by month',
+        subtitle: 'Total tons and trips for each day of the month. Saved plans only; press a day to open that week.',
+      },
+    },
     week: 'Week',
     month: 'Month',
     table: 'Table',
