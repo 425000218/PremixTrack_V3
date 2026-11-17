@@ -193,7 +193,8 @@ describe('AC-POS-01.27: mục rỗng thu thành một dòng', () => {
   const src = read('position/PositionDetailBody.tsx');
 
   it('TO và Phiếu nhận rỗng chung một dòng "tên (0) · tên (0)", không vẽ thẻ và bảng trống', () => {
-    expect(src).toContain('{transitEmpty && receiptsEmpty && emptyLine(`${d.transit.title(0)} · ${d.receipts.title(0)}`)}');
+    // + mục điều chuyển rỗng chung dòng (AC-SUP-13.9)
+    expect(src).toContain("{transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}");
     expect(src).toContain('{!transitEmpty && (\n              <Section title={d.transit.title(transitRows.length)}>');
     expect(src).toContain('{!receiptsEmpty && (\n              <Section title={d.receipts.title(detail.lines.receiptsAfter.length)}>');
     expect(posVi.detail.transit.title(0)).toBe('TO đang đi đường (0)');

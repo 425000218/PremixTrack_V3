@@ -22,6 +22,8 @@ export interface SystemConfigInput {
   usageDeviationPct: number;
   staleDataDays: number;
   transitAlertDays: number;
+  /** Số ngày vận chuyển điều chuyển 0 → 30 (BR-64): ngày cần mặc định của đề nghị điều chuyển = hôm nay + số này. */
+  transferLeadDays: number;
 }
 
 export interface SystemConfig extends SystemConfigInput {

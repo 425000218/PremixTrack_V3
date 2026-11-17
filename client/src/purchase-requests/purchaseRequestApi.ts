@@ -23,6 +23,8 @@ export interface Suggestion {
   baseKg: number;
   poPendingKg: number;
   sentKg: number;
+  /** Tổng đề nghị điều chuyển SENT đến cặp, đã trừ vào gợi ý (BR-62); server tính, giao diện chỉ hiện. */
+  transferInboundKg: number;
   suggestedKg: number;
   stockoutDate: string | null;
   supplierId: number | null;

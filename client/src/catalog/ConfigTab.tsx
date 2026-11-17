@@ -12,7 +12,7 @@ import { FieldBox as Field, Input, Select } from '../ui/Field';
 import { getSystemConfig, saveSystemConfig, type SystemConfig, type SystemConfigInput } from './catalogWriteApi';
 
 type Key = keyof SystemConfigInput;
-type GroupId = 'thresholds' | 'usage' | 'poLate' | 'delivery' | 'flags' | 'stale';
+type GroupId = 'thresholds' | 'usage' | 'poLate' | 'delivery' | 'flags' | 'stale' | 'transferRequest';
 
 /** Khung các nhóm ô: chỉ có mã khóa và thứ tự; chữ (tiêu đề, ghi chú, nhãn, gợi ý) lấy từ từ điển `catalog.config`. */
 const GROUPS: { id: GroupId; fields: Key[] }[] = [
@@ -22,8 +22,10 @@ const GROUPS: { id: GroupId; fields: Key[] }[] = [
   { id: 'delivery', fields: ['deliveryDays', 'bulkDeliveryKg'] },
   { id: 'flags', fields: ['unusedStockDays', 'reorderCoverDays', 'usageDeviationPct'] },
   { id: 'stale', fields: ['staleDataDays', 'transitAlertDays'] },
+  // AC-SUP-13.11: số ngày vận chuyển điều chuyển 0 → 30 (BR-64); chữ ở i18n/messages/transferRequests.ts.
+  { id: 'transferRequest', fields: ['transferLeadDays'] },
 ];
-const HINT_KEYS: Key[] = ['criticalDays', 'actualWindowDays', 'staleDataDays'];
+const HINT_KEYS: Key[] = ['criticalDays', 'actualWindowDays', 'staleDataDays', 'transferLeadDays'];
 const PO_AGE_OPTIONS = ['SNAPSHOT', 'TODAY'] as const;
 
 const ALL_KEYS = GROUPS.flatMap((g) => g.fields);
@@ -39,7 +41,9 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
   const tRef = useRef(t);
   tRef.current = t;
   const c = t.catalog.config;
-  const labelOf = (key: Key): string => c.field[key as keyof typeof c.field] ?? key;
+  const labelOf = (key: Key): string => (key === 'transferLeadDays' ? t.transferRequests.config.leadDays : (c.field[key as keyof typeof c.field] ?? key));
+  const hintOf = (key: Key): string => (key === 'transferLeadDays' ? t.transferRequests.config.leadDaysHint : c.hint[key as keyof typeof c.hint]);
+  const groupText = (id: GroupId) => (id === 'transferRequest' ? t.transferRequests.config.group : c.group[id]);
   const canEdit = can(user, 'system-config.edit');
   const [config, setConfig] = useState<SystemConfig | null>(null);
   const [form, setForm] = useState<Record<Key, string> | null>(null);
@@ -138,11 +142,11 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
       )}
       {GROUPS.map((g) => (
         <fieldset key={g.id} className="flex flex-col gap-2 rounded border border-line p-3">
-          <legend className="px-1 text-sm font-semibold text-primary">{c.group[g.id].title}</legend>
-          <p className="text-xs text-fg-muted">{c.group[g.id].note}</p>
+          <legend className="px-1 text-sm font-semibold text-primary">{groupText(g.id).title}</legend>
+          <p className="text-xs text-fg-muted">{groupText(g.id).note}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.fields.map((key) => (
-              <Field key={key} label={labelOf(key)} hint={HINT_KEYS.includes(key) ? c.hint[key as keyof typeof c.hint] : undefined}>
+              <Field key={key} label={labelOf(key)} hint={HINT_KEYS.includes(key) ? hintOf(key) : undefined}>
                 {key === 'poAgeReference' ? (
                   <Select value={form[key]} disabled={!canEdit} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
                     {PO_AGE_OPTIONS.map((v) => (

@@ -1,7 +1,7 @@
 // Màn hình "Điều chuyển (TO)" (plan TASK-TO, US-TO-01, US-TO-02): danh sách theo dòng (số TO, nguyên liệu), lọc, tìm,
 // sắp xếp, phân trang Tất cả / 50 / 20 / 10. Chỉ đọc. Lọc, cắt trang và phạm vi nhà máy đều do API xử lý.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions } from '../catalog/catalogApi';
@@ -15,6 +15,9 @@ import { MaterialCell } from '../ui/MaterialCell';
 import { listTransfers, type LineDisplayStatus, type TransferLine } from './transferApi';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
+import { TabPanel, Tabs } from '../ui/Tabs';
+import { TransferRequestsTab } from './TransferRequestsTab';
+import { canViewTransferRequests, tabFromUrl, type TransferTab } from './transferRequestLogic';
 
 const STATUS_CLASS: Record<LineDisplayStatus, string> = {
   NOT_SHIPPED: 'border border-line-strong bg-surface-muted text-fg',
@@ -50,7 +53,8 @@ interface Filters {
 
 const NO_FILTERS: Filters = { status: '', fromFactoryId: '', toFactoryId: '', inTransitOnly: false, shippedFrom: '', shippedTo: '' };
 
-export function TransferListPage() {
+/** Tab "Danh sách TO" (tra cứu, chỉ đọc). */
+function TransferOrdersTab() {
   const { t, fmt } = useI18n();
   // Chữ lỗi dự phòng đọc qua ref để đổi ngôn ngữ không làm effect tải lại dữ liệu.
   const tRef = useRef(t);
@@ -239,9 +243,7 @@ export function TransferListPage() {
       : t.transfers.list.emptyNoData;
 
   return (
-    <section className="flex flex-col gap-2">
-      <PageHeader title={t.transfers.list.title} subtitle={t.transfers.list.subtitle} />
-
+    <div className="flex flex-col gap-2">
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{localizeApiMessage(error)}</span>
@@ -267,6 +269,52 @@ export function TransferListPage() {
           filters={filterControls}
         />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Màn "Điều chuyển" (US-TO-01, US-SUP-13): tab "Danh sách TO" (tra cứu) và tab "Đề nghị điều chuyển" (F09). Tab đang mở ghi vào URL (?tab=requests,
+ * AC-SUP-13.9). Người không có `transfer-request.view` không thấy tab và trang không gọi API đề nghị (AC-SUP-13.10).
+ */
+export function TransferListPage() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const canRequests = canViewTransferRequests(user);
+  const [params, setParams] = useSearchParams();
+  const tab = tabFromUrl(params, canRequests);
+  const tr = t.transferRequests;
+
+  function openTab(key: TransferTab) {
+    setParams(key === 'orders' ? {} : { tab: key }, { replace: true });
+  }
+
+  return (
+    <section className="flex flex-col gap-2">
+      <PageHeader title={t.transfers.list.title} subtitle={tab === 'requests' ? tr.page.subtitle : t.transfers.list.subtitle} />
+      {canRequests && (
+        <Tabs
+          label={tr.tabs.label}
+          idPrefix="to"
+          active={tab}
+          onChange={openTab}
+          tabs={[
+            { id: 'orders' as const, label: tr.tabs.orders },
+            { id: 'requests' as const, label: tr.tabs.requests },
+          ]}
+        />
+      )}
+      {tab === 'requests' ? (
+        <TabPanel idPrefix="to" id="requests">
+          <TransferRequestsTab />
+        </TabPanel>
+      ) : canRequests ? (
+        <TabPanel idPrefix="to" id="orders">
+          <TransferOrdersTab />
+        </TabPanel>
+      ) : (
+        <TransferOrdersTab />
+      )}
     </section>
   );
 }
