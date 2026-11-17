@@ -13,8 +13,12 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, JUMP_KEYS, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
+import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
 import { deliveryPlanPath } from './pairLinks';
+import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
+import { canCreateTransferRequest, canViewTransferRequests } from '../transfers/transferRequestLogic';
+import type { TransferSource } from '../transfers/transferRequestApi';
+import { SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -139,10 +143,22 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [notice, setNotice] = useState<((m: typeof t) => string) | null>(null);
   // Lọc bảng TO theo kho đi (Q-061 a): chỉ lọc dữ liệu đã có trên màn hình, không gọi thêm API; '' = tất cả.
   const [transitFrom, setTransitFrom] = useState('');
+  // Đề nghị điều chuyển (F09): dòng nguồn đang mở hộp tạo; mã đề nghị vừa tạo để báo ngay tại mục (AC-SUP-13.3).
+  const [createSource, setCreateSource] = useState<TransferSource | null>(null);
+  const [createdCode, setCreatedCode] = useState<string | null>(null);
+  // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9); mục "đang gửi" tự mở sau khi tạo để thấy dòng vừa tạo.
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const sourcesPanelId = useId();
+  const requestsPanelId = useId();
   useEffect(() => {
     setTransitFrom('');
     setNotice(null);
     setBlockDialog(null);
+    setCreateSource(null);
+    setCreatedCode(null);
+    setSourcesOpen(false);
+    setRequestsOpen(false);
   }, [factoryId, materialId, snapshotDate]);
 
   useEffect(() => {
@@ -180,6 +196,27 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     onChanged?.();
   };
   const drawer = layout === 'drawer';
+  // Hai mục điều chuyển (AC-SUP-13.9, .10): chỉ gọi API khi có quyền (nguồn: create + phạm vi ALL; đang gửi: view). Server kiểm lại (G5).
+  const canSources = canCreateTransferRequest(user);
+  const canRequests = canViewTransferRequests(user);
+  const { sources, requests } = usePairTransfer({
+    factoryId: p?.factoryId ?? 0,
+    materialId: p?.materialId ?? 0,
+    snapshotDate: detail?.snapshotDate ?? '',
+    canSources: canSources && p !== undefined,
+    canRequests: canRequests && p !== undefined,
+    reloadKey,
+  });
+  const sourceList = sources.state === 'ready' ? sources.list : [];
+  const requestList = requests.state === 'ready' ? requests.list : [];
+  const hasTransferSection = sourceList.length > 0 || requestList.length > 0;
+  // Mục rỗng hoặc lỗi tải thu thành một chữ ngắn, gom chung dòng với TO và Phiếu nhận rỗng (AC-POS-01.27).
+  const transferEmptyParts = hasTransferSection ? [] : [
+    ...(sources.state === 'ready' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty] : sources.state === 'error' ? [t.transferRequests.pair.sourcesLoadError] : []),
+    ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsEmpty] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
+  ];
+  const jumpKeys = jumpKeysFor(hasTransferSection);
+  const jumpLabel = (key: JumpKey) => (key === 'transfer' ? t.transferRequests.pair.jump : d.jump[key]);
   // Nút lịch giao (AC-SUP-06.10, .14): chỉ ẩn / hiện; quyền và phạm vi nhà máy do server kiểm khi mở Kế hoạch giao (G5).
   const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
   const planPath = (po: string | null) => (p && detail ? deliveryPlanPath(p, po, detail.snapshotDate) : '#');
@@ -231,9 +268,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
         <>
           {showJumpBar(layout) && (
             <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex gap-1 border-b border-line bg-surface-raised px-3 py-1.5 max-sm:py-px sm:flex-wrap before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
-              {JUMP_KEYS.map((key) => (
+              {jumpKeys.map((key) => (
                 <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-10 whitespace-nowrap px-2.5 lg:min-h-8 text-xs max-sm:min-w-0 max-sm:flex-1 max-sm:px-1">
-                  {d.jump[key]}
+                  {jumpLabel(key)}
                 </Button>
               ))}
             </nav>
@@ -425,7 +462,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             </JumpTarget>
 
             {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}
-            {transitEmpty && receiptsEmpty && emptyLine(`${d.transit.title(0)} · ${d.receipts.title(0)}`)}
+            {transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}
             {transitEmpty && !receiptsEmpty && emptyLine(d.transit.title(0))}
             {!transitEmpty && (
               <Section title={d.transit.title(transitRows.length)}>
@@ -502,6 +539,40 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 <p className="text-xs text-fg-muted">{d.receipts.note}</p>
               </Section>
             )}
+
+            {/* AC-SUP-13.9: hai mục điều chuyển đóng mặc định sau nút "tên (n)" (aria-expanded) để giữ AC-POS-01.29, .33; không dữ liệu thì chữ chung dòng ở trên hoặc dưới đây. */}
+            {!(transitEmpty && receiptsEmpty) && transferEmptyParts.length > 0 && emptyLine(transferEmptyParts.join(' · '))}
+            {hasTransferSection && (
+              <JumpTarget id="transfer">
+                <div className={`flex flex-col ${drawer ? 'gap-2' : 'gap-3'}`}>
+                  {createdCode && (
+                    <p role="status" className={ALERT_OK}>
+                      {t.transferRequests.create.created(createdCode)}
+                    </p>
+                  )}
+                  <TransferToggleRow
+                    sources={sources}
+                    requests={requests}
+                    sourcesOpen={sourcesOpen}
+                    requestsOpen={requestsOpen}
+                    onToggleSources={() => setSourcesOpen((o) => !o)}
+                    onToggleRequests={() => setRequestsOpen((o) => !o)}
+                    sourcesId={sourcesPanelId}
+                    requestsId={requestsPanelId}
+                  />
+                  {sourceList.length > 0 && sourcesOpen && (
+                    <div id={sourcesPanelId}>
+                      <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} />
+                    </div>
+                  )}
+                  {requestList.length > 0 && requestsOpen && (
+                    <div id={requestsPanelId}>
+                      <SentRequestsSection requests={requestList} factoryId={p.factoryId} materialId={p.materialId} compact={drawer} />
+                    </div>
+                  )}
+                </div>
+              </JumpTarget>
+            )}
           </Group>
 
           <Group title={d.group.blocks}>
@@ -573,6 +644,19 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             </JumpTarget>
           </Group>
 
+          {createSource && (
+            <CreateTransferRequestDialog
+              source={createSource}
+              pair={{ toFactoryCode: p.factoryCode, materialCode: p.materialCode, materialName: p.materialName }}
+              onClose={() => setCreateSource(null)}
+              onCreated={(r) => {
+                setCreateSource(null);
+                setCreatedCode(r.requestCode);
+                setRequestsOpen(true); // AC-SUP-13.9: mục "đang gửi" tự mở để thấy dòng vừa tạo
+                changed(); // tải lại chi tiết cặp và hai mục; bảng Vị thế phía sau tải lại số đã tính (gợi ý mua đổi theo BR-62)
+              }}
+            />
+          )}
           {blockDialog?.kind === 'create' && lockPair && (
             <CreateBlockDialog
               pair={lockPair}

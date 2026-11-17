@@ -80,6 +80,7 @@ export function SuggestionDetail({ row }: { row: Suggestion }) {
     { label: sg.col.daily, value: kg(row.dailyKg) },
     { label: sg.col.poPending, value: kg(row.poPendingKg) },
     { label: sg.col.sent, value: kg(row.sentKg) },
+    ...(row.transferInboundKg > 0 ? [{ label: t.transferRequests.suggestion.inbound, value: `${kg(row.transferInboundKg)} (${t.transferRequests.suggestion.inboundHint})` }] : []),
     { label: sg.col.base, value: `${kg(row.baseKg)} ${sg.col.coverCell(row.coverDays)}` },
     { label: sg.col.suggested, value: <strong>{kg(row.suggestedKg)}</strong> },
     { label: pr.col.supplier, value: row.supplierName ?? dash },

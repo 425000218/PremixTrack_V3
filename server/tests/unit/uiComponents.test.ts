@@ -818,7 +818,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(hook, 'không có tableId thì trả đủ cột đúng thứ tự khai báo').toContain('tableId ? applyPrefs(columns, prefs) : [...columns]');
     expect(hook).toContain('if (key) writePrefs(');
     const users = listFiles(clientSrc).filter((f) => read(path.relative(clientSrc, f)).includes('columnsId') && !/ui[\\/](columns|DataTable)/.test(f));
-    expect(users.map(rel).sort()).toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/transfers/TransferListPage.tsx']);
+    expect(users.map(rel).sort()).toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/transfers/TransferListPage.tsx', 'src/transfers/TransferRequestsTab.tsx']);
   });
 
   it('AC-POS-01.6: bộ chọn cột có aria đầy đủ, kéo-thả HTML5 thuần, nút ↑ ↓ cho bàn phím, Esc đóng, tấm sát đáy ở màn hẹp, không thêm thư viện', () => {
@@ -857,7 +857,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(page).toContain('toolbarCard');
     expect(page, 'bộ lọc Mức, Cờ vẫn còn').toContain("setFilter('level', e.target.value)");
     const users = listFiles(clientSrc).filter((f) => /.tsx$/.test(f) && readFileSync(f, 'utf8').includes('toolbarCard')).map(rel);
-    expect(users.sort(), 'Vị thế, Đề nghị mua (AC-SUP-07.7), Tồn bị khóa, Điều chuyển bật thanh lọc dạng thẻ').toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/RequestListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/transfers/TransferListPage.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
+    expect(users.sort(), 'Vị thế, Đề nghị mua (AC-SUP-07.7), Tồn bị khóa, Điều chuyển bật thanh lọc dạng thẻ').toEqual(['src/blocks/BlocksPage.tsx', 'src/position/PositionPage.tsx', 'src/purchase-requests/NeedListTab.tsx', 'src/purchase-requests/RequestListTab.tsx', 'src/purchase-requests/SuggestionsTab.tsx', 'src/transfers/TransferListPage.tsx', 'src/transfers/TransferRequestsTab.tsx', 'src/ui/DataTable.tsx', 'src/ui/FilterCard.tsx']);
   });
 
   it('AC-POS-01.14: dải thẻ mức — 5 thẻ theo thứ tự mức, aria-pressed, số lấy từ API (không tính lại), thẻ Tồn bị khóa không nhấp', async () => {

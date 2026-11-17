@@ -79,7 +79,11 @@ export function projectionEventIndexes(days: readonly ProjectionDayLike[]): numb
 
 /** Các mục của thanh nhảy ở khung trượt (AC-POS-01.28); khóa `data-jump` của vùng đích trong PositionDetailBody. */
 export const JUMP_KEYS = ['stock', 'demand', 'projection', 'orders', 'blocks'] as const;
-export type JumpKey = (typeof JUMP_KEYS)[number];
+export type JumpKey = (typeof JUMP_KEYS)[number] | 'transfer';
+
+/** Thanh nhảy mục: thêm "transfer" (trước "blocks") chỉ khi hai mục điều chuyển có dữ liệu để nhảy tới (AC-SUP-13.9); không dữ liệu thì thanh y như cũ. */
+export const jumpKeysFor = (hasTransferSection: boolean): readonly JumpKey[] =>
+  hasTransferSection ? [...JUMP_KEYS.filter((k) => k !== 'blocks'), 'transfer', 'blocks'] : JUMP_KEYS;
 
 /** Thanh nhảy mục và đệm gọn chỉ ở khung trượt; trang đầy đủ giữ như cũ (AC-POS-01.28, .29). */
 export const showJumpBar = (layout: 'page' | 'drawer'): boolean => layout === 'drawer';

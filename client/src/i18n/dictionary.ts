@@ -16,6 +16,7 @@ import * as layout from './messages/layout';
 import * as position from './messages/position';
 import * as purchaseRequests from './messages/purchaseRequests';
 import * as roles from './messages/roles';
+import * as transferRequests from './messages/transferRequests';
 import * as transfers from './messages/transfers';
 import * as users from './messages/users';
 import type { Language } from './storage';
@@ -33,6 +34,7 @@ export const MESSAGES = {
     imports: imports.vi,
     blocks: blocks.vi,
     transfers: transfers.vi,
+    transferRequests: transferRequests.vi,
     users: users.vi,
     roles: roles.vi,
     audit: audit.vi,
@@ -52,6 +54,7 @@ export const MESSAGES = {
     imports: imports.en,
     blocks: blocks.en,
     transfers: transfers.en,
+    transferRequests: transferRequests.en,
     users: users.en,
     roles: roles.en,
     audit: audit.en,

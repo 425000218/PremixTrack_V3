@@ -1,6 +1,6 @@
 # M14 — `transfer-request` (F09 Đề nghị điều chuyển)
 
-Gói module v1.0 (16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện chưa làm (TR-UI).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
+Gói module v1.0 (16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện xong (TR-UI, 17/11/2026; còn kiểm trên production sau deploy).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
 
 ## 1. Story và AC
 SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25a của M08).
@@ -28,7 +28,7 @@ Migration 009 (`database/migrations/009_transfer_request.sql`, soạn ở task T
 `transfer-request.view` (4 vai trò), `.create`, `.status`, `.export` (ADMIN, PLANNER). Đề xuất nguồn, tạo, đổi trạng thái, xuất: thêm điều kiện phạm vi ALL (đề xuất lộ tồn của nhà máy khác). Xem: ASSIGNED chỉ thấy đề nghị có bên cho hoặc bên nhận thuộc nhà máy gán (BR-66).
 
 ## 6. Danh sách (GV-08)
-Tab "Đề nghị điều chuyển": phân trang Tất cả / 50 / 20 / 10, sắp xếp, lọc (trạng thái, nhà máy cho, nhà máy nhận), tìm (mã, mã nguyên liệu), ở cả API (SP) lẫn giao diện.
+Hai mục ở chi tiết cặp đóng mặc định sau nút đếm số "Nguồn điều chuyển (n)", "Đề nghị điều chuyển (n)" (aria-expanded; chủ dự án chốt 17/11/2026 để giữ AC-POS-01.29, AC-POS-01.33); mục "đang gửi" tự mở sau khi tạo. Tab "Đề nghị điều chuyển": phân trang Tất cả / 50 / 20 / 10, sắp xếp, lọc (trạng thái, nhà máy cho, nhà máy nhận), tìm (mã, mã nguyên liệu), ở cả API (SP) lẫn giao diện.
 
 ## 7. Audit
 Tạo đề nghị, đổi trạng thái (giá trị cũ và mới), sửa `TransferLeadDays`. Xem và xuất: không.
