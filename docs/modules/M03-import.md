@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐỀ XUẤT 17/11/2026`, mục 12)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -53,8 +53,8 @@ Domain: `dailySet`, `forecast`, `poReceipt`, `qualityChecks`, `rowIssue`, `trans
 
 SP mới/đổi: `usp_Forecast_PreviewReplace` (08/11/2026, Q-077: xem trước nêu nhà máy trong file và số dòng sẽ thay, AC-SUP-03.4), `usp_Import_Forecast` (đổi), `usp_Forecast_ListVersions`, `usp_Forecast_ListSelections`, `usp_Forecast_SelectFinal`; bảng `cfg_Forecast_Selection` (migration 007, chưa tạo). Quyền: `import.view`, `import.run`, không thêm mã. Lệnh SQL cần chủ dự án duyệt chạy: plan mục 4.4.
 
-## 12. Đề xuất B1 kéo thả, B3 lấy bộ file từ ERP giả lập (`ĐỀ XUẤT 17/11/2026`, chờ chủ dự án duyệt; Q-090 → Q-094)
-Chưa code. Story/AC: `US-SUP-04`, `AC-SUP-04.5 → .15`. BR: BR-15, BR-15d, BR-15e, BR-17, BR-21, BR-22, BR-38; US-SUP-12 (lưu file gốc). Quyền: `import.run` (phạm vi `ALL`), không thêm mã quyền. Flow: UF-02 (bước nhận file đổi nguồn, các bước sau giữ nguyên). Ngoài phạm vi: quét thư mục `ddmmyy` (B2); nạp Master, Forecast từ ERP (Q-093).
+## 12. Đề xuất B1 kéo thả, B3 lấy bộ file từ ERP giả lập (`ĐÃ DUYỆT 17/11/2026`; Q-090 → Q-094 `CONFIRMED`)
+Story/AC: `US-SUP-04`, `AC-SUP-04.5 → .15`. BR: BR-15, BR-15d, BR-15e, BR-17, BR-21, BR-22, BR-38; US-SUP-12 (lưu file gốc). Quyền: `import.run` (phạm vi `ALL`), không thêm mã quyền. Flow: UF-02 (bước nhận file đổi nguồn, các bước sau giữ nguyên). Ngoài phạm vi: quét thư mục `ddmmyy` (B2); nạp Master, Forecast từ ERP (Q-093).
 
 **B1 (chỉ `client/`):** vùng thả file dùng chung cho tab Master, Forecast, Bộ 5 file; sự kiện HTML5, gọi cùng hàm `onPick` hiện có (AC-SUP-04.5 → .7). Không đổi API, SP.
 
@@ -67,7 +67,7 @@ Chưa code. Story/AC: `US-SUP-04`, `AC-SUP-04.5 → .15`. BR: BR-15, BR-15d, BR-
 
 **Kiến trúc:** Controller `erp-import.controller.ts` + DTO (`date`, `checksums`; không nhận URL) → Service `erp-daily-set.service.ts` (ghép ERP và service nạp có sẵn; phụ thuộc interface `ErpExportPort` ở `ports.ts`) → `infrastructure/erp-export-client.ts` (HTTP). `domain/` chỉ thêm hàm thuần kiểm danh sách loại file ERP trả (đủ 5, không lặp), không import hạ tầng. Không đổi SP, không đổi schema (nhật ký thêm `source: 'ERP_API'` trong JSON chi tiết). Lỗi dùng `src/common/errors.ts`; phản hồi lỗi chung, không kèm thân phản hồi của ERP.
 
-**Cấu hình (`.env.example`, giá trị mẫu):** `ERP_BASE_URL=http://localhost:4100`, `ERP_API_KEY=` (trống/mẫu), `ERP_TIMEOUT_MS=15000`. Nếu chủ dự án chọn "ô link" (Q-090): thêm `ERP_ALLOWED_HOSTS`. Khóa không vào log, nhật ký, Swagger, giao diện.
+**Cấu hình (`.env.example`, giá trị mẫu):** `ERP_BASE_URL=http://localhost:4100`, `ERP_API_KEY=` (trống/mẫu), `ERP_TIMEOUT_MS=15000`. Không có ô link, không `ERP_ALLOWED_HOSTS` (Q-090). Khóa không vào log, nhật ký, Swagger, giao diện.
 
 **Bảo mật (chống SSRF, G5):** host cố định từ cấu hình; client chỉ gửi ngày và loại; `redirect: 'manual'`; `AbortSignal.timeout`; đếm byte khi đọc thân, ngắt khi > 20 MB; chỉ `http(s)`; không lộ lỗi nội bộ.
 
