@@ -13,20 +13,21 @@ import { listTransferRequests, listTransferSources, type TransferRequest, type T
 import { pairRequestsPath, pairSentQuery, requestDirection } from '../transfers/transferRequestLogic';
 import { useDisplay } from './positionUi';
 
-export type LoadState<T> = { state: 'off' | 'loading' | 'error' } | { state: 'ready'; list: T[] };
+export type LoadState<T> = { state: 'off' | 'loading' | 'error' } | { state: 'ready'; list: T[]; key: string };
 
 /** Tải hai danh sách của cặp; `canSources` / `canRequests` false thì không gọi API (trạng thái 'off'). `reloadKey` đổi thì tải lại. */
 export function usePairTransfer(args: { factoryId: number; materialId: number; snapshotDate: string; canSources: boolean; canRequests: boolean; reloadKey: number }) {
   const { factoryId, materialId, snapshotDate, canSources, canRequests, reloadKey } = args;
+  const pairKey = `${factoryId}-${materialId}-${snapshotDate}`; // danh sách cũ chỉ giữ khi tải lại cùng một cặp (sau khi tạo), không bao giờ sang cặp khác
   const [sources, setSources] = useState<LoadState<TransferSource>>({ state: canSources ? 'loading' : 'off' });
   const [requests, setRequests] = useState<LoadState<TransferRequest>>({ state: canRequests ? 'loading' : 'off' });
 
   useEffect(() => {
     if (!canSources) return setSources({ state: 'off' });
     const controller = new AbortController();
-    setSources({ state: 'loading' });
+    setSources((s) => (s.state === 'ready' && s.key === pairKey ? s : { state: 'loading' })); // tải lại sau khi tạo: giữ danh sách cũ, khỏi nhấp nháy
     listTransferSources({ factoryId, materialId, snapshotDate }, controller.signal)
-      .then((res) => setSources({ state: 'ready', list: res.data }))
+      .then((res) => setSources({ state: 'ready', list: res.data, key: pairKey }))
       .catch((err: unknown) => {
         if (controller.signal.aborted || (err instanceof ApiError && err.status === 401)) return;
         setSources({ state: 'error' });
@@ -37,9 +38,9 @@ export function usePairTransfer(args: { factoryId: number; materialId: number; s
   useEffect(() => {
     if (!canRequests) return setRequests({ state: 'off' });
     const controller = new AbortController();
-    setRequests({ state: 'loading' });
+    setRequests((s) => (s.state === 'ready' && s.key === pairKey ? s : { state: 'loading' }));
     listTransferRequests(pairSentQuery(factoryId, materialId), controller.signal)
-      .then((res) => setRequests({ state: 'ready', list: res.data }))
+      .then((res) => setRequests({ state: 'ready', list: res.data, key: pairKey }))
       .catch((err: unknown) => {
         if (controller.signal.aborted || (err instanceof ApiError && err.status === 401)) return;
         setRequests({ state: 'error' });
@@ -109,5 +110,47 @@ export function SentRequestsSection({ requests, factoryId, materialId, compact }
         ))}
       </ul>
     </Card>
+  );
+}
+
+/**
+ * Một dòng gọn của hai mục điều chuyển (AC-SUP-13.9, chủ dự án chốt 17/11/2026 để giữ AC-POS-01.29, AC-POS-01.33): mỗi mục có dữ liệu là một nút
+ * "tên (n)" có aria-expanded, mặc định đóng; mục không có dữ liệu (hoặc tải lỗi) chỉ là chữ, không phải nút. Hai nút chung một hàng khi đủ chỗ.
+ */
+export function TransferToggleRow(props: {
+  sources: LoadState<TransferSource>;
+  requests: LoadState<TransferRequest>;
+  sourcesOpen: boolean;
+  requestsOpen: boolean;
+  onToggleSources(): void;
+  onToggleRequests(): void;
+  sourcesId: string;
+  requestsId: string;
+}) {
+  const { t, fmt } = useDisplay();
+  const p = t.transferRequests.pair;
+  // Dưới 640 px nhãn rút gọn một chữ ("Nguồn (2)", "Đề nghị (2)") để hai nút vừa một hàng ở 375 px; tên đầy đủ vẫn là nhãn cho trình đọc màn hình.
+  const both = (short: string, full: string) => (
+    <>
+      <span className="sm:hidden" aria-hidden="true">{short}</span>
+      <span className="max-sm:hidden">{full}</span>
+    </>
+  );
+  const toggle = (open: boolean, short: string, full: string, id: string, onClick: () => void, first: boolean) => (
+    <Button variant="ghost" size="sm" className="min-h-8 px-1.5" aria-expanded={open} aria-controls={id} aria-label={full} onClick={onClick} {...(first ? { 'data-jump-title': '' } : {})}>
+      <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+      {both(short, full)}
+    </Button>
+  );
+  const sourcesN = props.sources.state === 'ready' ? props.sources.list.length : 0;
+  const requestsN = props.requests.state === 'ready' ? props.requests.list.length : 0;
+  const note = (state: LoadState<unknown>['state'], short: string, empty: string, error: string) => (state === 'ready' ? both(short, empty) : state === 'error' ? error : null);
+  const sourcesNote = sourcesN === 0 ? note(props.sources.state, p.sourcesShort('0'), p.sourcesEmpty, p.sourcesLoadError) : null;
+  const requestsNote = requestsN === 0 ? note(props.requests.state, p.requestsShort('0'), p.requestsEmpty, p.requestsLoadError) : null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+      {sourcesN > 0 ? toggle(props.sourcesOpen, p.sourcesShort(fmt.int(sourcesN)), p.sourcesTitle(fmt.int(sourcesN)), props.sourcesId, props.onToggleSources, true) : sourcesNote && <span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>}
+      {requestsN > 0 ? toggle(props.requestsOpen, p.requestsShort(fmt.int(requestsN)), p.requestsToggle(fmt.int(requestsN)), props.requestsId, props.onToggleRequests, sourcesN === 0) : requestsNote && <span className="px-1.5 text-sm text-fg-muted">{requestsNote}</span>}
+    </div>
   );
 }

@@ -157,7 +157,7 @@ describe('AC-SUP-13.1, AC-SUP-13.2: mục "Nguồn điều chuyển" hiện số
 
   it('mã nguồn: không có đề xuất thì không vẽ thẻ, chỉ một dòng chữ gom chung với TO và Phiếu nhận rỗng (AC-POS-01.27)', () => {
     const body = read('position/PositionDetailBody.tsx');
-    expect(body).toContain('{sourceList.length > 0 && <SourcesSection');
+    expect(body).toContain('{sourceList.length > 0 && sourcesOpen && (');
     expect(body).toContain('[d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join');
     expect(body).toContain('sources.state === \'ready\' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty]');
   });
@@ -303,5 +303,50 @@ describe('AC-SUP-13.9, AC-ALL-04: chuỗi VI và EN đủ, không để trống,
 
   it('trạng thái đủ bốn mã ở hai ngôn ngữ', () => {
     for (const m of [vi, en]) expect(Object.keys(m.status).sort()).toEqual(['CANCELLED', 'EXPIRED', 'MATCHED', 'SENT']);
+  });
+});
+
+describe('AC-SUP-13.9: hai mục điều chuyển ở chi tiết cặp đóng mặc định sau nút đếm số (chủ dự án chốt 17/11/2026, giữ AC-POS-01.29, .33)', () => {
+  const body = read('position/PositionDetailBody.tsx');
+  const sections = read('position/PairTransferSections.tsx');
+
+  it('mặc định đóng cả hai; danh sách chỉ vẽ khi mở', () => {
+    expect(body).toContain('const [sourcesOpen, setSourcesOpen] = useState(false);');
+    expect(body).toContain('const [requestsOpen, setRequestsOpen] = useState(false);');
+    expect(body).toContain('{sourceList.length > 0 && sourcesOpen && (');
+    expect(body).toContain('{requestList.length > 0 && requestsOpen && (');
+  });
+
+  it('nút "tên (n)" có aria-expanded và aria-controls; n = 0 hoặc lỗi tải thì chỉ là chữ, không phải nút', () => {
+    expect(sections).toContain('aria-expanded={open}');
+    expect(sections).toContain('aria-controls={id}');
+    expect(sections).toContain('sourcesN > 0 ? toggle(');
+    expect(sections).toContain('requestsN > 0 ? toggle(');
+    expect(sections).toContain('<span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>');
+    // Hai nút nằm chung một hàng, tự xuống dòng khi hết chỗ.
+    expect(sections).toContain('flex flex-wrap items-center');
+    expect(vi.pair.requestsToggle('2')).toBe('Đề nghị điều chuyển (2)');
+    expect(en.pair.requestsToggle('2')).toBe('Transfer requests (2)');
+    expect(vi.pair.sourcesTitle('3')).toBe('Nguồn điều chuyển (3)');
+  });
+
+  it('nút là <button> thật (Button), dùng được bằng bàn phím; thanh nhảy mục vẫn có đích "transfer"', () => {
+    expect(sections).toMatch(/<Button variant="ghost" size="sm"[^>]*aria-expanded=\{open\}/);
+    expect(body).toContain('<JumpTarget id="transfer">');
+    expect(sections).toContain("'data-jump-title': ''"); // tiêu điểm vào nút đầu của dòng khi nhảy tới
+  });
+
+  it('tạo đề nghị xong: mục "đang gửi" tự mở, thông báo mã giữ nguyên; đổi cặp thì đóng lại', () => {
+    expect(body).toMatch(/setCreatedCode\(r\.requestCode\);\s*\n\s*setRequestsOpen\(true\);/);
+    expect(body).toContain('t.transferRequests.create.created(createdCode)');
+    expect(body).toMatch(/setCreateSource\(null\);\s*\n\s*setCreatedCode\(null\);\s*\n\s*setSourcesOpen\(false\);\s*\n\s*setRequestsOpen\(false\);/);
+  });
+
+  it('tải lại sau khi tạo giữ danh sách cũ của đúng cặp đó (không nhấp nháy), không giữ khi sang cặp khác', () => {
+    expect(sections).toContain("s.state === 'ready' && s.key === pairKey ? s");
+  });
+
+  it('khi có mục điều chuyển, chữ "rỗng" không lặp ở dòng chung với TO và Phiếu nhận', () => {
+    expect(body).toContain('const transferEmptyParts = hasTransferSection ? [] : [');
   });
 });

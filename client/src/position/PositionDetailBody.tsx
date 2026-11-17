@@ -18,7 +18,7 @@ import { deliveryPlanPath } from './pairLinks';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
-import { SentRequestsSection, SourcesSection, usePairTransfer } from './PairTransferSections';
+import { SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -146,12 +146,19 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   // Đề nghị điều chuyển (F09): dòng nguồn đang mở hộp tạo; mã đề nghị vừa tạo để báo ngay tại mục (AC-SUP-13.3).
   const [createSource, setCreateSource] = useState<TransferSource | null>(null);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
+  // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9); mục "đang gửi" tự mở sau khi tạo để thấy dòng vừa tạo.
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const sourcesPanelId = useId();
+  const requestsPanelId = useId();
   useEffect(() => {
     setTransitFrom('');
     setNotice(null);
     setBlockDialog(null);
     setCreateSource(null);
     setCreatedCode(null);
+    setSourcesOpen(false);
+    setRequestsOpen(false);
   }, [factoryId, materialId, snapshotDate]);
 
   useEffect(() => {
@@ -204,7 +211,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const requestList = requests.state === 'ready' ? requests.list : [];
   const hasTransferSection = sourceList.length > 0 || requestList.length > 0;
   // Mục rỗng hoặc lỗi tải thu thành một chữ ngắn, gom chung dòng với TO và Phiếu nhận rỗng (AC-POS-01.27).
-  const transferEmptyParts = [
+  const transferEmptyParts = hasTransferSection ? [] : [
     ...(sources.state === 'ready' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty] : sources.state === 'error' ? [t.transferRequests.pair.sourcesLoadError] : []),
     ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsEmpty] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
   ];
@@ -533,7 +540,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               </Section>
             )}
 
-            {/* AC-SUP-13.9: hai mục điều chuyển. Có dữ liệu thì thẻ dòng chồng ô (không bảng); không thì chung một dòng ở trên hoặc dưới đây. */}
+            {/* AC-SUP-13.9: hai mục điều chuyển đóng mặc định sau nút "tên (n)" (aria-expanded) để giữ AC-POS-01.29, .33; không dữ liệu thì chữ chung dòng ở trên hoặc dưới đây. */}
             {!(transitEmpty && receiptsEmpty) && transferEmptyParts.length > 0 && emptyLine(transferEmptyParts.join(' · '))}
             {hasTransferSection && (
               <JumpTarget id="transfer">
@@ -543,8 +550,26 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       {t.transferRequests.create.created(createdCode)}
                     </p>
                   )}
-                  {sourceList.length > 0 && <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} />}
-                  {requestList.length > 0 && <SentRequestsSection requests={requestList} factoryId={p.factoryId} materialId={p.materialId} compact={drawer} />}
+                  <TransferToggleRow
+                    sources={sources}
+                    requests={requests}
+                    sourcesOpen={sourcesOpen}
+                    requestsOpen={requestsOpen}
+                    onToggleSources={() => setSourcesOpen((o) => !o)}
+                    onToggleRequests={() => setRequestsOpen((o) => !o)}
+                    sourcesId={sourcesPanelId}
+                    requestsId={requestsPanelId}
+                  />
+                  {sourceList.length > 0 && sourcesOpen && (
+                    <div id={sourcesPanelId}>
+                      <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} />
+                    </div>
+                  )}
+                  {requestList.length > 0 && requestsOpen && (
+                    <div id={requestsPanelId}>
+                      <SentRequestsSection requests={requestList} factoryId={p.factoryId} materialId={p.materialId} compact={drawer} />
+                    </div>
+                  )}
                 </div>
               </JumpTarget>
             )}
@@ -627,6 +652,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               onCreated={(r) => {
                 setCreateSource(null);
                 setCreatedCode(r.requestCode);
+                setRequestsOpen(true); // AC-SUP-13.9: mục "đang gửi" tự mở để thấy dòng vừa tạo
                 changed(); // tải lại chi tiết cặp và hai mục; bảng Vị thế phía sau tải lại số đã tính (gợi ý mua đổi theo BR-62)
               }}
             />
