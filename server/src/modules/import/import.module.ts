@@ -3,15 +3,18 @@ import { Module, type Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration.js';
 import { DailySetImportController } from './controllers/daily-set-import.controller.js';
+import { ErpImportController } from './controllers/erp-import.controller.js';
 import { ForecastImportController } from './controllers/forecast-import.controller.js';
 import { ForecastVersionController } from './controllers/forecast-version.controller.js';
 import { ImportHistoryController } from './controllers/import-history.controller.js';
 import { MasterDataImportController } from './controllers/master-data-import.controller.js';
+import { ErpExportClient } from './infrastructure/erp-export-client.js';
 import { LocalRawFileStorage } from './infrastructure/local-raw-file-storage.js';
 import { XlsxImportFileReader } from './infrastructure/xlsx-import-file-reader.js';
 import { XlsxMasterDataFileReader } from './infrastructure/xlsx-master-data-file-reader.js';
 import { XlsxWorkbookContentReader } from './infrastructure/xlsx-workbook-content-reader.js';
 import {
+  ERP_EXPORT_CLIENT,
   FORECAST_VERSION_REPOSITORY,
   IMPORT_BATCH_LOOKUP,
   IMPORT_FILE_READER,
@@ -30,6 +33,7 @@ import { SqlImportLookupRepository } from './repositories/sql-import-lookup.repo
 import { SqlImportUnitOfWork } from './repositories/sql-import-unit-of-work.js';
 import { SqlMasterDataImportRepository } from './repositories/sql-master-data-import.repository.js';
 import { DailySetAnalyzer } from './services/daily-set-analyzer.js';
+import { ErpDailySetService } from './services/erp-daily-set.service.js';
 import { ForecastAnalyzer } from './services/forecast-analyzer.js';
 import { ImportDailySetService } from './services/import-daily-set.service.js';
 import { ListForecastSelectionsService, ListForecastVersionsService, SelectForecastFinalService } from './services/forecast-version.services.js';
@@ -47,6 +51,7 @@ export const IMPORT_SERVICES: Provider[] = [
   ForecastAnalyzer,
   PreviewDailySetService,
   ImportDailySetService,
+  ErpDailySetService,
   PreviewForecastService,
   ImportForecastService,
   ListImportBatchesService,
@@ -57,7 +62,7 @@ export const IMPORT_SERVICES: Provider[] = [
   ListForecastSelectionsService,
   SelectForecastFinalService,
 ];
-export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportController, ForecastImportController, ForecastVersionController, ImportHistoryController];
+export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportController, ErpImportController, ForecastImportController, ForecastVersionController, ImportHistoryController];
 
 @Module({
   controllers: IMPORT_CONTROLLERS,
@@ -71,6 +76,11 @@ export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportCon
     { provide: IMPORT_HISTORY_REPOSITORY, useClass: SqlImportHistoryRepository },
     { provide: FORECAST_VERSION_REPOSITORY, useClass: SqlForecastVersionRepository },
     { provide: MASTER_DATA_IMPORT_REPOSITORY, useClass: SqlMasterDataImportRepository },
+    {
+      provide: ERP_EXPORT_CLIENT,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => new ErpExportClient(config.getOrThrow<AppConfig>(APP_CONFIG).erp),
+    },
     {
       provide: RAW_FILE_STORAGE,
       inject: [ConfigService],

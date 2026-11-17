@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DropZone } from './DropZone';
 import { Field, Input } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
@@ -49,6 +50,11 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
     setFile(e.target.files?.[0] ?? null);
     reset();
   }
+  function onDropFiles(files: File[]) {
+    if (inputRef.current) inputRef.current.value = '';
+    setFile(files[0] ?? null); // B1: cùng đường với nút chọn file
+    reset();
+  }
 
   async function run(kind: Exclude<Busy, null>) {
     if (!file) return;
@@ -79,6 +85,7 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
         <p className="text-sm text-fg-muted">
           {f.introBefore} <strong>{f.introName}</strong> {f.introAfter} <strong>{f.introStrong}</strong> {f.introTail}
         </p>
+        <DropZone multiple={false} disabled={busy !== null} onFiles={onDropFiles}>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={f.fileLabel}>
             {(c) => (
@@ -115,6 +122,7 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
             {busy === 'commit' ? t.imports.common.writing : t.imports.common.write}
           </Button>
         </div>
+        </DropZone>
         {file && !preview && !error && <p className="text-xs text-fg-muted">{f.hintPreview}</p>}
       </Card>
 

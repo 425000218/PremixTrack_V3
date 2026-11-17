@@ -28,6 +28,35 @@ export interface AuthConfig {
   cookieSecure: boolean;
 }
 
+export interface ErpConfig {
+  /** ERP_BASE_URL đã chuẩn hóa (http/https, không user:pass, không query/hash, không dấu / cuối); null = chưa cấu hình hoặc sai dạng. */
+  baseUrl: string | null;
+  /** ERP_API_KEY; chỉ ở server, không bao giờ ra phản hồi, log, nhật ký. null = chưa đặt. */
+  apiKey: string | null;
+  timeoutMs: number;
+}
+
+export const DEFAULT_ERP_TIMEOUT_MS = 15000;
+
+/** ERP_BASE_URL: chỉ http(s), không user:pass, không query/hash (chống SSRF, AC-SUP-04.10). Sai → null, không ném lỗi để server vẫn chạy. */
+export function normalizeErpBaseUrl(raw: string | undefined): string | null {
+  const v = raw?.trim() ?? '';
+  if (v === '') return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    if (u.username !== '' || u.password !== '' || u.search !== '' || u.hash !== '') return null;
+    return u.origin + u.pathname.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function erpOf(env: Env): ErpConfig {
+  const apiKey = env.ERP_API_KEY?.trim() || null;
+  return { baseUrl: apiKey === null ? null : normalizeErpBaseUrl(env.ERP_BASE_URL), apiKey, timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
+}
+
 export interface AppConfig {
   port: number;
   /** TRUST_PROXY: số lớp reverse proxy đứng trước server (0 = không có, mặc định). >0 thì req.ip lấy từ X-Forwarded-For (RS-03). */
@@ -38,6 +67,8 @@ export interface AppConfig {
   auth: AuthConfig;
   /** IMPORT_RAW_DIR: thư mục lưu file gốc của lần nạp (F03, plan TASK-B04 F9); tương đối thì tính từ thư mục chạy server. */
   importRawDir: string;
+  /** Kết nối ERP giả lập MOCK_SV (B3, AC-SUP-04.8 → .15). baseUrl, apiKey = null khi chưa cấu hình hoặc ERP_BASE_URL sai dạng. */
+  erp: ErpConfig;
   /** WEB_DIST_DIR: thư mục giao diện đã build (client/dist) để chính server phục vụ; null = không phục vụ (dev, test). Tương đối thì tính từ thư mục chạy server. */
   webDistDir: string | null;
 }
@@ -116,6 +147,7 @@ export function loadConfig(env: Env): AppConfig {
     timeZone,
     auth: authOf(env, nodeEnv),
     importRawDir: env.IMPORT_RAW_DIR?.trim() || DEFAULT_IMPORT_RAW_DIR,
+    erp: erpOf(env),
     webDistDir: env.WEB_DIST_DIR?.trim() || null,
     database: {
       configured: host !== '' && user !== '' && password !== '',

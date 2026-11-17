@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { DropZone } from './DropZone';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
 import { importMasterData, previewMasterData, type ImportMasterDataResult, type MasterDataPreview } from './importsApi';
@@ -25,11 +26,18 @@ export function MasterDataTab() {
   const [error, setError] = useState<ErrorView | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
 
-  function onPick(e: ChangeEvent<HTMLInputElement>) {
-    setFile(e.target.files?.[0] ?? null);
+  function acceptFile(f: File | null) {
+    setFile(f);
     setPreview(null); // đổi file thì bản xem trước cũ không còn đúng
     setResult(null);
     setError(null);
+  }
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
+    acceptFile(e.target.files?.[0] ?? null);
+  }
+  function onDropFiles(files: File[]) {
+    if (inputRef.current) inputRef.current.value = ''; // chọn lại đúng file này bằng nút vẫn kích hoạt onChange
+    acceptFile(files[0] ?? null); // B1: cùng đường với nút chọn file
   }
 
   async function run(kind: Exclude<Busy, null>) {
@@ -60,6 +68,7 @@ export function MasterDataTab() {
         <p className="text-sm text-fg-muted">
           {m.introBefore} <strong>{m.introName}</strong> {m.introAfter}
         </p>
+        <DropZone multiple={false} disabled={busy !== null} onFiles={onDropFiles}>
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={inputRef}
@@ -77,6 +86,7 @@ export function MasterDataTab() {
             {busy === 'commit' ? t.imports.common.writing : t.imports.common.write}
           </Button>
         </div>
+        </DropZone>
         {file && !preview && !error && <p className="text-xs text-fg-muted">{m.hintPreview}</p>}
       </Card>
 
