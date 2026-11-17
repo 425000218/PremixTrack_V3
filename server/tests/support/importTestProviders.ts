@@ -4,6 +4,7 @@ import type { Provider } from '@nestjs/common';
 import { XlsxImportFileReader } from '../../src/modules/import/infrastructure/xlsx-import-file-reader.js';
 import { XlsxMasterDataFileReader } from '../../src/modules/import/infrastructure/xlsx-master-data-file-reader.js';
 import {
+  DAILY_FOLDER,
   ERP_EXPORT_CLIENT,
   FORECAST_VERSION_REPOSITORY,
   IMPORT_BATCH_LOOKUP,
@@ -17,7 +18,7 @@ import {
   WORKBOOK_CONTENT_READER,
 } from '../../src/modules/import/ports.js';
 import { XlsxWorkbookContentReader } from '../../src/modules/import/infrastructure/xlsx-workbook-content-reader.js';
-import { FakeErp } from './erpFakes.js';
+import { FakeErp, FakeFolder } from './erpFakes.js';
 import { FakeForecastVersionRepository } from './forecastVersionFakes.js';
 import { FakeImportHistory, FakeImportLookup, FakeImportUnitOfWork } from './importDailySetFakes.js';
 import { FakeImportBatchLookup, FakeMasterDataImportRepository, MemoryRawFileStorage } from './importFakes.js';
@@ -32,6 +33,7 @@ export function createImportFakes() {
     history: new FakeImportHistory(),
     forecastVersions: new FakeForecastVersionRepository(),
     erp: new FakeErp(),
+    folder: new FakeFolder(),
   };
 }
 export type ImportFakes = ReturnType<typeof createImportFakes>;
@@ -50,5 +52,6 @@ export function importProviders(fakes: ImportFakes): Provider[] {
     { provide: IMPORT_HISTORY_REPOSITORY, useValue: fakes.history },
     { provide: FORECAST_VERSION_REPOSITORY, useValue: fakes.forecastVersions },
     { provide: ERP_EXPORT_CLIENT, useValue: fakes.erp },
+    { provide: DAILY_FOLDER, useValue: fakes.folder },
   ];
 }

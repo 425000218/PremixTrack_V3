@@ -34,8 +34,8 @@ export interface ImportDailySetInput {
   files: UploadedXlsx[];
   /** BR-38: bắt buộc true khi ngày chốt của bộ cũ hơn ngày mới nhất đã có. */
   confirmBackfill: boolean;
-  /** Nguồn file: bỏ trống = người dùng tải lên; 'ERP_API' = lấy từ ERP giả lập (B3, AC-SUP-04.14); ghi vào chi tiết nhật ký. */
-  source?: 'ERP_API';
+  /** Nguồn file: bỏ trống = người dùng tải lên; 'ERP_API' = lấy từ ERP giả lập (B3, AC-SUP-04.14), 'FOLDER' = thư mục ngày ở máy chủ (B2, AC-SUP-04.17); ghi vào chi tiết nhật ký. */
+  source?: 'ERP_API' | 'FOLDER';
 }
 
 export interface ImportedFileResult {

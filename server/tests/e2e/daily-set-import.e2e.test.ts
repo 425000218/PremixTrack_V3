@@ -30,7 +30,7 @@ import {
 import { IMPORT_CONTROLLERS, IMPORT_SERVICES } from '../../src/modules/import/import.module.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { FORECAST_FILE_NAME, forecastRows, SET_FILE_NAMES, toXlsx, validSetFiles } from '../support/dailySetWorkbooks.js';
-import { erpFilesFromSet, sha256Hex } from '../support/erpFakes.js';
+import { erpFilesFromSet, folderFilesFromSet, sha256Hex } from '../support/erpFakes.js';
 import { batchRow } from '../support/importDailySetFakes.js';
 import { createImportFakes, importProviders } from '../support/importTestProviders.js';
 
@@ -506,6 +506,9 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       '/api/v1/imports/erp/daily-set',
       '/api/v1/imports/erp/daily-set/preview',
       '/api/v1/imports/erp/status',
+      '/api/v1/imports/folder/daily-set',
+      '/api/v1/imports/folder/daily-set/preview',
+      '/api/v1/imports/folder/dates',
       '/api/v1/imports/forecast',
       '/api/v1/imports/forecast/preview',
       '/api/v1/imports/forecast/selection',
@@ -521,7 +524,8 @@ describe('Ứng dụng thật (AppModule) và Swagger', () => {
       for (const op of Object.values(ops)) expect(op.security, p).toEqual([{ bearer: [] }]);
       if (p === '/api/v1/imports' || p.startsWith('/api/v1/imports/{batch}') || p.endsWith('/forecast/versions') || p.endsWith('/forecast/selections')) expect(Object.keys(ops)).toEqual(['get']);
       else if (p.endsWith('/forecast/selection')) expect(Object.keys(ops)).toEqual(['put']);
-      else if (p.endsWith('/erp/status')) expect(Object.keys(ops)).toEqual(['get']);
+      else if (p.endsWith('/erp/status') || p.endsWith('/folder/dates')) expect(Object.keys(ops)).toEqual(['get']);
+      else if (p.includes('/imports/folder/')) expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['application/json']); // B2: chỉ JSON (ngày), không nhận file hay đường dẫn
       else if (p.includes('/imports/erp/')) expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['application/json']); // B3: chỉ JSON (ngày), không nhận file hay URL
       else expect(Object.keys(ops.post.requestBody?.content ?? {})).toEqual(['multipart/form-data']);
     }
@@ -639,5 +643,94 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     const off = await post(ERP_PREVIEW, 'planner', { date: D }).expect(503);
     expect(off.body.error.code).toBe('SERVICE_UNAVAILABLE');
     expect(JSON.stringify([bad.body, off.body])).not.toMatch(/KHOA|X-API-Key|127\.0\.0\.1|localhost/i);
+  });
+});
+
+// B2 (AC-SUP-04.16 → .22): nạp từ thư mục ngày ở máy chủ qua HTTP thật (Guard, ValidationPipe, Exception Filter thật); cổng thư mục là bản giả.
+describe('B2 /imports/folder: nạp từ thư mục ngày ở máy chủ', () => {
+  const DATES = '/api/v1/imports/folder/dates';
+  const PREVIEW = '/api/v1/imports/folder/daily-set/preview';
+  const COMMIT = '/api/v1/imports/folder/daily-set';
+  const D = '2026-10-06';
+  const post = (url: string, who: Who, body: unknown) => http().post(url).set(bearer(who)).send(body as object);
+  const checksums = () => Object.fromEntries(folderFilesFromSet().map((f) => [f.type, f.sha256]));
+
+  beforeEach(() => {
+    fakes.folder.calls.length = 0;
+    fakes.folder.byDate.clear();
+    fakes.folder.set(D, folderFilesFromSet());
+  });
+
+  it('AC-SUP-04.21: không token → 401 ở cả 3 route; FACTORY, VIEWER, vai trò ASSIGNED → 403, thư mục chưa bị đọc', async () => {
+    await http().get(DATES).expect(401);
+    await http().post(PREVIEW).send({ date: D }).expect(401);
+    await http().post(COMMIT).send({ date: D, checksums: {} }).expect(401);
+    for (const who of ['factory', 'viewer', 'assignedImporter'] as Who[]) {
+      expect((await http().get(DATES).set(bearer(who)).expect(403)).body.error.code).toBe('FORBIDDEN');
+      await post(PREVIEW, who, { date: D }).expect(403);
+      await post(COMMIT, who, { date: D, checksums: checksums() }).expect(403);
+    }
+    expect(fakes.folder.calls).toEqual([]);
+    expect(fakes.uow.runs).toBe(0);
+  });
+
+  it('AC-SUP-04.16: danh sách ngày → 200 [{date, folder, fileCount}]', async () => {
+    const res = await http().get(DATES).set(bearer('planner')).expect(200);
+    expect(res.body.data).toEqual([{ date: D, folder: '061026', fileCount: 5 }]);
+  });
+
+  it('AC-SUP-04.16: xem trước từ thư mục → 200, cùng hình dạng xem trước bộ 5 file + folder.files, folder.ignored; không ghi', async () => {
+    fakes.folder.set(D, folderFilesFromSet(), [{ name: 'ghi-chu.txt', reason: 'notXlsx' }]);
+    const res = await post(PREVIEW, 'planner', { date: D }).expect(200);
+    expect(res.body.data.canCommit).toBe(true);
+    expect(res.body.data.snapshotDate).toBe('2026-10-05');
+    expect(res.body.data.folder.files.map((f: { type: string }) => f.type)).toEqual(['ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER']);
+    expect(res.body.data.folder.ignored).toEqual([{ name: 'ghi-chu.txt', reason: 'notXlsx' }]);
+    expect(JSON.stringify(res.body)).not.toMatch(/[A-Za-z]:\\|\/opt\/|storage|imports\//); // không lộ đường dẫn máy chủ
+    expect(fakes.uow.runs).toBe(0);
+  });
+
+  it('AC-SUP-04.18: body có path, folder, dir, name, url, type → 400, thư mục chưa bị đọc', async () => {
+    for (const extra of [{ path: '../../etc' }, { folder: '061026' }, { dir: '/opt' }, { name: 'ONHAND' }, { url: 'file:///etc/passwd' }, { type: 'ONHAND' }]) {
+      expect((await post(PREVIEW, 'planner', { date: D, ...extra }).expect(400)).body.error.code).toBe('VALIDATION_ERROR');
+      await post(COMMIT, 'planner', { date: D, checksums: checksums(), ...extra }).expect(400);
+    }
+    expect(fakes.folder.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.18: ngày kiểu đường dẫn, ngày sai dạng hoặc tương lai → 400, thư mục chưa bị đọc', async () => {
+    for (const body of [{}, { date: '' }, { date: '..' }, { date: '../../etc/passwd' }, { date: '061026' }, { date: '2026-10-06/../..' }, { date: '2999-01-01' }, { date: 20261006 }]) {
+      expect((await post(PREVIEW, 'planner', body).expect(400)).body.error.code, JSON.stringify(body)).toBe('VALIDATION_ERROR');
+    }
+    expect(fakes.folder.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.20: ngày chưa có thư mục → 404; thiếu loại → 200, canCommit = false (BR-17)', async () => {
+    expect((await post(PREVIEW, 'planner', { date: '2026-10-07' }).expect(404)).body.error.code).toBe('NOT_FOUND');
+    await post(COMMIT, 'planner', { date: '2026-10-07', checksums: {} }).expect(404);
+    fakes.folder.set(D, folderFilesFromSet(undefined, ['TRANSFER']));
+    const res = await post(PREVIEW, 'planner', { date: D }).expect(200);
+    expect(res.body.data.canCommit).toBe(false);
+    expect(JSON.stringify(res.body.data.setErrors)).toContain('Thiếu file');
+  });
+
+  it('AC-SUP-04.17: ghi từ thư mục → 201, MỘT transaction, lưu file gốc; nhật ký nguồn FOLDER', async () => {
+    const res = await post(COMMIT, 'planner', { date: D, checksums: checksums() }).expect(201);
+    expect(res.body.data.snapshotDate).toBe('2026-10-05');
+    expect(res.body.data.batches).toHaveLength(5);
+    expect(fakes.uow.runs).toBe(1);
+    expect(fakes.storage.finalized.size).toBe(5);
+    const audit = fakes.uow.committed.find((o) => o.op === 'writeAudit')?.args as { detail: string } | undefined;
+    expect(audit?.detail).toContain('[nguồn FOLDER]');
+  });
+
+  it('AC-SUP-04.17: thiếu checksums → 400; thư mục đã đổi → 409; thiếu confirmBackfill khi nạp bù → 409; không ghi', async () => {
+    await post(COMMIT, 'planner', { date: D }).expect(400);
+    expect((await post(COMMIT, 'planner', { date: D, checksums: { ...checksums(), ONHAND: 'f'.repeat(64) } }).expect(409)).body.error.code).toBe('CONFLICT');
+    expect(fakes.uow.runs).toBe(0);
+    fakes.lookup.latest = { ONHAND: '2026-10-20' };
+    await post(COMMIT, 'planner', { date: D, checksums: checksums() }).expect(409);
+    expect(fakes.uow.runs).toBe(0);
+    await post(COMMIT, 'planner', { date: D, checksums: checksums(), confirmBackfill: true }).expect(201);
   });
 });

@@ -203,6 +203,38 @@ export async function importErpDailySet(date: string, checksums: Record<string, 
   return (await apiRequest<ImportDailySetResult>('POST', '/imports/erp/daily-set', { body: { date, checksums, ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
 }
 
+/** B2: một ngày có thư mục `<ddmmyy>` trên máy chủ (server liệt kê, 60 ngày mới nhất). */
+export interface FolderDate {
+  date: string;
+  folder: string;
+  fileCount: number;
+}
+
+export interface FolderFile {
+  type: string;
+  fileName: string;
+  size: number;
+  sha256: string;
+}
+
+export interface FolderDailySetPreview extends DailySetPreview {
+  folder: { date: string; files: FolderFile[]; ignored: { name: string; reason: string }[] };
+}
+
+export async function getFolderDates(): Promise<FolderDate[]> {
+  return (await apiGet<FolderDate[]>('/imports/folder/dates')).data;
+}
+
+/** Chỉ gửi NGÀY (YYYY-MM-DD): server tự dựng tên thư mục, client không chỉ định được đường dẫn (AC-SUP-04.18). */
+export async function previewFolderDailySet(date: string): Promise<FolderDailySetPreview> {
+  return (await apiRequest<FolderDailySetPreview>('POST', '/imports/folder/daily-set/preview', { body: { date } })).data;
+}
+
+/** Ghi bộ file từ thư mục máy chủ; `checksums` lấy từ bản xem trước, lệch → 409. */
+export async function importFolderDailySet(date: string, checksums: Record<string, string>, confirmBackfill: boolean): Promise<ImportDailySetResult> {
+  return (await apiRequest<ImportDailySetResult>('POST', '/imports/folder/daily-set', { body: { date, checksums, ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
+}
+
 function forecastFormOf(file: File, periodMonth: string): FormData {
   const form = new FormData();
   if (periodMonth) form.append('periodMonth', periodMonth);

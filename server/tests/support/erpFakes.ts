@@ -2,8 +2,11 @@
 import { createHash } from 'node:crypto';
 import { BadGatewayError } from '../../src/common/errors.js';
 import type { ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
-import type { ErpExportPort } from '../../src/modules/import/ports.js';
+import { NotFoundError } from '../../src/common/errors.js';
+import { dateFromFolderName, folderNameFromDate } from '../../src/modules/import/domain/dailyFolder.js';
+import type { DailyFolderContent, DailyFolderFile, DailyFolderIgnored, DailyFolderPort, ErpExportPort } from '../../src/modules/import/ports.js';
 import { validSetFiles, type SetFile } from './dailySetWorkbooks.js';
+import type { DailySetType } from '../../src/modules/import/domain/dailySet.js';
 
 /** Thứ tự khớp validSetFiles(): On Hand, Movement, PO Pending, PO receipt, Transfer. */
 export const ERP_TYPES_IN_SET_ORDER = ['ON_HAND', 'MOVEMENT', 'PO_PENDING', 'PO_RECEIPT', 'TRANSFER_ORDER'] as const;
@@ -55,5 +58,39 @@ export class FakeErp implements ErpExportPort {
     if (!f) throw new BadGatewayError('ERP trả lỗi');
     if (sha256Hex(f.content) !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
     return f.content;
+  }
+}
+
+/** Loại V3 theo thứ tự validSetFiles(). */
+const SET_TYPES_IN_ORDER: DailySetType[] = ['ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER'];
+
+/** Bộ 5 file hợp lệ dạng file thư mục ngày; `drop` bỏ bớt loại. */
+export function folderFilesFromSet(set: SetFile[] = validSetFiles(), drop: readonly DailySetType[] = []): DailyFolderFile[] {
+  return set
+    .map((f, i): DailyFolderFile => ({ type: SET_TYPES_IN_ORDER[i], fileName: f.fileName, size: f.content.byteLength, sha256: sha256Hex(f.content), content: f.content }))
+    .filter((f) => !drop.includes(f.type));
+}
+
+/** Bản giả cổng thư mục ngày (B2): ghi lại mọi lần đọc để test khẳng định "chưa đọc đĩa" khi bị 403. */
+export class FakeFolder implements DailyFolderPort {
+  /** ngày YYYY-MM-DD → nội dung; ngày không có = 404. */
+  byDate = new Map<string, DailyFolderContent>();
+  calls: string[] = [];
+
+  async listDates() {
+    this.calls.push('listDates');
+    return [...this.byDate.entries()]
+      .map(([date, c]) => ({ date, folder: folderNameFromDate(date)!, fileCount: c.files.length }))
+      .filter((d) => dateFromFolderName(d.folder) === d.date)
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  }
+  async read(date: string) {
+    this.calls.push(`read ${date}`);
+    const c = this.byDate.get(date);
+    if (!c) throw new NotFoundError('Không có thư mục cho ngày này');
+    return c;
+  }
+  set(date: string, files: DailyFolderFile[], ignored: DailyFolderIgnored[] = []) {
+    this.byDate.set(date, { files, ignored });
   }
 }

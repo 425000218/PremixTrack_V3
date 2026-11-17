@@ -2,11 +2,12 @@
 // Không có đường ghi tắt: sau khi tải, file đi qua PreviewDailySetService (xem trước) hoặc ImportDailySetService (ghi), như file người dùng tải lên.
 import { Inject, Injectable } from '@nestjs/common';
 import { AppClock } from '../../../common/time/app-clock.js';
-import { BadGatewayError, ConflictError, ServiceUnavailableError } from '../../../common/errors.js';
+import { BadGatewayError, ServiceUnavailableError } from '../../../common/errors.js';
 import type { SessionUser } from '../../auth/ports.js';
-import { checkErpListing, diffChecksums, ERP_TYPE_TO_DAILY_SET, validateErpDate, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
+import { checkErpListing, ERP_TYPES, ERP_TYPE_TO_DAILY_SET, validateErpDate, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
 import { ERP_EXPORT_CLIENT, type ErpExportPort } from '../ports.js';
 import type { UploadedXlsx } from './daily-set-analyzer.js';
+import { assertSameAsPreview } from './daily-set-source.js';
 import { ImportDailySetService, type ImportDailySetResult } from './import-daily-set.service.js';
 import { requireAllFactoriesScope } from './master-data-analysis.js';
 import { PreviewDailySetService, type DailySetPreview } from './preview-daily-set.service.js';
@@ -62,9 +63,7 @@ export class ErpDailySetService {
     requireAllFactoriesScope(input.user, 'bộ file ngày chốt');
     const got = await this.fetchSet(input.date);
     // Q-094: bộ file vừa tải phải đúng bộ đã xem trước, nếu không người dùng ghi thứ họ chưa xem.
-    const sha = new Map<ErpType, string>([...got.entries].map(([type, e]) => [type, e.sha256]));
-    const changed = diffChecksums(input.checksums, sha);
-    if (changed.length > 0) throw new ConflictError(`Dữ liệu ERP đã đổi so với bản xem trước (${changed.join(', ')}). Xem trước lại rồi ghi.`);
+    assertSameAsPreview(input.checksums, new Map<ErpType, string>([...got.entries].map(([type, e]) => [type, e.sha256])), ERP_TYPES, 'ERP');
     return this.importer.execute({ user: input.user, ipAddress: input.ipAddress, files: got.files, confirmBackfill: input.confirmBackfill, source: 'ERP_API' });
   }
 
