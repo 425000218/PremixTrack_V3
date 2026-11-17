@@ -685,9 +685,11 @@ describe('POST /transfer-requests/export (AC-SUP-13.6)', () => {
     expect(rows).toHaveLength(3);
     // Thứ tự theo mã tăng dần: TR261002-002 (id 3, 250 kg), TR261010-001 (id 6, 10 kg).
     expect(rows.slice(1).map((r) => [r[0], r[2], r[3], r[4], r[6], r[8]])).toEqual([
-      ['TR261002-002', 'BD', 'HG', 'TR-N', 250, 'SENT'],
-      ['TR261010-001', 'BD', 'DN', 'TR-O', 10, 'SENT'],
+      ['TR261002-002', 'BD', 'HG', 'TR-N', 250, 'Đã gửi'],
+      ['TR261010-001', 'BD', 'DN', 'TR-O', 10, 'Đã gửi'],
     ]);
+    // AC-SUP-13.6: cột "Trạng thái" ghi chữ như tiêu đề cột, không ghi mã SENT (sửa sau kiểm production 17/11/2026).
+    expect(rows.slice(1).every((r) => r[8] !== 'SENT')).toBe(true);
     // Kg là ô số; ngày là ô số có định dạng ngày (không phải chuỗi) — đúng ngày 2026-10-02 = 46297.
     expect(sheet.G2.t).toBe('n');
     expect(sheet.B2.t).toBe('n');

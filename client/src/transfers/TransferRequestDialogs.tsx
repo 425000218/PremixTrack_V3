@@ -155,12 +155,33 @@ export function ChangeTransferStatusDialog({ request, onClose, onSaved }: { requ
           <legend className="mb-1">{d.moveTo}</legend>
           {TARGETS.map((a) => (
             <label key={a} className="flex items-center gap-2 max-md:min-h-10">
-              <input type="radio" className="accent-primary" name="transfer-status" value={a} checked={status === a} onChange={() => setStatus(a)} />
+              <input
+                type="radio"
+                className="accent-primary"
+                name="transfer-status"
+                value={a}
+                checked={status === a}
+                onChange={() => {
+                  setStatus(a);
+                  setError(null); // lỗi của lựa chọn cũ (vd "cần nhập số TO") không còn đúng khi đã chọn trạng thái khác
+                }}
+              />
               {label[a]}
             </label>
           ))}
         </fieldset>
-        {status === 'MATCHED' && <Field label={d.toLabel}>{(c) => <Input {...c} value={transferNumber} maxLength={200} onChange={(e) => setTransferNumber(e.target.value)} autoFocus />}</Field>}
+        {status === 'MATCHED' && <Field label={d.toLabel}>{(c) => (
+              <Input
+                {...c}
+                value={transferNumber}
+                maxLength={200}
+                onChange={(e) => {
+                  setTransferNumber(e.target.value);
+                  setError(null);
+                }}
+                autoFocus
+              />
+            )}</Field>}
         {cancelling && (
           <p role="alert" className={ALERT_WARN}>
             {d.cancelWarning(request.requestCode)}
