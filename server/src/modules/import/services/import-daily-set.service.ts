@@ -34,6 +34,8 @@ export interface ImportDailySetInput {
   files: UploadedXlsx[];
   /** BR-38: bắt buộc true khi ngày chốt của bộ cũ hơn ngày mới nhất đã có. */
   confirmBackfill: boolean;
+  /** Nguồn file: bỏ trống = người dùng tải lên; 'ERP_API' = lấy từ ERP giả lập (B3, AC-SUP-04.14); ghi vào chi tiết nhật ký. */
+  source?: 'ERP_API';
 }
 
 export interface ImportedFileResult {
@@ -169,7 +171,7 @@ export class ImportDailySetService {
         entityType: 'sys_Import_Batch',
         entityKey: snapshotDate,
         result: 'SUCCESS',
-        detail: `Bộ 5 file ngày chốt ${snapshotDate}${backfill ? ' (nạp bù)' : ''}: cảnh báo kiểm chéo ${quality.warnings}, cặp ngoài Plant Items ${pairWarnings}`,
+        detail: `Bộ 5 file ngày chốt ${snapshotDate}${input.source ? ` [nguồn ${input.source}]` : ''}${backfill ? ' (nạp bù)' : ''}: cảnh báo kiểm chéo ${quality.warnings}, cặp ngoài Plant Items ${pairWarnings}`,
         ipAddress: input.ipAddress,
       });
 
@@ -204,7 +206,7 @@ export class ImportDailySetService {
       action: AUDIT_ACTION,
       entityType: 'sys_Import_Batch',
       result: 'FAILURE',
-      detail,
+      detail: input.source ? `[nguồn ${input.source}] ${detail}` : detail,
       ipAddress: input.ipAddress,
     });
   }

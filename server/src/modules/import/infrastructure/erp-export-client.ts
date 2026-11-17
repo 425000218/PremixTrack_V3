@@ -1,0 +1,137 @@
+// Lớp 3 (infrastructure): gọi ERP giả lập MOCK_SV bằng `fetch` có sẵn của Node (B3, AC-SUP-04.8 → .12).
+// Chống SSRF (AC-SUP-04.10): host, cổng, gốc đường dẫn chỉ lấy từ ERP_BASE_URL; mọi tham số được mã hóa qua URLSearchParams; KHÔNG theo redirect.
+// Khóa API (AC-SUP-04.11): chỉ ở header X-API-Key của lời gọi đi; mọi lỗi dùng thông báo chung, không kèm thân phản hồi, URL, hay khóa.
+import { createHash } from 'node:crypto';
+import { BadGatewayError, GatewayTimeoutError, PayloadTooLargeError, ServiceUnavailableError, ValidationError } from '../../../common/errors.js';
+import { hasZipSignature } from '../../../common/http/xlsx-upload.js';
+import type { ErpConfig } from '../../../config/configuration.js';
+import { ERP_MAX_FILE_BYTES, ERP_TYPES, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
+import type { ErpExportPort } from '../ports.js';
+
+const API_PREFIX = '/api/erp/v1';
+const MAX_JSON_BYTES = 1024 * 1024;
+
+export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+export class ErpExportClient implements ErpExportPort {
+  constructor(
+    private readonly config: ErpConfig,
+    private readonly fetchImpl: FetchLike = (url, init) => fetch(url, init),
+    private readonly maxFileBytes: number = ERP_MAX_FILE_BYTES,
+  ) {}
+
+  isConfigured(): boolean {
+    return this.config.baseUrl !== null && this.config.apiKey !== null;
+  }
+
+  /** Chỉ host:cổng để hiện cho người dùng; không lộ đường dẫn, không lộ khóa. */
+  hostLabel(): string | null {
+    return this.config.baseUrl === null ? null : new URL(this.config.baseUrl).host;
+  }
+
+  async health(): Promise<boolean> {
+    try {
+      const res = await this.send('/health', {}, false);
+      await res.body?.cancel();
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async list(date: string): Promise<ErpExportEntry[]> {
+    const res = await this.send('/exports', { date }, true);
+    const text = new TextDecoder().decode(await this.readBody(res, MAX_JSON_BYTES));
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new BadGatewayError('ERP trả dữ liệu không đọc được');
+    }
+    if (!Array.isArray(json)) throw new BadGatewayError('ERP trả dữ liệu không đúng dạng');
+    return json.map((x): ErpExportEntry => {
+      const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+      return { type: String(o.type), fileName: String(o.fileName), size: Number(o.size), sha256: String(o.sha256).toLowerCase() };
+    });
+  }
+
+  async download(date: string, type: ErpType, expected: { size: number; sha256: string }): Promise<Uint8Array> {
+    // type đi vào URL phải thuộc danh sách cố định, dù tầng trên đã kiểm (phòng thủ nhiều lớp).
+    if (!ERP_TYPES.includes(type)) throw new ValidationError('Loại file ERP không hợp lệ', [{ field: 'type', message: 'Loại file ERP không hợp lệ' }]);
+    if (expected.size > this.maxFileBytes) throw new PayloadTooLargeError('File từ ERP lớn hơn 20 MB');
+    const res = await this.send('/exports/file', { date, type }, true);
+    const content = await this.readBody(res, this.maxFileBytes);
+    if (!hasZipSignature(content)) throw new BadGatewayError('File từ ERP không phải file Excel .xlsx');
+    if (createHash('sha256').update(content).digest('hex') !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
+    return content;
+  }
+
+  private async send(path: string, params: Record<string, string>, withKey: boolean): Promise<Response> {
+    const { baseUrl, apiKey, timeoutMs } = this.config;
+    if (baseUrl === null || apiKey === null) throw new ServiceUnavailableError('Chưa cấu hình kết nối ERP');
+    const url = new URL(baseUrl + API_PREFIX + path);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    let res: Response;
+    try {
+      res = await this.fetchImpl(url.toString(), {
+        method: 'GET',
+        redirect: 'manual', // không theo redirect sang bất kỳ đâu (Q-092)
+        headers: withKey ? { 'X-API-Key': apiKey, Accept: '*/*' } : { Accept: '*/*' },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw isTimeout(err) ? new GatewayTimeoutError('ERP không trả lời kịp') : new BadGatewayError('Không kết nối được ERP');
+    }
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel();
+      throw new BadGatewayError('ERP chuyển hướng sang địa chỉ khác, bị từ chối');
+    }
+    if (res.status === 401 || res.status === 403) {
+      await res.body?.cancel();
+      throw new BadGatewayError('ERP từ chối khóa truy cập');
+    }
+    if (res.status === 404 && path === '/exports') {
+      await res.body?.cancel();
+      throw new ValidationError('ERP không có dữ liệu cho ngày này', [{ field: 'date', message: 'ERP không có dữ liệu cho ngày này' }]);
+    }
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new BadGatewayError('ERP trả lỗi');
+    }
+    return res;
+  }
+
+  /** Đọc thân theo từng khúc, ngắt ngay khi vượt `limit` byte (không tin Content-Length). */
+  private async readBody(res: Response, limit: number): Promise<Uint8Array> {
+    const declared = Number(res.headers.get('content-length'));
+    if (Number.isFinite(declared) && declared > limit) {
+      await res.body?.cancel();
+      throw new PayloadTooLargeError('File từ ERP lớn hơn 20 MB');
+    }
+    if (!res.body) return new Uint8Array();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > limit) {
+          await reader.cancel();
+          throw new PayloadTooLargeError('File từ ERP lớn hơn 20 MB');
+        }
+        chunks.push(value);
+      }
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) throw err;
+      throw isTimeout(err) ? new GatewayTimeoutError('ERP không trả lời kịp') : new BadGatewayError('Đọc dữ liệu từ ERP bị gián đoạn');
+    }
+    return Buffer.concat(chunks);
+  }
+}
+
+function isTimeout(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name;
+  return name === 'TimeoutError' || name === 'AbortError';
+}

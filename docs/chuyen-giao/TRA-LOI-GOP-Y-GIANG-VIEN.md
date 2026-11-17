@@ -16,7 +16,7 @@ Cách đọc trạng thái: **ĐÃ CÓ** = chạy được trên bản hiện t�
 | 6 | Mốc thời gian lấy dữ liệu (6h, 7h) để không trùng | MỘT PHẦN | Q-086 |
 | 7 | Lấy dữ liệu mất bao lâu, xử lý bao lâu | MỘT PHẦN | Q-087 |
 | 8 | Đơn đã xử lý (PO, TO) không bị tính trùng vào ngày hôm sau | MỘT PHẦN | Q-088 |
-| + | Hướng mở rộng: kéo dữ liệu từ ERP giả lập qua API | CHƯA (đang làm) | Q-089 |
+| + | Hướng mở rộng: lấy bộ 5 file từ ERP giả lập qua API (B1, B3) | ĐÃ CÓ ở `dev` (chưa deploy MOCK_SV lên LXC 101; quét thư mục B2 chưa làm) | Q-089 |
 
 Tổng: **1 ĐÃ CÓ, 7 MỘT PHẦN, 0 CHƯA** trong 8 câu của giảng viên; mục mở rộng ghi riêng.
 
@@ -33,7 +33,9 @@ Tổng: **1 ĐÃ CÓ, 7 MỘT PHẦN, 0 CHƯA** trong 8 câu của giảng viên
 
 **Trả lời ngắn.** Mỗi sáng người lập kế hoạch (PLANNER) xuất 5 file từ D365, vào màn "Nạp dữ liệu", chọn đủ 5 file. Hệ thống đọc ngày trong tên file, kiểm tra và **xem trước** (chưa ghi gì), người dùng bấm **Ghi** thì cả 5 file được ghi trong **một transaction** (lỗi giữa chừng thì hoàn tác hết). Tần suất: **một lần mỗi ngày chốt**, mỗi ngày làm việc (không có file Chủ nhật, ngày lễ; phát sinh những ngày đó gộp vào file kế tiếp, BR-06 Q-017). Riêng Forecast (dự báo nhu cầu) nạp **cuối mỗi tuần**, mỗi file là một version. Sau khi nạp, bảng Vị thế, Bảng điều khiển, gợi ý tự tính lại từ dữ liệu mới; dữ liệu "trả về" người dùng qua API `/api/v1` (JSON) cho giao diện, và qua file Excel/ảnh khi xuất (câu 4). Nếu quá hạn thì thanh "Dữ liệu cũ" cảnh báo (BR-48).
 
-**Còn thiếu (vì sao MỘT PHẦN).** Bước lấy file từ D365 và nạp vào web hiện là **thủ công**; chưa có lịch tự động. Hướng tự động đang làm: xem "Hướng mở rộng" cuối tài liệu.
+**Hai cách đưa bộ 5 file vào (đã có ở `dev`, 17/11/2026):** (1) **tải file lên** (chọn hoặc kéo thả); (2) **"Lấy từ ERP"**: người dùng chỉ chọn ngày, server gọi ERP giả lập và đi qua đúng luồng kiểm, xem trước, ghi như cách (1). Xem "Hướng mở rộng" cuối tài liệu.
+
+**Còn thiếu (vì sao MỘT PHẦN).** Cả hai cách đều do **người bấm**, chưa có lịch tự động; ERP giả lập chưa deploy lên LXC 101, và web chưa kết nối D365 thật (đặc tả mục 10). Quét thư mục ở máy chủ (B2) làm ở PR sau.
 
 **Nguồn.**
 - Quy trình hằng ngày: đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md` mục 6.1 và 6.3 (User Flow 2), mục 5.3; `docs/flows/USER-FLOWS.md`.
@@ -152,9 +154,11 @@ Tổng: phần **máy xử lý mất khoảng vài giây**; thời gian chủ y�
 
 ---
 
-## Hướng mở rộng đang làm (chưa xong): kéo dữ liệu từ ERP giả lập qua API
+## Hướng mở rộng: lấy dữ liệu từ ERP giả lập (MOCK_SV) qua API
 
-Chủ dự án chốt thứ tự đợt cuối ngày 17/11/2026 (`docs/lich-su/tien-do-lich-su.md` L19): dựng **MOCK_SV** thành một "ERP giả lập" chạy thường trực trong LXC 101, rồi cho web **kéo dữ liệu qua API** thay vì kéo thả file; dữ liệu kéo về **đi đúng luồng cũ: kiểm → xem trước → ghi** (cùng đường BR-22, BR-38, BR-17, một transaction), không có đường ghi tắt. Giải quyết trực tiếp phần "thủ công" của câu 1 và giảm trùng ở câu 6. **Trạng thái: chưa xong, chưa có code ở `dev`** (còn việc sau đóng băng: API ghi của MOCK_SV, quét thư mục). Việc này nằm ngoài đặc tả hiện tại ("không kết nối D365", mục 10) nên cần chủ dự án và giảng viên duyệt phạm vi, xem Q-089.
+**Đã có ở `dev` (PR #155, 17/11/2026; chủ dự án duyệt AC-SUP-04.5 → .15 và Q-090 → Q-094):** nút **"Lấy từ ERP"** ở tab Bộ 5 file. Người dùng chỉ chọn ngày; server gọi địa chỉ `ERP_BASE_URL` trong `.env`, lấy 5 file, rồi **đi qua đúng `PreviewDailySetService` và `ImportDailySetService`** (cùng luồng kiểm, xem trước, ghi một transaction, BR-22, BR-38, BR-17), không có đường ghi tắt. Có chống SSRF và so SHA-256 giữa lần xem trước và lần ghi. Giải quyết phần "thủ công" của câu 1 và giảm sai lệch ở câu 6 (người dùng không còn chọn nhầm file). Nguồn: `docs/modules/M03-import.md` mục 12; `USER-STORIES.md` AC-SUP-04.8 → .15.
+
+**Chưa xong:** (1) MOCK_SV chưa deploy lên LXC 101 (chờ chủ dự án duyệt); (2) quét thư mục `ddmmyy` ở máy chủ (B2; chủ dự án đã chọn hướng, làm ở PR sau); (3) vẫn **không nối D365 thật**, đây là ERP giả lập dữ liệu mock (BR-30). Xem Q-089.
 
 ---
 
