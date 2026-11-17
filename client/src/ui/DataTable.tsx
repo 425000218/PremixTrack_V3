@@ -101,10 +101,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const left = pinLeft.get(c.key);
     if (left === undefined) return { cls: c.className ?? '', style: undefined };
     const edge = c.key === lastPinKey ? ' after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-line-strong' : '';
+    // overflow-hidden: nội dung dài hơn bề rộng ghim bị cắt tại vạch cột, không bao giờ tràn đè lên cột sau (có title khi bị cắt, xem `titleIfClipped`).
     return {
-      cls: `sticky ${head ? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
+      cls: `sticky overflow-hidden ${head ? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
       style: { left, width: c.pin, minWidth: c.pin, maxWidth: c.pin },
     };
+  };
+
+  /** Ô cố định bị cắt (nội dung rộng hơn ô) thì gắn `title` là toàn bộ chữ để vẫn đọc được khi rê chuột hoặc chạm giữ; chưa bị cắt thì không có title. */
+  const titleIfClipped = (e: { currentTarget: HTMLElement }) => {
+    const el = e.currentTarget;
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) el.title = el.innerText.trim();
+    else el.removeAttribute('title');
   };
 
   // Gõ xong 300 ms mới gọi API; đổi từ khóa thì về trang 1.
@@ -236,7 +244,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     {columns.map((c) => {
                       const pin = pinned(c, false);
                       return (
-                        <td key={c.key} style={pin.style} className={`px-3 py-2 align-top ${pin.cls}`}>
+                        <td key={c.key} style={pin.style} className={`px-3 py-2 align-top ${pin.cls}`} onMouseEnter={pin.style ? titleIfClipped : undefined}>
                           {c.render(row)}
                         </td>
                       );

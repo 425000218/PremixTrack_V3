@@ -702,7 +702,11 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const table = read('ui/DataTable.tsx');
     expect(table).toContain("props.wrap ? '' : 'min-w-max'");
     expect(table, 'khung bảng cuộn ngang').toContain('overflow-x-auto');
-    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
+    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
+    // AC-ALL-06.15 (lỗi production e85e91b): ô cố định cắt tại vạch cột, gắn title khi bị cắt; cột Số TO đủ rộng cho HQ/TO/00091246 (113 px + 24 px đệm = 137 px)
+    expect(table).toMatch(/scrollWidth > el\.clientWidth/);
+    expect(table).toMatch(/onMouseEnter=\{pin\.style \? titleIfClipped : undefined\}/);
+    expect(Number(/const TO_CELL_WIDTH = (\d+);/.exec(read('transfers/TransferListPage.tsx'))?.[1])).toBeGreaterThanOrEqual(137);
     const pos = read('position/PositionPage.tsx');
     expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,400}pin: (\d+|MATERIAL_CELL_WIDTH)/);
     expect(pos).toMatch(/key: 'level'[^\n]*locked: true/);

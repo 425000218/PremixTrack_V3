@@ -38,8 +38,8 @@ function StatusBadge({ status }: { status: LineDisplayStatus }) {
   return <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
 }
 
-/** Bề rộng cột Số TO (cột cố định đầu bảng). */
-const TO_CELL_WIDTH = 120;
+/** Bề rộng cột Số TO (cột cố định đầu bảng): số TO dài nhất (HQ/TO/00091246) rộng 113 px ở cỡ chữ 14 px + đệm 24 px = 137 px; 160 px chứa được số TO đến ~17 ký tự. */
+const TO_CELL_WIDTH = 160;
 const dash = <span className="text-fg-muted">—</span>;
 
 interface Filters {
