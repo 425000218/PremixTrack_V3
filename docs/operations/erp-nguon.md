@@ -83,7 +83,7 @@ ERP_WRITE_SOURCE=erp-mock
 ```
 - Giá trị là mã một nguồn đã khai ở mục 1 hoặc 2 (nguồn từ `ERP_BASE_URL` có mã `default`). Người dùng không chọn được nguồn ghi.
 - Trống hoặc không khớp nguồn hợp lệ nào: server vẫn chạy, log lúc khởi động có cảnh báo, nút Đồng ý trả 424 `ERP_NOT_CONFIGURED`. V3 không tự dùng nguồn đầu tiên.
-- Đề nghị **đã từng gửi ERP** mà nay không có nguồn ghi thì Hủy và Hết hạn cũng trả 424, vì không biết ERP đã có TO hay chưa (Q-108). Đề nghị chưa gửi ERP vẫn hủy được.
+- Đề nghị **đã từng gửi ERP** mà nay không có nguồn ghi thì Hủy và Hết hạn cũng trả 424, và đề nghị giữ SENT, vì không biết ERP đã có TO hay chưa (Q-108, AC-SUP-14.14). Đề nghị chưa gửi ERP vẫn Hủy, Hết hạn được.
 - Demo mất kết nối: đổi biến này sang `erp-offline` rồi khởi động lại server; trỏ lại nguồn thật và bấm Đồng ý lại sẽ không tạo TO trùng.
 - Tắt nhanh tính năng: xóa biến này rồi khởi động lại server (plan `TASK-tao-to` mục 12).
 - Timeout dùng chung `ERP_TIMEOUT_MS`. V3 không theo redirect, khóa chỉ nằm ở header `X-API-Key`, log và nhật ký không ghi URL, khóa hay thân phản hồi của ERP.

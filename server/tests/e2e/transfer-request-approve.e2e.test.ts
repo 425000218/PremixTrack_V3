@@ -491,11 +491,11 @@ describe('Hủy, Hết hạn đề nghị đã từng gửi ERP (Q-108)', () => 
     expect(find(r.transferRequestId).requestStatus).toBe('SENT');
   });
 
-  it('Q-108, mặc định an toàn: đã từng gửi ERP mà nay chưa cấu hình nguồn ghi → 424, không hủy khi chưa biết ERP có TO hay không', async () => {
+  it.each(['CANCELLED', 'EXPIRED'])('AC-SUP-14.14 (Q-108): đã từng gửi ERP mà nay chưa cấu hình nguồn ghi → đổi sang %s trả 424 ERP_NOT_CONFIGURED, giữ SENT', async (status) => {
     gateway.current = new NotConfiguredErpGateway();
     const r = seedRequest({ plannedShipDate: SHIP });
-    expect((await setStatus(r.transferRequestId, 'CANCELLED').expect(424)).body.error.code).toBe('ERP_NOT_CONFIGURED');
-    expect(find(r.transferRequestId).requestStatus).toBe('SENT');
+    expect((await setStatus(r.transferRequestId, status).expect(424)).body.error.code).toBe('ERP_NOT_CONFIGURED');
+    expect(find(r.transferRequestId)).toMatchObject({ requestStatus: 'SENT', matchedTransferNumber: null });
   });
 });
 
@@ -511,10 +511,14 @@ describe('Chưa cấu hình nguồn ghi (Q-116)', () => {
     expect(list.body.meta.erpWriteConfigured).toBe(false);
   });
 
-  it('AC-SUP-14.14: Hủy đề nghị chưa từng gửi ERP vẫn dùng được; danh sách không lộ địa chỉ ERP', async () => {
+  it.each(['CANCELLED', 'EXPIRED'])('AC-SUP-14.14: chưa từng gửi ERP, chưa cấu hình nguồn ghi → đổi sang %s vẫn được, không gọi ERP', async (status) => {
     gateway.current = new NotConfiguredErpGateway();
-    await setStatus(seedRequest().transferRequestId, 'CANCELLED').expect(200);
-    gateway.current = realGateway;
+    const r = seedRequest();
+    expect((await setStatus(r.transferRequestId, status).expect(200)).body.data.requestStatus).toBe(status);
+    expect(erp.gets).toHaveLength(0);
+  });
+
+  it('AC-SUP-14.14: danh sách báo đã cấu hình nguồn ghi, không lộ địa chỉ ERP', async () => {
     const list = await http().get('/api/v1/transfer-requests?pageSize=10').set(bearer('planner')).expect(200);
     expect(list.body.meta.erpWriteConfigured).toBe(true);
     expect(JSON.stringify(list.body)).not.toContain('127.0.0.1');
