@@ -129,17 +129,21 @@ describe.skipIf(!dbConfigured)('đề nghị điều chuyển (F09) trên Premix
   });
 
   // ---------------- Bảng, ràng buộc, cấu hình ----------------
-  it('AC-SUP-13.3: đủ 6 SP usp_TransferRequest_*', async () => {
+  it('AC-SUP-13.3, AC-SUP-14.29: đủ 10 SP usp_TransferRequest_* (6 SP của F09, 4 SP Đồng ý tạo TO)', async () => {
     const r = await pool.request().query<{ name: string }>(
       `SELECT name FROM sys.procedures WHERE name LIKE N'usp[_]TransferRequest[_]%' ORDER BY name COLLATE Latin1_General_BIN`,
     );
     expect(r.recordset.map((x) => x.name)).toEqual([
+      'usp_TransferRequest_BeginApprove',
       'usp_TransferRequest_ChangeStatus',
+      'usp_TransferRequest_ConfirmErpTransfer',
       'usp_TransferRequest_Create',
       'usp_TransferRequest_GetForExport',
+      'usp_TransferRequest_GetTimeline',
       'usp_TransferRequest_List',
       'usp_TransferRequest_ListMatchCandidates',
       'usp_TransferRequest_LoadSuggestionData',
+      'usp_TransferRequest_LogErpFailure',
     ]);
   });
 
@@ -162,7 +166,7 @@ describe.skipIf(!dbConfigured)('đề nghị điều chuyển (F09) trên Premix
       `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.fact_Transfer_Request') AND is_nullable = 0 ORDER BY name`,
     );
     expect(notNull.recordset.map((c) => c.name)).not.toContain('MatchedTransferNumber');
-    expect(notNull.recordset).toHaveLength(11); // 12 cột, chỉ MatchedTransferNumber cho phép NULL
+    expect(notNull.recordset).toHaveLength(11); // 13 cột, chỉ MatchedTransferNumber và PlannedShipDate cho phép NULL
   });
 
   it('AC-SUP-13.11: cfg_System.TransferLeadDays TINYINT NOT NULL, DEFAULT 2, CHECK 0 → 30', async () => {
@@ -310,7 +314,7 @@ describe.skipIf(!dbConfigured)('đề nghị điều chuyển (F09) trên Premix
       return res.recordsets as unknown as Row[][];
     };
     const all = await load(null);
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(17);
     const inbound = (sets: Row[][]) => sets[15].map((r) => [r.FactoryID, r.MaterialID, r.SentQtyKg]).sort();
     expect(inbound(all)).toEqual([[s.f2, s.m1, 700], [s.f3, s.m1, 300]].sort());
     const mine = await load(s.user); // người dùng gán ZZQ2: chỉ cặp của ZZQ2

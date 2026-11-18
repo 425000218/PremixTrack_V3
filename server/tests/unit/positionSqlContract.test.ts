@@ -39,13 +39,15 @@ const COLUMNS_READ: Record<string, string[]> = {
   '15.ForecastSelections': ['SelectionID', 'FactoryID', 'VersionDate', 'EffectiveDate'],
   // F09 (BR-62, TASK-TR-DB): THÊM Ở CUỐI; repository hiện chưa đọc, task TR-API đọc để trừ vào gợi ý mua.
   '16.TransferInbound': ['FactoryID', 'MaterialID', 'SentQtyKg'],
+  // F09 (BR-69, TASK-tao-to T2): THÊM Ở CUỐI; repository đọc ở bước T3.
+  '17.PlannedTransfers': ['TransferNumber', 'FromFactoryID', 'ToFactoryID', 'MaterialID', 'TransferQtyKg', 'PlannedShipDate'],
 };
 
 describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả E.2)', () => {
   const text = read('usp_Position_LoadSnapshot');
   const sections = resultSetSections(text);
 
-  it('có đúng 16 tập kết quả theo thứ tự repository đọc (15 tập đầu giữ nguyên, tập 16 thêm ở F09)', () => {
+  it('có đúng 17 tập kết quả theo thứ tự repository đọc (15 tập đầu giữ nguyên, tập 16 và 17 thêm ở F09)', () => {
     expect(Object.keys(sections)).toEqual(Object.keys(COLUMNS_READ));
   });
 
@@ -87,7 +89,7 @@ describe('usp_Position_LoadSnapshot khớp repository (AC-POS-01.1, đặc tả 
     expect(sections['2.Pairs']).not.toMatch(/ForecastQtyKg|ForecastVersionDate/);
     expect(noComments(text)).not.toMatch(/OUTER\s+APPLY/i);
     expect(noComments(text)).not.toMatch(/TOP\s*\(\s*1\s*\)\s+d\.ForecastQtyKg/i);
-    expect(Object.keys(sections)).toHaveLength(16); // 15 tập đầu giữ nguyên thứ tự; tập 16 thêm ở F09
+    expect(Object.keys(sections)).toHaveLength(17); // 15 tập đầu giữ nguyên thứ tự; tập 16, 17 thêm ở F09
     expect(sections['13.ForecastVersions']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['14.ForecastRows']).toMatch(/VersionDate\s*<=\s*@SnapshotDate/);
     expect(sections['15.ForecastSelections']).toMatch(/EffectiveDate\s*<=\s*@SnapshotDate/);

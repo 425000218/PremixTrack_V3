@@ -189,7 +189,7 @@ describe.skipIf(!dbConfigured)('stored procedure nhu cầu sửa tay trên Premi
     await run(tx, `INSERT INTO dbo.sys_Import_Batch (BatchType, SnapshotDate, FileName, ImportedBy) VALUES (N'MOVEMENT', '2099-01-02', N'zz_mov.xlsx', ${s.user})`);
     const sets = (await new sql.Request(tx).input('SnapshotDate', sql.Date, C).input('FactoryID', sql.Int, s.f1).input('MaterialID', sql.Int, s.m1).input('OnlyUserID', sql.Int, null)
       .execute('dbo.usp_Position_LoadSnapshot')).recordsets as unknown as Record<string, unknown>[][];
-    expect(sets).toHaveLength(16); // 15 tập cũ + tập 16 TransferInbound (F09)
+    expect(sets).toHaveLength(17); // 15 tập cũ + tập 16 TransferInbound, tập 17 PlannedTransfers (F09)
     const config = sets[0][0];
     expect(config).toHaveProperty('UnusedStockDays');
     expect(config).toHaveProperty('ReorderCoverDays');

@@ -11,7 +11,7 @@
 -- Chọn dự báo (TASK-du-bao-chot, BR-55 thay BR-14; PR-A): dự báo của cặp do domain/forecastSelection.ts chọn từ tập 13 → 15 (mặc định,
 -- file chốt do người dùng chọn, giới hạn <= C). Hai cột chuyển tiếp ForecastQtyKg, ForecastVersionDate (BR-14 cũ) ở tập 2 và phép
 -- OUTER APPLY chọn version đã BỎ (FC-DROP-OLD-COLS) vì mã trên production không còn đọc chúng.
--- Trả 16 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
+-- Trả 17 tập kết quả, THEO THỨ TỰ NÀY (repository đọc theo vị trí):
 --   1 Config        : một dòng cfg_System (ConfigID = 1), gồm UnusedStockDays, ReorderCoverDays, UsageDeviationPct
 --   2 Pairs         : mỗi cặp một dòng + SOH tại C (NULL nếu không có dòng On Hand, BR-15c), ghi đè ngưỡng cfg_Stock_Threshold, BagKg
 --   3 Movement      : Wip Issue MTD các ngày chốt từ ngày 1 tháng trước (hoặc đầu tháng của C − UnusedStockDays nếu sớm hơn) đến C
@@ -31,6 +31,9 @@
 --  16 TransferInbound  : (FactoryID, MaterialID, SentQtyKg) = tổng kg đề nghị điều chuyển SENT ĐẾN từng cặp trong phạm vi (F09, BR-62;
 --                        chỉ cặp có đề nghị SENT, không có dòng thì tổng = 0). THÊM Ở CUỐI nên mã đọc 15 tập đầu theo vị trí vẫn chạy;
 --                        domain gợi ý mua trừ số này ở TASK-TR-API. SP chỉ cộng, không trừ vào gợi ý (G3).
+--  17 PlannedTransfers : (TransferNumber, FromFactoryID, ToFactoryID, MaterialID, TransferQtyKg, PlannedShipDate) của TO Created gắn đề nghị MATCHED có ngày xuất
+--                        dự kiến (F09, BR-69), khi nhà máy cho HOẶC nhà máy nhận thuộc cặp trong phạm vi; không lọc theo ngày chốt (Q-117 d). THÊM Ở CUỐI nên mã
+--                        đọc 16 tập đầu theo vị trí vẫn chạy. Ngày về P + L và các biên Q-117 tính ở domain/projectStock.ts, không tính ở đây (G3).
 -- LeadTimeDays giữ nguyên NULL, mặc định lead time do domain quyết định.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Position_LoadSnapshot
@@ -190,6 +193,17 @@ BEGIN
         JOIN dbo.fact_Transfer_Request r ON r.ToFactoryID = p.FactoryID AND r.MaterialID = p.MaterialID
         WHERE r.RequestStatus = N'SENT'
         GROUP BY r.ToFactoryID, r.MaterialID;
+
+        -- 17. PlannedTransfers
+        SELECT t.TransferNumber, t.FromFactoryID, t.ToFactoryID, t.MaterialID, t.TransferQtyKg, r.PlannedShipDate
+        FROM dbo.fact_Transfer_Request r
+        JOIN dbo.fact_Internal_Transfer t ON t.TransferNumber = r.MatchedTransferNumber AND t.MaterialID = r.MaterialID
+        WHERE r.RequestStatus = N'MATCHED'
+          AND r.PlannedShipDate IS NOT NULL
+          AND t.TransferStatus = N'Created'
+          AND EXISTS (SELECT 1 FROM #Pairs p
+                      WHERE p.MaterialID = t.MaterialID AND p.FactoryID IN (t.FromFactoryID, t.ToFactoryID))
+        ORDER BY r.PlannedShipDate, t.TransferNumber;
     END TRY
     BEGIN CATCH
         THROW;

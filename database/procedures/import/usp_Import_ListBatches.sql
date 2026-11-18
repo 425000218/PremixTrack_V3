@@ -4,6 +4,7 @@
 -- Sắp xếp theo cột cho phép (CASE, không SQL động); mặc định lần nạp mới nhất trước. @Limit NULL = lấy tất cả.
 -- Trả HAI tập kết quả: (1) TotalItems; (2) các dòng của trang. IssueCount = số cảnh báo chất lượng của lần nạp.
 -- SP chỉ trả dữ liệu thô; không tính "tỉ lệ lỗi" hay nhãn hiển thị (G3).
+-- Luôn ẩn lần ghi ERP_API, kể cả khi lọc đúng loại này: đó không phải lần nạp file (Q-118, AC-SUP-14.24).
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Import_ListBatches
     @Search       NVARCHAR(100) = NULL,
@@ -27,7 +28,8 @@ BEGIN
         INTO #Matched
         FROM dbo.sys_Import_Batch b
         JOIN dbo.sys_User u ON u.UserID = b.ImportedBy
-        WHERE (@BatchType IS NULL OR b.BatchType = @BatchType)
+        WHERE b.BatchType <> N'ERP_API'
+          AND (@BatchType IS NULL OR b.BatchType = @BatchType)
           AND (@SnapshotFrom IS NULL OR b.SnapshotDate >= @SnapshotFrom)
           AND (@SnapshotTo IS NULL OR b.SnapshotDate <= @SnapshotTo)
           AND (@ImportedBy IS NULL OR u.Username = @ImportedBy)

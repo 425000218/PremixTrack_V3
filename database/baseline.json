@@ -266,7 +266,7 @@
   },
   "v3": {
     "tables": 28,
-    "columns": 262,
+    "columns": 263,
     "check": 76,
     "foreignKey": 62,
     "unique": 20,
@@ -285,7 +285,8 @@
         "cfg_System.UsageDeviationPct",
         "cfg_System.StaleDataDays",
         "cfg_System.TransitAlertDays",
-        "cfg_System.TransferLeadDays"
+        "cfg_System.TransferLeadDays",
+        "fact_Transfer_Request.PlannedShipDate"
       ],
       "check": [
         "CK_Audit_Action",
@@ -809,7 +810,8 @@
         "RequestStatus",
         "MatchedTransferNumber",
         "CreatedBy",
-        "CreatedAt"
+        "CreatedAt",
+        "PlannedShipDate"
       ]
     }
   }
