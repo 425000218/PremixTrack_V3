@@ -18,6 +18,48 @@ export function singleFlight<T>(run: () => Promise<T>): () => Promise<T> {
   };
 }
 
+// Khóa LIÊN TAB (AC-ALL-03.7, 18/11/2026). singleFlight chỉ có tác dụng trong MỘT tab (mỗi tab một vùng nhớ JS riêng), nhưng cookie refresh
+// thì dùng chung cho mọi tab cùng trình duyệt: hai tab cùng gọi /auth/refresh với cùng một cookie vẫn là "dùng lại token cũ" → server thu hồi
+// mọi phiên (AC-ALL-03.3, giữ nguyên). Web Locks cho các tab xếp hàng: tab sau chỉ gửi request SAU KHI tab trước đã nhận xong phản hồi,
+// tức là trình duyệt đã lưu Set-Cookie mới, nên request của tab sau mang cookie mới.
+
+/** Phần của `navigator.locks` mà ta dùng; khai lại để hàm thuần này không phụ thuộc kiểu DOM và test được bằng khóa giả. */
+export interface LockManagerLike {
+  request<T>(name: string, options: { signal?: AbortSignal }, callback: () => Promise<T>): Promise<T>;
+}
+
+export const REFRESH_LOCK_NAME = 'premixtrack.auth.refresh';
+/** Chờ khóa tối đa chừng này; quá thì chạy thẳng như trước khi có khóa (AC-ALL-03.8). */
+export const REFRESH_LOCK_WAIT_MS = 10_000;
+
+/**
+ * Chạy `run` khi đã giữ khóa `name` (các tab cùng trình duyệt chạy lần lượt). Không có `locks` (trình duyệt cũ, ngữ cảnh không an toàn),
+ * hoặc chờ khóa quá `waitMs`, hoặc xin khóa bị từ chối → chạy thẳng `run`, không treo trang.
+ * `run` chạy ĐÚNG MỘT lần và lỗi của chính nó được ném nguyên vẹn: chỉ khi `run` CHƯA bắt đầu mới được coi là "không lấy được khóa".
+ */
+export async function withCrossTabLock<T>(
+  locks: LockManagerLike | null | undefined,
+  run: () => Promise<T>,
+  options: { name?: string; waitMs?: number } = {},
+): Promise<T> {
+  if (!locks) return run();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.waitMs ?? REFRESH_LOCK_WAIT_MS);
+  let started = false;
+  try {
+    return await locks.request(options.name ?? REFRESH_LOCK_NAME, { signal: controller.signal }, () => {
+      started = true;
+      clearTimeout(timer); // đã có khóa: hết giờ chờ không còn ý nghĩa, đừng hủy giữa chừng
+      return run();
+    });
+  } catch (err) {
+    if (started) throw err; // lỗi của chính lần làm mới
+    return run(); // hết giờ chờ hoặc không xin được khóa
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type UnauthorizedAction =
   /** Gửi lại ngay bằng access token hiện tại: token đã được đổi trong lúc request này bay (có lần refresh khác vừa xong). */
   | 'retry-now'

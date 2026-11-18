@@ -1,6 +1,6 @@
 // Gọi API /auth (F01a). Giao diện chỉ hiển thị kết quả; mọi kiểm tra quyền thật nằm ở server.
 import { ApiError, apiRequest, setAccessToken } from '../api/client';
-import { singleFlight } from '../api/sessionRefresh';
+import { singleFlight, withCrossTabLock } from '../api/sessionRefresh';
 
 export interface CurrentUser {
   userId: number;
@@ -35,20 +35,23 @@ export async function login(username: string, password: string): Promise<Current
  * Làm mới phiên bằng cookie refresh HttpOnly (Q-012): server xoay vòng token và trả access token mới + người dùng.
  * Trả null khi không có phiên để làm mới (không cookie, hết hạn, đã thu hồi, tài khoản khóa); lỗi khác (mất mạng, 500) vẫn ném.
  * LUÔN dùng chung một lần gọi đang chạy (singleFlight): hai lần song song cùng cookie bị server coi là dùng lại token cũ và đá ra.
+ * Giữa các TAB: bọc khóa Web Locks bên trong singleFlight (AC-ALL-03.7); không hỗ trợ hoặc chờ quá 10 giây thì chạy thẳng (AC-ALL-03.8).
  */
-export const refreshSession: () => Promise<CurrentUser | null> = singleFlight(async () => {
-  try {
-    const res = await apiRequest<TokenResult & { user: CurrentUser }>('POST', '/auth/refresh', { sessionRequired: false });
-    setAccessToken(res.data.accessToken);
-    return res.data.user;
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      setAccessToken(null);
-      return null;
+export const refreshSession: () => Promise<CurrentUser | null> = singleFlight(() =>
+  withCrossTabLock(typeof navigator !== 'undefined' ? navigator.locks : undefined, async () => {
+    try {
+      const res = await apiRequest<TokenResult & { user: CurrentUser }>('POST', '/auth/refresh', { sessionRequired: false });
+      setAccessToken(res.data.accessToken);
+      return res.data.user;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAccessToken(null);
+        return null;
+      }
+      throw err;
     }
-    throw err;
-  }
-});
+  }),
+);
 
 export async function fetchMe(): Promise<CurrentUser> {
   return (await apiRequest<CurrentUser>('GET', '/auth/me')).data;
