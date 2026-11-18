@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { DropZone } from './DropZone';
+import { ErpConnectionDetails } from './ErpConnectionDetails';
 import { ErpPullCard } from './ErpPullCard';
 import { FolderPullCard } from './FolderPullCard';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
@@ -23,6 +24,7 @@ import {
   previewErpDailySet,
   type BatchType,
   type DailySetPreview,
+  type ErpConnection,
   type ErpDailySetPreview,
   type ErpStatus,
   type ImportDailySetResult,
@@ -34,6 +36,10 @@ type Busy = 'preview' | 'commit' | 'erp' | 'folder' | null;
 /** Bộ file đang xem trước lấy từ ERP (B3) hoặc thư mục máy chủ (B2): ghi lại ngày và SHA-256 để gửi khi ghi. Không lẫn với file chọn bằng nút hoặc thả. */
 interface PullSource {
   kind: 'erp' | 'folder';
+  /** Nguồn ERP đã dùng ở lần xem trước (ghi dùng đúng nguồn này); thư mục: rỗng. */
+  sourceId: string;
+  label: string;
+  host: string;
   date: string;
   checksums: Record<string, string>;
 }
@@ -58,7 +64,9 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const [confirmBackfill, setConfirmBackfill] = useState(false);
   const [erpStatus, setErpStatus] = useState<ErpStatus | null>(null);
   const [erpDate, setErpDate] = useState('');
+  const [erpSourceId, setErpSourceId] = useState(''); // '' = nguồn mặc định của server
   const [source, setSource] = useState<PullSource | null>(null);
+  const [connection, setConnection] = useState<ErpConnection | null>(null); // chỉ có khi server trả (server tự quyết theo quyền)
   const [folderDates, setFolderDates] = useState<FolderDate[] | null>(null);
   const [folderDate, setFolderDate] = useState('');
   const [folderIgnored, setFolderIgnored] = useState<{ name: string; reason: string }[]>([]);
@@ -66,7 +74,11 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   useEffect(() => {
     let alive = true;
     getErpStatus()
-      .then((st) => alive && setErpStatus(st))
+      .then((st) => {
+        if (!alive) return;
+        setErpStatus(st);
+        setErpSourceId(st.defaultSourceId ?? '');
+      })
       .catch(() => undefined); // không lấy được trạng thái thì ẩn khối ERP, nạp bằng file vẫn dùng bình thường
     getFolderDates()
       .then((list) => alive && setFolderDates(list))
@@ -86,6 +98,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   function acceptFiles(next: File[]) {
     setFiles(next);
     setSource(null);
+    setConnection(null);
     setFolderIgnored([]); // đổi sang nguồn file thì bản xem trước từ ERP không còn đúng
     setPreview(null); // đổi bộ file thì bản xem trước cũ không còn đúng
     setResult(null);
@@ -94,23 +107,37 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   }
 
   /** B3: lấy bộ file từ ERP theo ngày xuất rồi xem trước (không ghi). Thay bộ file đã chọn bằng nút, nếu có. */
-  async function pullFromErp(date: string) {
+  async function pullFromErp(date: string, sourceId: string = erpSourceId) {
     setBusy('erp');
     setError(null);
     setResult(null);
     setConfirmBackfill(false);
     try {
-      const p: ErpDailySetPreview = await previewErpDailySet(date);
+      const p: ErpDailySetPreview = await previewErpDailySet(date, sourceId);
       setFiles([]);
       if (inputRef.current) inputRef.current.value = '';
       setPreview(p);
+      setConnection(p.connection ?? null);
       setFolderIgnored([]);
-      setSource({ kind: 'erp', date: p.erp.date, checksums: Object.fromEntries(p.erp.files.map((f) => [f.type, f.sha256])) });
+      setSource({ kind: 'erp', sourceId: p.erp.sourceId, label: p.erp.label, host: p.erp.host ?? '', date: p.erp.date, checksums: Object.fromEntries(p.erp.files.map((f) => [f.type, f.sha256])) });
     } catch (err) {
       const view = describeError(err);
       if (view) setError(view);
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** B3b: đổi nguồn ERP khi đang có bản xem trước từ ERP thì xóa bản xem trước (phải xem trước lại), như đổi file. */
+  function changeErpSource(id: string) {
+    setErpSourceId(id);
+    if (source?.kind === 'erp' && source.sourceId !== id) {
+      setSource(null);
+      setPreview(null);
+      setResult(null);
+      setConnection(null);
+      setConfirmBackfill(false);
+      setError(null);
     }
   }
 
@@ -125,8 +152,9 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
       setFiles([]);
       if (inputRef.current) inputRef.current.value = '';
       setPreview(p);
+      setConnection(null);
       setFolderIgnored(p.folder.ignored);
-      setSource({ kind: 'folder', date: p.folder.date, checksums: Object.fromEntries(p.folder.files.map((f) => [f.type, f.sha256])) });
+      setSource({ kind: 'folder', sourceId: '', label: '', host: '', date: p.folder.date, checksums: Object.fromEntries(p.folder.files.map((f) => [f.type, f.sha256])) });
     } catch (err) {
       const view = describeError(err);
       if (view) setError(view);
@@ -136,7 +164,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   }
 
   async function run(kind: Exclude<Busy, null>) {
-    if (source && kind === 'preview') return source.kind === 'erp' ? pullFromErp(source.date) : pullFromFolder(source.date);
+    if (source && kind === 'preview') return source.kind === 'erp' ? pullFromErp(source.date, source.sourceId) : pullFromFolder(source.date);
     if (files.length === 0 && !source) return;
     setBusy(kind);
     setError(null);
@@ -146,9 +174,11 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         setConfirmBackfill(false);
         setPreview(await previewDailySet(files));
       } else {
+        const erpResult = source?.kind === 'erp' ? await importErpDailySet(source.date, source.checksums, confirmBackfill, source.sourceId) : null;
+        setConnection(erpResult?.connection ?? null);
         setResult(
-          source?.kind === 'erp'
-            ? await importErpDailySet(source.date, source.checksums, confirmBackfill)
+          erpResult
+            ? erpResult
             : source?.kind === 'folder'
               ? await importFolderDailySet(source.date, source.checksums, confirmBackfill)
               : await importDailySet(files, confirmBackfill),
@@ -201,7 +231,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         </div>
         </DropZone>
         <FolderPullCard dates={folderDates} value={folderDate} onChange={setFolderDate} busy={busy === 'folder'} disabled={busy !== null} onPull={() => pullFromFolder(folderDate)} />
-        <ErpPullCard status={erpStatus} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
+        <ErpPullCard status={erpStatus} sourceId={erpSourceId} onSource={changeErpSource} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
         {files.length > 0 && (
           <ul className="list-disc pl-5 text-xs text-fg-muted" aria-label={d.selectedFiles}>
             {files.map((f) => (
@@ -217,7 +247,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
       {preview && (
         <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} band bodyClassName="flex flex-col gap-3 p-4">
 
-          {source?.kind === 'erp' && <p className="text-xs text-fg-muted">{d.erp.sourceNote(erpStatus?.host ?? '', date(source.date))}</p>}
+          {source?.kind === 'erp' && <p className="text-xs text-fg-muted">{d.erp.sourceNote(source.label, source.host, date(source.date))}</p>}
           {source?.kind === 'folder' && (
             <div className="flex flex-col gap-1 text-xs text-fg-muted">
               <p>{d.folder.sourceNote(date(source.date))}</p>
@@ -349,6 +379,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
           </div>
         </Card>
       )}
+
+      {connection && <ErpConnectionDetails key={connection.calls.map((c) => c.path).join('|') + connection.calls.length} connection={connection} />}
     </div>
   );
 }

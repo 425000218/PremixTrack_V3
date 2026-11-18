@@ -28,13 +28,35 @@ export interface AuthConfig {
   cookieSecure: boolean;
 }
 
-export interface ErpConfig {
-  /** ERP_BASE_URL đã chuẩn hóa (http/https, không user:pass, không query/hash, không dấu / cuối); null = chưa cấu hình hoặc sai dạng. */
+/** Cấu hình một client ERP (một nguồn). baseUrl, apiKey = null khi chưa cấu hình. */
+export interface ErpClientConfig {
+  /** Mã nguồn: [a-z0-9_-]{1,32}; nguồn từ ERP_BASE_URL/ERP_API_KEY có mã 'default'. */
+  id: string;
+  /** Nhãn hiển thị. */
+  label: string;
+  /** URL gốc đã chuẩn hóa (http/https, không user:pass, không query/hash, không dấu / cuối); null = chưa cấu hình hoặc sai dạng. */
   baseUrl: string | null;
-  /** ERP_API_KEY; chỉ ở server, không bao giờ ra phản hồi, log, nhật ký. null = chưa đặt. */
+  /** Khóa X-API-Key; chỉ ở server, không bao giờ ra phản hồi, log, nhật ký. null = chưa đặt. */
   apiKey: string | null;
   timeoutMs: number;
 }
+
+/** Một nguồn ERP hợp lệ (đã qua kiểm cấu hình AC-SUP-04.24). */
+export interface ErpSourceConfig {
+  id: string;
+  label: string;
+  baseUrl: string;
+  apiKey: string;
+}
+
+/** Danh sách nguồn ERP: nguồn đầu tiên là nguồn mặc định. Rỗng = chưa cấu hình (503). */
+export interface ErpConfig {
+  sources: ErpSourceConfig[];
+  timeoutMs: number;
+}
+
+export const MAX_ERP_SOURCES = 5;
+const ERP_SOURCE_ID_RE = /^[a-z0-9_-]{1,32}$/;
 
 export const DEFAULT_ERP_TIMEOUT_MS = 15000;
 
@@ -52,9 +74,34 @@ export function normalizeErpBaseUrl(raw: string | undefined): string | null {
   }
 }
 
+/**
+ * Đọc nguồn ERP từ .env (AC-SUP-04.24): ERP_SOURCES=id1,id2 (tối đa 5) và với mỗi id: ERP_SOURCE_<ID>_LABEL, _URL, _KEY
+ * (<ID> viết hoa, '-' thành '_'). Tương thích ngược: ERP_BASE_URL + ERP_API_KEY hợp lệ thành nguồn 'default' đứng đầu (trừ khi ERP_SOURCES đã có id 'default').
+ * Nguồn thiếu URL/khóa, URL sai dạng, id sai dạng hoặc trùng bị BỎ (không ném lỗi để server vẫn chạy). Hàm thuần.
+ */
+export function parseErpSources(env: Env): ErpSourceConfig[] {
+  const out: ErpSourceConfig[] = [];
+  const seen = new Set<string>();
+  for (const raw of (env.ERP_SOURCES ?? '').split(',')) {
+    const id = raw.trim().toLowerCase();
+    if (!ERP_SOURCE_ID_RE.test(id) || seen.has(id)) continue;
+    const key = id.toUpperCase().replace(/-/g, '_');
+    const baseUrl = normalizeErpBaseUrl(env[`ERP_SOURCE_${key}_URL`]);
+    const apiKey = env[`ERP_SOURCE_${key}_KEY`]?.trim() || null;
+    if (baseUrl === null || apiKey === null) continue;
+    seen.add(id);
+    out.push({ id, label: env[`ERP_SOURCE_${key}_LABEL`]?.trim() || id, baseUrl, apiKey });
+  }
+  const legacyKey = env.ERP_API_KEY?.trim() || null;
+  const legacyUrl = normalizeErpBaseUrl(env.ERP_BASE_URL);
+  if (legacyKey !== null && legacyUrl !== null && !seen.has('default')) {
+    out.unshift({ id: 'default', label: env.ERP_LABEL?.trim() || 'ERP', baseUrl: legacyUrl, apiKey: legacyKey });
+  }
+  return out.slice(0, MAX_ERP_SOURCES);
+}
+
 function erpOf(env: Env): ErpConfig {
-  const apiKey = env.ERP_API_KEY?.trim() || null;
-  return { baseUrl: apiKey === null ? null : normalizeErpBaseUrl(env.ERP_BASE_URL), apiKey, timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
+  return { sources: parseErpSources(env), timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
 }
 
 export interface AppConfig {

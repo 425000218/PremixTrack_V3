@@ -18,12 +18,13 @@ import {
   WORKBOOK_CONTENT_READER,
 } from '../../src/modules/import/ports.js';
 import { XlsxWorkbookContentReader } from '../../src/modules/import/infrastructure/xlsx-workbook-content-reader.js';
-import { FakeErp, FakeFolder } from './erpFakes.js';
+import { FakeErp, FakeErpSources, FakeFolder } from './erpFakes.js';
 import { FakeForecastVersionRepository } from './forecastVersionFakes.js';
 import { FakeImportHistory, FakeImportLookup, FakeImportUnitOfWork } from './importDailySetFakes.js';
 import { FakeImportBatchLookup, FakeMasterDataImportRepository, MemoryRawFileStorage } from './importFakes.js';
 
 export function createImportFakes() {
+  const erp = new FakeErp();
   return {
     master: new FakeMasterDataImportRepository(),
     batches: new FakeImportBatchLookup(),
@@ -32,7 +33,8 @@ export function createImportFakes() {
     uow: new FakeImportUnitOfWork(),
     history: new FakeImportHistory(),
     forecastVersions: new FakeForecastVersionRepository(),
-    erp: new FakeErp(),
+    erp,
+    erpSources: new FakeErpSources([erp]),
     folder: new FakeFolder(),
   };
 }
@@ -51,7 +53,7 @@ export function importProviders(fakes: ImportFakes): Provider[] {
     { provide: IMPORT_UNIT_OF_WORK, useValue: fakes.uow },
     { provide: IMPORT_HISTORY_REPOSITORY, useValue: fakes.history },
     { provide: FORECAST_VERSION_REPOSITORY, useValue: fakes.forecastVersions },
-    { provide: ERP_EXPORT_CLIENT, useValue: fakes.erp },
+    { provide: ERP_EXPORT_CLIENT, useValue: fakes.erpSources },
     { provide: DAILY_FOLDER, useValue: fakes.folder },
   ];
 }

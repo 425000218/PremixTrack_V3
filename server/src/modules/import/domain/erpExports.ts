@@ -20,6 +20,29 @@ export interface ErpExportEntry {
   sha256: string;
 }
 
+/** Một lời gọi tới ERP đã hoàn tất (AC-SUP-04.28). KHÔNG chứa header, khóa, thân phản hồi. */
+export interface ErpCallRecord {
+  method: 'GET';
+  /** Đường dẫn đầy đủ kèm query, ví dụ /api/erp/v1/exports/file?date=2026-11-17&type=ON_HAND. */
+  path: string;
+  status: number;
+  ms: number;
+  size: number;
+  /** Chỉ lời gọi tải file. */
+  sha256?: string;
+}
+
+/** Chi tiết kết nối trả kèm xem trước/ghi cho người có system-config.edit (AC-SUP-04.27, .28). */
+export interface ErpConnection {
+  sourceId: string;
+  label: string;
+  baseUrl: string;
+  calls: ErpCallRecord[];
+}
+
+/** Quyền xem chi tiết kết nối (Q-101: dùng mã có sẵn, không thêm system-config.view). */
+export const ERP_CONNECTION_PERMISSION = 'system-config.edit';
+
 export const ERP_MAX_FILE_BYTES = 20 * 1024 * 1024;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SHA_RE = /^[0-9a-f]{64}$/;

@@ -42,7 +42,7 @@ export class ErpImportController {
   @ApiError(400, 'Ngày sai dạng, ở tương lai, hoặc ERP không có dữ liệu ngày đó', 'VALIDATION_ERROR')
   @ApiError(413, 'Một file từ ERP lớn hơn 20 MB', 'PAYLOAD_TOO_LARGE')
   async previewSet(@CurrentUser() user: SessionUser, @Body() body: ErpPreviewBody): Promise<ErpDailySetPreview> {
-    return this.erp.preview({ user, date: body.date });
+    return this.erp.preview({ user, date: body.date, sourceId: body.sourceId });
   }
 
   @Post('daily-set')
@@ -57,7 +57,7 @@ export class ErpImportController {
   @ApiError(409, 'Nạp bù thiếu confirmBackfill (BR-38) hoặc dữ liệu ERP đã đổi so với bản xem trước', 'CONFLICT')
   @ApiError(413, 'Một file từ ERP lớn hơn 20 MB', 'PAYLOAD_TOO_LARGE')
   async importSet(@CurrentUser() user: SessionUser, @Body() body: ErpImportBody, @Req() req: Request): Promise<ApiResult<ImportDailySetResult>> {
-    const result = await this.erp.import({ user, ipAddress: clientIp(req), date: body.date, confirmBackfill: body.confirmBackfill === true, checksums: body.checksums });
+    const result = await this.erp.import({ user, ipAddress: clientIp(req), date: body.date, sourceId: body.sourceId, confirmBackfill: body.confirmBackfill === true, checksums: body.checksums });
     return ok(result, `Đã nạp bộ 5 file ngày chốt ${result.snapshotDate} từ ERP`);
   }
 }

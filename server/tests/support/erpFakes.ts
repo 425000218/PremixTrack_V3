@@ -1,10 +1,10 @@
 // Bản giả của cổng ERP (B3) cho test service và e2e: không gọi mạng. Bộ file ảo lấy từ dailySetWorkbooks (BR-30).
 import { createHash } from 'node:crypto';
 import { BadGatewayError } from '../../src/common/errors.js';
-import type { ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
+import type { ErpCallRecord, ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
 import { NotFoundError } from '../../src/common/errors.js';
 import { dateFromFolderName, folderNameFromDate } from '../../src/modules/import/domain/dailyFolder.js';
-import type { DailyFolderContent, DailyFolderFile, DailyFolderIgnored, DailyFolderPort, ErpExportPort } from '../../src/modules/import/ports.js';
+import type { DailyFolderContent, DailyFolderFile, DailyFolderIgnored, DailyFolderPort, ErpExportPort, ErpSourcesPort } from '../../src/modules/import/ports.js';
 import { validSetFiles, type SetFile } from './dailySetWorkbooks.js';
 import type { DailySetType } from '../../src/modules/import/domain/dailySet.js';
 
@@ -25,6 +25,9 @@ export function erpFilesFromSet(set: SetFile[] = validSetFiles(), drop: readonly
 }
 
 export class FakeErp implements ErpExportPort {
+  id = 'default';
+  label = 'ERP';
+  host = 'erp.test:4100';
   configured = true;
   reachable = true;
   /** ngày → file; ngày không có trong map = ERP trả danh sách rỗng. */
@@ -35,6 +38,9 @@ export class FakeErp implements ErpExportPort {
   editListing: ((list: ErpExportEntry[]) => ErpExportEntry[]) | null = null;
   failDownload: Error | null = null;
 
+  describe() {
+    return { id: this.id, label: this.label, baseUrl: this.configured ? `http://${this.host}` : null, host: this.configured ? this.host : null };
+  }
   isConfigured() {
     return this.configured;
   }
@@ -45,19 +51,35 @@ export class FakeErp implements ErpExportPort {
     this.calls.push('health');
     return this.reachable;
   }
-  async list(date: string) {
+  async list(date: string, trace?: ErpCallRecord[]) {
     this.calls.push(`list ${date}`);
+    trace?.push({ method: 'GET', path: `/api/erp/v1/exports?date=${date}`, status: 200, ms: 3, size: 300 });
     const files = this.byDate.get(date) ?? [];
     const list = files.map((f): ErpExportEntry => ({ type: f.type, fileName: f.fileName, size: f.content.byteLength, sha256: sha256Hex(f.content) }));
     return this.editListing ? this.editListing(list) : list;
   }
-  async download(date: string, type: string, expected: { size: number; sha256: string }) {
+  async download(date: string, type: string, expected: { size: number; sha256: string }, trace?: ErpCallRecord[]) {
     this.calls.push(`download ${date} ${type}`);
     if (this.failDownload) throw this.failDownload;
     const f = (this.byDate.get(date) ?? []).find((x) => x.type === type);
     if (!f) throw new BadGatewayError('ERP trả lỗi');
     if (sha256Hex(f.content) !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
+    trace?.push({ method: 'GET', path: `/api/erp/v1/exports/file?date=${date}&type=${type}`, status: 200, ms: 5, size: f.content.byteLength, sha256: sha256Hex(f.content) });
     return f.content;
+  }
+}
+
+/** Danh sách nguồn ERP giả (B3b): chỉ nguồn `configured` được coi là có; nguồn đầu là mặc định. */
+export class FakeErpSources implements ErpSourcesPort {
+  constructor(public list: FakeErp[]) {}
+  all() {
+    return this.list.filter((s) => s.configured);
+  }
+  defaultId() {
+    return this.all()[0]?.id ?? null;
+  }
+  find(id: string) {
+    return this.all().find((s) => s.id === id) ?? null;
   }
 }
 

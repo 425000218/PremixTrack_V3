@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BadGatewayError, GatewayTimeoutError, PayloadTooLargeError, ServiceUnavailableError, ValidationError } from '../../src/common/errors.js';
 import { normalizeErpBaseUrl, loadConfig } from '../../src/config/configuration.js';
+import type { ErpCallRecord } from '../../src/modules/import/domain/erpExports.js';
 import { ErpExportClient } from '../../src/modules/import/infrastructure/erp-export-client.js';
 import { validSetFiles } from '../support/dailySetWorkbooks.js';
 import { sha256Hex } from '../support/erpFakes.js';
@@ -67,7 +68,7 @@ beforeEach(() => {
 });
 
 const client = (over: Partial<{ apiKey: string | null; timeoutMs: number; baseUrl: string | null }> = {}, maxFileBytes?: number) =>
-  new ErpExportClient({ baseUrl: erpUrl, apiKey: KEY, timeoutMs: 2000, ...over }, undefined, maxFileBytes);
+  new ErpExportClient({ id: 'default', label: 'ERP', baseUrl: erpUrl, apiKey: KEY, timeoutMs: 2000, ...over }, undefined, maxFileBytes);
 
 describe('AC-SUP-04.8: gọi đúng hợp đồng MOCK_SV', () => {
   it('AC-SUP-04.8: liệt kê rồi tải file, đúng đường dẫn, tham số, header X-API-Key; sha256 chuẩn về chữ thường', async () => {
@@ -94,9 +95,9 @@ describe('AC-SUP-04.10: chống SSRF', () => {
     for (const bad of ['', '   ', 'ftp://erp', 'file:///etc/passwd', 'javascript:alert(1)', 'http://u:p@erp:4100', 'http://erp?x=1', 'http://erp#a', 'erp.local', undefined]) {
       expect(normalizeErpBaseUrl(bad), String(bad)).toBeNull();
     }
-    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100' }).erp).toEqual({ baseUrl: null, apiKey: null, timeoutMs: 15000 }); // thiếu khóa = chưa cấu hình
-    expect(loadConfig({ ERP_BASE_URL: 'ftp://erp', ERP_API_KEY: 'k' }).erp.baseUrl).toBeNull();
-    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100/', ERP_API_KEY: 'k', ERP_TIMEOUT_MS: '3000' }).erp).toEqual({ baseUrl: 'http://erp:4100', apiKey: 'k', timeoutMs: 3000 });
+    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100' }).erp).toEqual({ sources: [], timeoutMs: 15000 }); // thiếu khóa = chưa cấu hình
+    expect(loadConfig({ ERP_BASE_URL: 'ftp://erp', ERP_API_KEY: 'k' }).erp.sources).toEqual([]);
+    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100/', ERP_API_KEY: 'k', ERP_TIMEOUT_MS: '3000' }).erp).toEqual({ sources: [{ id: 'default', label: 'ERP', baseUrl: 'http://erp:4100', apiKey: 'k' }], timeoutMs: 3000 });
   });
 
   it('AC-SUP-04.10: chưa cấu hình → 503, không gọi ra ngoài', async () => {
@@ -226,5 +227,43 @@ describe('AC-SUP-04.12: giới hạn cỡ, timeout, file bất thường', () =>
       res.end('{"code":"DATE_OUT_OF_RANGE"}');
     };
     await expect(client().list(DATE)).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('AC-SUP-04.28: nhật ký lời gọi (chi tiết kết nối)', () => {
+  it('AC-SUP-04.28: ghi phương thức, đường dẫn đầy đủ kèm query, mã HTTP, ms, kích thước, SHA-256 (chỉ tải file) theo thứ tự gọi', async () => {
+    const c = client();
+    const trace: ErpCallRecord[] = [];
+    const list = await c.list(DATE, trace);
+    await c.download(DATE, 'ON_HAND', list[0], trace);
+    expect(trace).toHaveLength(2);
+    expect(trace[0]).toMatchObject({ method: 'GET', path: `/api/erp/v1/exports?date=${DATE}`, status: 200 });
+    expect(trace[0].sha256).toBeUndefined();
+    expect(trace[0].size).toBeGreaterThan(10);
+    expect(trace[1]).toMatchObject({ method: 'GET', path: `/api/erp/v1/exports/file?date=${DATE}&type=ON_HAND`, status: 200, size: XLSX_BYTES.byteLength, sha256: XLSX_SHA });
+    for (const r of trace) {
+      expect(Number.isInteger(r.ms) && r.ms >= 0).toBe(true);
+      expect(Object.keys(r).sort()).toEqual(r.sha256 ? ['method', 'ms', 'path', 'sha256', 'size', 'status'] : ['method', 'ms', 'path', 'size', 'status']);
+    }
+  });
+
+  it('AC-SUP-04.28: nhật ký không chứa khóa, header, thân phản hồi, host', async () => {
+    const c = client();
+    const trace: ErpCallRecord[] = [];
+    const list = await c.list(DATE, trace);
+    await c.download(DATE, 'ON_HAND', list[0], trace);
+    const dump = JSON.stringify(trace);
+    expect(dump).not.toContain(KEY);
+    expect(dump).not.toMatch(/x-api-key|127\.0\.0\.1|localhost|On Hand/i);
+  });
+
+  it('AC-SUP-04.28: lời gọi lỗi không vào nhật ký (chỉ lần chạy thành công có chi tiết)', async () => {
+    handler = (_req, res) => {
+      res.statusCode = 500;
+      res.end('x');
+    };
+    const trace: ErpCallRecord[] = [];
+    await expect(client().list(DATE, trace)).rejects.toBeInstanceOf(BadGatewayError);
+    expect(trace).toEqual([]);
   });
 });

@@ -170,11 +170,19 @@ export async function importDailySet(files: File[], confirmBackfill: boolean): P
   return (await apiRequest<ImportDailySetResult>('POST', '/imports/daily-set', { body: form })).data;
 }
 
-/** B3: trạng thái kết nối ERP giả lập (chỉ host:cổng, không lộ khóa hay đường dẫn). */
+/** Một nguồn ERP trong danh sách cấu hình (B3b): chỉ mã, nhãn, host:cổng, có trả lời không; không URL đầy đủ, không khóa. */
+export interface ErpSourceStatus {
+  id: string;
+  label: string;
+  host: string | null;
+  reachable: boolean;
+}
+
+/** B3: trạng thái kết nối ERP giả lập; nguồn đầu danh sách là mặc định. */
 export interface ErpStatus {
   configured: boolean;
-  reachable: boolean | null;
-  host: string | null;
+  defaultSourceId: string | null;
+  sources: ErpSourceStatus[];
 }
 
 export interface ErpFile {
@@ -184,9 +192,28 @@ export interface ErpFile {
   sha256: string;
 }
 
+/** Một lời gọi tới ERP (chi tiết kết nối, AC-SUP-04.28): không header, không khóa, không thân phản hồi. */
+export interface ErpCall {
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  size: number;
+  sha256?: string;
+}
+
+/** Chỉ có trong phản hồi khi người gọi có system-config.edit (server quyết, AC-SUP-04.27). */
+export interface ErpConnection {
+  sourceId: string;
+  label: string;
+  baseUrl: string;
+  calls: ErpCall[];
+}
+
 /** Xem trước bộ file lấy từ ERP: như `DailySetPreview` kèm danh sách file ERP (dùng sha256 khi ghi, Q-094). */
 export interface ErpDailySetPreview extends DailySetPreview {
-  erp: { date: string; files: ErpFile[] };
+  erp: { date: string; files: ErpFile[]; sourceId: string; label: string; host: string | null };
+  connection?: ErpConnection;
 }
 
 export async function getErpStatus(): Promise<ErpStatus> {
@@ -194,13 +221,13 @@ export async function getErpStatus(): Promise<ErpStatus> {
 }
 
 /** Chỉ gửi NGÀY xuất (YYYY-MM-DD): server tự gọi ERP đã cấu hình, client không chỉ định được địa chỉ (AC-SUP-04.10). */
-export async function previewErpDailySet(date: string): Promise<ErpDailySetPreview> {
-  return (await apiRequest<ErpDailySetPreview>('POST', '/imports/erp/daily-set/preview', { body: { date } })).data;
+export async function previewErpDailySet(date: string, sourceId?: string): Promise<ErpDailySetPreview> {
+  return (await apiRequest<ErpDailySetPreview>('POST', '/imports/erp/daily-set/preview', { body: { date, ...(sourceId ? { sourceId } : {}) } })).data;
 }
 
 /** Ghi bộ file lấy từ ERP; `checksums` lấy từ bản xem trước, lệch → 409 (Q-094); `confirmBackfill` như BR-38. */
-export async function importErpDailySet(date: string, checksums: Record<string, string>, confirmBackfill: boolean): Promise<ImportDailySetResult> {
-  return (await apiRequest<ImportDailySetResult>('POST', '/imports/erp/daily-set', { body: { date, checksums, ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
+export async function importErpDailySet(date: string, checksums: Record<string, string>, confirmBackfill: boolean, sourceId?: string): Promise<ImportDailySetResult & { connection?: ErpConnection }> {
+  return (await apiRequest<ImportDailySetResult & { connection?: ErpConnection }>('POST', '/imports/erp/daily-set', { body: { date, checksums, ...(sourceId ? { sourceId } : {}), ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
 }
 
 /** B2: một ngày có thư mục `<ddmmyy>` trên máy chủ (server liệt kê, 60 ngày mới nhất). */

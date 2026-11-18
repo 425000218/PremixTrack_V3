@@ -9,7 +9,7 @@ import { ForecastImportController } from './controllers/forecast-import.controll
 import { ForecastVersionController } from './controllers/forecast-version.controller.js';
 import { ImportHistoryController } from './controllers/import-history.controller.js';
 import { MasterDataImportController } from './controllers/master-data-import.controller.js';
-import { ErpExportClient } from './infrastructure/erp-export-client.js';
+import { ErpSourceRegistry } from './infrastructure/erp-export-client.js';
 import { LocalDailyFolder } from './infrastructure/local-daily-folder.js';
 import { LocalRawFileStorage } from './infrastructure/local-raw-file-storage.js';
 import { XlsxImportFileReader } from './infrastructure/xlsx-import-file-reader.js';
@@ -89,7 +89,7 @@ export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportCon
     {
       provide: ERP_EXPORT_CLIENT,
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => new ErpExportClient(config.getOrThrow<AppConfig>(APP_CONFIG).erp),
+      useFactory: (config: ConfigService) => new ErpSourceRegistry(config.getOrThrow<AppConfig>(APP_CONFIG).erp),
     },
     {
       provide: RAW_FILE_STORAGE,

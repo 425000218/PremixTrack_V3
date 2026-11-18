@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, **`AC-SUP-04.16 → .23` (B2 quét thư mục ngày; `ĐÃ DUYỆT 17/11/2026`, mục 13)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, **`AC-SUP-04.16 → .23` (B2 quét thư mục ngày; `ĐÃ DUYỆT 17/11/2026`, mục 13)**, **`AC-SUP-04.24 → .31` (B3b chọn nguồn ERP và chi tiết kết nối; `ĐỀ XUẤT 18/11/2026`, mục 14)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -91,3 +91,28 @@ Story/AC: `US-SUP-04`, `AC-SUP-04.16 → .23`. BR: BR-15, BR-15d, BR-15e, BR-17,
 **Đã code (17/11/2026):** B2: `domain/dailyFolder.ts`, `infrastructure/local-daily-folder.ts`, `services/folder-daily-set.service.ts`, `services/daily-set-source.ts` (so checksum dùng chung với B3), `controllers/folder-import.controller.ts`, `dto/folder-import.dto.ts`, giao diện `FolderPullCard.tsx`. Test: `unit/localDailyFolder.test.ts`, `unit/folderDailySetService.test.ts`, `unit/folderPullUi.test.ts`, mục "B2" của `e2e/daily-set-import.e2e.test.ts`.
 
 **Test phải có (tên ca mang mã AC):** `AC-SUP-04.18`: `..`, đường dẫn tuyệt đối, thư mục ngày là symlink ra ngoài, file symlink (dùng thư mục tạm của test; ca symlink bỏ qua khi hệ điều hành không cho tạo); `AC-SUP-04.19`: file lạ, `~$`, `.xls`, quá 20 MB, không phải ZIP, hai file cùng loại; `AC-SUP-04.20`: thiếu thư mục (404), thiếu loại, ngày sai, gốc không đọc được; `AC-SUP-04.17`: ghi đi qua `ImportDailySetService`, checksum lệch → 409; `AC-SUP-04.21`: 401/403 trước mọi lần đọc đĩa; `AC-SUP-04.22`: sau xem trước và ghi, thư mục ngày không đổi (liệt kê, kích thước, thời gian sửa), thư mục `ONHAND/`, `_tmp/` không vào danh sách. Giao diện: logic thuần; đo 375/768/1280, Sáng/Tối, VI/EN.
+
+## 14. Đề xuất B3b chọn nguồn ERP từ danh sách và "Chi tiết kết nối" (`ĐÃ DUYỆT 18/11/2026`; Q-101 → Q-103 `CONFIRMED`)
+Story/AC: `US-SUP-04`, `AC-SUP-04.24 → .31` (`.29` sửa `AC-SUP-04.11`). BR: như B3 (mục 12). Quyền: `import.run` (phạm vi `ALL`) cho lấy và nạp; `system-config.edit` (ADMIN) cho "Chi tiết kết nối" (Q-101: chưa có `system-config.view`, không thêm mã). Không đổi SP, schema.
+
+**Giao hai bước (Q-103):** (a) chi tiết kết nối với nguồn mặc định duy nhất; (b) nhiều nguồn + ô chọn. Một PR, hai commit theo thứ tự (a) rồi (b); cắt (b) nếu không kịp đóng băng 20/11.
+
+| Chức năng | Input | Processing | Output (HTTP) |
+|---|---|---|---|
+| Trạng thái `GET /imports/erp/status` (đổi) | không | Liệt kê nguồn hợp lệ, `/health` từng nguồn (song song, timeout) | 200 `{configured, defaultSourceId, sources:[{id,label,host,reachable}]}`; 401, 403 |
+| Xem trước `POST /imports/erp/daily-set/preview` (thêm `sourceId?`) | `{date, sourceId?}` | Tra nguồn theo id (không có → 400 trước khi gọi); `ErpExportClient` của nguồn đó; ghi nhật ký lời gọi | 200 như B3; thêm `connection` **chỉ khi** người gọi có `system-config.edit` |
+| Ghi `POST /imports/erp/daily-set` (thêm `sourceId?`) | `{date, sourceId?, checksums, confirmBackfill?}` | như B3, cùng nguồn của lần xem trước | 201 như B3; thêm `connection` khi có quyền; 400 (id lạ), 409 |
+
+`connection` = `{sourceId, label, baseUrl, calls:[{method, path, status, ms, size, sha256?}]}`; `path` gồm query; không header, khóa, thân phản hồi.
+
+**Kiến trúc:**
+- `config/configuration.ts`: `erp` thành `{sources: ErpSourceConfig[], timeoutMs}` (id, label, baseUrl, apiKey); đọc `ERP_SOURCES`, `ERP_SOURCE_<ID>_*`, tương thích `ERP_BASE_URL`/`ERP_API_KEY`. Hàm thuần `normalizeErpBaseUrl` dùng lại.
+- Cổng `ErpExportPort` nhận `sourceId` và một bộ ghi lời gọi (`ErpCallLog`); `ErpExportClient` đổi thành một client mỗi nguồn (`ErpSourceRegistry` giữ bản đồ id → client). Khóa chỉ nằm trong client của nguồn đó.
+- `ErpDailySetService`: tra nguồn, truyền `ErpCallLog`, gắn `connection` khi `user.permissions` có `system-config.edit`; nhật ký `source: 'ERP_API'` + `sourceId`.
+- Giao diện: `ErpPullCard` thêm ô chọn nguồn; mục gập `ErpConnectionDetails` (hiện khi phản hồi có `connection`).
+
+**Cấu hình (`.env.example`):** thêm mẫu `ERP_SOURCES`, `ERP_SOURCE_<ID>_LABEL/_URL/_KEY` (khóa để trống). Production: cần sửa `.env`; khóa không vào repo.
+
+**Đã code (18/11/2026):** (a) `ErpCallRecord`, `ErpConnection`, `ERP_CONNECTION_PERMISSION` ở `domain/erpExports.ts`; nhật ký lời gọi trong `infrastructure/erp-export-client.ts`; `connection` ở `services/erp-daily-set.service.ts`; giao diện `ErpConnectionDetails.tsx`. (b) `parseErpSources` ở `config/configuration.ts`; `ErpSourceRegistry` (cổng `ErpSourcesPort`); `sourceId` ở DTO, service, controller; nhật ký `sourceId`; ô chọn nguồn ở `ErpPullCard.tsx`. Mẫu `.env`, demo mất kết nối: `docs/operations/erp-nguon.md`. Test: `unit/erpSources.test.ts`, `unit/erpConnectionUi.test.ts`, các mục B3b của `unit/erpExportClient.test.ts`, `unit/erpDailySetService.test.ts`, `e2e/daily-set-import.e2e.test.ts`.
+
+**Test phải có (tên ca mang mã AC):** `AC-SUP-04.24` (đọc `.env` nhiều nguồn, bỏ nguồn sai, tương thích biến cũ, tối đa 5, trùng id); `AC-SUP-04.25` (`sourceId` lạ → 400 chưa gọi ra ngoài, khóa của A không tới B qua hai server giả, redirect, quá cỡ, timeout áp từng nguồn; body có `url`/`key` → 400); `AC-SUP-04.27` (thiếu `system-config.edit` → không có trường `connection`; ADMIN có); `AC-SUP-04.28` (đường dẫn đầy đủ kèm query, mã, ms, kích thước, SHA-256; không có khóa/header trong JSON phản hồi, quét chuỗi khóa thử); `AC-SUP-04.30` (nhật ký có `sourceId`, không URL/khóa); `AC-SUP-04.29` (không lộ URL cho PLANNER ở mọi trường của `status` và lỗi). Giao diện: logic thuần; đo 375/768/1280, Sáng/Tối, VI/EN.
