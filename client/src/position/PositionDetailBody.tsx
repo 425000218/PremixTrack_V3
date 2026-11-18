@@ -466,8 +466,15 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       {/* AC-POS-01.36: cùng dòng với nút lịch giao nên không thêm hàng; hiện cả khi không có TO đang đi đường; dưới 640 px nhãn ngắn, tên đầy đủ là nhãn cho trình đọc màn hình. */}
                       {showTransferLink && (
                         <Link className={planButton} to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}>
-                          <span className="sm:hidden">{d.po.allTransfersShort}</span>
-                          <span className="max-sm:hidden">{d.po.allTransfers}</span>
+                          {drawer ? (
+                            // Khung trượt: nhãn ngắn ở mọi bề rộng (không theo breakpoint 640 px của viewport, vì khung rộng tối đa 48rem); nhãn đầy đủ nằm ở aria-label.
+                            d.po.allTransfersShort
+                          ) : (
+                            <>
+                              <span className="sm:hidden">{d.po.allTransfersShort}</span>
+                              <span className="max-sm:hidden">{d.po.allTransfers}</span>
+                            </>
+                          )}
                         </Link>
                       )}
                     </span>

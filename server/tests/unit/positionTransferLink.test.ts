@@ -25,6 +25,21 @@ describe('AC-POS-01.36: liên kết "Xem tất cả TO của nguyên liệu này
     expect(transfersSearchPath('A B&c=1')).toBe('/transfers?search=A+B%26c%3D1');
   });
 
+  it('AC-POS-01.36: khung trượt luôn nhãn ngắn ở mọi bề rộng, trang đầy đủ giữ nhãn dài từ 640 px (nhãn đầy đủ luôn là aria-label)', () => {
+    const src = read('position/PositionDetailBody.tsx');
+    const link = src.slice(src.indexOf('{showTransferLink && ('), src.indexOf('detail.lines.purchaseOrders.length === 0 ? ('));
+    // nhánh khung trượt: chỉ nhãn ngắn, không có lớp ẩn/hiện theo breakpoint
+    const drawerBranch = link.slice(link.indexOf('{drawer ? ('), link.indexOf(') : ('));
+    expect(drawerBranch).toContain('d.po.allTransfersShort');
+    expect(drawerBranch).not.toContain('d.po.allTransfers}');
+    expect(drawerBranch).not.toContain('sm:hidden');
+    // nhánh trang đầy đủ: như cũ
+    const pageBranch = link.slice(link.indexOf(') : ('));
+    expect(pageBranch).toContain('<span className="sm:hidden">{d.po.allTransfersShort}</span>');
+    expect(pageBranch).toContain('<span className="max-sm:hidden">{d.po.allTransfers}</span>');
+    expect(link).toContain('aria-label={d.po.allTransfers}');
+  });
+
   it('nhãn VI và EN; dưới 640 px nhãn ngắn, tên đầy đủ là aria-label', () => {
     expect(posVi.detail.po.allTransfers).toBe('Xem tất cả TO của nguyên liệu này');
     expect(posEn.detail.po.allTransfers).toBe('View all TOs of this material');
