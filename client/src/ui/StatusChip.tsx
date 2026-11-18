@@ -24,7 +24,7 @@ export const CHIP_ICON: Record<ChipTone, readonly string[]> = {
 
 export function StatusChip({ tone, children, className = '' }: { tone: ChipTone; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium ${CHIP_STYLE[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-chip border px-2 py-0.5 text-xs font-medium ${CHIP_STYLE[tone]} ${className}`}>
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {CHIP_ICON[tone].map((d) => (
           <path key={d} d={d} />

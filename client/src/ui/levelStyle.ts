@@ -16,13 +16,13 @@ export const LEVEL_STYLE: Record<Level, string> = {
 /** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô tổng quan, ô bản đồ nhiệt, chú giải) để cùng kích thước giữa các mức. */
 export const LEVEL_SURFACE: Record<Level, string> = Object.fromEntries(LEVELS.map((l) => [l, `border ${LEVEL_STYLE[l]}`])) as Record<Level, string>;
 
-/** Biểu tượng 24x24, nét 2.5 (currentColor): tam giác !, thoi !, tròn dấu tích, mũi tên lên trên hai vạch, gạch ngang. */
+/** Tên biểu tượng `lucide-react` của từng mức (AC-ALL-06.30; bảng tên → hình ở ui/LevelBadge.tsx): tròn !, tam giác !, tròn dấu tích, tròn mũi tên lên, tròn gạch ngang. Năm hình khác nhau để không chỉ phân biệt bằng màu. */
 export const LEVEL_ICON: Record<Level, readonly string[]> = {
-  CRITICAL: ['M12 3 2.5 20h19L12 3z', 'M12 10v4', 'M12 17.2v.01'],
-  WARNING: ['M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5z', 'M12 8v5', 'M12 16.2v.01'],
-  BALANCED: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M8 12.5l2.7 2.7L16 9.5'],
-  OVERSTOCK: ['M12 3v10', 'M7.5 7.5 12 3l4.5 4.5', 'M4 17h16', 'M4 21h16'],
-  NO_DEMAND: ['M5 12h14'],
+  CRITICAL: ['CircleAlert'],
+  WARNING: ['TriangleAlert'],
+  BALANCED: ['CircleCheck'],
+  OVERSTOCK: ['CircleArrowUp'],
+  NO_DEMAND: ['CircleMinus'],
 };
 
 /** Bấm thẻ mức (LevelStrip): bấm mức đang chọn thì bỏ lọc (''), bấm mức khác thì chọn mức đó. Hàm thuần để test không cần React. */

@@ -41,3 +41,26 @@
     animation: drawer-in 180ms ease-out;
   }
 }
+
+/* Đổi màn: nội dung hiện dần 260ms, chỉ đổi độ mờ (không dịch chuyển phần tử: một phần tử cha có phép biến đổi sẽ làm hộp thoại `fixed` mở bên trong lệch khỏi khung nhìn). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.page-enter {
+  animation: page-in 260ms ease-out both;
+}
+
+/* Người dùng chọn giảm chuyển động: tắt mọi hiệu ứng chuyển, hiện dần và thanh bên trượt (AC-ALL-06.31). 0,01ms thay vì `none` để sự kiện `transitionend`/`animationend` vẫn chạy. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

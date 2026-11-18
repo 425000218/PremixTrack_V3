@@ -30,7 +30,7 @@ export function Card({
   return (
     <section className={`${CARD} ${className}`} aria-busy={busy || undefined}>
       {(title || actions) && (
-        <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t ${compact ? 'px-3 py-1.5' : 'px-5 py-3'} ${band ? 'border-b border-line bg-primary-soft' : 'pb-0'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t-card ${compact ? 'px-3 py-1.5' : 'px-5 py-3'} ${band ? 'border-b border-line bg-primary-soft' : 'pb-0'}`}>
           {title ? <SectionTitle as={headingAs}>{title}</SectionTitle> : <span />}
           {actions}
         </div>

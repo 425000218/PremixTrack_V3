@@ -129,7 +129,7 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
   });
 
   it('AC-ALL-06.9: logo dùng bốn file PNG có thật (màu cho Sáng, trắng cho Tối), alt từ từ điển, không ô nền đỡ', () => {
-    const logo = sources[2];
+    const logo = sources[2] + readFileSync(path.resolve(__dirname, '../../../client/src/theme/brand.config.ts'), 'utf8'); // đường dẫn ảnh ở brand.config.ts (AC-ALL-06.28)
     const files = ['logo-lhu-ngang.png', 'logo-lhu-ngang-trang.png', 'logo-lhu-doc.png', 'logo-lhu-doc-trang.png'];
     for (const f of files) expect(logo).toContain('/brand/' + f);
     expect(logo).toContain('t.layout.logoAlt');

@@ -138,7 +138,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
             const next = e.relatedTarget as Node | null;
             if (next && rootRef.current && !rootRef.current.contains(next)) setOpen(false);
           }}
-          className={`absolute right-0 z-40 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+          className={`absolute right-0 z-40 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -163,7 +163,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
               <h3 className="mb-1 text-xs font-medium text-fg-muted">{c.pinnedGroup}</h3>
               <ul className="flex flex-col gap-1">
                 {pinned.map((col) => (
-                  <li key={col.key} className="flex items-center gap-2 rounded border border-line px-2 py-1.5 text-fg-muted">
+                  <li key={col.key} className="flex items-center gap-2 rounded-card border border-line px-2 py-1.5 text-fg-muted">
                     <input type="checkbox" className="size-4 accent-primary" checked disabled aria-label={c.toggleAria(col.label)} />
                     <span className="flex-1">{col.label}</span>
                   </li>
@@ -215,7 +215,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
                         onChange={(e) => onChange(setVisible(p, columns, col.key, e.target.checked))}
                       />
                       <span className={hidden ? 'text-fg-muted line-through' : ''}>{col.label}</span>
-                      {required && <span className="ml-auto rounded border border-line px-1 text-xs text-fg-muted">{c.required}</span>}
+                      {required && <span className="ml-auto rounded-chip border border-line px-1 text-xs text-fg-muted">{c.required}</span>}
                     </label>
                     <button type="button" className={ICON_BTN} aria-label={c.moveUp(col.label)} aria-disabled={i === 0} onClick={() => move(col.key, -1)}>
                       <span aria-hidden="true">↑</span>

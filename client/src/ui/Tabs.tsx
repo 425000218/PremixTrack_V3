@@ -42,7 +42,7 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
             aria-controls={panelDomId(idPrefix, tab.id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`-mb-px inline-flex items-center rounded-t border-b-2 px-4 py-2 text-sm max-md:min-h-10 ${FOCUS_RING} ${selected ? 'border-primary bg-surface font-semibold text-primary' : 'border-transparent text-fg-muted hover:bg-primary-tint hover:text-primary'}`}
+            className={`-mb-px inline-flex items-center rounded-t-control border-b-2 px-4 py-2 text-sm max-md:min-h-10 ${FOCUS_RING} ${selected ? 'border-primary bg-surface font-semibold text-primary' : 'border-transparent text-fg-muted hover:bg-primary-tint hover:text-primary'}`}
           >
             {tab.label}
           </button>

@@ -9,7 +9,7 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
     <div className="flex flex-col gap-0.5 leading-tight">
       <span className="flex items-center gap-1.5 font-medium">
         {factory && (
-          <span title={factoryLabel ? `${factoryLabel}: ${factory}` : factory} className="whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
+          <span title={factoryLabel ? `${factoryLabel}: ${factory}` : factory} className="whitespace-nowrap rounded-chip border border-line-strong px-1 text-xs font-normal text-fg-muted">
             {factory}
           </span>
         )}
