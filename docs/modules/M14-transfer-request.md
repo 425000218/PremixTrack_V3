@@ -1,13 +1,13 @@
 # M14 — `transfer-request` (F09 Đề nghị điều chuyển)
 
-Gói module v1.2 (19/11/2026: thêm "Chuyển hàng", US-SUP-15, **chờ chủ dự án duyệt**, chưa code). Bản v1.1 (18/11/2026: thêm "Đồng ý tạo TO", US-SUP-14, **chủ dự án duyệt 18/11/2026**; phần còn lại giữ nguyên bản v1.0 ngày 16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện xong (TR-UI, 17/11/2026; còn kiểm trên production sau deploy).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
+Gói module v1.2 (19/11/2026: thêm "Chuyển hàng", US-SUP-15, **chủ dự án duyệt 19/11/2026**, chưa code). Bản v1.1 (18/11/2026: thêm "Đồng ý tạo TO", US-SUP-14, **chủ dự án duyệt 18/11/2026**; phần còn lại giữ nguyên bản v1.0 ngày 16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện xong (TR-UI, 17/11/2026; còn kiểm trên production sau deploy).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
 
 ## 1. Story và AC
 SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25a của M08).
 
 **Bổ sung bản 1.1 (chủ dự án duyệt 18/11/2026):** SUP-14 "Đồng ý tạo TO". AC: `AC-SUP-14.1 → .30`. Quy tắc: BR-67 → BR-70; sửa BR-25a (Q-110); ghi chú sửa ở BR-34, BR-60, BR-61, BR-62, BR-63, BR-65, BR-66. Câu hỏi: Q-100, Q-107 → Q-118 đã chốt; Q-119 còn mở, không chặn.
 
-**Bổ sung bản 1.2 (chờ duyệt):** SUP-15 "Chuyển hàng". AC: `AC-SUP-15.1 → .25`. Quy tắc: BR-71 → BR-73; ghi chú sửa ở BR-60, BR-61, BR-63. Câu hỏi: Q-120 → Q-123 chờ chốt.
+**Bổ sung bản 1.2 (chủ dự án duyệt 19/11/2026):** SUP-15 "Chuyển hàng". AC: `AC-SUP-15.1 → .25`. Quy tắc: BR-71 → BR-73; ghi chú sửa ở BR-60, BR-61, BR-63. Câu hỏi: Q-120 → Q-123 đã chốt.
 
 ## 2. Flow
 UF-17 (`docs/flows/USER-FLOWS.md` mục 12); TO thật đi tiếp UF-05.
@@ -55,7 +55,7 @@ Migration 009 (`database/migrations/009_transfer_request.sql`, soạn ở task T
 
 **Bổ sung bản 1.1 (SP dự kiến, chưa viết):** migration 010 `database/migrations/010_transfer_request_erp.sql`: cột `fact_Transfer_Request.PlannedShipDate DATE NULL`; `CK_Batch_Type` thêm `ERP_API`. SP mới: `usp_TransferRequest_BeginApprove`, `_ConfirmErpTransfer`, `_LogErpFailure`, `_GetTimeline`. SP sửa: `usp_TransferRequest_List` (thêm cột), `usp_Position_LoadSnapshot` (chỉ thêm tập 17 `PlannedTransfers` ở cuối, dữ liệu thô), `usp_Import_ListBatches` và `usp_Import_ListIssues` (ẩn `ERP_API`, Q-118). Chi tiết: `docs/plans/TASK-tao-to-plan.md`.
 
-**Bổ sung bản 1.2 (đề xuất ở Q-120, chờ chốt):** **không có migration**, không thêm bảng, cột, ràng buộc, chỉ mục hay mã quyền; **không có SP mới**. Sửa một SP: `usp_TransferRequest_Create` thêm hai tham số tùy chọn ở cuối, `@ExpectedSentOutKg DECIMAL(18,0) = NULL` (tổng SENT đi từ cặp mà service đã dùng để tính trần; SP đọc lại tổng thô dưới `UPDLOCK, HOLDLOCK` trên `IX_TrReq_From`, lệch thì `THROW 50409`) và `@AuditContext NVARCHAR(400) = NULL` (JSON do service dựng, ghi vào `Detail` của nhật ký trong cùng transaction). SP chỉ so sánh tổng thô, không tính trần hay mức giữ (G3). Thứ tự triển khai: chủ dự án chạy `CREATE OR ALTER` của SP này trước, rồi mới deploy server; server cũ vẫn chạy được với SP mới.
+**Bổ sung bản 1.2 (Q-120 phương án (a), chủ dự án duyệt 19/11/2026):** **không có migration**, không thêm bảng, cột, ràng buộc, chỉ mục hay mã quyền; **không có SP mới**. Sửa một SP: `usp_TransferRequest_Create` thêm hai tham số tùy chọn ở cuối, `@ExpectedSentOutKg DECIMAL(18,0) = NULL` (tổng SENT đi từ cặp mà service đã dùng để tính trần; SP đọc lại tổng thô dưới `UPDLOCK, HOLDLOCK` trên `IX_TrReq_From`, lệch thì `THROW 50409`) và `@AuditContext NVARCHAR(400) = NULL` (JSON do service dựng, ghi vào `Detail` của nhật ký trong cùng transaction). SP chỉ so sánh tổng thô, không tính trần hay mức giữ (G3). Thứ tự triển khai: chủ dự án chạy `CREATE OR ALTER` của SP này trước, rồi mới deploy server; server cũ vẫn chạy được với SP mới.
 
 ## 5. Quyền và phạm vi nhà máy
 `transfer-request.view` (4 vai trò), `.create`, `.status`, `.export` (ADMIN, PLANNER). Đề xuất nguồn, tạo, đổi trạng thái, xuất: thêm điều kiện phạm vi ALL (đề xuất lộ tồn của nhà máy khác). Xem: ASSIGNED chỉ thấy đề nghị có bên cho hoặc bên nhận thuộc nhà máy gán (BR-66).
@@ -99,4 +99,4 @@ Domain (đáp án tính tay, G4): `transferSuggestion` (dư, thiếu, min, NO_DE
 
 **Bổ sung bản 1.1:** thêm phụ thuộc MOCK_SV (hợp đồng API ghi, kho riêng), cấu hình nguồn ERP (`server/src/config/configuration.ts`), `import` (lần ghi `sys_Import_Batch`, `usp_Import_Transfer`), `position` (tập 17, dự phóng). **Sẵn sàng code: ĐẠT về tài liệu** (chủ dự án duyệt AC-SUP-14.n và Gói module này ngày 18/11/2026; các câu hỏi chặn đã chốt; Q-119 không chặn). Migration 010 do chủ dự án chạy trước task API.
 
-**Bổ sung bản 1.2:** không thêm phụ thuộc module. **Sẵn sàng code: CHƯA ĐẠT**, còn thiếu chủ dự án duyệt AC-SUP-15.n, Gói module này và chốt Q-120 → Q-123.
+**Bổ sung bản 1.2:** không thêm phụ thuộc module. **Sẵn sàng code: ĐẠT về tài liệu** (chủ dự án duyệt AC-SUP-15.n, Gói module này và chốt Q-120 → Q-123 ngày 19/11/2026). Thứ tự làm, mỗi bước một PR: sửa SP và test (chủ dự án tự chạy SQL và `test:db`), API và domain, giao diện.

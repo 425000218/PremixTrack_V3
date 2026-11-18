@@ -28,7 +28,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
 | UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Có: API (TR-API) và giao diện (TR-UI, 17/11/2026); kiểm production sau deploy |
 | UF-18 | Đồng ý đề nghị điều chuyển để tạo TO | SUP-14 | mục 13 | Đã code API và giao diện (T3, T4), chờ chạy đầu cuối ở T5 |
-| UF-19 | Chuyển hàng chủ động từ chi tiết cặp | SUP-15 | mục 14 | Chưa code, chờ chủ dự án duyệt AC |
+| UF-19 | Chuyển hàng chủ động từ chi tiết cặp | SUP-15 | mục 14 | Chủ dự án duyệt 19/11/2026, chưa code |
 
 Story không có flow riêng và lý do:
 
@@ -408,7 +408,7 @@ Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
 
 ## 14. UF-19 Chuyển hàng chủ động từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)
 
-Chủ dự án chốt hướng 19/11/2026, **chưa code, chờ duyệt AC**. Điểm vào: nút "Chuyển hàng" ở chi tiết cặp, mọi mức. Sau khi tạo đề nghị SENT, đi tiếp UF-18 từ bước chọn Hủy hoặc Đồng ý.
+Chủ dự án duyệt 19/11/2026, **chưa code**. Điểm vào: nút "Chuyển hàng" ở chi tiết cặp, mọi mức. Sau khi tạo đề nghị SENT, đi tiếp UF-18 từ bước chọn Hủy hoặc Đồng ý.
 
 ```mermaid
 flowchart TD
@@ -434,4 +434,4 @@ flowchart TD
   S --> T["Đi tiếp UF-18: Hủy hoặc Đồng ý tạo TO"] --> Z2(["Kết thúc"])
 ```
 
-Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`). Bước kiểm tổng SENT phụ thuộc Q-120.
+Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`). Bước kiểm tổng SENT theo Q-120.

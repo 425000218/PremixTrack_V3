@@ -1,6 +1,6 @@
 # User Stories và Acceptance Criteria — PremixTrack V3 (bước 3 của quy trình 6 bước)
 
-Phiên bản: 1.6 (19/11/2026: thêm US-SUP-15, chờ chủ dự án duyệt) · 1.5 (18/11/2026: thêm US-SUP-14, chủ dự án duyệt 18/11/2026) · 1.4 (03/11/2026: thêm US-ALL-06, US-ALL-07, Q-060) · 1.3 (01/11/2026: thêm US-ALL-04, US-ALL-05, Q-059) · 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
+Phiên bản: 1.6 (19/11/2026: thêm US-SUP-15, chủ dự án duyệt 19/11/2026) · 1.5 (18/11/2026: thêm US-SUP-14, chủ dự án duyệt 18/11/2026) · 1.4 (03/11/2026: thêm US-ALL-06, US-ALL-07, Q-060) · 1.3 (01/11/2026: thêm US-ALL-04, US-ALL-05, Q-059) · 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
 Nguồn: bản nháp 1.0 của chủ dự án (`docs/MOCK_DT/USER-STORIES.md`, 15 story) đã rà theo đặc tả, `docs/domain/business-rules.md`, ma trận quyền và schema hiện có; thêm story còn thiếu; đổi mã AC.
 Đây là **nguồn chính thức cho bước 3** (User Story, AC). Quy tắc nghiệp vụ vẫn ở `docs/domain/business-rules.md` (mã `BR-xx`) và đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md`; file này không chép lại quy tắc, chỉ dẫn mã.
 
@@ -581,7 +581,7 @@ Số liệu mẫu dùng chung cho các AC tính tay: ngày chốt C = 20/11/2026
 
 Nguồn: chủ dự án duyệt thiết kế 18/11/2026; BR-67 → BR-70; UF-18; Gói module M14; `docs/plans/TASK-tao-to-plan.md`. Câu hỏi liên quan: Q-100, Q-107 → Q-119.
 
-#### US-SUP-15: Chuyển hàng chủ động giữa các nhà máy từ chi tiết cặp (F09) · `CHƯA LÀM` · `PROPOSED` (chủ dự án yêu cầu và chốt hướng 19/11/2026; **chờ duyệt 25 AC dưới đây**)
+#### US-SUP-15: Chuyển hàng chủ động giữa các nhà máy từ chi tiết cặp (F09) · `CHƯA LÀM` · `CONFIRMED` (**chủ dự án duyệt 19/11/2026**: thiết kế và 25 AC dưới đây)
 **As a** người điều phối cung ứng, **I want to** tạo đề nghị chuyển hàng đi hoặc nhận hàng về cho bất kỳ nguyên liệu nào đang xem, **So that** tôi điều phối được cả khi hệ thống không tự đề xuất nguồn, mà vẫn không chuyển quá lượng thật sự còn.
 
 Số liệu mẫu dùng chung: ngày chốt mới nhất C = 20/11/2026, hôm nay = 21/11/2026, `TransferLeadDays` = 2. Nhà máy D: tồn khả dụng 5.000 kg, tiêu hao 100 kg/ngày, ngưỡng Cảnh báo 15 ngày (mức giữ 1.500 kg), đề nghị SENT đi 300 kg, TO Created có ngày xuất dự kiến đi 200 kg (cả hai đi nhà máy X), nên **trần(D) = 4.500 kg**, **dư(D) = 3.000 kg**. Nhà máy R: tồn khả dụng 500 kg, tiêu hao 100 kg/ngày, ngưỡng Cảnh báo 15 ngày, không có đề nghị hay TO nào (trần(R) = 500 kg, lượng BR-25 = 1.000 kg, gợi ý mua 1.000 kg). D, R, X cùng theo dõi nguyên liệu M.
@@ -610,9 +610,9 @@ Số liệu mẫu dùng chung: ngày chốt mới nhất C = 20/11/2026, hôm na
 - **AC-SUP-15.22 (Happy, bề rộng màn hình):** Given 375, 768, 1280, 1536 px, chế độ sáng và tối, ở khung trượt và trang đầy đủ; When mở nút và cả ba bước hộp thoại; Then không cuộn ngang trang, không chữ bị cắt, nút xác nhận luôn với tới được, điều khiển được bằng bàn phím, ô chọn chiều có nhãn cho trình đọc màn hình.
 - **AC-SUP-15.23 (Edge, trần chiều cao, AC-POS-01.29, AC-POS-01.33, Q-123):** Given nút đặt trên hàng đã có; When đo khung trượt cặp BD · 2300138, ngày chốt 30/10/2026, lịch sử và bảng dự phóng đóng mặc định, cùng API giả với bản `dev`; Then chiều cao **không tăng so với `dev`** (chênh 0 px) ở 1536 × 730 và 375 × 812, VI và EN; 1536 × 730 **≤ 1500 px** và 375 × 812 bản VI **≤ 1750 px**. Không đạt thì báo số đo thật, không tự nới AC.
 - **AC-SUP-15.24 (Happy, không tính ở giao diện, G3):** Given hộp thoại; When hiện trần, dư, còn lại, mức giữ; Then mọi số lấy từ phản hồi server; mã nguồn giao diện không có công thức trần hay còn lại; số kg đã nhập chỉ được kiểm dạng số nguyên > 0.
-- **AC-SUP-15.25 (Happy, CSDL, G2, G3, G7, Q-120):** Given phương án đề xuất ở Q-120 được duyệt; When kiểm thay đổi CSDL; Then không có migration, bảng, cột, ràng buộc hay mã quyền mới; chỉ `usp_TransferRequest_Create` thêm tham số tùy chọn ở cuối, gọi theo kiểu cũ vẫn chạy như trước; SP không chứa công thức trần hay mức giữ, chỉ báo lỗi bằng `THROW 504xx`; kiểm giữ chỗ, ghi đề nghị và nhật ký nằm trong một transaction.
+- **AC-SUP-15.25 (Happy, CSDL, G2, G3, G7, Q-120):** Given phương án (a) của Q-120; When kiểm thay đổi CSDL; Then không có migration, bảng, cột, ràng buộc hay mã quyền mới; chỉ `usp_TransferRequest_Create` thêm tham số tùy chọn ở cuối, gọi theo kiểu cũ vẫn chạy như trước; SP không chứa công thức trần hay mức giữ, chỉ báo lỗi bằng `THROW 504xx`; kiểm giữ chỗ, ghi đề nghị và nhật ký nằm trong một transaction.
 
-Nguồn: chủ dự án yêu cầu và chốt hướng 19/11/2026; BR-71 → BR-73; UF-19; Gói module M14 bản 1.2. Câu hỏi liên quan: Q-079, Q-115, Q-120 → Q-123.
+Nguồn: chủ dự án yêu cầu và duyệt 19/11/2026; BR-71 → BR-73; UF-19; Gói module M14 bản 1.2. Câu hỏi liên quan: Q-079, Q-115, Q-120 → Q-123.
 
 ### PHÂN HỆ 3: ĐIỀU PHỐI VIÊN NHÀ MÁY (`FACTORY`, Local Execution)
 
