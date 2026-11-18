@@ -1,8 +1,9 @@
 // Gọi API Đề nghị điều chuyển (F09, M14): GET /transfer-requests/suggestions, GET /transfer-requests, POST /transfer-requests,
-// GET /transfer-requests/:id/match-candidates, PUT /transfer-requests/:id/status, POST /transfer-requests/export.
+// GET /transfer-requests/:id/match-candidates, PUT /transfer-requests/:id/status, POST /transfer-requests/export,
+// POST /transfer-requests/:id/approve, GET /transfer-requests/:id/timeline (US-SUP-14).
 // Kiểu dữ liệu khớp DTO ở server (server/src/modules/transfer-request/dto). Số kg dư, kg đề xuất, ngày cần mặc định, ứng viên TO khớp
 // đều do server tính (G3, BR-60 → BR-65): giao diện chỉ hiện và gửi lại số người dùng nhập, không tự tính.
-import { apiDownload, apiGet, apiRequest, type ApiSuccess } from '../api/client';
+import { apiDownload, apiGet, apiRequest, type ApiSuccess, type PageMeta } from '../api/client';
 import type { AlertLevel } from '../position/positionApi';
 
 export const TRANSFER_REQUEST_STATUSES = ['SENT', 'MATCHED', 'EXPIRED', 'CANCELLED'] as const;
@@ -29,6 +30,57 @@ export interface TransferRequest {
   matchedTransferNumber: string | null;
   createdByName: string;
   createdAt: string;
+  /** Ngày xuất dự kiến đã gửi ERP; khác null nghĩa là đề nghị đã từng gửi ERP (BR-67, Q-108). */
+  plannedShipDate: string | null;
+  /** Chỉ dòng SENT ở danh sách: ngày điền sẵn của hộp Đồng ý, server tính (Q-117 e, G3). */
+  defaultPlannedShipDate?: string | null;
+}
+
+/** meta của danh sách đề nghị: thêm cờ đã cấu hình nguồn ghi ERP (AC-SUP-14.14). */
+export interface TransferRequestListMeta extends PageMeta {
+  erpWriteConfigured?: boolean;
+}
+
+/** Kết quả Đồng ý (ApprovedTransferRequestView). */
+export interface ApprovedTransferRequest extends TransferRequest {
+  idempotentReplay: boolean;
+  requestedPlannedShipDate: string;
+  plannedShipDateChanged: boolean;
+}
+
+export type TimelineState = 'DONE' | 'FAILED' | 'IN_PROGRESS' | 'WAITING' | 'SKIPPED';
+export type TimelineStepKey = 'CREATED' | 'APPROVED' | 'ERP_SEND' | 'TO_RECEIVED' | 'SHIPPED' | 'RECEIVED';
+
+export interface LocalizedText {
+  vi: string;
+  en: string;
+}
+
+/** Một mục của dòng thời gian (TimelineStepView): API chỉ trả các trường được phép (Q-114). */
+export interface TimelineStep {
+  step: TimelineStepKey;
+  state: TimelineState;
+  actor: string | null;
+  occurredAt: string | null;
+  /** Theo APP_TIMEZONE, dạng YYYY-MM-DD HH:mm:ss. */
+  occurredAtLocal: string | null;
+  date: string | null;
+  attempt: number | null;
+  transferNumber: string | null;
+  idempotentReplay: boolean | null;
+  errorCode: string | null;
+  erpErrorCode: string | null;
+  errorMessage: LocalizedText | null;
+}
+
+export interface TransferRequestTimeline {
+  transferRequestId: number;
+  requestCode: string;
+  requestStatus: TransferRequestStatus;
+  matchedTransferNumber: string | null;
+  plannedShipDate: string | null;
+  steps: TimelineStep[];
+  autoIssue: { kind: string; message: LocalizedText } | null;
 }
 
 /** Một dòng đề xuất nguồn (TransferSourceView): nhà máy cho, dư, thiếu, đề xuất, ngày cần mặc định. */
@@ -86,8 +138,17 @@ export function listTransferSources(params: { factoryId: number | string; materi
   return apiGet<TransferSource[]>(`/transfer-requests/suggestions?${q.toString()}`, signal);
 }
 
-export function listTransferRequests(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<TransferRequest[]>> {
+export function listTransferRequests(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<TransferRequest[]> & { meta?: TransferRequestListMeta }> {
   return apiGet<TransferRequest[]>(`/transfer-requests?${queryString}`, signal);
+}
+
+/** Đồng ý: server gọi ERP và trả đề nghị MATCHED kèm số TO; ERP lỗi trả 424, đề nghị giữ SENT (BR-67, BR-68). */
+export async function approveTransferRequest(transferRequestId: number, plannedShipDate: string): Promise<ApprovedTransferRequest> {
+  return (await apiRequest<ApprovedTransferRequest>('POST', `/transfer-requests/${transferRequestId}/approve`, { body: { plannedShipDate } })).data;
+}
+
+export async function getTransferRequestTimeline(transferRequestId: number, signal?: AbortSignal): Promise<TransferRequestTimeline> {
+  return (await apiGet<TransferRequestTimeline>(`/transfer-requests/${transferRequestId}/timeline`, signal)).data;
 }
 
 export async function createTransferRequest(body: NewTransferRequest): Promise<TransferRequest> {

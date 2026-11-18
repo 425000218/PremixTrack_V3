@@ -4,7 +4,7 @@
 // 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi. Chữ qua t, số và ngày qua fmt (US-ALL-04);
 // thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4). Công thức ở server (G3), đây chỉ hiển thị.
 import { createContext, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../blocks/BlockDialogs';
@@ -16,7 +16,7 @@ import { DemandOverrideSection } from './DemandOverrideSection';
 import { canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
 import { deliveryPlanPath, transfersSearchPath } from './pairLinks';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
-import { canCreateTransferRequest, canViewTransferRequests } from '../transfers/transferRequestLogic';
+import { canCreateTransferRequest, canViewTransferRequests, pairCreatedPath } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
 import { type FoldItem, SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
@@ -133,6 +133,7 @@ export interface PositionDetailBodyProps {
 export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged, onLoaded }: PositionDetailBodyProps) {
   const { t, kg, doi, date } = useDisplay();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const d = t.position.detail;
   const [detail, setDetail] = useState<PositionDetail | null>(null);
   const [error, setError] = useState<Failure | null>(null);
@@ -143,10 +144,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [notice, setNotice] = useState<((m: typeof t) => string) | null>(null);
   // Lọc bảng TO theo kho đi (Q-061 a): chỉ lọc dữ liệu đã có trên màn hình, không gọi thêm API; '' = tất cả.
   const [transitFrom, setTransitFrom] = useState('');
-  // Đề nghị điều chuyển (F09): dòng nguồn đang mở hộp tạo; mã đề nghị vừa tạo để báo ngay tại mục (AC-SUP-13.3).
+  // Đề nghị điều chuyển (F09): dòng nguồn đang mở hộp tạo; tạo xong chuyển sang tab đề nghị (AC-SUP-14.1).
   const [createSource, setCreateSource] = useState<TransferSource | null>(null);
-  const [createdCode, setCreatedCode] = useState<string | null>(null);
-  // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9); mục "đang gửi" tự mở sau khi tạo để thấy dòng vừa tạo.
+  // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9).
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
   // Khung trượt: TO đang đi đường và Phiếu nhận sau ngày chốt gập sau nút "tên (n)", đóng mặc định (AC-POS-01.27, chủ dự án duyệt 18/11/2026).
@@ -161,7 +161,6 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     setNotice(null);
     setBlockDialog(null);
     setCreateSource(null);
-    setCreatedCode(null);
     setSourcesOpen(false);
     setRequestsOpen(false);
     setTransitOpen(false);
@@ -597,11 +596,6 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             {showToggleRow && (
               <JumpTarget id="transfer">
                 <div className={`flex flex-col ${drawer ? 'gap-2' : 'gap-3'}`}>
-                  {createdCode && (
-                    <p role="status" className={ALERT_OK}>
-                      {t.transferRequests.create.created(createdCode)}
-                    </p>
-                  )}
                   <TransferToggleRow
                     leading={foldItems}
                     sources={sources}
@@ -706,9 +700,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               onClose={() => setCreateSource(null)}
               onCreated={(r) => {
                 setCreateSource(null);
-                setCreatedCode(r.requestCode);
-                setRequestsOpen(true); // AC-SUP-13.9: mục "đang gửi" tự mở để thấy dòng vừa tạo
-                changed(); // tải lại chi tiết cặp và hai mục; bảng Vị thế phía sau tải lại số đã tính (gợi ý mua đổi theo BR-62)
+                navigate(pairCreatedPath(p.factoryId, p.materialId, r.transferRequestId)); // AC-SUP-14.1: sang tab đề nghị đã lọc theo cặp, làm nổi dòng vừa tạo
               }}
             />
           )}

@@ -6,11 +6,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { jumpKeysFor, JUMP_KEYS } from '../../../client/src/position/detailLogic.js';
 import { en, vi } from '../../../client/src/i18n/messages/transferRequests.js';
+import { ApiError } from '../../../client/src/api/client.js';
+import { MESSAGES } from '../../../client/src/i18n/dictionary.js';
+import { heldApproveError, heldCloseError } from '../../../client/src/transfers/transferRequestErrors.js';
 import {
   canChangeTransferRequestStatus,
   canCreateTransferRequest,
   canExportTransferRequests,
   canViewTransferRequests,
+  checkShipDate,
+  classifyActionFailure,
+  ERP_FAILURE_CODES,
+  highlightFromUrl,
+  localStamp,
+  pairCreatedPath,
   pairRequestsPath,
   pairSentQuery,
   parseNeedByDate,
@@ -18,6 +27,7 @@ import {
   requestDirection,
   requestFiltersFromUrl,
   requestListFilters,
+  sentRowActions,
   tabFromUrl,
 } from '../../../client/src/transfers/transferRequestLogic.js';
 
@@ -104,7 +114,7 @@ describe('AC-SUP-13.3: hộp tạo: kg nguyên > 0, ngày cần mặc định c�
     expect(src).toContain('useState(String(source.suggestedKg))');
     expect(src).toContain('useState(source.needByDate)');
     expect(src).toContain('fromFactoryId: source.fromFactoryId, toFactoryId: source.toFactoryId, materialId: source.materialId');
-    const form = src.slice(src.indexOf('<Dialog title={c.title}'), src.indexOf('const TARGETS'));
+    const form = src.slice(src.indexOf('<Dialog title={c.title}'), src.indexOf('export function ChangeTransferStatusDialog'));
     expect(form.match(/<Input /g)).toHaveLength(2); // chỉ số kg và ngày cần là ô nhập
   });
 
@@ -120,11 +130,9 @@ describe('AC-SUP-13.3: hộp tạo: kg nguyên > 0, ngày cần mặc định c�
     expect(src).toContain('onClick={confirm}');
   });
 
-  it('mã nguồn: tạo xong báo mã đề nghị và tải lại chi tiết cặp', () => {
+  it('AC-SUP-14.1: tạo xong chuyển sang tab đề nghị đã lọc theo cặp, kèm id dòng vừa tạo', () => {
     const body = read('position/PositionDetailBody.tsx');
-    expect(body).toContain('setCreatedCode(r.requestCode)');
-    expect(body).toMatch(/onCreated=\{\(r\) => \{[\s\S]*?changed\(\);/);
-    expect(body).toContain('t.transferRequests.create.created(createdCode)');
+    expect(body).toMatch(/onCreated=\{\(r\) => \{[\s\S]*?navigate\(pairCreatedPath\(p\.factoryId, p\.materialId, r\.transferRequestId\)\);/);
   });
 });
 
@@ -230,7 +238,7 @@ describe('AC-SUP-13.7, AC-SUP-13.8: TO gợi ý khớp chỉ là gợi ý; xác 
     const src = read('transfers/TransferRequestDialogs.tsx');
     expect(src).toContain("status === 'MATCHED' && transferNumber.trim() === ''");
     expect(src).toContain('d.cancelWarning(request.requestCode)');
-    expect(src).toContain('heldError(err, (m) => m.transferRequests.dialog.error)');
+    expect(src).toContain('heldCloseError(err, (m) => m.transferRequests.dialog.error)');
     expect(src).toContain('changeTransferRequestStatus(request.transferRequestId');
   });
 
@@ -336,10 +344,8 @@ describe('AC-SUP-13.9: hai mục điều chuyển ở chi tiết cặp đóng m�
     expect(sections).toContain("'data-jump-title': ''"); // tiêu điểm vào nút đầu của dòng khi nhảy tới
   });
 
-  it('tạo đề nghị xong: mục "đang gửi" tự mở, thông báo mã giữ nguyên; đổi cặp thì đóng lại', () => {
-    expect(body).toMatch(/setCreatedCode\(r\.requestCode\);\s*\n\s*setRequestsOpen\(true\);/);
-    expect(body).toContain('t.transferRequests.create.created(createdCode)');
-    expect(body).toMatch(/setCreateSource\(null\);\s*\n\s*setCreatedCode\(null\);\s*\n\s*setSourcesOpen\(false\);\s*\n\s*setRequestsOpen\(false\);/);
+  it('đổi cặp thì đóng lại hai mục và bỏ hộp tạo đang mở', () => {
+    expect(body).toMatch(/setCreateSource\(null\);\s*\n\s*setSourcesOpen\(false\);\s*\n\s*setRequestsOpen\(false\);/);
   });
 
   it('tải lại sau khi tạo giữ danh sách cũ của đúng cặp đó (không nhấp nháy), không giữ khi sang cặp khác', () => {
@@ -351,12 +357,13 @@ describe('AC-SUP-13.9: hai mục điều chuyển ở chi tiết cặp đóng m�
   });
 });
 
-describe('AC-SUP-13.8: hộp đổi trạng thái không giữ lỗi của lựa chọn cũ (sửa sau kiểm production 17/11/2026)', () => {
+describe('AC-SUP-13.8: hộp Khớp TO, Hết hạn, Hủy mở đúng một trạng thái đích (Q-113)', () => {
   const src = read('transfers/TransferRequestDialogs.tsx');
   const dialog = src.slice(src.indexOf('export function ChangeTransferStatusDialog'));
 
-  it('đổi lựa chọn trạng thái thì xóa lỗi đang hiện (vd "cần nhập số TO" sau khi chọn "Đã hủy")', () => {
-    expect(dialog).toMatch(/onChange=\{\(\) => \{\s*setStatus\(a\);\s*setError\(null\);/);
+  it('không còn ô chọn trạng thái: đích do nút đã bấm quyết định nên không thể giữ lỗi của lựa chọn cũ', () => {
+    expect(dialog).toContain('const status = target;');
+    expect(dialog).not.toContain('type="radio"');
   });
 
   it('gõ số TO thì xóa lỗi "cần nhập số TO"', () => {
@@ -365,5 +372,150 @@ describe('AC-SUP-13.8: hộp đổi trạng thái không giữ lỗi của lựa
 
   it('vẫn chặn MATCHED khi chưa có số TO trước khi gọi API', () => {
     expect(dialog).toContain("if (status === 'MATCHED' && transferNumber.trim() === '') return setError(held((m) => m.transferRequests.dialog.toRequired));");
+  });
+});
+
+describe('AC-SUP-14.1: Tạo TO ở chi tiết cặp dùng lại form F09, không thêm hàng', () => {
+  it('nhãn nút đổi thành Tạo TO ở hai ngôn ngữ, tiêu đề hộp vẫn là đề nghị điều chuyển', () => {
+    expect(vi.pair.createButton).toBe('Tạo TO');
+    expect(en.pair.createButton).toBe('Create TO');
+    expect(vi.create.title).toBe('Đề nghị điều chuyển');
+  });
+
+  it('đường dẫn sau khi tạo mở đúng tab, lọc cặp, SENT và đọc lại được id dòng cần làm nổi', () => {
+    const params = new URLSearchParams(pairCreatedPath(7, 42, 901).split('?')[1]);
+    expect(tabFromUrl(params, true)).toBe('requests');
+    expect(requestFiltersFromUrl(params)).toEqual({ status: 'SENT', factoryId: '7', materialId: '42' });
+    expect(highlightFromUrl(params)).toBe(901);
+    expect(highlightFromUrl(new URLSearchParams('highlight=abc'))).toBeNull();
+  });
+
+  it('mã nguồn: tab đề nghị làm nổi dòng qua selectedKey và bỏ tham số khỏi URL sau khi dùng', () => {
+    const tab = read('transfers/TransferRequestsTab.tsx');
+    expect(tab).toContain('selectedKey={detail ? detail.transferRequestId : highlightId}');
+    expect(tab).toContain("next.delete('highlight');");
+  });
+});
+
+describe('AC-SUP-14.3, AC-SUP-14.6, AC-SUP-14.14: nút trên dòng theo quyền, trạng thái và cấu hình nguồn ghi', () => {
+  const sent = { requestStatus: 'SENT' as const, plannedShipDate: null };
+  const sentErp = { requestStatus: 'SENT' as const, plannedShipDate: '2026-11-23' };
+
+  it('AC-SUP-14.3: chỉ dòng SENT có thao tác; MATCHED, EXPIRED, CANCELLED thì không', () => {
+    expect(sentRowActions(sent, true, true)).toEqual({ visible: true, approveLocked: false, closeLocked: false });
+    for (const s of ['MATCHED', 'EXPIRED', 'CANCELLED'] as const) expect(sentRowActions({ requestStatus: s, plannedShipDate: null }, true, true).visible, s).toBe(false);
+  });
+
+  it('AC-SUP-14.6: thiếu quyền hoặc phạm vi thì không có nút', () => {
+    for (const u of [factory, viewer, plannerAssigned]) expect(sentRowActions(sent, canChangeTransferRequestStatus(u), true).visible).toBe(false);
+  });
+
+  it('AC-SUP-14.14: chưa cấu hình nguồn ghi: khóa Đồng ý; chưa từng gửi ERP vẫn Hủy được, đã từng gửi thì khóa Hủy, Hết hạn', () => {
+    expect(sentRowActions(sent, true, false)).toEqual({ visible: true, approveLocked: true, closeLocked: false });
+    expect(sentRowActions(sentErp, true, false)).toEqual({ visible: true, approveLocked: true, closeLocked: true });
+    expect(sentRowActions(sentErp, true, true).closeLocked).toBe(false);
+  });
+
+  it('AC-SUP-14.3: Khớp TO và Hết hạn nằm ở menu phụ, không còn nút Đổi trạng thái (Q-113)', () => {
+    const tab = read('transfers/TransferRequestsTab.tsx');
+    expect(tab).toContain('<RowMenu');
+    expect(tab).toContain("onAction('MATCHED')");
+    expect(tab).toContain("onAction('EXPIRED')");
+    expect(tab).not.toContain('changeStatus');
+  });
+
+  it('AC-SUP-14.3: bảng có số TO, ngày xuất dự kiến sắp xếp được, số TO có liên kết sang Danh sách TO', () => {
+    const tab = read('transfers/TransferRequestsTab.tsx');
+    expect(tab).toContain("sortKey: 'matchedTransferNumber'");
+    expect(tab).toContain("sortKey: 'plannedShipDate'");
+    expect(tab).toContain('transfersSearchPath(r.matchedTransferNumber)');
+  });
+});
+
+describe('AC-SUP-14.4: ô ngày xuất dự kiến', () => {
+  it('đúng hôm nay được; trước hôm nay, trống, sai dạng bị chặn', () => {
+    expect(checkShipDate('2026-11-21', '2026-11-21')).toEqual({ ok: true, date: '2026-11-21' });
+    expect(checkShipDate('2026-11-20', '2026-11-21')).toEqual({ ok: false, reason: 'past' });
+    expect(checkShipDate('', '2026-11-21')).toEqual({ ok: false, reason: 'required' });
+    expect(checkShipDate('21/11/2026', '2026-11-21')).toEqual({ ok: false, reason: 'format' });
+  });
+
+  it('G3: ngày điền sẵn lấy từ server, hộp không cộng trừ ngày', () => {
+    const src = read('transfers/TransferApproveDialog.tsx');
+    expect(src).toContain("useState(r.defaultPlannedShipDate ?? '')");
+    expect(src).toContain('min={today}');
+    expect(src).not.toMatch(/addDays|setDate\(|getDate\(|transferLeadDays/);
+  });
+
+  it('AC-SUP-14.3: chống bấm hai lần: khóa bằng ref trước khi gọi API và không đóng hộp khi đang gửi', () => {
+    const src = read('transfers/TransferApproveDialog.tsx');
+    expect(src).toContain('sending.current) return;');
+    expect(src).toContain('onClose={busy ? () => undefined : onClose}');
+    expect(src).toContain('loading={busy}');
+  });
+});
+
+describe('AC-SUP-14.8 → AC-SUP-14.13: lỗi hiện đúng theo mã, nói rõ đề nghị còn đang gửi', () => {
+  const api = (status: number, code: string, details: { field?: string; message: string }[] = []) => new ApiError(status, code, 'x', details);
+
+  it('AC-SUP-14.8, .9, .10: đủ bảy mã 424 có câu riêng ở hai ngôn ngữ', () => {
+    for (const code of ERP_FAILURE_CODES) {
+      expect(classifyActionFailure(api(424, code))).toEqual({ kind: 'erp', code });
+      for (const m of [vi, en]) expect(m.failure[code].length, code).toBeGreaterThan(0);
+    }
+  });
+
+  it('AC-SUP-14.8: quá giờ nói rõ chưa biết kết quả, đề nghị vẫn đang gửi và bấm lại không tạo trùng', () => {
+    const text = heldApproveError(api(424, 'ERP_TIMEOUT'), () => 'x')?.msg(MESSAGES.vi);
+    expect(text).toContain('chưa biết TO đã được tạo hay chưa');
+    expect(text).toContain('Đề nghị vẫn đang gửi');
+    expect(text).toContain('không tạo trùng');
+  });
+
+  it('AC-SUP-14.12: 409 kèm số TO hiện đúng số; không có số TO thì báo đề nghị đã đổi', () => {
+    const withTo = api(409, 'CONFLICT', [{ field: 'transferNumber', message: 'HQ/TO/99000001' }]);
+    expect(classifyActionFailure(withTo)).toEqual({ kind: 'conflict', transferNumber: 'HQ/TO/99000001' });
+    expect(heldApproveError(withTo, () => 'x')?.msg(MESSAGES.en)).toContain('HQ/TO/99000001');
+    expect(heldApproveError(api(409, 'CONFLICT'), () => 'x')?.msg(MESSAGES.vi)).toBe(vi.failure.conflict);
+  });
+
+  it('AC-SUP-14.13: Hủy không tra được ERP thì báo vẫn đang gửi, không mời bấm Đồng ý lại', () => {
+    const text = heldCloseError(api(424, 'ERP_UNREACHABLE'), () => 'x')?.msg(MESSAGES.vi);
+    expect(text).toContain('Đề nghị vẫn đang gửi');
+    expect(text).not.toContain('Đồng ý lại');
+  });
+
+  it('AC-SUP-14.14: chưa cấu hình nguồn ghi thì không mời bấm lại ngay', () => {
+    expect(heldApproveError(api(424, 'ERP_NOT_CONFIGURED'), () => 'x')?.msg(MESSAGES.vi)).toContain(vi.failure.fixConfig);
+  });
+});
+
+describe('AC-SUP-14.25, AC-SUP-14.26: dòng thời gian', () => {
+  const src = read('transfers/TransferTimeline.tsx');
+
+  it('AC-SUP-14.25: đủ tên sáu bước và năm trạng thái ở hai ngôn ngữ', () => {
+    for (const m of [vi, en]) {
+      expect(Object.keys(m.timeline.step)).toEqual(['CREATED', 'APPROVED', 'ERP_SEND', 'TO_RECEIVED', 'SHIPPED', 'RECEIVED']);
+      expect(Object.keys(m.timeline.state)).toEqual(['DONE', 'FAILED', 'IN_PROGRESS', 'WAITING', 'SKIPPED']);
+    }
+  });
+
+  it('AC-SUP-14.25: giờ lấy nguyên chuỗi APP_TIMEZONE của server, bước chỉ có ngày thì chỉ hiện ngày, sai dạng thì không hiện', () => {
+    expect(localStamp('2026-11-21 08:05:33')).toBe('21/11/2026 08:05');
+    expect(localStamp(null)).toBeNull();
+    expect(localStamp('hỏng')).toBeNull();
+    expect(src).toContain('s.date ? fmt.date(s.date');
+  });
+
+  it('AC-SUP-14.26: mỗi lần gửi một mục, lỗi hiện câu đã dịch và mã lỗi', () => {
+    expect(src).toContain('l.attempt(fmt.int(s.attempt))');
+    expect(src).toContain('s.errorMessage?.[language]');
+    expect(src).toContain('l.errorCode(s.errorCode)');
+  });
+
+  it('trạng thái có chữ và hình, danh sách có thứ tự; panel chi tiết có dòng thời gian', () => {
+    expect(src).toContain('<StatusChip tone={TONE[s.state]}>{l.state[s.state]}</StatusChip>');
+    expect(src).toContain('<ol ');
+    expect(read('transfers/TransferRequestsTab.tsx')).toContain('<TransferTimeline transferRequestId={r.transferRequestId}');
   });
 });

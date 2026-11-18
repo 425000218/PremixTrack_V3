@@ -8,6 +8,9 @@ export interface RowMenuItem {
   key: string;
   label: string;
   onSelect(): void;
+  /** Khóa mục: vẫn hiện để người dùng biết có thao tác này; `hint` nêu lý do ngay dưới nhãn. */
+  disabled?: boolean;
+  hint?: string;
 }
 
 export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
@@ -32,7 +35,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
 
   useEffect(() => {
     if (!open) return;
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
     const onDown = (e: MouseEvent) => {
       const n = e.target as Node;
       if (!menuRef.current?.contains(n) && !buttonRef.current?.contains(n)) setPos(null);
@@ -49,7 +52,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
   }, [open]);
 
   function onMenuKey(e: React.KeyboardEvent) {
-    const els = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const els = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
     const i = els.indexOf(document.activeElement as HTMLElement);
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -103,13 +106,15 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
               key={it.key}
               type="button"
               role="menuitem"
+              disabled={it.disabled}
               onClick={() => {
                 close(false);
                 it.onSelect();
               }}
-              className={`flex min-h-10 w-full items-center rounded-control px-3 py-1 text-left text-sm text-fg hover:bg-surface-muted ${FOCUS_RING}`}
+              className={`flex min-h-10 w-full flex-col justify-center rounded-control px-3 py-1 text-left text-sm text-fg hover:bg-surface-muted disabled:cursor-not-allowed disabled:text-fg-muted disabled:hover:bg-transparent ${FOCUS_RING}`}
             >
               {it.label}
+              {it.hint && <span className="text-xs text-fg-muted">{it.hint}</span>}
             </button>
           ))}
         </div>

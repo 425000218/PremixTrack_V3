@@ -52,6 +52,8 @@ Hai mục ở chi tiết cặp đóng mặc định sau nút đếm số "Nguồ
 
 **Bổ sung bản 1.1:** tab "Đề nghị điều chuyển" thêm cột Số TO, Ngày xuất dự kiến; dòng SENT có Hủy, Đồng ý; phân trang, sắp xếp, lọc, tìm giữ nguyên chuẩn GV-08. Dòng thời gian mở trong hộp chi tiết của từng đề nghị, không thêm danh sách phải phân trang. Sau khi tạo từ chi tiết cặp, chuyển sang tab này thay cho việc tự mở mục "đang gửi" (AC-SUP-14.1).
 
+**Kết quả T4 (giao diện, 18/11/2026):** nhãn nút ở mục nguồn đổi thành "Tạo TO", không thêm hàng. Số TO và ngày xuất dự kiến chung một cột hai dòng, sắp xếp được theo từng trường. Khớp TO, Hết hạn ở menu phụ của dòng (Q-113). Hộp Đồng ý **không hiện ngày nhận dự kiến cụ thể** vì API chưa trả trường này và giao diện không được tính `ngày xuất + TransferLeadDays` (G3); hộp chỉ ghi chú ngày nhận do server tính khi gửi ERP.
+
 ## 7. Audit
 Tạo đề nghị, đổi trạng thái (giá trị cũ và mới), sửa `TransferLeadDays`. Xem và xuất: không.
 
