@@ -27,6 +27,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-15 | Đổi ngôn ngữ VI/EN và chế độ sáng/tối | ALL-04, ALL-05 | mục 11 | Đã có (task i18n T1 → T4) |
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
 | UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Có: API (TR-API) và giao diện (TR-UI, 17/11/2026); kiểm production sau deploy |
+| UF-18 | Đồng ý đề nghị điều chuyển để tạo TO | SUP-14 | mục 13 | Chưa code (chủ dự án duyệt 18/11/2026) |
 
 Story không có flow riêng và lý do:
 
@@ -364,6 +365,42 @@ flowchart TD
   O -- "Không" --> P["Giữ SENT; người dùng có thể đổi EXPIRED hoặc CANCELLED"] --> Z2(["Kết thúc"])
   O -- "Có" --> Q["Hiện ứng viên khớp; người dùng xác nhận"]
   Q --> R["MATCHED kèm số TO; TO thật đi tiếp luồng UF-05: đi đường, đã nhận"] --> Z2
+```
+
+Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
+
+## 13. UF-18 Đồng ý đề nghị điều chuyển để tạo TO (US-SUP-14; BR-67 → BR-70)
+
+Chủ dự án duyệt thiết kế và AC ngày 18/11/2026, **chưa code**. ERP ở flow này là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật (Q-107). Điểm vào: nút "Tạo TO" ở chi tiết cặp hoặc dòng SENT ở tab "Đề nghị điều chuyển".
+
+```mermaid
+flowchart TD
+  A(["Mở chi tiết cặp đang thiếu"]) --> B["Bấm Tạo TO, xác nhận form đề nghị của F09"]
+  B --> C["Tạo đề nghị TR trạng thái SENT, chưa gọi ERP"]
+  C --> D["Chuyển sang tab Đề nghị điều chuyển, làm nổi dòng vừa tạo"]
+  D --> E{"Người xem có transfer-request.status và phạm vi ALL?"}
+  E -- "Không" --> F["Chỉ xem, không có Hủy và Đồng ý; API 403"] --> Z1(["Kết thúc"])
+  E -- "Có" --> G{"Chọn thao tác trên dòng SENT"}
+  G -- "Hủy" --> H{"Đề nghị đã từng gửi ERP?"}
+  H -- "Chưa" --> I["CANCELLED, ghi nhật ký"] --> Z1
+  H -- "Rồi" --> J{"Tra ERP theo mã đề nghị"}
+  J -- "Không có TO" --> I
+  J -- "Có TO" --> S
+  J -- "ERP không phản hồi" --> K["424, giữ SENT"] --> G
+  G -- "Đồng ý" --> L{"Đã cấu hình nguồn ghi ERP?"}
+  L -- "Chưa" --> M["Nút khóa kèm lý do; API 424 ERP_NOT_CONFIGURED"] --> Z1
+  L -- "Rồi" --> N["Chọn ngày xuất dự kiến"]
+  N --> O{"Ngày không trước hôm nay và đề nghị còn SENT?"}
+  O -- "Sai ngày" --> P["400, không gọi ERP"] --> N
+  O -- "Không còn SENT" --> Q["409, không gọi ERP"] --> Z1
+  O -- "Hợp lệ" --> R{"Gọi POST transfer-orders với requestCode"}
+  R -- "Lỗi, quá giờ, từ chối, phản hồi sai" --> T["424, giữ SENT, nhật ký FAILURE"] --> G
+  R -- "201 hoặc 200 replay" --> S["Trong một transaction: ghi lần ERP_API, dòng TO Created, đề nghị MATCHED, nhật ký SUCCESS"]
+  S --> U["TO hiện ở Danh sách TO: Chưa xuất; dự phóng hai nhà máy tính theo BR-69"]
+  U --> V["MOCK_SV tự chuyển Shipped khi tới ngày xuất dự kiến"]
+  V --> W["Nạp file TO: ghi đè đúng dòng (BR-70), BR-20 tiếp quản"]
+  W --> Y["MOCK_SV tự chuyển Received vào ngày xuất + số ngày vận chuyển"]
+  Y --> X["Nạp file TO: đã nhận; dòng thời gian đủ sáu bước"] --> Z2(["Kết thúc"])
 ```
 
 Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).

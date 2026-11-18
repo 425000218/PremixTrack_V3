@@ -41,9 +41,9 @@ Từ TASK-039 (RBAC động, DM-27): **danh mục mã quyền nằm ở code**, 
 | Kế hoạch giao | `delivery-plan.view` | màn hình, `GET /delivery-plans`, `/po-options` | ✓ | ✓ | ✓ (NM gán) | ✓ |
 | Kế hoạch giao | `delivery-plan.edit` | sửa kế hoạch giao, nút "Đề xuất" (TASK-036) | ✓ | ✓ | ✓ (NM gán) |  |
 | Điều chuyển | `transfer.view` | màn hình Điều chuyển, `GET /transfers`, chi tiết theo số TO (BR-42 → BR-47; migration 002, PR #8) | ✓ | ✓ | ✓ (NM gán: kho đi hoặc kho đến) | ✓ |
-| Đề nghị điều chuyển | `transfer-request.view` | tab "Đề nghị điều chuyển", danh sách, mục đề nghị đang gửi ở chi tiết cặp (BR-66) | ✓ | ✓ | ✓ (NM gán: bên cho hoặc bên nhận) | ✓ |
+| Đề nghị điều chuyển | `transfer-request.view` | tab "Đề nghị điều chuyển", danh sách, mục đề nghị đang gửi ở chi tiết cặp (BR-66); dòng thời gian của đề nghị (Q-114) | ✓ | ✓ | ✓ (NM gán: bên cho hoặc bên nhận) | ✓ |
 | Đề nghị điều chuyển | `transfer-request.create` | xem đề xuất nguồn, tạo đề nghị (BR-60, BR-61, BR-63) | ✓ | ✓ |  |  |
-| Đề nghị điều chuyển | `transfer-request.status` | đổi trạng thái, xác nhận khớp TO (BR-63, BR-65) | ✓ | ✓ |  |  |
+| Đề nghị điều chuyển | `transfer-request.status` | đổi trạng thái, xác nhận khớp TO (BR-63, BR-65); Hủy và Đồng ý tạo TO, cần phạm vi ALL (BR-67, chưa code) | ✓ | ✓ |  |  |
 | Đề nghị điều chuyển | `transfer-request.export` | xuất Excel | ✓ | ✓ |  |  |
 | Đề nghị mua | `purchase-request.view` | màn hình, danh sách, gợi ý | ✓ | ✓ | | |
 | Đề nghị mua | `purchase-request.create` | tạo đề nghị | ✓ | ✓ |  |  |
