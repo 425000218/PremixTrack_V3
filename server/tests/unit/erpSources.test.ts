@@ -80,7 +80,7 @@ describe('AC-SUP-04.24: đọc danh sách nguồn từ .env', () => {
   });
 
   it('AC-SUP-04.24: ERP_SOURCES đã có id "default" thì nguồn từ biến cũ không chen vào (không trùng)', () => {
-    const env = { ...{ ERP_BASE_URL: 'http://legacy:1', ERP_API_KEY: 'old' }, ERP_SOURCES: 'default', ERP_SOURCE_DEFAULT_URL: 'http://moi:1', ERP_SOURCE_DEFAULT_KEY: 'new' };
+    const env = { ERP_BASE_URL: 'http://legacy:1', ERP_API_KEY: 'old', ERP_SOURCES: 'default', ERP_SOURCE_DEFAULT_URL: 'http://moi:1', ERP_SOURCE_DEFAULT_KEY: 'new' };
     expect(parseErpSources(env)).toEqual([{ id: 'default', label: 'default', baseUrl: 'http://moi:1', apiKey: 'new' }]);
   });
 
