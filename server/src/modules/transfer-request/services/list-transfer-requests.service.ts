@@ -4,9 +4,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenError } from '../../../common/errors.js';
 import { buildPageMeta, type PageMeta, type PageRequest } from '../../../common/pagination/pagination.js';
+import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, type AuthUser } from '../../auth/domain/AuthUser.js';
+import { GetSystemConfigService } from '../../master-data/services/get-system-config.service.js';
+import { defaultPlannedShipDate } from '../domain/erpTransfer.js';
 import type { TransferRequestStatus } from '../domain/requestRules.js';
-import { TRANSFER_REQUEST_REPOSITORY, type TransferRequestRecord, type TransferRequestRepository, type TransferRequestSortColumn } from '../ports.js';
+import { ERP_TRANSFER_GATEWAY, TRANSFER_REQUEST_REPOSITORY, type ErpTransferGateway, type TransferRequestRecord, type TransferRequestRepository, type TransferRequestSortColumn } from '../ports.js';
 import { canSeeRequest, FACTORY_OUT_OF_SCOPE, onlyUserIdOf } from './access.js';
 
 export interface ListTransferRequestsInput {
@@ -21,11 +24,26 @@ export interface ListTransferRequestsInput {
   dateTo?: string;
 }
 
+/** Một dòng danh sách: thêm ngày điền sẵn ở hộp Đồng ý (Q-117 e), chỉ có ở dòng SENT để giao diện không phải tính lại (G3). */
+export interface TransferRequestListItem extends TransferRequestRecord {
+  defaultPlannedShipDate: string | null;
+}
+
+/** meta của danh sách: thêm cờ đã cấu hình nguồn ghi ERP (chỉ đúng/sai, không lộ địa chỉ; AC-SUP-14.14). */
+export interface TransferRequestListMeta extends PageMeta {
+  erpWriteConfigured: boolean;
+}
+
 @Injectable()
 export class ListTransferRequestsService {
-  constructor(@Inject(TRANSFER_REQUEST_REPOSITORY) private readonly requests: TransferRequestRepository) {}
+  constructor(
+    @Inject(TRANSFER_REQUEST_REPOSITORY) private readonly requests: TransferRequestRepository,
+    @Inject(ERP_TRANSFER_GATEWAY) private readonly gateway: ErpTransferGateway,
+    @Inject(GetSystemConfigService) private readonly config: GetSystemConfigService,
+    @Inject(AppClock) private readonly clock: AppClock,
+  ) {}
 
-  async execute(input: ListTransferRequestsInput): Promise<{ items: TransferRequestRecord[]; meta: PageMeta }> {
+  async execute(input: ListTransferRequestsInput): Promise<{ items: TransferRequestListItem[]; meta: TransferRequestListMeta }> {
     const { user, page } = input;
     if (input.factoryId !== undefined && !canAccessFactory(user, input.factoryId)) throw new ForbiddenError(FACTORY_OUT_OF_SCOPE);
     const { items, totalItems } = await this.requests.list({
@@ -45,6 +63,13 @@ export class ListTransferRequestsService {
       limit: page.limit,
     });
     // SP đã lọc theo phạm vi; lọc lại ở service là lớp an toàn (G5).
-    return { items: items.filter((r) => canSeeRequest(user, r)), meta: buildPageMeta(page, totalItems) };
+    const today = this.clock.today();
+    const { transferLeadDays } = await this.config.execute();
+    return {
+      items: items
+        .filter((r) => canSeeRequest(user, r))
+        .map((r) => ({ ...r, defaultPlannedShipDate: r.requestStatus === 'SENT' ? defaultPlannedShipDate(today, r.needByDate, transferLeadDays) : null })),
+      meta: { ...buildPageMeta(page, totalItems), erpWriteConfigured: this.gateway.isConfigured() },
+    };
   }
 }

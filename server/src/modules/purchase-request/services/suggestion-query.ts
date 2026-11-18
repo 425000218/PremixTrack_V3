@@ -24,7 +24,11 @@ export interface SuggestionRow {
   sentKg: number;
   /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62). */
   transferInboundKg: number;
-  /** max(0, baseKg − poPendingKg − sentKg − transferInboundKg) (BR-25a, BR-62); chỉ trả dòng > 0. */
+  /** Tổng TO Created có ngày xuất dự kiến đến cặp (BR-69). */
+  plannedTransferInKg: number;
+  /** Hàng đang đi đường đến cặp (BR-20, Q-110). */
+  inTransitKg: number;
+  /** max(0, baseKg − poPendingKg − sentKg − transferInboundKg − plannedTransferInKg − inTransitKg) (BR-25a, BR-62, Q-110); chỉ trả dòng > 0. */
   suggestedKg: number;
   stockoutDate: string | null;
   /** NCC điền sẵn = NCC của dòng PO Pending gần nhất của cặp (BR-27d); null khi chưa có. */

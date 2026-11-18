@@ -2,13 +2,13 @@
 // - Vị thế của nguyên liệu ở MỌI nhà máy tại ngày chốt: LoadPositionRowsService (cùng đường tính với bảng vị thế, không tính lại; G3).
 // - Cặp có số tồn, tổng đề nghị SENT đi từ từng nhà máy: usp_TransferRequest_LoadSuggestionData.
 // - Lượng thiếu của nhà máy nhận = gợi ý mua BR-25a sau BR-62: ListSuggestionsService (suggestPurchaseQty đã trừ PO, đề nghị mua SENT,
-//   đề nghị điều chuyển SENT đến). Cặp không có dòng gợi ý (bằng 0) → thiếu 0.
+//   đề nghị điều chuyển SENT đến, TO Created đến và hàng đang đi đường, Q-110). Cặp không có dòng gợi ý (bằng 0) → thiếu 0.
 // Gọi sau khi đã kiểm phạm vi ALL (BR-66): người gọi là ALL nên LoadPositionRowsService trả đủ mọi nhà máy.
 import { Inject, Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../common/errors.js';
 import type { AuthUser } from '../../auth/domain/AuthUser.js';
 import { ListSuggestionsService } from '../../purchase-request/services/list-suggestions.service.js';
-import { LoadPositionRowsService } from '../../position/services/load-position-rows.service.js';
+import { LoadPositionRowsService, pairKey } from '../../position/services/load-position-rows.service.js';
 import { NO_SNAPSHOT_YET } from '../../position/services/resolve-snapshot-date.js';
 import { donorSurpluses, suggestTransfers, type DonorFacts, type TransferSuggestionLine } from '../domain/transferSuggestion.js';
 import { TRANSFER_REQUEST_REPOSITORY, type TransferRequestRepository } from '../ports.js';
@@ -63,6 +63,7 @@ export class LoadTransferSourcesService {
       dailyKgExact: r.dailyKgExact,
       warningDays: r.thresholds.warningDays,
       sentOutKg: sentOut.get(r.factoryId) ?? 0,
+      plannedOutKg: loaded.plannedTransferOut.get(pairKey(r.factoryId, r.materialId)) ?? 0,
     }));
 
     const { items } = await this.suggestions.execute({

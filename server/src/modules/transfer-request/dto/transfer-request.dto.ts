@@ -7,6 +7,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsNumbe
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import { ALERT_LEVELS } from '../../position/domain/calculatePosition.js';
 import { MAX_EXPORT_IDS, TARGET_STATUSES, TRANSFER_NUMBER_MAX_LENGTH, TRANSFER_REQUEST_STATUSES, type TransferRequestStatus } from '../domain/requestRules.js';
+import { TIMELINE_STEPS } from '../domain/timeline.js';
 import { TRANSFER_REQUEST_SORT_COLUMNS } from '../ports.js';
 
 const dateMessage = (field: string) => ({ message: `${field} phải là ngày YYYY-MM-DD` });
@@ -104,6 +105,13 @@ export class ChangeTransferStatusDto {
   transferNumber?: string | null;
 }
 
+export class ApproveTransferRequestDto {
+  @ApiProperty({ type: String, format: 'date', example: '2026-11-23', description: 'Ngày xuất dự kiến YYYY-MM-DD, không trước hôm nay theo APP_TIMEZONE (BR-67)' })
+  @IsOptional()
+  @IsString({ message: 'plannedShipDate phải là chuỗi YYYY-MM-DD' })
+  plannedShipDate?: string;
+}
+
 export class ExportTransferRequestsDto {
   @ApiProperty({ type: [Number], description: `Mã các đề nghị cần xuất, 1 → ${MAX_EXPORT_IDS}` })
   @IsArray({ message: 'ids bắt buộc, là mảng' })
@@ -134,6 +142,53 @@ export class TransferRequestView {
   @ApiProperty({ type: String, nullable: true }) matchedTransferNumber: string | null;
   @ApiProperty() createdByName: string;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt: string;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày xuất dự kiến (BR-67)' }) plannedShipDate: string | null;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Chỉ ở danh sách, dòng SENT: ngày điền sẵn ở hộp Đồng ý = max(hôm nay, ngày cần − TransferLeadDays) (Q-117)' })
+  defaultPlannedShipDate?: string | null;
+}
+
+/** Kết quả Đồng ý: đề nghị MATCHED kèm thông tin lần gửi ERP. */
+export class ApprovedTransferRequestView extends TransferRequestView {
+  @ApiProperty({ description: 'true: ERP đã có TO từ lần gửi trước, không tạo TO thứ hai (BR-68)' }) idempotentReplay: boolean;
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày người dùng vừa chọn' }) requestedPlannedShipDate: string;
+  @ApiProperty({ description: 'true: ERP giữ ngày xuất của lần gửi đầu, khác ngày vừa chọn (Q-109)' }) plannedShipDateChanged: boolean;
+}
+
+class LocalizedTextView {
+  @ApiProperty() vi: string;
+  @ApiProperty() en: string;
+}
+
+/** Một bước của dòng thời gian; chỉ gồm các trường được phép (Q-114). */
+export class TimelineStepView {
+  @ApiProperty({ enum: TIMELINE_STEPS }) step: string;
+  @ApiProperty({ enum: ['DONE', 'FAILED', 'IN_PROGRESS', 'WAITING', 'SKIPPED'] }) state: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Người thực hiện; bước đã xuất, đã nhận ghi ERP' }) actor: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Thời điểm UTC' }) occurredAt: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Thời điểm theo APP_TIMEZONE, YYYY-MM-DD HH:mm:ss' }) occurredAtLocal: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Bước đã xuất, đã nhận chỉ có ngày' }) date: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Số thứ tự lần gửi ERP' }) attempt: number | null;
+  @ApiProperty({ type: String, nullable: true }) transferNumber: string | null;
+  @ApiProperty({ type: Boolean, nullable: true }) idempotentReplay: boolean | null;
+  @ApiProperty({ type: String, nullable: true }) errorCode: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Mã lỗi nghiệp vụ của ERP' }) erpErrorCode: string | null;
+  @ApiProperty({ type: LocalizedTextView, nullable: true }) errorMessage: LocalizedTextView | null;
+}
+
+class TimelineAutoIssueView {
+  @ApiProperty({ enum: ['AUTO_SHIP_BLOCKED', 'AUTO_RECEIVE_BLOCKED', 'AUTO_PROCESS_BLOCKED'] }) kind: string;
+  @ApiProperty({ type: LocalizedTextView }) message: LocalizedTextView;
+}
+
+/** Dòng thời gian của một đề nghị (AC-SUP-14.25, .26). */
+export class TransferRequestTimelineView {
+  @ApiProperty() transferRequestId: number;
+  @ApiProperty() requestCode: string;
+  @ApiProperty({ enum: TRANSFER_REQUEST_STATUSES }) requestStatus: string;
+  @ApiProperty({ type: String, nullable: true }) matchedTransferNumber: string | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) plannedShipDate: string | null;
+  @ApiProperty({ type: [TimelineStepView] }) steps: TimelineStepView[];
+  @ApiProperty({ type: TimelineAutoIssueView, nullable: true, description: 'Cảnh báo tự xuất, tự nhận của ERP đã phân loại' }) autoIssue: TimelineAutoIssueView | null;
 }
 
 /** Một dòng đề xuất nguồn điều chuyển trả ra API. */

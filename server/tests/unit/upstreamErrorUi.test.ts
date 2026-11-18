@@ -9,7 +9,7 @@ import { en, vi } from '../../../client/src/i18n/messages/imports.js';
 
 const client = path.resolve(__dirname, '../../../client/src');
 const src = (file: string) => readFileSync(path.join(client, file), 'utf8');
-const CODES = ['ERP_NOT_CONFIGURED', 'ERP_UNREACHABLE', 'ERP_TIMEOUT', 'ERP_BAD_RESPONSE', 'ERP_AUTH_REJECTED', 'ERP_GATEWAY_AUTH_REJECTED', 'FOLDER_UNAVAILABLE'];
+const CODES = ['ERP_NOT_CONFIGURED', 'ERP_UNREACHABLE', 'ERP_TIMEOUT', 'ERP_BAD_RESPONSE', 'ERP_AUTH_REJECTED', 'ERP_GATEWAY_AUTH_REJECTED', 'ERP_REJECTED', 'FOLDER_UNAVAILABLE'];
 
 afterEach(() => vitest.unstubAllGlobals());
 
@@ -54,7 +54,7 @@ describe('Phản hồi lỗi không phải JSON → câu riêng thay vì "Không
 });
 
 describe('Câu theo mã lỗi nguồn ngoài (424)', () => {
-  it('đủ 7 mã ở cả VI và EN, mỗi câu nói rõ "chưa ghi gì" hoặc hướng dẫn', () => {
+  it('đủ 8 mã ở cả VI và EN, mỗi câu nói rõ "chưa ghi gì" hoặc hướng dẫn', () => {
     expect(Object.keys(vi.upstream).sort()).toEqual([...CODES].sort());
     expect(Object.keys(en.upstream).sort()).toEqual([...CODES].sort());
     for (const c of CODES) {

@@ -155,7 +155,7 @@ Thêm biến vào `server/.env.example` với giá trị trống và cập nhậ
 
 ## 12. Cách quay lui
 
-1. **Nhanh, không đụng CSDL:** xóa `ERP_WRITE_SOURCE` khỏi `.env`, khởi động lại server. Nút Đồng ý khóa, các chức năng F09 khác chạy như cũ.
+1. **Nhanh, không đụng CSDL:** xóa `ERP_WRITE_SOURCE` khỏi `.env`, khởi động lại server. Nút Đồng ý khóa, các chức năng F09 khác chạy như cũ, **trừ** Hủy và Hết hạn của đề nghị đã từng gửi ERP: hai thao tác này trả 424 `ERP_NOT_CONFIGURED` và đề nghị giữ SENT cho tới khi đặt lại nguồn ghi, vì V3 không tra được ERP đã có TO hay chưa (Q-108, AC-SUP-14.14, chủ dự án chốt 18/11/2026). Đề nghị chưa từng gửi ERP vẫn Hủy, Hết hạn được.
 2. **Quay code:** revert PR của T4, T3. TO đã tạo vẫn là TO thường, file nạp sau tiếp tục ghi đè. Dòng `PlannedShipDate` không còn được đọc nên dự phóng về như trước.
 3. **Quay CSDL (chỉ khi chưa có dữ liệu `ERP_API`):** phục hồi bốn SP đã sửa từ git, xóa bốn SP mới, tạo lại `CK_Batch_Type` bản cũ, xóa cột `PlannedShipDate`. Đã có dòng `ERP_API` thì **không** quay CSDL; dùng cách 1 hoặc phục hồi từ bản sao lưu.
 4. **MOCK_SV:** triển khai lại bản `86516e2`; hai trường `plannedShipDate`, `plannedReceiveDate` trong nhật ký bị bỏ qua.

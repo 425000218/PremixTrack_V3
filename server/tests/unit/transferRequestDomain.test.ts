@@ -27,6 +27,7 @@ const donor = (over: Partial<DonorFacts> = {}): DonorFacts => ({
   dailyKgExact: 100,
   warningDays: 15,
   sentOutKg: 0,
+  plannedOutKg: 0,
   ...over,
 });
 const RECEIVER = 1;

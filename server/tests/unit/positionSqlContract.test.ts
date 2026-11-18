@@ -115,7 +115,7 @@ describe('usp_Position_ListSnapshotDates khớp repository', () => {
   });
 });
 
-describe('toSnapshot: ghép 16 tập kết quả theo cặp (nhà máy, NL)', () => {
+describe('toSnapshot: ghép 17 tập kết quả theo cặp (nhà máy, NL)', () => {
   const d = (s: string) => new Date(`${s}T00:00:00Z`);
   const sets = [
     [{ StandardMonthDays: 28, CriticalDays: '7.0', WarningDays: 15, OverstockDays: 75, OverstockDaysLowUsage: 90, LowUsageKgPerMonth: 1000, MinActiveDays: 3, ActualWindowDays: 14, PoLateMonths: 3, PoAgeReference: 'SNAPSHOT', DeliveryDays: 7, BulkDeliveryKg: 30000, UnusedStockDays: 60, ReorderCoverDays: '20.0', UsageDeviationPct: '30.0' }],

@@ -7,6 +7,7 @@ import type { WipIssueMtd } from './domain/actualUsage.js';
 import type { StockFlagConfig } from './domain/stockFlags.js';
 import type { ForecastSource } from './domain/forecastSelection.js';
 import type { PositionSheet } from './domain/positionExport.js';
+import type { PlannedTransferLine } from './domain/projectStock.js';
 
 /** Một dòng nhu cầu sửa tay kèm người sửa (BR-05a). */
 export interface DemandOverrideRecord extends DemandOverrideLine {
@@ -86,6 +87,8 @@ export interface PositionPairData {
   lastSupplier: LastSupplier | null;
   /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62, tập 16 của usp_Position_LoadSnapshot); 0 khi không có. */
   transferInboundKg: number;
+  /** TO Created có ngày xuất dự kiến của cặp, cả chiều đi và chiều đến (BR-69, tập 17 của usp_Position_LoadSnapshot). */
+  plannedTransfers: PlannedTransferLine[];
 }
 
 /** Dữ liệu thô cho ba cờ BR-49 → BR-51 (domain/stockFlags.ts tính). */
