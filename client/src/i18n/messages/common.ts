@@ -46,6 +46,8 @@ export const vi = {
     network: 'Không gọi được server',
     ok: 'Thành công',
     http: (status: number) => `Không gọi được API (HTTP ${status})`,
+    /** Phản hồi lỗi KHÔNG phải JSON (trang HTML của proxy, Cloudflare...): API thật luôn trả JSON. */
+    proxy: 'Máy chủ trung gian báo lỗi, thử lại sau',
   },
 };
 
@@ -96,5 +98,6 @@ export const en: typeof vi = {
     network: 'Cannot reach the server',
     ok: 'Success',
     http: (status: number) => `Cannot call the API (HTTP ${status})`,
+    proxy: 'An intermediary server reported an error, try again later',
   },
 };

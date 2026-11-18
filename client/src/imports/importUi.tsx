@@ -36,6 +36,9 @@ export interface ErrorView {
 export function describeError(err: unknown): ErrorView | null {
   if (err instanceof ApiError && err.status === 401) return null;
   if (err instanceof ApiError) {
+    // Lỗi nguồn ngoài (424): câu theo mã chi tiết ổn định, dịch theo ngôn ngữ hiện hành; mã lạ → giữ thông báo của server.
+    const upstream = err.status === 424 ? currentMessages().imports.upstream[err.code] : undefined;
+    if (upstream) return { message: upstream, details: [] };
     const details = err.details
       .map((d) => (d.field && d.field !== 'file' && d.field !== 'files' ? `${d.field}: ${d.message}` : d.message))
       .filter((d) => d !== err.message);

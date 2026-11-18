@@ -3,7 +3,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BadGatewayError } from '../../src/common/errors.js';
+import { FailedDependencyError } from '../../src/common/errors.js';
 import { loadConfig, MAX_ERP_SOURCES, parseErpSources } from '../../src/config/configuration.js';
 import { ErpSourceRegistry } from '../../src/modules/import/infrastructure/erp-export-client.js';
 import { validSetFiles } from '../support/dailySetWorkbooks.js';
@@ -186,24 +186,24 @@ describe('AC-SUP-04.25: chọn nguồn, khóa riêng từng nguồn, SSRF từng
       res.setHeader('Location', `${urlB}/api/erp/v1/exports?date=${DATE}`);
       res.end();
     };
-    await expect(registry().find('a')!.list(DATE)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(registry().find('a')!.list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     expect(seenB).toHaveLength(0);
   });
 
-  it('AC-SUP-04.25: giới hạn cỡ 20 MB và timeout áp riêng từng nguồn: nguồn A treo → 504 trong khi nguồn B vẫn lấy được', async () => {
+  it('AC-SUP-04.25: giới hạn cỡ 20 MB và timeout áp riêng từng nguồn: nguồn A treo → 424 ERP_TIMEOUT trong khi nguồn B vẫn lấy được', async () => {
     handlerA = () => undefined;
     const r = new ErpSourceRegistry({ timeoutMs: 200, sources: [{ id: 'a', label: 'A', baseUrl: urlA, apiKey: KEY_A }, { id: 'b', label: 'B', baseUrl: urlB, apiKey: KEY_B }] });
     await expect(r.find('a')!.list(DATE)).rejects.toThrow('không trả lời kịp');
     await expect(r.find('b')!.list(DATE)).resolves.toHaveLength(1);
   });
 
-  it('AC-SUP-04.25: nguồn "ERP mất kết nối (demo)" (host .invalid): reachable=false nhanh, lấy file → 502 thông báo chung, không lộ host hay khóa', async () => {
+  it('AC-SUP-04.25: nguồn "ERP mất kết nối (demo)" (host .invalid): reachable=false nhanh, lấy file → 424 ERP_UNREACHABLE thông báo chung, không lộ host hay khóa', async () => {
     const off = registry().find('offline')!;
     const t0 = Date.now();
     expect(await off.health()).toBe(false);
     const err = (await off.list(DATE).catch((e: unknown) => e)) as Error;
     expect(Date.now() - t0).toBeLessThan(8000);
-    expect(err).toBeInstanceOf(BadGatewayError);
+    expect(err).toBeInstanceOf(FailedDependencyError);
     expect(err.message).toBe('Không kết nối được ERP');
     expect(`${err.message} ${err.stack}`).not.toMatch(/erp-offline|khong-dung/);
   });

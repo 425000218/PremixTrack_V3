@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { open, lstat, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { NotFoundError, ServiceUnavailableError } from '../../../common/errors.js';
+import { FailedDependencyError, NotFoundError } from '../../../common/errors.js';
 import { hasZipSignature } from '../../../common/http/xlsx-upload.js';
 import {
   classifyFolderEntry,
@@ -28,7 +28,7 @@ export class LocalDailyFolder implements DailyFolderPort {
     try {
       dirents = await readdir(root, { withFileTypes: true });
     } catch {
-      throw new ServiceUnavailableError(UNREADABLE);
+      throw new FailedDependencyError(UNREADABLE, 'FOLDER_UNAVAILABLE');
     }
     const days = dirents
       .filter((d) => d.isDirectory() && !d.isSymbolicLink()) // thư mục thật; ONHAND, _tmp... không có dạng ddmmyy nên bị loại ở dateFromFolderName
@@ -60,14 +60,14 @@ export class LocalDailyFolder implements DailyFolderPort {
       st = await lstat(dir);
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundError('Không có thư mục cho ngày này');
-      throw new ServiceUnavailableError(UNREADABLE);
+      throw new FailedDependencyError(UNREADABLE, 'FOLDER_UNAVAILABLE');
     }
     if (st.isSymbolicLink() || !st.isDirectory()) throw new NotFoundError('Không có thư mục cho ngày này');
     let realDir: string;
     try {
       realDir = await realpath(dir);
     } catch {
-      throw new ServiceUnavailableError(UNREADABLE);
+      throw new FailedDependencyError(UNREADABLE, 'FOLDER_UNAVAILABLE');
     }
     if (path.dirname(realDir) !== root) throw new NotFoundError('Không có thư mục cho ngày này'); // phải là con trực tiếp của gốc
 
@@ -75,7 +75,7 @@ export class LocalDailyFolder implements DailyFolderPort {
     try {
       dirents = (await readdir(realDir, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     } catch {
-      throw new ServiceUnavailableError(UNREADABLE);
+      throw new FailedDependencyError(UNREADABLE, 'FOLDER_UNAVAILABLE');
     }
     const files: DailyFolderFile[] = [];
     const ignored: DailyFolderIgnored[] = [];
@@ -110,7 +110,7 @@ export class LocalDailyFolder implements DailyFolderPort {
     try {
       return await realpath(this.rootDir);
     } catch {
-      throw new ServiceUnavailableError(UNREADABLE);
+      throw new FailedDependencyError(UNREADABLE, 'FOLDER_UNAVAILABLE');
     }
   }
 

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BadGatewayError, ConflictError, ForbiddenError, ServiceUnavailableError, ValidationError } from '../../src/common/errors.js';
+import { ConflictError, FailedDependencyError, ForbiddenError, ValidationError } from '../../src/common/errors.js';
 import { mapException } from '../../src/common/http/http-exception.filter.js';
 import type { SessionUser } from '../../src/modules/auth/ports.js';
 import { checkErpListing, diffChecksums, isSafeErpFileName, validateErpDate, type ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
@@ -174,11 +174,11 @@ describe('AC-SUP-04.14: quyền và phạm vi, chưa gọi ERP khi bị chặn',
     expect(s.uow.runs).toBe(0);
   });
 
-  it('AC-SUP-04.14: chưa cấu hình ERP → status báo chưa cấu hình (không gọi); xem trước, ghi → 503', async () => {
+  it('AC-SUP-04.14: chưa cấu hình ERP → status báo chưa cấu hình (không gọi); xem trước, ghi → 424 ERP_NOT_CONFIGURED', async () => {
     const s = setup();
     s.erp.configured = false;
     expect(await s.service.status(planner)).toEqual({ configured: false, defaultSourceId: null, sources: [] });
-    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(ServiceUnavailableError);
+    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(FailedDependencyError);
     expect(s.erp.calls).toEqual([]);
   });
 
@@ -205,21 +205,21 @@ describe('AC-SUP-04.12: danh sách ERP bất thường (domain)', () => {
     expect(checkErpListing([e({ type: 'LA' })])).toEqual({ byType: new Map(), problems: [] }); // loại lạ: bỏ qua, không lỗi
     const s = setup();
     s.erp.editListing = (l) => [...l, l[0]];
-    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(FailedDependencyError);
     expect(s.erp.calls).toEqual([`list ${DATE}`]); // lỗi danh sách thì không tải file nào
   });
 
   it('AC-SUP-04.12: lỗi tải file (413, 502, 504) đi thẳng ra, không ghi gì', async () => {
     const s = setup();
-    s.erp.failDownload = new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
-    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(BadGatewayError);
+    s.erp.failDownload = new FailedDependencyError('File từ ERP bị hỏng (mã SHA-256 không khớp)', 'ERP_BAD_RESPONSE');
+    await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(FailedDependencyError);
     expect(s.uow.runs).toBe(0);
   });
 
-  it('AC-SUP-04.12: 413, 502, 503, 504 ánh xạ đúng mã HTTP, thông báo chung, không kèm chi tiết nội bộ', () => {
+  it('AC-SUP-04.12: 424 (mã chi tiết ổn định, không 5xx) ánh xạ đúng mã HTTP, thông báo chung, không kèm chi tiết nội bộ', () => {
     const cases: [Error, number, string][] = [
-      [new BadGatewayError('ERP trả lỗi'), 502, 'BAD_GATEWAY'],
-      [new ServiceUnavailableError('Chưa cấu hình kết nối ERP'), 503, 'SERVICE_UNAVAILABLE'],
+      [new FailedDependencyError('ERP trả lỗi', 'ERP_BAD_RESPONSE'), 424, 'ERP_BAD_RESPONSE'],
+      [new FailedDependencyError('Chưa cấu hình kết nối ERP', 'ERP_NOT_CONFIGURED'), 424, 'ERP_NOT_CONFIGURED'],
     ];
     for (const [err, status, code] of cases) {
       const m = mapException(err);
@@ -348,11 +348,11 @@ describe('AC-SUP-04.25, .26, .30: chọn nguồn bằng sourceId', () => {
     expect(s.other.calls).toEqual([]);
   });
 
-  it('AC-SUP-04.25: không có nguồn nào cấu hình → xem trước, ghi → 503, chưa gọi ra ngoài', async () => {
+  it('AC-SUP-04.25: không có nguồn nào cấu hình → xem trước, ghi → 424 ERP_NOT_CONFIGURED, chưa gọi ra ngoài', async () => {
     const s = withSecond();
     s.erp.configured = false;
     s.other.configured = false;
-    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(ServiceUnavailableError);
+    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(FailedDependencyError);
     expect(await s.service.status(planner)).toEqual({ configured: false, defaultSourceId: null, sources: [] });
   });
 
@@ -371,9 +371,9 @@ describe('AC-SUP-04.25, .26, .30: chọn nguồn bằng sourceId', () => {
 
   it('AC-SUP-04.25: nguồn lỗi (502) → xem trước báo lỗi chung, không ghi gì; status liệt kê từng nguồn kèm reachable', async () => {
     const s = withSecond();
-    s.other.failDownload = new BadGatewayError('Không kết nối được ERP');
+    s.other.failDownload = new FailedDependencyError('Không kết nối được ERP', 'ERP_UNREACHABLE');
     s.other.reachable = false;
-    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(FailedDependencyError);
     expect(s.uow.runs).toBe(0);
     const st = await s.service.status(planner);
     expect(st.defaultSourceId).toBe('default');

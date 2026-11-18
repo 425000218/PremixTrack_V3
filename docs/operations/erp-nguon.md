@@ -28,8 +28,8 @@ ERP_SOURCE_ERP_OFFLINE_KEY=khong-dung
 ## 3. Demo "ERP mất kết nối" mà không tắt MOCK_SV
 Nguồn `erp-offline` ở trên trỏ tới `erp-offline.invalid`: tên miền `.invalid` luôn không phân giải được (RFC 2606), nên:
 - Ô chọn nguồn ghi nguồn này **không phản hồi** (`reachable = false`, kiểm bằng `/health` timeout 3 giây).
-- Bấm "Lấy từ ERP" với nguồn này: **502** "Không kết nối được ERP" (thông báo chung, không lộ địa chỉ), không ghi gì. Chọn lại nguồn `erp-mock` thì lấy và nạp bình thường.
-- Muốn demo **504** (ERP chậm) thì dùng một địa chỉ nhận kết nối nhưng không trả lời (ví dụ một cổng mở không có dịch vụ trả lời) và chờ `ERP_TIMEOUT_MS` (mặc định 15000 ms).
+- Bấm "Lấy từ ERP" với nguồn này: **424** (mã `ERP_UNREACHABLE`) "Không kết nối được ERP" (thông báo chung, không lộ địa chỉ; dùng 424 chứ không 502 vì Cloudflare thay phản hồi 5xx bằng trang HTML), không ghi gì. Chọn lại nguồn `erp-mock` thì lấy và nạp bình thường.
+- Muốn demo **ERP chậm** (424 `ERP_TIMEOUT`) thì dùng một địa chỉ nhận kết nối nhưng không trả lời (ví dụ một cổng mở không có dịch vụ trả lời) và chờ `ERP_TIMEOUT_MS` (mặc định 15000 ms).
 
 ## 4. "Chi tiết kết nối" (chỉ ADMIN)
 Sau khi xem trước hoặc ghi từ ERP, tài khoản có `system-config.edit` (ADMIN) thấy mục gập "Chi tiết kết nối": địa chỉ gốc của nguồn và các lời gọi vừa chạy (phương thức, đường dẫn đầy đủ kèm query, mã HTTP, ms, kích thước, SHA-256). Tài khoản khác (ví dụ PLANNER) vẫn lấy và nạp được nhưng không thấy mục này, và phản hồi API không có trường `connection`. Không có khóa, header hay nội dung trả về.
@@ -38,3 +38,12 @@ Sau khi xem trước hoặc ghi từ ERP, tài khoản có `system-config.edit` 
 1. Đăng nhập ADMIN, mở Nạp dữ liệu → tab "Bộ ngày chốt": thấy ô chọn nguồn (từ 2 nguồn).
 2. Chọn "ERP giả lập", ngày xuất mới nhất, "Lấy từ ERP": xem trước đủ 5 loại; mở "Chi tiết kết nối".
 3. Chọn "ERP mất kết nối (demo)": báo không kết nối được, không ghi gì.
+
+## 6. Nguồn qua IP LAN hoặc Cloudflare Tunnel
+```env
+ERP_SOURCE_ERP_LAN_URL=http://192.168.1.201:4100
+ERP_SOURCE_ERP_TUNNEL_URL=https://<host-cua-tunnel>
+```
+- IP nội bộ và `https://` có host thường đều qua kiểm cấu hình; mỗi nguồn khóa `X-API-Key` riêng.
+- Nguồn đứng sau **Cloudflare Access**: server chỉ gửi `X-API-Key`, **chưa** gửi `CF-Access-Client-Id/Secret`; cần bypass Access cho đường dẫn `/api/erp/v1/*` (đã có khóa) hoặc đề nghị thêm hỗ trợ service token.
+- Lỗi của nguồn là **424** (`ERP_UNREACHABLE`, `ERP_TIMEOUT`, `ERP_BAD_RESPONSE`, `ERP_AUTH_REJECTED`), không 502/504, để Cloudflare không thay bằng trang HTML.

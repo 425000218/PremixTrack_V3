@@ -43,6 +43,16 @@ export class ApiError extends Error {
 
 export const API_BASE = '/api/v1';
 
+/**
+ * Lỗi KHÔNG có thân JSON của API (sửa 18/11/2026): API thật luôn trả gói lỗi JSON, nên 5xx hoặc trang HTML là của máy chủ trung gian
+ * (proxy, Cloudflare thay phản hồi 502/504 của máy gốc). Báo câu riêng thay vì "Không gọi được API (HTTP 502)".
+ */
+function plainFailureMessage(res: Response): string {
+  const api = currentMessages().common.api;
+  const html = (res.headers.get('content-type') ?? '').toLowerCase().includes('text/html');
+  return res.status >= 500 || html ? api.proxy : api.http(res.status);
+}
+
 let accessToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 let refresher: (() => Promise<boolean>) | null = null;
@@ -124,7 +134,7 @@ export async function apiRequest<T>(
     if (res.status === 401 && (await recoverFrom401(options.sessionRequired !== false, alreadyRetried, tokenSent))) {
       return apiRequest<T>(method, path, options, true);
     }
-    throw new ApiError(res.status, err?.code ?? 'NETWORK_ERROR', err?.message ?? currentMessages().common.api.http(res.status), err?.details);
+    throw new ApiError(res.status, err?.code ?? (body ? 'NETWORK_ERROR' : 'PROXY_ERROR'), err?.message ?? plainFailureMessage(res), err?.details);
   }
   return { ...body, httpStatus: res.status };
 }
@@ -155,7 +165,7 @@ export async function apiDownload(path: string, body: unknown, fallbackName: str
     if (res.status === 401 && (await recoverFrom401(true, alreadyRetried, tokenSent))) {
       return apiDownload(path, body, fallbackName, true, method);
     }
-    throw new ApiError(res.status, failure?.error?.code ?? 'NETWORK_ERROR', failure?.error?.message ?? currentMessages().common.api.http(res.status), failure?.error?.details);
+    throw new ApiError(res.status, failure?.error?.code ?? (failure ? 'NETWORK_ERROR' : 'PROXY_ERROR'), failure?.error?.message ?? plainFailureMessage(res), failure?.error?.details);
   }
   return { blob: await res.blob(), fileName: fileNameOf(res, fallbackName) };
 }
@@ -169,6 +179,7 @@ export function localizeApiMessage(text: string | null): string {
   const now = currentMessages().common.api;
   for (const lang of [MESSAGES.vi, MESSAGES.en]) {
     if (text === lang.common.api.network) return now.network;
+    if (text === lang.common.api.proxy) return now.proxy;
     const status = /HTTP (\d{3})\)$/.exec(text)?.[1];
     if (status && text === lang.common.api.http(Number(status))) return now.http(Number(status));
   }
