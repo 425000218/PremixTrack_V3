@@ -1049,3 +1049,20 @@ Dòng bảng chuyển từ `docs/tien-do.md` mục 1:
 - `.env` V3: thêm nguồn `erp-cloudflare` (sao lưu `.env.bak-20261118-cf`), chủ dự án tự nhập Client ID/Secret bằng `read -s`. Lần đầu 403 (V3 báo đúng `ERP_GATEWAY_AUTH_REJECTED`, đo thật Q-104; nhật ký Service Auth trống, token "Not Seen Yet"): secret lưu 82 ký tự do dán thừa. Sửa: Rotate secret (Revoke immediately), nhập lại (54 ký tự, `cfast_`). Secret từng bị dán vào trò chuyện đã được chủ dự án rotate lại; secret đang dùng chưa từng xuất hiện trong trò chuyện (chủ dự án xác nhận 18/11/2026).
 - Kết quả: `erp-cloudflare` xem trước 5 file, ngày chốt 17/11, 0 lỗi, mỗi lời gọi 107–826 ms (nội bộ 4–7 ms, LAN 6–30 ms), không lộ token. Một lần 424 chập chờn qua Internet, thử lại được.
 
+## L24. 18/11/2026 (đêm): khóa liên tab, giao diện theo bản mẫu, trần khung chi tiết, liên kết xem TO (PR #168 → #171)
+
+- PR #168 (`00eea5d`): điều phối mở 6 iframe song song trên production làm admin bị đăng xuất (reuse detection). Sửa bằng `withCrossTabLock` trong `singleFlight`, AC-ALL-03.7, .8; 3873 ca PASS. Q-106 (ân hạn ở server): chủ dự án quyết giữ nguyên cho bản nộp. Từ đây đo production tuần tự từng iframe.
+- PR #169 (`2ffe538`): áp giao diện bản mẫu, thẻ bo 12 px, giữ 3 màu primary, `brand.config.ts` và `docs/operations/doi-thuong-hieu.md`; 3884 ca PASS. Ngoại lệ: khung chi tiết cặp còn vượt trần AC-POS-01.29, .33 khi merge, chủ dự án chọn "Merge, sửa riêng"; #170 sửa ngay sau đó.
+- PR #170 (`d26b5ba`): gập TO đang đi đường và Phiếu nhận sau nút, nhãn mức cách thanh nhảy mục ≥ 8 px (AC-POS-01.27 sửa, AC-POS-01.35 mới); 3895 ca PASS.
+- PR #171 (`daf5ae3`): liên kết "Xem tất cả TO" và `/transfers?search=` (AC-POS-01.36, .37). Deploy tạm `c10f4e1` đo được EN 1536 px = 1504 px, vượt trần 4 px (mock không lộ vì tiêu đề thật dài hơn) → quay về `d26b5ba`. Chủ dự án duyệt nhãn ngắn trong khung trượt; `c134547` đo lại đạt; 3903 ca PASS.
+- Số đo production `daf5ae3` (bundle `index-DTPboC4W.js`, BD · 2300138, ngày chốt 30/10): VI 1536 px 1476, VI 375 px 1712, EN 1536 px 1476, EN 375 px 1788 (chưa có trần riêng). Quay lui bằng workflow phải truyền mã commit đầy đủ: mã rút gọn làm bước checkout lỗi (run 44310936289).
+- MOCK_SV: đưa lên GitHub private `425000218/Mock_SV`, bản `86516e2` có API ghi (PR → PO, TR → TO, nhập kho, tiêu hao, đóng PO) và kịch bản BR-65 mục 13.3; chạy trên LXC 101.
+- File Browser: chủ dự án tự chạy lệnh cấp ACL, tạo được thư mục trong `imports`; file tạo trước khi cấp quyền (thư mục `181126`) chưa sửa được.
+
+Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 KB:
+
+| Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
+|---|---|---|---|---|
+| XU | Xuất Excel vị thế (US-POS-03, `GET /position/export`, dựng ở server), Excel kế hoạch giao (US-DEL-01) và chụp lịch PNG gửi từng NCC + ZIP (US-DEL-02, chép TASK-050 bản FE, bỏ "Đã gửi"); quyền xem (Q-078); không SP mới | `DONE` (CI xanh; kiểm production 14/11 bằng admin và FACTORY BD: đạt; ZIP sửa ngày giờ ở #126; còn `NOT_RUN`: sao chép clipboard trên Chrome thật; `test:db` không cần vì không đổi SP) | #121, #122, #123, #126 | L7, L9 |
+| RAM | `mem_limit` của `premixtrack-v3-app` 1024m → 1536m (đề xuất chủ dự án, đo đỉnh RAM khi đọc Excel tại máy; LXC 101 3 GiB, bản cũ 1,5 GiB nên không đặt 2G) | `DONE` (deploy run 43611214775: 146,3 MiB / 1,5 GiB; còn: đo đỉnh khi nạp file thật lớn nhất lúc nghiệm thu) | #128, #129 | nhật ký LXC 101 mục 22 |
+| FG | US-SUP-12: lưu file nạp `<BatchType>/<BatchID>_<tên gốc>` như bản FE (lưu tạm `_tmp/<SHA-256>` trước SP, đổi tên sau khi có BatchID); "Tải file gốc", "Xem nội dung" ở Lịch sử nạp (`GET /imports/:batch/file`, `/content`, quyền `import.view`, theo TASK-046 bản FE); file cũ tên SHA-256 vẫn đọc được | `DONE` (`test:db` 263 PASS; kiểm production #5832: xem nội dung 200, tải về trùng SHA-256 file trên máy chủ) | #130, #131 | L10 |
