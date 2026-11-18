@@ -77,7 +77,7 @@ export function DropZone({ multiple, disabled, onFiles, children }: { multiple: 
         onDragOver={overZone}
         onDrop={drop}
         data-dropzone={over ? 'active' : 'idle'}
-        className={`flex flex-col gap-2 rounded border-2 border-dashed p-3 transition-colors max-md:p-2 ${
+        className={`flex flex-col gap-2 rounded-card border-2 border-dashed p-3 transition-colors max-md:p-2 ${
           over ? 'border-primary bg-primary-tint' : 'border-line bg-surface'
         }`}
       >

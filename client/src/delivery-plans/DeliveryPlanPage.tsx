@@ -827,13 +827,13 @@ function PlanRows({
         <td className={`${COL1} ${mark} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
           {/* Mã + chip nhà máy một dòng, tên NL hai dòng, tooltip đủ tên (AC-SUP-06.8; nợ UI 06/11: tên bị cắt). */}
           <div className="flex items-center gap-1.5 font-semibold">
-            <span title={`${t.deliveryPlans.filter.factory}: ${line.factoryCode}`} className="shrink-0 whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
+            <span title={`${t.deliveryPlans.filter.factory}: ${line.factoryCode}`} className="shrink-0 whitespace-nowrap rounded-chip border border-line-strong px-1 text-xs font-normal text-fg-muted">
               {line.factoryCode}
             </span>
             <span className="truncate" title={line.materialCode}>
               {line.materialCode}
             </span>
-            {line.draft && <span className="shrink-0 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
+            {line.draft && <span className="shrink-0 rounded-chip bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
           </div>
           <div className={`${muted} line-clamp-2 leading-tight`} title={`${line.materialCode} — ${line.materialName}`}>
             {line.materialName}

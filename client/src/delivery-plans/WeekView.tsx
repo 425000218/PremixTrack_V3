@@ -85,7 +85,7 @@ export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen,
                   {groups.map((g) => (
                     <div key={g.supplierCode} className="flex min-w-0 flex-col gap-1">
                       {!hideSupplier && (
-                        <div className="flex items-baseline justify-between gap-2 rounded bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
+                        <div className="flex items-baseline justify-between gap-2 rounded-chip bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
                           <span className="min-w-0 truncate" title={`${g.supplierCode} · ${g.supplierName}`}>
                             {g.supplierName || g.supplierCode}
                           </span>

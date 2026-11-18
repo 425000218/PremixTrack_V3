@@ -35,7 +35,7 @@ export function formatDate(iso: string | null): string {
 
 function StatusBadge({ status }: { status: LineDisplayStatus }) {
   const { t } = useI18n();
-  return <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
+  return <span className={`rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
 }
 
 /** Bề rộng cột Số TO (cột cố định đầu bảng): số TO dài nhất (HQ/TO/00091246) rộng 113 px ở cỡ chữ 14 px + đệm 24 px = 137 px; 160 px chứa được số TO đến ~17 ký tự. */
@@ -156,7 +156,7 @@ function TransferOrdersTab() {
         <span className="flex items-center gap-1 whitespace-nowrap">
           <StatusBadge status={r.displayStatus} />
           {r.longTransit && (
-            <span title={t.transfers.longTransit} aria-label={t.transfers.longTransit} className="rounded border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-xs text-warning-soft-fg">
+            <span title={t.transfers.longTransit} aria-label={t.transfers.longTransit} className="rounded-chip border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-xs text-warning-soft-fg">
               <span aria-hidden="true">⚠</span>
             </span>
           )}

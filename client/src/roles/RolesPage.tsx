@@ -8,7 +8,9 @@ import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Button } from '../ui/Button';
+import { KeyRound, ShieldCheck, Users } from 'lucide-react';
 import { Card } from '../ui/Card';
+import { StatCard } from '../ui/StatCard';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Field, Select } from '../ui/Field';
 import { StatusChip } from '../ui/StatusChip';
@@ -25,7 +27,7 @@ type Tab = 'roles' | 'matrix';
 function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: RoleView[] }) {
   const { t } = useI18n();
   return (
-    <div className="relative overflow-x-auto rounded border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
+    <div className="relative overflow-x-auto rounded-card border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
       <table className="w-full min-w-max text-left text-sm">
         <thead className="bg-primary-tint text-primary">
           <tr>
@@ -216,6 +218,14 @@ export function RolesPage() {
           <Button onClick={() => setReloadKey((k) => k + 1)}>
             {t.roles.retry}
           </Button>
+        </div>
+      )}
+
+      {catalog && allRoles.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="roles-stats">
+          <StatCard icon={ShieldCheck} label={t.roles.stat.roles} value={fmt.int(allRoles.length)} />
+          <StatCard icon={KeyRound} label={t.roles.stat.permissions} value={fmt.int(catalog.permissions.length)} hint={`${catalog.groups.length} ${t.roles.stat.permissionGroups}`} />
+          <StatCard icon={Users} label={t.roles.stat.assignments} value={fmt.int(allRoles.reduce((n, r) => n + r.userCount, 0))} hint={t.roles.stat.assignmentsHint} />
         </div>
       )}
 

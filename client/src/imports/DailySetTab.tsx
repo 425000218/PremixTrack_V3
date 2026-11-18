@@ -283,7 +283,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded border border-line">
+          <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
@@ -332,7 +332,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             {d.done(date(result.snapshotDate))}
             {result.backfill ? d.doneBackfill : ''}.
           </p>
-          <div className="overflow-x-auto rounded border border-line">
+          <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>

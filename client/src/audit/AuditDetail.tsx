@@ -22,7 +22,7 @@ function Chips({ items, tone }: { items: unknown[]; tone: 'add' | 'remove' }) {
   return (
     <span className="flex flex-wrap gap-1">
       {items.map((x) => (
-        <code key={String(x)} className={`rounded px-1.5 py-0.5 text-xs ${cls}`}>
+        <code key={String(x)} className={`rounded-chip px-1.5 py-0.5 text-xs ${cls}`}>
           {String(x)}
         </code>
       ))}

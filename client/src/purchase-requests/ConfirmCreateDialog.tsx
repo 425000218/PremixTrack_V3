@@ -31,7 +31,7 @@ export function ConfirmCreateDialog({ lines, busy, onCancel, onConfirm }: { line
             ))}
           </ul>
         </div>
-        <div className="max-h-56 overflow-y-auto rounded border border-line">
+        <div className="max-h-56 overflow-y-auto rounded-card border border-line">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 bg-primary-tint text-primary">
               <tr>

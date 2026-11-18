@@ -72,7 +72,7 @@ export function MonthView({ ym, grid, todayIso, loading, failedWeeks, onPickDay,
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
         <span>{m.less}</span>
         {LEVEL.slice(1).map((l, i) => (
-          <i key={i} aria-hidden="true" className={`inline-block h-3 w-6 rounded border border-line ${l.replace(' text-primary-fg', '')}`} />
+          <i key={i} aria-hidden="true" className={`inline-block h-3 w-6 rounded-card border border-line ${l.replace(' text-primary-fg', '')}`} />
         ))}
         <span>{m.more}</span>
         <span className="ml-auto">{m.hint}</span>

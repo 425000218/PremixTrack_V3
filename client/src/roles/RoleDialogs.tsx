@@ -28,7 +28,7 @@ function PermissionPicker(props: { catalog: PermissionCatalog; selected: string[
   const { t } = useI18n();
   const toggle = (code: string, on: boolean) => props.onChange(on ? [...selected, code] : selected.filter((c) => c !== code));
   return (
-    <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded border border-line bg-surface p-3">
+    <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-card border border-line bg-surface p-3">
       {catalog.groups.map((g) => {
         const items = catalog.permissions.filter((p) => p.group === g.group);
         const allOn = items.every((p) => selected.includes(p.code));
@@ -39,7 +39,7 @@ function PermissionPicker(props: { catalog: PermissionCatalog; selected: string[
               {!readOnly && (
                 <button
                   type="button"
-                  className="inline-flex items-center rounded px-1 text-xs font-normal text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10"
+                  className="inline-flex items-center rounded-chip px-1 text-xs font-normal text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10"
                   onClick={() => props.onChange(allOn ? selected.filter((c) => !items.some((p) => p.code === c)) : [...new Set([...selected, ...items.map((p) => p.code)])])}
                 >
                   {allOn ? t.roles.form.clearGroup : t.roles.form.selectGroup}

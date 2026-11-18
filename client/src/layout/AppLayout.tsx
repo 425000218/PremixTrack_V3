@@ -4,7 +4,7 @@
 // Điểm gãy: ≥1024px thanh bên đầy đủ (mặc định), tên người dùng trên thanh trên; 768–1023px dải biểu tượng (mặc định);
 // <768px không có thanh bên cố định, nút menu mở ngăn kéo (AC-ALL-05.6, AC-ALL-07.3, .6).
 import { useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { ChangePasswordDialog } from '../auth/ChangePasswordDialog';
@@ -26,6 +26,7 @@ const ICON_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded b
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
+  const { pathname } = useLocation();
   const isMd = useMediaQuery('(min-width: 768px)');
   const isLg = useMediaQuery('(min-width: 1024px)');
   const [dialog, setDialog] = useState(false);
@@ -59,7 +60,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       {isMd && <Sidebar items={items} mode={sidebarMode} />}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-page-glow">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
@@ -103,7 +104,10 @@ export function AppLayout() {
               {notice}
             </p>
           )}
-          <Outlet />
+          {/* key = đường dẫn: đổi màn thì dựng lại khối này và chạy hiệu ứng hiện dần (index.css). Giữ bố cục cột như <main> để các trang không đổi. */}
+          <div key={pathname} className="page-enter flex min-w-0 flex-1 flex-col gap-4">
+            <Outlet />
+          </div>
         </main>
       </div>
 

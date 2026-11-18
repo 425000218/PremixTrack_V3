@@ -275,10 +275,10 @@ export function DemandOverrideSection({
 
       {history && months.length === 0 && <p className="text-sm text-fg-muted">{dd.noSnapshot}</p>}
 
-      <div className="flex flex-col gap-1 rounded border border-line bg-primary-soft p-3">
+      <div className="flex flex-col gap-1 rounded-card border border-line bg-primary-soft p-3">
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-lg font-bold leading-tight">{usedKg === null ? dd.noForecast : `${kg(usedKg)} kg`}</span>
-          <span className="rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-primary">{override ? dd.sourceManual : dd.sourceForecast}</span>
+          <span className="rounded-chip border border-primary/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-primary">{override ? dd.sourceManual : dd.sourceForecast}</span>
         </p>
         {override && <p className="text-xs text-fg-muted">{dd.manualLine(override.createdBy, date(override.effectiveDate), override.reason)}</p>}
         <div className={`flex flex-wrap items-center gap-2 sm:mt-1 ${hasActions ? 'mt-1' : 'sm:hidden'}`}>
@@ -306,7 +306,7 @@ export function DemandOverrideSection({
                   <li key={i.overrideId} className="flex flex-col gap-0.5 border-t border-line py-2 text-sm first:border-t-0 even:bg-primary-soft">
                     <p className="flex flex-wrap items-center gap-x-2 font-medium [overflow-wrap:anywhere]">
                       <span>{dd.historyTop(formatMonth(i.periodMonth), i.demandKg === null ? dd.clearedCell : `${kg(i.demandKg)} kg`, date(i.effectiveDate))}</span>
-                      {i.isLatestOfMonth && <span className="rounded border border-primary/40 bg-surface px-1.5 py-0.5 text-xs text-primary">{dd.latest}</span>}
+                      {i.isLatestOfMonth && <span className="rounded-chip border border-primary/40 bg-surface px-1.5 py-0.5 text-xs text-primary">{dd.latest}</span>}
                     </p>
                     <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{dd.historyBottom(i.createdByName, dateTime(i.createdAt), i.reason)}</p>
                   </li>

@@ -119,7 +119,7 @@ export function MasterDataTab() {
       {result && (
         <Card title={t.imports.common.resultTitle} band bodyClassName="flex flex-col gap-3 p-4">
           <p className={ALERT_OK}>{m.done(String(result.batchId), date(result.importDate), num(result.totalRows))}</p>
-          <div className="overflow-x-auto rounded border border-line">
+          <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>

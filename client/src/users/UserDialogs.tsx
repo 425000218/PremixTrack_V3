@@ -50,7 +50,7 @@ function FactoryChecklist({ factories, selected, onChange }: { factories: Factor
   const { t } = useI18n();
   if (factories.length === 0) return <p className="text-sm text-fg-muted">{t.users.dialog.noFactories}</p>;
   return (
-    <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded border border-line p-2 sm:grid-cols-2">
+    <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-card border border-line p-2 sm:grid-cols-2">
       {factories.map((f) => (
         <label key={f.factoryId} className="flex items-center gap-2 text-sm max-md:min-h-10">
           <input

@@ -9,7 +9,7 @@ export function ErpConnectionDetails({ connection }: { connection: ErpConnection
   const { num } = useImportFormat();
   const c = t.imports.daily.erp.connection;
   return (
-    <details className="rounded border border-line bg-surface" data-testid="erp-connection">
+    <details className="rounded-card border border-line bg-surface" data-testid="erp-connection">
       <summary className="flex cursor-pointer items-center px-3 py-2 text-sm font-semibold max-md:min-h-10">{c.title}</summary>
       <div className="flex flex-col gap-2 border-t border-line p-3 text-xs">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -25,7 +25,7 @@ export function ErpConnectionDetails({ connection }: { connection: ErpConnection
           </dd>
         </dl>
         <p className="text-fg-muted">{c.callsHint(num(connection.calls.length))}</p>
-        <div className="overflow-x-auto rounded border border-line">
+        <div className="overflow-x-auto rounded-card border border-line">
           <table className="w-full min-w-max text-left">
             <thead className="bg-primary-tint text-primary">
               <tr>

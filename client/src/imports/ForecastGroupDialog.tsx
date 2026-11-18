@@ -123,7 +123,7 @@ export function ForecastGroupDialog({
                 <p className="font-semibold">{g.factories(plan.targets.length)}</p>
                 <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={g.factories(plan.targets.length)}>
                   {plan.targets.map((r) => (
-                    <li key={r.factoryId} title={r.factoryName ?? r.factoryCode} className="rounded border border-line-strong bg-surface-muted px-2 py-0.5 font-medium">
+                    <li key={r.factoryId} title={r.factoryName ?? r.factoryCode} className="rounded-chip border border-line-strong bg-surface-muted px-2 py-0.5 font-medium">
                       {r.factoryCode}
                     </li>
                   ))}

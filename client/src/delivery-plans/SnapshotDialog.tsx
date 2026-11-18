@@ -214,7 +214,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, onClose
             </div>
           )}
           {/* Ảnh luôn nền trắng nên khung xem trước cũng trắng ở chế độ tối; cuộn ngang trong khung, trang không tràn (AC-ALL-07.6) */}
-          <div className="max-h-[40vh] overflow-auto rounded border border-line" style={{ background: 'var(--snapshot-paper)', color: 'var(--snapshot-ink)' }} tabIndex={0} role="region" aria-label={s.title}>
+          <div className="max-h-[40vh] overflow-auto rounded-card border border-line" style={{ background: 'var(--snapshot-paper)', color: 'var(--snapshot-ink)' }} tabIndex={0} role="region" aria-label={s.title}>
             {image ? <img src={image.url} alt={s.imageAlt(image.supplier)} className="block h-auto w-[56rem] max-w-none" /> : <p className="p-4 text-sm">{s.rendering}</p>}
           </div>
           <div className="flex flex-wrap gap-2">

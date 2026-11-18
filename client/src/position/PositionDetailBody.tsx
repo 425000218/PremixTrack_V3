@@ -53,7 +53,7 @@ function JumpTarget({ id, children }: { id: JumpKey; children: ReactNode }) {
 /** Ô lưới chồng đôi (AC-POS-01.23): hai dòng "nhãn — số"; dòng 2 có thể bỏ (ô một số); `note` là dòng chú thích nhỏ phía dưới. */
 function Pair({ a, b, note }: { a: { label: ReactNode; value: ReactNode }; b?: { label: ReactNode; value: ReactNode }; note?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded border border-line bg-surface px-1.5 py-1.5 sm:px-2">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-card border border-line bg-surface px-1.5 py-1.5 sm:px-2">
       <div className="flex items-baseline justify-between gap-2">
         <dt className="whitespace-nowrap text-xs text-fg-muted sm:whitespace-normal">{a.label}</dt>
         <dd className="font-medium tabular-nums">{a.value}</dd>
@@ -101,7 +101,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   const compact = useContext(CompactContext);
   return (
-    <div className={`flex flex-col rounded border border-line bg-surface ${compact ? 'gap-0 p-1.5 sm:gap-0.5 sm:p-2' : 'gap-0.5 p-3'}`}>
+    <div className={`flex flex-col rounded-card border border-line bg-surface ${compact ? 'gap-0 p-1.5 sm:gap-0.5 sm:p-2' : 'gap-0.5 p-3'}`}>
       <dt className="text-xs text-fg-muted">{label}</dt>
       <dd className="text-lg font-bold leading-tight">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
@@ -388,7 +388,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                             <span>{date(l.createdDate)}</span>
                             <span aria-hidden="true">·</span>
                             <span>{formatAge(t, l.age)}</span>
-                            {l.lateReceipt && <span className="inline-block rounded border border-danger/40 bg-surface px-1.5 py-0 text-xs font-semibold text-danger">{d.po.late}</span>}
+                            {l.lateReceipt && <span className="inline-block rounded-chip border border-danger/40 bg-surface px-1.5 py-0 text-xs font-semibold text-danger">{d.po.late}</span>}
                           </span>
                           {showPlanButtons && (
                             <Link className={`${planButton} shrink-0`} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
@@ -423,7 +423,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                                   // Khung trượt chỉ hiện mã NCC; tên đầy đủ hiện khi rê chuột hoặc nhận tiêu điểm (AC-POS-01.21, .26).
                                   <span tabIndex={0} title={l.supplierName ?? undefined} aria-label={`${l.supplierCode} · ${l.supplierName}`} className={`group relative cursor-help rounded ${FOCUS_RING}`}>
                                     {l.supplierCode}
-                                    <span aria-hidden="true" className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-max max-w-56 rounded border border-line bg-surface-raised px-2 py-1 text-xs text-fg group-hover:block group-focus:block">
+                                    <span aria-hidden="true" className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden w-max max-w-56 rounded-chip border border-line bg-surface-raised px-2 py-1 text-xs text-fg group-hover:block group-focus:block">
                                       {l.supplierName}
                                     </span>
                                   </span>
@@ -446,7 +446,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                               <div>{date(l.createdDate)}</div>
                               <div className={`text-xs ${l.lateReceipt ? '' : 'text-fg-muted'}`}>
                                 {formatAge(t, l.age)}
-                                {l.lateReceipt && <span className="ml-1 inline-block rounded border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
+                                {l.lateReceipt && <span className="ml-1 inline-block rounded-chip border border-danger/40 bg-surface px-1.5 py-0.5 text-xs font-semibold text-danger">{d.po.late}</span>}
                               </div>
                             </td>
                             {showPoLineStatus(layout) && <td className={TD_C}>{l.lineStatus ?? t.position.dash}</td>}

@@ -5,6 +5,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import { TRANSITION } from '../ui/styles';
 import { groupMenu, isActivePath, type MenuItem } from './menu';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
@@ -27,7 +28,7 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
           {collapsed ? (
             i > 0 && <hr className="mx-2 my-1 border-line" />
           ) : (
-            <p className="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-fg-muted">{t.layout.groups[s.group]}</p>
+            <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-widest text-fg-muted">{t.layout.groups[s.group]}</p>
           )}
           {s.items.map((m) => {
             const label = t.layout.menu[m.label];
@@ -45,20 +46,19 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                 className={
                   collapsed
                     ? // Dải biểu tượng (AC-LAY-01.3): ô bo góc 45×42 (rounded-md: AC-ALL-06.21 cấm bo lớn), mục chọn = nền nhạt + biểu tượng màu nhấn (primary), không còn vạch/điểm nhấn.
-                      `flex h-[42px] w-[45px] items-center justify-center self-center rounded-md text-fg hover:bg-surface-muted ${FOCUS_RING} ${
-                        active ? 'bg-surface-muted text-primary' : ''
+                      `flex h-[42px] w-[45px] items-center justify-center self-center rounded-md ${TRANSITION} ${FOCUS_RING} ${
+                        active ? 'bg-primary text-primary-fg shadow-card' : 'text-fg hover:bg-surface-muted hover:text-primary'
                       }`
-                    : `relative flex min-h-10 items-center gap-3 rounded border border-transparent px-3 text-sm text-fg hover:border-line-strong hover:bg-surface-muted hover:underline ${FOCUS_RING} ${
-                        active ? 'bg-surface-muted font-semibold' : ''
+                    : `relative flex min-h-10 items-center gap-3 rounded-control px-3 text-sm ${TRANSITION} ${FOCUS_RING} ${
+                        active ? 'bg-primary font-semibold text-primary-fg shadow-card' : 'text-fg hover:bg-surface-muted hover:text-primary'
                       }`
                 }
               >
-                {/* Dấu nhận diện `accent` cạnh mục đang chọn (AC-ALL-07.7); mục chọn còn khác mục thường ở chữ đậm và nền, không chỉ ở màu. */}
-                {active && !collapsed && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-1 rounded-sm bg-accent" />}
+                {/* Mục đang chọn: nền xanh đặc `primary`, chữ `primary-fg`, đậm hơn mục thường (AC-ALL-07.7, sửa 18/11/2026: bỏ vạch đỏ vì đỏ trên nền xanh đặc khó nhìn); khác mục thường không chỉ ở màu. */}
                 <Icon name={m.icon} />
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
                 {/* Điểm nhấn vàng nhỏ (8px) bổ sung cho vạch accent; nền vàng luôn kèm highlight-fg (AC-ALL-06.8), không dùng vàng làm chữ. */}
-                {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-highlight text-highlight-fg" />}
+                {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-highlight text-highlight-fg" />}
               </NavLink>
             );
           })}
@@ -78,7 +78,12 @@ export function SidebarBrand({ collapsed }: { collapsed: boolean }) {
       ) : (
         <>
           <BrandLogo height={28} />
-          <span className="min-w-0 truncate text-base font-bold text-fg">{t.common.appName}</span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-base font-bold tracking-tight text-fg">{t.common.appName}</span>
+            <span className="truncate text-[11px] font-semibold text-primary" title={t.common.brandSubtitle}>
+              {t.common.brandSubtitle}
+            </span>
+          </span>
         </>
       )}
     </div>

@@ -65,7 +65,7 @@ export function TransferDetailPage() {
       {detail && (
         <>
           <PageHeader title={t.transfers.detail.title(detail.transferNumber)} />
-          <div className="rounded border border-line bg-primary-soft px-3 py-2">
+          <div className="rounded-card border border-line bg-primary-soft px-3 py-2">
             <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
                 <dt className="text-fg-muted">{t.transfers.col.fromFactory}</dt>
@@ -107,7 +107,7 @@ export function TransferDetailPage() {
                     </td>
                     <td className="px-3 py-2 align-top">
                       {t.transfers.status[l.displayStatus]}
-                      {l.longTransit && <span className="ml-2 rounded border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
+                      {l.longTransit && <span className="ml-2 rounded-chip border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.shippedDate)}</td>
                     <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.receivedDate)}</td>

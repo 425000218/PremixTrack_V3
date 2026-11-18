@@ -90,7 +90,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
       locked: true,
       label: pr.col.status,
       sortKey: 'status',
-      render: (r) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{pr.needStatus[r.needStatus]}</span>,
+      render: (r) => <span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{pr.needStatus[r.needStatus]}</span>,
     },
     { key: 'createdByName', label: pr.col.addedBy, render: (r) => r.createdByName, className: 'whitespace-nowrap', minor: true },
     { key: 'createdAt', label: pr.col.at, sortKey: 'createdAt', render: (r) => fmt.dateTime(r.createdAt, timeZone), className: 'whitespace-nowrap' },
@@ -184,7 +184,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
             ) : undefined
           }
         >
-          <NeedDetail need={detail} status={<span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[detail.needStatus]}`}>{pr.needStatus[detail.needStatus]}</span>} />
+          <NeedDetail need={detail} status={<span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[detail.needStatus]}`}>{pr.needStatus[detail.needStatus]}</span>} />
         </Drawer>
       )}
       {changing && (

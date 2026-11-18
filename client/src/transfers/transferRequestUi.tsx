@@ -12,5 +12,5 @@ const STATUS_CLASS: Record<TransferRequestStatus, string> = {
 
 export function StatusChip({ status }: { status: TransferRequestStatus }) {
   const { t } = useI18n();
-  return <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transferRequests.status[status] ?? status}</span>;
+  return <span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transferRequests.status[status] ?? status}</span>;
 }
