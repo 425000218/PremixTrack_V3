@@ -1,4 +1,4 @@
-// Khung chi tiết cặp về đúng trần chiều cao (US-POS-01 AC-POS-01.27 sửa 18/11/2026, AC-POS-01.28, AC-POS-01.35; trần AC-POS-01.29, .33).
+// Khung chi tiết cặp về đúng trần chiều cao (US-POS-01 AC-POS-01.27 sửa 18/11/2026, AC-POS-01.28, AC-POS-01.35, AC-POS-01.38; trần AC-POS-01.29, .33).
 // Cùng thông lệ với positionDetailLayout.test.ts: hàm thuần import thẳng từ client/src (đáp án tính tay); phần React kiểm bằng quét mã nguồn.
 // Số đo trình duyệt (1536 × 730, 375 × 812, không cuộn ngang, khoảng cách nhãn mức) ghi ở mô tả PR.
 import { readFileSync } from 'node:fs';
@@ -92,5 +92,36 @@ describe('AC-POS-01.35: nhãn mức không bị thanh nhảy mục che', () => {
 
   it('nhãn mức vẫn là chữ + biểu tượng (không đổi nghĩa), nằm ở đầu khối đầu trang', () => {
     expect(body).toContain('<LevelBadge level={p.level} />');
+  });
+});
+
+describe('AC-POS-01.38: thanh nhảy mục của khung trượt kèm mã nhà máy · mã nguyên liệu — tên', () => {
+  const body = read('position/PositionDetailBody.tsx');
+  const nav = body.slice(body.indexOf('<nav aria-label={d.jump.label}'), body.indexOf('</nav>'));
+  const afterButtons = nav.slice(nav.indexOf('))}') + 3);
+  const label = '{p.factoryCode} · {p.materialCode} — {p.materialName}';
+
+  it('AC-POS-01.38: chữ nằm trong <nav>, sau các nút, cùng hàng; ẩn dưới 640 px; tên dài cắt ba chấm, title đủ chuỗi', () => {
+    expect(afterButtons).toContain(label);
+    expect(afterButtons).toContain('hidden');
+    expect(afterButtons).toContain('sm:block');
+    expect(afterButtons).toContain('truncate');
+    expect(afterButtons).toContain('text-right');
+    expect(afterButtons).toContain('title={`${p.factoryCode} · ${p.materialCode} — ${p.materialName}`}');
+    // chỉ nhận phần dư của hàng: không đẩy nút co hay xuống dòng
+    expect(afterButtons).toContain('min-w-0 flex-1 basis-0');
+  });
+
+  it('AC-POS-01.38: aria-hidden (tiêu đề khung đã đọc nội dung này) và không nằm trong nút nhảy mục', () => {
+    expect(afterButtons).toContain('aria-hidden="true"');
+    const buttons = nav.slice(nav.indexOf('{jumpKeys.map('), nav.indexOf('))}'));
+    expect(buttons).not.toContain('factoryCode');
+    expect(buttons).not.toContain('materialName');
+  });
+
+  it('AC-POS-01.38: trang đầy đủ không có thanh nhảy mục (giữ nguyên), dưới 640 px thanh giữ lớp của AC-POS-01.32', () => {
+    expect(body).toContain('{showJumpBar(layout) && (');
+    expect(nav).toContain('max-sm:py-px sm:flex-wrap');
+    expect(nav).toContain('max-sm:min-w-0 max-sm:flex-1');
   });
 });

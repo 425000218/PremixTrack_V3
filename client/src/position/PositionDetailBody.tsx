@@ -374,6 +374,10 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                   {jumpLabel(key)}
                 </Button>
               ))}
+              {/* AC-POS-01.38: từ 640 px, mã nhà máy · mã nguyên liệu — tên cùng hàng với các nút (canh phải, cắt bằng dấu ba chấm, title đủ tên). flex-basis 0 và min-w-0 nên không đẩy nút co hay xuống dòng; aria-hidden vì tiêu đề khung đã đọc đúng nội dung này. */}
+              <span aria-hidden="true" title={`${p.factoryCode} · ${p.materialCode} — ${p.materialName}`} className="hidden min-w-0 flex-1 basis-0 self-center truncate pl-2 text-right text-xs text-fg-muted sm:block">
+                {p.factoryCode} · {p.materialCode} — {p.materialName}
+              </span>
             </nav>
           )}
           <header className="flex flex-col gap-1">
