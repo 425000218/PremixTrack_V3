@@ -38,7 +38,15 @@ export interface ErpClientConfig {
   baseUrl: string | null;
   /** Khóa X-API-Key; chỉ ở server, không bao giờ ra phản hồi, log, nhật ký. null = chưa đặt. */
   apiKey: string | null;
+  /** Cloudflare Access Service Token (B3c, AC-SUP-04.32): chỉ khi URL https; gửi ở mọi lời gọi tới nguồn này và KHÔNG tới nguồn khác. */
+  cfAccess?: CfAccessConfig;
   timeoutMs: number;
+}
+
+/** Client ID và Client Secret của Cloudflare Access Service Token. Bí mật: không bao giờ ra phản hồi, log, nhật ký. */
+export interface CfAccessConfig {
+  clientId: string;
+  clientSecret: string;
 }
 
 /** Một nguồn ERP hợp lệ (đã qua kiểm cấu hình AC-SUP-04.24). */
@@ -47,6 +55,13 @@ export interface ErpSourceConfig {
   label: string;
   baseUrl: string;
   apiKey: string;
+  cfAccess?: CfAccessConfig;
+}
+
+/** Nguồn bị bỏ khi đọc cấu hình: chỉ mã nguồn và lý do (KHÔNG có giá trị biến), để ghi log (AC-SUP-04.32). */
+export interface ErpSourceIssue {
+  id: string;
+  reason: string;
 }
 
 /** Danh sách nguồn ERP: nguồn đầu tiên là nguồn mặc định. Rỗng = chưa cấu hình (503). */
@@ -75,12 +90,14 @@ export function normalizeErpBaseUrl(raw: string | undefined): string | null {
 }
 
 /**
- * Đọc nguồn ERP từ .env (AC-SUP-04.24): ERP_SOURCES=id1,id2 (tối đa 5) và với mỗi id: ERP_SOURCE_<ID>_LABEL, _URL, _KEY
- * (<ID> viết hoa, '-' thành '_'). Tương thích ngược: ERP_BASE_URL + ERP_API_KEY hợp lệ thành nguồn 'default' đứng đầu (trừ khi ERP_SOURCES đã có id 'default').
- * Nguồn thiếu URL/khóa, URL sai dạng, id sai dạng hoặc trùng bị BỎ (không ném lỗi để server vẫn chạy). Hàm thuần.
+ * Đọc nguồn ERP từ .env (AC-SUP-04.24, .32): ERP_SOURCES=id1,id2 (tối đa 5) và với mỗi id: ERP_SOURCE_<ID>_LABEL, _URL, _KEY, tùy chọn
+ * _CF_ACCESS_ID + _CF_ACCESS_SECRET (<ID> viết hoa, '-' thành '_'). Tương thích ngược: ERP_BASE_URL + ERP_API_KEY hợp lệ thành nguồn 'default'
+ * đứng đầu (trừ khi ERP_SOURCES đã có id 'default'; nguồn này chưa có token). Nguồn thiếu URL/khóa, URL sai dạng, id sai dạng hoặc trùng,
+ * token thiếu một biến hoặc URL không phải https bị BỎ (không ném lỗi để server vẫn chạy) và trả kèm lý do (KHÔNG có giá trị biến). Hàm thuần.
  */
-export function parseErpSources(env: Env): ErpSourceConfig[] {
+export function parseErpSourcesDetailed(env: Env): { sources: ErpSourceConfig[]; issues: ErpSourceIssue[] } {
   const out: ErpSourceConfig[] = [];
+  const issues: ErpSourceIssue[] = [];
   const seen = new Set<string>();
   for (const raw of (env.ERP_SOURCES ?? '').split(',')) {
     const id = raw.trim().toLowerCase();
@@ -88,16 +105,43 @@ export function parseErpSources(env: Env): ErpSourceConfig[] {
     const key = id.toUpperCase().replace(/-/g, '_');
     const baseUrl = normalizeErpBaseUrl(env[`ERP_SOURCE_${key}_URL`]);
     const apiKey = env[`ERP_SOURCE_${key}_KEY`]?.trim() || null;
-    if (baseUrl === null || apiKey === null) continue;
+    const cfId = env[`ERP_SOURCE_${key}_CF_ACCESS_ID`]?.trim() || null;
+    const cfSecret = env[`ERP_SOURCE_${key}_CF_ACCESS_SECRET`]?.trim() || null;
+    if ((cfId === null) !== (cfSecret === null)) {
+      issues.push({ id, reason: cfId === null ? 'thiếu CF_ACCESS_ID (phải có đủ cả CF_ACCESS_ID và CF_ACCESS_SECRET)' : 'thiếu CF_ACCESS_SECRET (phải có đủ cả CF_ACCESS_ID và CF_ACCESS_SECRET)' });
+      continue;
+    }
+    if (baseUrl === null) {
+      issues.push({ id, reason: 'thiếu URL hợp lệ' });
+      continue;
+    }
+    if (apiKey === null) {
+      issues.push({ id, reason: 'thiếu khóa' });
+      continue;
+    }
+    if (cfId !== null && cfSecret !== null && !baseUrl.startsWith('https://')) {
+      issues.push({ id, reason: 'token Cloudflare Access chỉ gửi qua https' });
+      continue;
+    }
     seen.add(id);
-    out.push({ id, label: env[`ERP_SOURCE_${key}_LABEL`]?.trim() || id, baseUrl, apiKey });
+    out.push({
+      id,
+      label: env[`ERP_SOURCE_${key}_LABEL`]?.trim() || id,
+      baseUrl,
+      apiKey,
+      ...(cfId !== null && cfSecret !== null ? { cfAccess: { clientId: cfId, clientSecret: cfSecret } } : {}),
+    });
   }
   const legacyKey = env.ERP_API_KEY?.trim() || null;
   const legacyUrl = normalizeErpBaseUrl(env.ERP_BASE_URL);
   if (legacyKey !== null && legacyUrl !== null && !seen.has('default')) {
     out.unshift({ id: 'default', label: env.ERP_LABEL?.trim() || 'ERP', baseUrl: legacyUrl, apiKey: legacyKey });
   }
-  return out.slice(0, MAX_ERP_SOURCES);
+  return { sources: out.slice(0, MAX_ERP_SOURCES), issues };
+}
+
+export function parseErpSources(env: Env): ErpSourceConfig[] {
+  return parseErpSourcesDetailed(env).sources;
 }
 
 function erpOf(env: Env): ErpConfig {
@@ -116,6 +160,8 @@ export interface AppConfig {
   importRawDir: string;
   /** Kết nối ERP giả lập MOCK_SV (B3, AC-SUP-04.8 → .15). baseUrl, apiKey = null khi chưa cấu hình hoặc ERP_BASE_URL sai dạng. */
   erp: ErpConfig;
+  /** Nguồn ERP bị bỏ khi đọc cấu hình (mã nguồn + lý do, không giá trị): server ghi log lúc khởi động. */
+  erpIssues: ErpSourceIssue[];
   /** WEB_DIST_DIR: thư mục giao diện đã build (client/dist) để chính server phục vụ; null = không phục vụ (dev, test). Tương đối thì tính từ thư mục chạy server. */
   webDistDir: string | null;
 }
@@ -195,6 +241,7 @@ export function loadConfig(env: Env): AppConfig {
     auth: authOf(env, nodeEnv),
     importRawDir: env.IMPORT_RAW_DIR?.trim() || DEFAULT_IMPORT_RAW_DIR,
     erp: erpOf(env),
+    erpIssues: parseErpSourcesDetailed(env).issues,
     webDistDir: env.WEB_DIST_DIR?.trim() || null,
     database: {
       configured: host !== '' && user !== '' && password !== '',

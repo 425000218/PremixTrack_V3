@@ -1,5 +1,5 @@
 // Module F03 Nạp dữ liệu. Bước 4: nạp Master Data (F03a). Bước 5 (F03b): bộ 5 file ngày chốt, Forecast, lịch sử nạp.
-import { Module, type Provider } from '@nestjs/common';
+import { Logger, Module, type Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_CONFIG, type AppConfig } from '../../config/configuration.js';
 import { DailySetImportController } from './controllers/daily-set-import.controller.js';
@@ -89,7 +89,12 @@ export const IMPORT_CONTROLLERS = [MasterDataImportController, DailySetImportCon
     {
       provide: ERP_EXPORT_CLIENT,
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => new ErpSourceRegistry(config.getOrThrow<AppConfig>(APP_CONFIG).erp),
+      useFactory: (config: ConfigService) => {
+        const app = config.getOrThrow<AppConfig>(APP_CONFIG);
+        // Nguồn bị bỏ khi đọc cấu hình: chỉ mã nguồn và lý do, KHÔNG BAO GIỜ giá trị biến (AC-SUP-04.32).
+        for (const issue of app.erpIssues) new Logger('ErpSources').warn(`Bỏ nguồn ERP "${issue.id}": ${issue.reason}`);
+        return new ErpSourceRegistry(app.erp);
+      },
     },
     {
       provide: RAW_FILE_STORAGE,

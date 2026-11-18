@@ -207,6 +207,8 @@ export interface ErpConnection {
   sourceId: string;
   label: string;
   baseUrl: string;
+  /** Nguồn có Cloudflare Access Service Token (chỉ cờ, không giá trị). */
+  zeroTrust: boolean;
   calls: ErpCall[];
 }
 
