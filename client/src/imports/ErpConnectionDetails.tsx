@@ -19,6 +19,10 @@ export function ErpConnectionDetails({ connection }: { connection: ErpConnection
           </dd>
           <dt className="text-fg-muted">{c.baseUrl}</dt>
           <dd className="break-all font-mono">{connection.baseUrl}</dd>
+          <dt className="text-fg-muted">{c.zeroTrust}</dt>
+          <dd className="font-medium" data-testid="erp-zero-trust">
+            {connection.zeroTrust ? c.yes : c.no}
+          </dd>
         </dl>
         <p className="text-fg-muted">{c.callsHint(num(connection.calls.length))}</p>
         <div className="overflow-x-auto rounded border border-line">

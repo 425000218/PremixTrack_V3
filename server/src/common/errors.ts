@@ -67,6 +67,7 @@ export type UpstreamErrorCode =
   | 'ERP_TIMEOUT'
   | 'ERP_BAD_RESPONSE'
   | 'ERP_AUTH_REJECTED'
+  | 'ERP_GATEWAY_AUTH_REJECTED'
   | 'FOLDER_UNAVAILABLE';
 
 /**

@@ -45,5 +45,33 @@ ERP_SOURCE_ERP_LAN_URL=http://192.168.1.201:4100
 ERP_SOURCE_ERP_TUNNEL_URL=https://<host-cua-tunnel>
 ```
 - IP nội bộ và `https://` có host thường đều qua kiểm cấu hình; mỗi nguồn khóa `X-API-Key` riêng.
-- Nguồn đứng sau **Cloudflare Access**: server chỉ gửi `X-API-Key`, **chưa** gửi `CF-Access-Client-Id/Secret`; cần bypass Access cho đường dẫn `/api/erp/v1/*` (đã có khóa) hoặc đề nghị thêm hỗ trợ service token.
+- Nguồn đứng sau **Cloudflare Access**: dùng Service Token, xem mục 7 (đã hỗ trợ từ B3c, `AC-SUP-04.32` → `.39`).
 - Lỗi của nguồn là **424** (`ERP_UNREACHABLE`, `ERP_TIMEOUT`, `ERP_BAD_RESPONSE`, `ERP_AUTH_REJECTED`), không 502/504, để Cloudflare không thay bằng trang HTML.
+
+## 7. Nguồn sau Cloudflare Access bằng Service Token (B3c)
+Dùng khi MOCK_SV được công bố qua Cloudflare Tunnel (ví dụ `https://erp.example.com` → tunnel → `http://192.168.1.201:4100`) và tên miền nằm sau Cloudflare Access (chính sách người dùng như `Only_Me`). Máy chủ V3 không đăng nhập được bằng trình duyệt, nên dùng **Service Token**.
+
+**Tạo Service Token và chính sách trên Cloudflare Zero Trust**
+1. Zero Trust → Access → Service Auth (hoặc Access → Service credentials) → **Create Service Token**; đặt tên (ví dụ `premixtrack-v3`), chọn thời hạn. **Sao chép ngay Client ID và Client Secret** (Client Secret chỉ hiện một lần).
+2. Access → Applications → chọn ứng dụng của tên miền ERP (hoặc tạo ứng dụng riêng cho đường dẫn `api/erp/v1`) → thêm **chính sách** với hành động **Service Auth**, điều kiện **Service Token** = token vừa tạo. Chính sách chỉ cần phủ đường dẫn `api/erp/v1`; giữ chính sách người dùng cho phần còn lại.
+3. Không dùng hành động Bypass nếu có thể: Service Auth vẫn bắt buộc token, còn `X-API-Key` của MOCK_SV là lớp thứ hai.
+
+**Khai trong `.env` của máy chủ (chỉ ghi vào `.env`, không vào repo hay tài liệu)**
+```env
+ERP_SOURCES=erp-mock,erp-cloudflare
+ERP_SOURCE_ERP_CLOUDFLARE_LABEL=ERP qua Cloudflare Tunnel
+ERP_SOURCE_ERP_CLOUDFLARE_URL=https://erp.example.com
+ERP_SOURCE_ERP_CLOUDFLARE_KEY=<khóa X-API-Key của MOCK_SV>
+ERP_SOURCE_ERP_CLOUDFLARE_CF_ACCESS_ID=<Client ID>
+ERP_SOURCE_ERP_CLOUDFLARE_CF_ACCESS_SECRET=<Client Secret>
+```
+- Phải có **đủ cả hai** biến `CF_ACCESS`; thiếu một biến, hoặc URL là `http://`, thì **nguồn bị bỏ** và server ghi một dòng log cảnh báo (chỉ mã nguồn và lý do, không giá trị). Không gửi token qua http.
+- **Chỉ nguồn khai token** mới gửi hai header `CF-Access-Client-Id` và `CF-Access-Client-Secret` (ở mọi lời gọi, kể cả `/health`); nguồn khác (`erp-mock`, LAN) không bao giờ nhận. Nguồn `default` từ `ERP_BASE_URL`/`ERP_API_KEY` chưa có biến token: muốn dùng Cloudflare thì khai nguồn riêng như trên.
+- Sửa `.env` xong khởi động lại container server.
+
+**Khi Access chặn**: V3 không theo redirect; lỗi là **424 `ERP_GATEWAY_AUTH_REJECTED`** ("Cổng bảo mật Cloudflare Access từ chối truy cập tới ERP…"), khác `ERP_AUTH_REJECTED` (MOCK_SV từ chối `X-API-Key`). Nguyên nhân thường gặp: Client ID/Secret sai hoặc hết hạn, chính sách Service Auth chưa phủ `api/erp/v1`, token chưa được thêm vào chính sách. Nguồn hiện "không phản hồi" ở ô chọn nguồn.
+
+**Kiểm nhanh**
+1. ADMIN → Nạp dữ liệu → chọn nguồn "ERP qua Cloudflare Tunnel": ô chọn không ghi "không phản hồi".
+2. "Lấy từ ERP" ngày xuất mới nhất: xem trước đủ 5 loại; mở "Chi tiết kết nối": địa chỉ gốc `https://…`, "Qua cổng Zero Trust: có", các lời gọi `GET /api/erp/v1/…` mã 200.
+3. Thử cố ý token sai: phải ra câu "Cổng bảo mật Cloudflare Access từ chối…", không ghi gì.

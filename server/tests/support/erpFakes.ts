@@ -28,6 +28,7 @@ export class FakeErp implements ErpExportPort {
   id = 'default';
   label = 'ERP';
   host = 'erp.test:4100';
+  zeroTrust = false;
   configured = true;
   reachable = true;
   /** ngày → file; ngày không có trong map = ERP trả danh sách rỗng. */
@@ -39,7 +40,7 @@ export class FakeErp implements ErpExportPort {
   failDownload: Error | null = null;
 
   describe() {
-    return { id: this.id, label: this.label, baseUrl: this.configured ? `http://${this.host}` : null, host: this.configured ? this.host : null };
+    return { id: this.id, label: this.label, baseUrl: this.configured ? `http://${this.host}` : null, host: this.configured ? this.host : null, zeroTrust: this.zeroTrust };
   }
   isConfigured() {
     return this.configured;

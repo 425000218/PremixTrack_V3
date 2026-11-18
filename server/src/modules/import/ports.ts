@@ -450,7 +450,7 @@ export const FORECAST_VERSION_REPOSITORY = Symbol('ForecastVersionRepository');
 /** B3 (AC-SUP-04.8 → .12): ERP giả lập MOCK_SV. Chỉ biết ngày và loại; địa chỉ, khóa nằm trong cấu hình của lớp hạ tầng. */
 export interface ErpExportPort {
   /** Mô tả nguồn (không có khóa): id, nhãn, địa chỉ gốc (chỉ để đưa vào chi tiết kết nối cho người có quyền), host:cổng. */
-  describe(): { id: string; label: string; baseUrl: string | null; host: string | null };
+  describe(): { id: string; label: string; baseUrl: string | null; host: string | null; zeroTrust: boolean };
   isConfigured(): boolean;
   /** host:cổng của ERP để hiện ở giao diện; null = chưa cấu hình. */
   hostLabel(): string | null;

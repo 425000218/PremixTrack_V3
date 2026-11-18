@@ -155,7 +155,7 @@ describe('AC-SUP-04.25: chọn nguồn, khóa riêng từng nguồn, SSRF từng
   it('AC-SUP-04.25: tra theo id; id lạ → null; nguồn đầu là mặc định; describe không có khóa', () => {
     const r = registry();
     expect(r.defaultId()).toBe('a');
-    expect(r.find('b')?.describe()).toEqual({ id: 'b', label: 'Nguồn B', baseUrl: urlB, host: urlB.replace('http://', '') });
+    expect(r.find('b')?.describe()).toEqual({ id: 'b', label: 'Nguồn B', baseUrl: urlB, host: urlB.replace('http://', ''), zeroTrust: false });
     for (const id of ['x', '', 'A', '../a', 'a ', '__proto__', 'constructor']) expect(r.find(id), id).toBeNull();
     expect(JSON.stringify(r.all().map((c) => c.describe()))).not.toMatch(/KHOA|khong-dung/);
   });

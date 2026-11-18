@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F03a (nạp Master) và F03b (bộ 5 file ngày chốt, Forecast, lịch sử nạp; bước 5, 26/10/2026) đã code. Nguồn: đặc tả 5.3, 8.3, 8.4.
 
 ## 1. Story và AC
-SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, **`AC-SUP-04.16 → .23` (B2 quét thư mục ngày; `ĐÃ DUYỆT 17/11/2026`, mục 13)**, **`AC-SUP-04.24 → .31` (B3b chọn nguồn ERP và chi tiết kết nối; `ĐỀ XUẤT 18/11/2026`, mục 14)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
+SUP-01, SUP-03, SUP-04, SUP-08 (`ĐÃ CÓ`), SUP-12 (14/11/2026, tải lại và xem file gốc). AC: `AC-SUP-01.1 → .3`, `AC-SUP-03.1, .2`, `AC-SUP-04.1 → .4`, **`AC-SUP-04.5 → .15` (B1 kéo thả, B3 lấy từ ERP; `ĐÃ DUYỆT 17/11/2026`, mục 12)**, **`AC-SUP-04.16 → .23` (B2 quét thư mục ngày; `ĐÃ DUYỆT 17/11/2026`, mục 13)**, **`AC-SUP-04.24 → .31` (B3b chọn nguồn ERP và chi tiết kết nối; `ĐÃ DUYỆT 18/11/2026`, mục 14)**, **`AC-SUP-04.32 → .39` (B3c Cloudflare Access Service Token; `ĐÃ DUYỆT 18/11/2026`, mục 16)**, `AC-SUP-08.1 → .3`, `AC-SUP-12.1 → .6`.
 
 ## 2. Flow
 UF-06 (Master), UF-07 (Forecast), UF-02 (bộ 5 file, đặc tả 6.3), UF-11b (nạp bù).
@@ -119,3 +119,20 @@ Story/AC: `US-SUP-04`, `AC-SUP-04.24 → .31` (`.29` sửa `AC-SUP-04.11`). BR: 
 
 ## 15. Sửa 18/11/2026: lỗi nguồn ngoài là 424, không 5xx (production `80f53e8`)
 Site đi qua Cloudflare Tunnel; khi ERP không kết nối được, máy gốc trả 502 nhưng Cloudflare thay bằng trang HTML "502: Bad gateway", client không đọc được JSON và hiện "Không gọi được API (HTTP 502)". Sửa `AC-SUP-04.12` và `AC-SUP-04.20` (đã duyệt): mọi lỗi do nguồn ngoài (ERP, thư mục nạp) là **424 Failed Dependency**, thân JSON, thông báo chung, mã chi tiết ổn định: `ERP_NOT_CONFIGURED`, `ERP_UNREACHABLE`, `ERP_TIMEOUT`, `ERP_BAD_RESPONSE`, `ERP_AUTH_REJECTED`, `FOLDER_UNAVAILABLE`. 413 giữ nguyên. `FailedDependencyError` thay `BadGatewayError`, `GatewayTimeoutError`, `ServiceUnavailableError` (đã xóa). Giao diện: `describeError` hiện câu theo mã (VI/EN); `api/client.ts` phản hồi lỗi không phải JSON hoặc 5xx → "Máy chủ trung gian báo lỗi, thử lại sau". Test: `unit/erpUpstreamErrors.test.ts`, `unit/upstreamErrorUi.test.ts`, ca B2 và B3 của `e2e/daily-set-import.e2e.test.ts`. Cấu hình nguồn qua IP LAN (`http://192.168.1.201:4100`) và https có host thường qua kiểm cấu hình `AC-SUP-04.24` (đã thử). Header service token của Cloudflare Access (`CF-Access-Client-Id/Secret`) **chưa hỗ trợ**: nguồn sau Access cần bypass đường dẫn `/api/erp/v1/*` (đã có `X-API-Key`) hoặc một Q mới.
+
+## 16. Đề xuất B3c Cloudflare Access Service Token cho nguồn ERP (`ĐÃ DUYỆT 18/11/2026`; Q-104, Q-105 `CONFIRMED`)
+Story/AC: `US-SUP-04`, `AC-SUP-04.32 → .39`. Mở rộng mục 14 (nhiều nguồn). Quyền: không đổi (`import.run`; `system-config.edit` cho cờ ở "Chi tiết kết nối"). Không đổi SP, schema.
+
+**Cấu hình:** mỗi nguồn có thêm biến tùy chọn `ERP_SOURCE_<ID>_CF_ACCESS_ID`, `ERP_SOURCE_<ID>_CF_ACCESS_SECRET` (đủ cả hai hoặc không có; chỉ với URL `https://`). `parseErpSources` trả thêm danh sách lý do bỏ nguồn (chỉ mã nguồn, lý do) để `ImportModule` ghi log; `ErpSourceConfig` thêm `cfAccess?: { clientId, clientSecret }`.
+
+**Kiến trúc:**
+- `infrastructure/erp-export-client.ts`: `send()` thêm hai header **chỉ khi** nguồn có `cfAccess`, kể cả `/health`; nhận diện Access chặn (302/303 tới `*.cloudflareaccess.com`, 401/403 HTML) → `FailedDependencyError('…', 'ERP_GATEWAY_AUTH_REJECTED')`; vẫn `redirect: 'manual'`, hủy thân phản hồi, không bao giờ đọc hay chuyển HTML của Access.
+- `common/errors.ts`: `UpstreamErrorCode` thêm `ERP_GATEWAY_AUTH_REJECTED`.
+- `describe()` thêm `zeroTrust: boolean`; `ErpConnection` thêm `zeroTrust`; `ErpConnectionDetails.tsx` hiện "Qua cổng Zero Trust: có/không".
+- Giao diện: `imports.upstream.ERP_GATEWAY_AUTH_REJECTED` (VI/EN); test hiện có buộc đủ mã ở server và giao diện.
+
+**Test phải có (tên ca mang mã AC):** `AC-SUP-04.32` (thiếu một biến → bỏ nguồn và log không lộ giá trị; http + token → bỏ; rỗng/khoảng trắng = không có); `AC-SUP-04.33` (hai server giả: header chỉ tới nguồn có token, mọi lời gọi kể cả `/health`; nguồn khác không nhận; không theo redirect nên token không tới host khác); `AC-SUP-04.34` (302 tới `*.cloudflareaccess.com`, 401/403 HTML → `ERP_GATEWAY_AUTH_REJECTED`; JSON 401 vẫn `ERP_AUTH_REJECTED`; redirect host khác → `ERP_BAD_RESPONSE`; thân HTML không vào lỗi); `AC-SUP-04.35` (quét chuỗi Client ID/Secret thử ở status, preview, ghi, `connection`, lỗi, log, nhật ký, Swagger, mã nguồn giao diện, `.env.example`); `AC-SUP-04.36`, `.37` (cờ `zeroTrust`; `reachable=false` khi Access chặn); `AC-SUP-04.38` (chữ VI/EN đủ khóa).
+
+**Đã code (18/11/2026):** `config/configuration.ts` (`parseErpSourcesDetailed`, `cfAccess`, `ErpSourceIssue`, `erpIssues`), header và nhận diện Access chặn ở `infrastructure/erp-export-client.ts` (`isAccessBlock`), mã `ERP_GATEWAY_AUTH_REJECTED` ở `common/errors.ts`, `zeroTrust` ở `ErpConnection`, log nguồn bị bỏ ở `import.module.ts`, giao diện `ErpConnectionDetails.tsx`, câu lỗi ở `imports.upstream`. Test: `unit/erpCloudflareAccess.test.ts` (25 ca).
+
+**Tài liệu:** `server/.env.example` và `docs/operations/erp-nguon.md` thêm mẫu nguồn `erp-cloudflare` (không giá trị thật) và hướng dẫn tạo Service Token, chính sách Service Auth cho `api/erp/v1`.

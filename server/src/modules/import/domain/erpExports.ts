@@ -37,6 +37,8 @@ export interface ErpConnection {
   sourceId: string;
   label: string;
   baseUrl: string;
+  /** Nguồn có Cloudflare Access Service Token (cổng Zero Trust)? Chỉ cờ, KHÔNG có giá trị token (AC-SUP-04.36). */
+  zeroTrust: boolean;
   calls: ErpCallRecord[];
 }
 

@@ -43,8 +43,8 @@ export class ErpExportClient implements ErpExportPort {
     private readonly maxFileBytes: number = ERP_MAX_FILE_BYTES,
   ) {}
 
-  describe(): { id: string; label: string; baseUrl: string | null; host: string | null } {
-    return { id: this.config.id, label: this.config.label, baseUrl: this.config.baseUrl, host: this.hostLabel() };
+  describe(): { id: string; label: string; baseUrl: string | null; host: string | null; zeroTrust: boolean } {
+    return { id: this.config.id, label: this.config.label, baseUrl: this.config.baseUrl, host: this.hostLabel(), zeroTrust: this.config.cfAccess !== undefined };
   }
 
   isConfigured(): boolean {
@@ -112,7 +112,12 @@ export class ErpExportClient implements ErpExportPort {
       res = await this.fetchImpl(url.toString(), {
         method: 'GET',
         redirect: 'manual', // không theo redirect sang bất kỳ đâu (Q-092)
-        headers: withKey ? { 'X-API-Key': apiKey, Accept: '*/*' } : { Accept: '*/*' },
+        headers: {
+          Accept: '*/*',
+          ...(withKey ? { 'X-API-Key': apiKey } : {}),
+          // Cloudflare Access Service Token: CHỈ nguồn có cấu hình, mọi lời gọi (kể cả /health); không bao giờ sang nguồn khác (AC-SUP-04.33).
+          ...(this.config.cfAccess ? { 'CF-Access-Client-Id': this.config.cfAccess.clientId, 'CF-Access-Client-Secret': this.config.cfAccess.clientSecret } : {}),
+        },
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
@@ -121,6 +126,12 @@ export class ErpExportClient implements ErpExportPort {
     rec.method = 'GET';
     rec.path = url.pathname + url.search;
     rec.status = res.status;
+    // Cổng Zero Trust (Cloudflare Access) chặn: chuyển hướng tới *.cloudflareaccess.com, hoặc 401/403 với trang HTML (MOCK_SV từ chối khóa bằng JSON).
+    // Không theo redirect, hủy thân (HTML của Access không bao giờ được đọc hay chuyển đi), mã riêng để phân biệt với ERP_AUTH_REJECTED (AC-SUP-04.34).
+    if (isAccessBlock(res)) {
+      await res.body?.cancel();
+      throw new FailedDependencyError('Cổng bảo mật Cloudflare Access từ chối truy cập tới ERP', 'ERP_GATEWAY_AUTH_REJECTED');
+    }
     if (res.status >= 300 && res.status < 400) {
       await res.body?.cancel();
       throw new FailedDependencyError('ERP chuyển hướng sang địa chỉ khác, bị từ chối', 'ERP_BAD_RESPONSE');
@@ -173,6 +184,20 @@ export class ErpExportClient implements ErpExportPort {
 /** Hoàn tất bản ghi lời gọi: chỉ method, đường dẫn, mã HTTP, thời gian, kích thước (không header, không khóa, không thân). */
 function finishRecord(rec: Partial<ErpCallRecord>, t0: number, size: number): ErpCallRecord {
   return { method: 'GET', path: rec.path ?? '', status: rec.status ?? 0, ms: Math.round(performance.now() - t0), size };
+}
+
+/** Phản hồi do Cloudflare Access chặn (Q-104): 3xx tới host *.cloudflareaccess.com, hoặc 401/403 có content-type HTML. */
+function isAccessBlock(res: Response): boolean {
+  if (res.status >= 300 && res.status < 400) {
+    try {
+      const host = new URL(res.headers.get('location') ?? '', 'http://invalid.local').host.toLowerCase();
+      return host === 'cloudflareaccess.com' || host.endsWith('.cloudflareaccess.com');
+    } catch {
+      return false;
+    }
+  }
+  if (res.status === 401 || res.status === 403) return (res.headers.get('content-type') ?? '').toLowerCase().includes('text/html');
+  return false;
 }
 
 function isTimeout(err: unknown): boolean {

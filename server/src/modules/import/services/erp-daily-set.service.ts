@@ -95,7 +95,7 @@ export class ErpDailySetService {
   private connectionOf(user: SessionUser, got: Fetched): { connection?: ErpConnection } {
     if (!user.permissions.includes(ERP_CONNECTION_PERMISSION)) return {};
     const d = got.source.describe();
-    return { connection: { sourceId: d.id, label: d.label, baseUrl: d.baseUrl ?? '', calls: got.calls } };
+    return { connection: { sourceId: d.id, label: d.label, baseUrl: d.baseUrl ?? '', zeroTrust: d.zeroTrust, calls: got.calls } };
   }
 
   /** Liệt kê rồi tải từng file có mặt (loại thiếu để bộ phân tích báo BR-17, AC-SUP-04.13). */
