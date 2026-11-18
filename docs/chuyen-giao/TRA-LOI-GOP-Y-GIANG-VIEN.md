@@ -14,9 +14,10 @@ Cách đọc trạng thái: **ĐÃ CÓ** = chạy được trên bản hiện t�
 | 4 | Xuất báo cáo nào, gửi đi đâu, theo mẫu nào | MỘT PHẦN | Q-084 |
 | 5 | Quy trình webapp: tổ chức dữ liệu; xem, thêm, sửa, xóa; khai phá | MỘT PHẦN | Q-085 |
 | 6 | Mốc thời gian lấy dữ liệu (6h, 7h) để không trùng | MỘT PHẦN | Q-086 |
-| 7 | Lấy dữ liệu mất bao lâu, xử lý bao lâu | MỘT PHẦN | Q-087 |
+| 7 | Lấy dữ liệu mất bao lâu, xử lý bao lâu | MỘT PHẦN (đã đo phần hệ thống trên production 18/11) | Q-087 |
 | 8 | Đơn đã xử lý (PO, TO) không bị tính trùng vào ngày hôm sau | MỘT PHẦN | Q-088 |
-| + | Hướng mở rộng: lấy bộ 5 file từ ERP giả lập qua API (B1, B3) | ĐÃ CÓ ở `dev` (chưa deploy MOCK_SV lên LXC 101; quét thư mục B2 chưa làm) | Q-089 |
+| + | Hướng mở rộng: lấy bộ 5 file từ ERP giả lập qua API, quét thư mục máy chủ, kéo thả file | ĐÃ CÓ trên production (MOCK_SV chạy trong LXC 101 từ 18/11/2026; đã nạp bù 18 ngày chốt) | Q-089 |
+| ++ | Khi ERP mất kết nối: V3 làm việc độc lập thế nào, đồng bộ lại ra sao | ĐÃ CÓ phần đọc (nạp bù theo ngày); phần ghi ngược sang ERP là đề xuất | Q-100 |
 
 Tổng: **1 ĐÃ CÓ, 7 MỘT PHẦN, 0 CHƯA** trong 8 câu của giảng viên; mục mở rộng ghi riêng.
 
@@ -133,11 +134,12 @@ Mọi thay đổi quan trọng ghi `sys_Audit_Log` kèm giá trị cũ/mới (BR
 | Phân tích 5 file (đọc, kiểm cột, kiểm dòng) | 50–150 ms mỗi bộ (12 bộ mock) | **Số đo** | cùng mục 3m |
 | Ghi vào CSDL (một transaction) | "Vài giây": các lần nạp của một bộ cùng giây theo `ImportedAt`; chưa có số bấm giờ trọn vòng | **Số đo thô**, chưa chính xác | cùng mục 3m |
 | Tính vị thế cho 72 cặp (đọc dữ liệu từ CSDL) | Khoảng 330 ms | **Số đo** (ngày chốt 23/10/2026, login chỉ đọc) | `tien-do-lich-su.md` mục 3n |
+| **Trọn vòng xem trước + ghi một bộ 5 file, lấy từ ERP** | **0,9 – 1,2 giây mỗi ngày chốt**; nạp bù 18 ngày chốt liên tục (31/10 → 17/11/2026) xong trong khoảng 20 giây, 0 lỗi, 0 cảnh báo kiểm chéo | **Số đo** (production LXC 101, 18/11/2026) | `docs/lich-su/tien-do-lich-su.md` L21 |
 | Bộ nhớ khi đọc Excel | Khoảng 25–30 MiB RAM mỗi MB file nén; file thật trên máy chủ chỉ ~18 KiB; production 146,3 MiB / 1,5 GiB | **Số đo** | `tien-do-lich-su.md` L10 |
 
-Tổng: phần **máy xử lý mất khoảng vài giây**; thời gian chủ yếu nằm ở **bước người xuất file từ ERP và kiểm xem trước**.
+Tổng: phần **máy xử lý mất khoảng 1 giây cho một ngày chốt** (đo trên production 18/11/2026); thời gian chủ yếu nằm ở **bước người xuất file từ ERP và kiểm xem trước**.
 
-**Còn thiếu (vì sao MỘT PHẦN).** Chưa có số đo bấm giờ **từ lúc bấm Ghi đến lúc hiện kết quả** trên bản chạy thật với bộ file thực, và chưa đo thời gian xuất file từ D365 (ngoài hệ thống). Đề xuất đo ở đợt nghiệm thu 21 → 23/11/2026 rồi bổ sung bảng này. Xem Q-087.
+**Còn thiếu (vì sao MỘT PHẦN).** Đã đo trọn vòng trên bản chạy thật với dữ liệu ERP giả lập (dòng in đậm ở bảng). Chưa đo với bộ file D365 thật (lớn hơn) và chưa đo thời gian xuất file từ D365 (ngoài hệ thống). Đề xuất đo ở đợt nghiệm thu 21 → 23/11/2026 rồi bổ sung bảng này. Xem Q-087.
 
 ## Câu 8. Đơn đã xử lý không bị tính trùng vào báo cáo ngày hôm sau
 
@@ -158,15 +160,22 @@ Tổng: phần **máy xử lý mất khoảng vài giây**; thời gian chủ y�
 
 **Đã có ở `dev` (PR #155, 17/11/2026; chủ dự án duyệt AC-SUP-04.5 → .15 và Q-090 → Q-094):** nút **"Lấy từ ERP"** ở tab Bộ 5 file. Người dùng chỉ chọn ngày; server gọi địa chỉ `ERP_BASE_URL` trong `.env`, lấy 5 file, rồi **đi qua đúng `PreviewDailySetService` và `ImportDailySetService`** (cùng luồng kiểm, xem trước, ghi một transaction, BR-22, BR-38, BR-17), không có đường ghi tắt. Có chống SSRF và so SHA-256 giữa lần xem trước và lần ghi. Giải quyết phần "thủ công" của câu 1 và giảm sai lệch ở câu 6 (người dùng không còn chọn nhầm file). Nguồn: `docs/modules/M03-import.md` mục 12; `USER-STORIES.md` AC-SUP-04.8 → .15.
 
-**Chưa xong:** (1) MOCK_SV chưa deploy lên LXC 101 (chờ chủ dự án duyệt); (2) quét thư mục `ddmmyy` ở máy chủ (B2; chủ dự án đã chọn hướng, làm ở PR sau); (3) vẫn **không nối D365 thật**, đây là ERP giả lập dữ liệu mock (BR-30). Xem Q-089.
+**Đã triển khai (18/11/2026).** MOCK_SV chạy thành container `premixtrack-erp-mock` trong LXC 101, cùng mạng Docker nội bộ với V3 (V3 gọi `http://erp-mock:4100`), không mở cổng ra ngoài, có khóa truy cập `X-API-Key` lưu trong `.env` của hai bên, RAM khoảng 34–42 MiB (trần 192 MiB). Cùng đợt có thêm **quét thư mục ngày `<ddmmyy>` ở máy chủ** (PR #158) và **kéo thả file** (PR #155): ba cách đưa dữ liệu vào đều đi qua một luồng kiểm, xem trước, ghi.
 
----
+**Đã chạy thật:** V3 thiếu 18 ngày chốt (31/10 → 17/11/2026). Đối chiếu trước khi nạp: tồn On Hand ngày 30/10 trong V3 và trong ERP trùng khớp (70 dòng, tổng 828 919,375 kg), nên số liệu nối tiếp được. Nạp lần lượt theo ngày tăng dần qua "Lấy từ ERP": 18/18 ngày, mỗi ngày đủ 5 file, 0 lỗi, 0 cảnh báo kiểm chéo (BR-15d), thanh "Dữ liệu cũ" (BR-48) hết cảnh báo. Vẫn **không nối D365 thật**; đây là ERP giả lập dữ liệu mock (BR-30).
 
-## Phụ lục: danh sách nguồn chính đã đối chiếu
+## Khi ERP mất kết nối: V3 làm việc độc lập và đồng bộ lại
 
-- Quy tắc: `docs/domain/business-rules.md` (mục 2, 3, 4, 6, 7).
-- Đặc tả: `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` (mục 2.3, 5.3, 5.9, 6.1, 6.3, 8.3, 10).
-- Story, AC: `docs/chuyen-giao/USER-STORIES.md`; truy vết: `docs/chuyen-giao/TRUY-VET-AC.md`.
-- Code: `server/src/modules/import/` (`controllers/`, `services/`, `domain/`), `server/src/modules/position/`, `purchase-request/`, `transfer-request/`.
-- CSDL: `database/schema/PremixTrack_V3_Schema.sql`; `database/procedures/import/` (17 SP).
-- Lịch sử và số đo: `docs/lich-su/tien-do-lich-su.md`; tiến độ: `docs/tien-do.md`.
+**V3 đã độc lập về dữ liệu.** ERP chỉ là nơi cung cấp file ngày chốt; mọi dữ liệu đã nạp, cấu hình, đề nghị mua, đề nghị điều chuyển, kế hoạch giao, tồn bị khóa nằm trong CSDL riêng của V3 và mọi phép tính chạy trên CSDL này (BR-13).
+
+| Tình huống | Hệ thống xử lý | Nguồn |
+|---|---|---|
+| Bấm "Lấy từ ERP" khi ERP không trả lời | Báo một thông báo chung (502 không kết nối được, 504 quá 15 giây), có nút thử lại, **không ghi gì** | AC-SUP-04.12 |
+| Vẫn cần nạp dữ liệu trong lúc ERP lỗi | Dùng đường dự phòng: tải file lên hoặc kéo thả, hoặc chép file vào thư mục `<ddmmyy>` trên máy chủ rồi "Nạp từ thư mục"; cùng luồng kiểm, xem trước, ghi | AC-SUP-04.5 → .7, AC-SUP-04.16 → .23 |
+| Các màn hình nghiệp vụ | Vẫn chạy trên ngày chốt mới nhất đã nạp; thanh "Dữ liệu cũ" báo số ngày trễ | BR-48 |
+| ERP kết nối lại | **Nạp bù các ngày thiếu theo ngày tăng dần** (Movement là số lũy kế tháng nên phải theo thứ tự, BR-15a); nạp lại một ngày thay dữ liệu ngày đó, TO cập nhật theo khóa, nên chạy lại không nhân đôi. Đã làm thật 18/11/2026 (mục trên) | BR-15, BR-15c, BR-19a, BR-38 |
+
+**Chiều ngược lại (V3 → ERP) hiện chưa có gì phải đồng bộ.** Đề nghị mua và đề nghị điều chuyển chỉ lưu trong V3; người dùng tạo PO hoặc TO trong ERP và ghi mã `PR…` hoặc `TR…` vào ghi chú; V3 nhận ra đơn đã xử lý khi nạp file ngày hôm sau (BR-27b, BR-65), nên không tính trùng (câu 8).
+
+**Đề xuất nếu sau này V3 tạo PO, TO thẳng trên ERP (chưa làm, Q-100):** dùng **bảng hàng đợi gửi đi (outbox)** trong V3 làm vùng staging. Mỗi yêu cầu gửi ERP là một dòng trạng thái `PENDING` → `SENT` hoặc `FAILED`, ghi trong cùng transaction với thao tác nghiệp vụ; khóa chống trùng là mã `PR…`/`TR…` (ERP nhận lại cùng mã thì trả kết quả cũ, không tạo đơn thứ hai); một tác vụ định kỳ gửi các dòng còn `PENDING` khi ERP có lại, thử lại với khoảng chờ tăng dần; đối soát cuối cùng vẫn bằng file ngày hôm sau (BR-27b, BR-65). Việc này cần AC, bảng mới (migration) và chủ dự án duyệt; đặc tả hiện ghi "không kết nối D365" (mục 10), nên đề xuất làm sau ngày nộp.
+

@@ -1027,3 +1027,10 @@ Dòng bảng chuyển từ `docs/tien-do.md` mục 1:
 - Deploy: `bb0ea53` (run 44096618421), `e85e91b` (run 44101133410), `49f10df` (run 44194255605); health UP, RAM 146–148 MiB. Kiểm production bằng Chrome đã đăng nhập sẵn của chủ dự án (không nhập mật khẩu, không lưu/ghi).
 - MOCK_SV (việc C, ngoài repo V3): git cục bộ, API đọc, reset-demo, Docker; chưa lên LXC 101. Không đổi SP, schema ở đợt này nên không chạy `test:db`.
 
+## L21. 18/11/2026: MOCK_SV lên LXC 101, nạp bù 18 ngày chốt từ ERP, trả lời giảng viên phần mất kết nối
+
+- Kiểm site `bb0ea53`/`e85e91b`/`49f10df` bằng Chrome đã đăng nhập sẵn (không dùng mật khẩu gửi qua trò chuyện). Hai lỗi chủ dự án hoặc điều phối thấy được sửa ở #159 (tiêu đề theo chế độ) và #160 (cột Số TO).
+- MOCK_SV lên LXC 101, chủ dự án duyệt từng bước, SSH bằng khóa có sẵn của máy dev: bước 1 chỉ đọc (available 1880 MiB, mạng `premixtrack-v3_default`); bước 2–4 chép bằng `git archive`, `.env` khóa 48 ký tự sinh trên máy chủ (quyền 600), `docker compose -p premixtrack-erp-mock up -d --build`; đổi cổng 3000 → 4100 theo yêu cầu chủ dự án (3000 là cổng host của bản FE); bước 5 sao lưu `.env` V3, thêm `ERP_BASE_URL`, `ERP_API_KEY` (chép trên máy chủ), `docker compose -p premixtrack-v3 up -d`. Secret `ENV_FILE_V3` trống nên deploy sau giữ `.env`.
+- V3 có ngày chốt 19/10 → 30/10; thiếu 31/10 → 17/11. Đối chiếu On Hand 30/10 V3 ↔ ERP trùng (70 dòng, 828 919,375 kg). Nạp bù 18 ngày theo ngày tăng dần bằng chính API của nút "Lấy từ ERP" (xem trước → ghi kèm checksums): 18/18, 0 lỗi, 0 cảnh báo, 0,9–1,2 giây mỗi ngày.
+- Tài liệu trả lời giảng viên: số đo câu 7, mục "Khi ERP mất kết nối", Q-100 (outbox, để sau ngày nộp); Q-087, Q-089 cập nhật.
+
