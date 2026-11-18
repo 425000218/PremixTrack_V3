@@ -117,7 +117,18 @@ export function SentRequestsSection({ requests, factoryId, materialId, compact }
  * Một dòng gọn của hai mục điều chuyển (AC-SUP-13.9, chủ dự án chốt 17/11/2026 để giữ AC-POS-01.29, AC-POS-01.33): mỗi mục có dữ liệu là một nút
  * "tên (n)" có aria-expanded, mặc định đóng; mục không có dữ liệu (hoặc tải lỗi) chỉ là chữ, không phải nút. Hai nút chung một hàng khi đủ chỗ.
  */
+/** Một nút gập đứng trước hai nút điều chuyển (TO đang đi đường, Phiếu nhận): cùng dạng nút "tên (n)" có aria-expanded. */
+export interface FoldItem {
+  open: boolean;
+  panelId: string;
+  short: string;
+  full: string;
+  onToggle(): void;
+}
+
 export function TransferToggleRow(props: {
+  /** Nút gập của TO đang đi đường và Phiếu nhận sau ngày chốt (khung trượt, AC-POS-01.27); chỉ truyền mục có dữ liệu. */
+  leading?: FoldItem[];
   sources: LoadState<TransferSource>;
   requests: LoadState<TransferRequest>;
   sourcesOpen: boolean;
@@ -136,8 +147,9 @@ export function TransferToggleRow(props: {
       <span className="max-sm:hidden">{full}</span>
     </>
   );
+  const leading = props.leading ?? [];
   const toggle = (open: boolean, short: string, full: string, id: string, onClick: () => void, first: boolean) => (
-    <Button variant="ghost" size="sm" className="min-h-8 px-1.5" aria-expanded={open} aria-controls={id} aria-label={full} onClick={onClick} {...(first ? { 'data-jump-title': '' } : {})}>
+    <Button variant="ghost" size="sm" className="min-h-8 px-1.5 max-sm:gap-1 max-sm:px-1 max-sm:text-xs" aria-expanded={open} aria-controls={id} aria-label={full} onClick={onClick} {...(first ? { 'data-jump-title': '' } : {})}>
       <span aria-hidden="true">{open ? '▾' : '▸'}</span>
       {both(short, full)}
     </Button>
@@ -149,8 +161,13 @@ export function TransferToggleRow(props: {
   const requestsNote = requestsN === 0 ? note(props.requests.state, p.requestsShort('0'), p.requestsEmpty, p.requestsLoadError) : null;
   return (
     <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-      {sourcesN > 0 ? toggle(props.sourcesOpen, p.sourcesShort(fmt.int(sourcesN)), p.sourcesTitle(fmt.int(sourcesN)), props.sourcesId, props.onToggleSources, true) : sourcesNote && <span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>}
-      {requestsN > 0 ? toggle(props.requestsOpen, p.requestsShort(fmt.int(requestsN)), p.requestsToggle(fmt.int(requestsN)), props.requestsId, props.onToggleRequests, sourcesN === 0) : requestsNote && <span className="px-1.5 text-sm text-fg-muted">{requestsNote}</span>}
+      {leading.map((f, i) => (
+        <span key={f.panelId} className="contents">
+          {toggle(f.open, f.short, f.full, f.panelId, f.onToggle, i === 0)}
+        </span>
+      ))}
+      {sourcesN > 0 ? toggle(props.sourcesOpen, p.sourcesShort(fmt.int(sourcesN)), p.sourcesTitle(fmt.int(sourcesN)), props.sourcesId, props.onToggleSources, leading.length === 0) : sourcesNote && <span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>}
+      {requestsN > 0 ? toggle(props.requestsOpen, p.requestsShort(fmt.int(requestsN)), p.requestsToggle(fmt.int(requestsN)), props.requestsId, props.onToggleRequests, leading.length === 0 && sourcesN === 0) : requestsNote && <span className="px-1.5 text-sm text-fg-muted">{requestsNote}</span>}
     </div>
   );
 }

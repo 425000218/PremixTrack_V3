@@ -13,12 +13,12 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
+import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
 import { deliveryPlanPath } from './pairLinks';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
-import { SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
+import { type FoldItem, SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -149,6 +149,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9); mục "đang gửi" tự mở sau khi tạo để thấy dòng vừa tạo.
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
+  // Khung trượt: TO đang đi đường và Phiếu nhận sau ngày chốt gập sau nút "tên (n)", đóng mặc định (AC-POS-01.27, chủ dự án duyệt 18/11/2026).
+  const [transitOpen, setTransitOpen] = useState(false);
+  const [receiptsOpen, setReceiptsOpen] = useState(false);
+  const transitPanelId = useId();
+  const receiptsPanelId = useId();
   const sourcesPanelId = useId();
   const requestsPanelId = useId();
   useEffect(() => {
@@ -159,6 +164,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     setCreatedCode(null);
     setSourcesOpen(false);
     setRequestsOpen(false);
+    setTransitOpen(false);
+    setReceiptsOpen(false);
   }, [factoryId, materialId, snapshotDate]);
 
   useEffect(() => {
@@ -215,7 +222,6 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     ...(sources.state === 'ready' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty] : sources.state === 'error' ? [t.transferRequests.pair.sourcesLoadError] : []),
     ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsEmpty] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
   ];
-  const jumpKeys = jumpKeysFor(hasTransferSection);
   const jumpLabel = (key: JumpKey) => (key === 'transfer' ? t.transferRequests.pair.jump : d.jump[key]);
   // Nút lịch giao (AC-SUP-06.10, .14): chỉ ẩn / hiện; quyền và phạm vi nhà máy do server kiểm khi mở Kế hoạch giao (G5).
   const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
@@ -229,10 +235,22 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const transitRows = transitSelected === '' ? transitAll : transitAll.filter((x) => x.fromFactoryCode === transitSelected);
   // Thanh nhảy mục (AC-POS-01.28): cuộn tới vùng đích rồi đưa tiêu điểm vào tiêu đề mục (bàn phím và trình đọc màn hình theo tới nơi).
   const jumpTo = (key: JumpKey) => (e: MouseEvent<HTMLButtonElement>) => {
+    if (key === 'transfer') {
+      const open = foldToOpenOnJump(
+        { transit: !transitEmpty, receipts: !receiptsEmpty, sources: sourceList.length > 0, requests: requestList.length > 0 },
+        { transit: transitOpen, receipts: receiptsOpen, sources: sourcesOpen, requests: requestsOpen },
+      );
+      if (open === 'transit') setTransitOpen(true);
+      else if (open === 'receipts') setReceiptsOpen(true);
+      else if (open === 'sources') setSourcesOpen(true);
+      else if (open === 'requests') setRequestsOpen(true);
+    }
     const target = e.currentTarget.closest('[data-drawer-body]')?.querySelector<HTMLElement>(`[data-jump="${key}"]`);
     if (!target) return;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    // "Chuyển" vừa mở một mục gập: nội dung dài ra sau lần cuộn đầu, cuộn lại để hàng nút nằm sát thanh nhảy và mục vừa mở hiện ngay dưới.
+    if (key === 'transfer') requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'auto' }));
     const heading = target.querySelector<HTMLElement>('h2, h3, [data-jump-title]');
     if (heading) {
       heading.tabIndex = -1;
@@ -251,8 +269,90 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     </>
   );
   const transitEmpty = transitAll.length === 0;
-  const receiptsEmpty = (detail?.lines.receiptsAfter.length ?? 0) === 0;
+  const receiptsAll = detail?.lines.receiptsAfter ?? [];
+  const receiptsEmpty = receiptsAll.length === 0;
+  const foldItems: FoldItem[] = drawer
+    ? [
+        ...(transitEmpty ? [] : [{ open: transitOpen, panelId: transitPanelId, short: d.transit.short(transitRows.length), full: d.transit.title(transitRows.length), onToggle: () => setTransitOpen((o) => !o) }]),
+        ...(receiptsEmpty ? [] : [{ open: receiptsOpen, panelId: receiptsPanelId, short: d.receipts.short(receiptsAll.length), full: d.receipts.title(receiptsAll.length), onToggle: () => setReceiptsOpen((o) => !o) }]),
+      ]
+    : [];
+  const showToggleRow = hasTransferSection || foldItems.length > 0;
+  const jumpKeys = jumpKeysFor(showToggleRow);
   const emptyLine = (text: string) => <p className="text-sm text-fg-muted">{text}</p>;
+  const transitSection = !transitEmpty && (
+    <Section title={d.transit.title(transitRows.length)}>
+      <Field label={d.transit.filterFactory} className="max-w-xs">
+        {(c) => (
+          <Select {...c} value={transitSelected} onChange={(e) => setTransitFrom(e.target.value)}>
+            <option value="">{d.transit.filterAll}</option>
+            {transitFromOptions.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {transitRows.length === 0 ? (
+        <p className="text-sm text-fg-muted">{d.transit.emptyFiltered}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-max text-left text-sm">
+            <thead className={HEAD}>
+              <tr>
+                <th className={TH}>{d.transit.toNumber}</th>
+                <th className={TH}>{d.transit.from}</th>
+                <th className={TH}>{d.transit.shipped}</th>
+                <th className={`${TH} text-right`}>{d.transit.shippedKg}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {transitRows.map((tr) => (
+                <tr key={tr.transferNumber} className={ROW}>
+                  <td className={TD}>
+                    <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
+                      {tr.transferNumber}
+                    </Link>
+                  </td>
+                  <td className={TD}>{tr.fromFactoryCode}</td>
+                  <td className={TD}>{date(tr.shippedDate)}</td>
+                  <td className={`${TD} text-right`}>{kg(tr.shippedKg)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Section>
+  );
+  const receiptsSection = !receiptsEmpty && (
+    <Section title={d.receipts.title(receiptsAll.length)}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max text-left text-sm">
+          <thead className={HEAD}>
+            <tr>
+              <th className={TH}>{d.receipts.number}</th>
+              <th className={TH}>{d.receipts.poNumber}</th>
+              <th className={TH}>{d.receipts.date}</th>
+              <th className={`${TH} text-right`}>{d.receipts.kg}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {receiptsAll.map((r) => (
+              <tr key={r.receiptNumber} className={ROW}>
+                <td className={TD}>{r.receiptNumber}</td>
+                <td className={TD}>{r.poNumber}</td>
+                <td className={TD}>{date(r.inventoryDate)}</td>
+                <td className={`${TD} text-right`}>{kg(r.receivedKg)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-fg-muted">{d.receipts.note}</p>
+    </Section>
+  );
   return (
     <CompactContext.Provider value={drawer}>
     <div className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
@@ -267,7 +367,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       {detail && p && (
         <>
           {showJumpBar(layout) && (
-            <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 flex gap-1 border-b border-line bg-surface-raised px-3 py-1.5 max-sm:py-px sm:flex-wrap before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
+            <nav aria-label={d.jump.label} className="sticky top-0 z-10 -mx-3 -mt-3 mb-3 flex gap-1 border-b border-line bg-surface-raised px-3 py-1.5 max-sm:py-px sm:flex-wrap before:absolute before:inset-x-0 before:-top-3 before:h-3 before:bg-surface-raised">
               {jumpKeys.map((key) => (
                 <Button key={key} size="sm" onClick={jumpTo(key)} className="min-h-10 whitespace-nowrap px-2.5 lg:min-h-8 text-xs max-sm:min-w-0 max-sm:flex-1 max-sm:px-1">
                   {jumpLabel(key)}
@@ -464,85 +564,14 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}
             {transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}
             {transitEmpty && !receiptsEmpty && emptyLine(d.transit.title(0))}
-            {!transitEmpty && (
-              <Section title={d.transit.title(transitRows.length)}>
-                <Field label={d.transit.filterFactory} className="max-w-xs">
-                  {(c) => (
-                    <Select {...c} value={transitSelected} onChange={(e) => setTransitFrom(e.target.value)}>
-                      <option value="">{d.transit.filterAll}</option>
-                      {transitFromOptions.map((code) => (
-                        <option key={code} value={code}>
-                          {code}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                {transitRows.length === 0 ? (
-                  <p className="text-sm text-fg-muted">{d.transit.emptyFiltered}</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-max text-left text-sm">
-                      <thead className={HEAD}>
-                        <tr>
-                          <th className={TH}>{d.transit.toNumber}</th>
-                          <th className={TH}>{d.transit.from}</th>
-                          <th className={TH}>{d.transit.shipped}</th>
-                          <th className={`${TH} text-right`}>{d.transit.shippedKg}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {transitRows.map((tr) => (
-                          <tr key={tr.transferNumber} className={ROW}>
-                            <td className={TD}>
-                              <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
-                                {tr.transferNumber}
-                              </Link>
-                            </td>
-                            <td className={TD}>{tr.fromFactoryCode}</td>
-                            <td className={TD}>{date(tr.shippedDate)}</td>
-                            <td className={`${TD} text-right`}>{kg(tr.shippedKg)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Section>
-            )}
+            {!drawer && transitSection}
 
             {receiptsEmpty && !transitEmpty && emptyLine(d.receipts.title(0))}
-            {!receiptsEmpty && (
-              <Section title={d.receipts.title(detail.lines.receiptsAfter.length)}>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-max text-left text-sm">
-                    <thead className={HEAD}>
-                      <tr>
-                        <th className={TH}>{d.receipts.number}</th>
-                        <th className={TH}>{d.receipts.poNumber}</th>
-                        <th className={TH}>{d.receipts.date}</th>
-                        <th className={`${TH} text-right`}>{d.receipts.kg}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.lines.receiptsAfter.map((r) => (
-                        <tr key={r.receiptNumber} className={ROW}>
-                          <td className={TD}>{r.receiptNumber}</td>
-                          <td className={TD}>{r.poNumber}</td>
-                          <td className={TD}>{date(r.inventoryDate)}</td>
-                          <td className={`${TD} text-right`}>{kg(r.receivedKg)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="text-xs text-fg-muted">{d.receipts.note}</p>
-              </Section>
-            )}
+            {!drawer && receiptsSection}
 
             {/* AC-SUP-13.9: hai mục điều chuyển đóng mặc định sau nút "tên (n)" (aria-expanded) để giữ AC-POS-01.29, .33; không dữ liệu thì chữ chung dòng ở trên hoặc dưới đây. */}
-            {!(transitEmpty && receiptsEmpty) && transferEmptyParts.length > 0 && emptyLine(transferEmptyParts.join(' · '))}
-            {hasTransferSection && (
+            {!(transitEmpty && receiptsEmpty) && !showToggleRow && transferEmptyParts.length > 0 && emptyLine(transferEmptyParts.join(' · '))}
+            {showToggleRow && (
               <JumpTarget id="transfer">
                 <div className={`flex flex-col ${drawer ? 'gap-2' : 'gap-3'}`}>
                   {createdCode && (
@@ -551,6 +580,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     </p>
                   )}
                   <TransferToggleRow
+                    leading={foldItems}
                     sources={sources}
                     requests={requests}
                     sourcesOpen={sourcesOpen}
@@ -560,6 +590,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     sourcesId={sourcesPanelId}
                     requestsId={requestsPanelId}
                   />
+                  {drawer && !transitEmpty && transitOpen && <div id={transitPanelId}>{transitSection}</div>}
+                  {drawer && !receiptsEmpty && receiptsOpen && <div id={receiptsPanelId}>{receiptsSection}</div>}
                   {sourceList.length > 0 && sourcesOpen && (
                     <div id={sourcesPanelId}>
                       <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} />

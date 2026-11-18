@@ -87,3 +87,16 @@ export const jumpKeysFor = (hasTransferSection: boolean): readonly JumpKey[] =>
 
 /** Thanh nhảy mục và đệm gọn chỉ ở khung trượt; trang đầy đủ giữ như cũ (AC-POS-01.28, .29). */
 export const showJumpBar = (layout: 'page' | 'drawer'): boolean => layout === 'drawer';
+
+/** Bốn mục gập của hàng nút "Chuyển" ở khung trượt (AC-POS-01.27, AC-SUP-13.9), theo thứ tự hiện. */
+export const FOLD_KEYS = ['transit', 'receipts', 'sources', 'requests'] as const;
+export type FoldKey = (typeof FOLD_KEYS)[number];
+
+/**
+ * Bấm "Chuyển" trên thanh nhảy mục (AC-POS-01.28): nếu chưa mục nào đang mở thì mở mục đầu tiên có dữ liệu để người dùng thấy nội dung ngay;
+ * đã có mục mở thì không đổi gì (không đóng mục người dùng đang xem). Không có mục nào có dữ liệu thì trả null.
+ */
+export function foldToOpenOnJump(available: Readonly<Record<FoldKey, boolean>>, open: Readonly<Record<FoldKey, boolean>>): FoldKey | null {
+  if (FOLD_KEYS.some((k) => available[k] && open[k])) return null;
+  return FOLD_KEYS.find((k) => available[k]) ?? null;
+}
