@@ -116,10 +116,10 @@ describe('AC-SUP-04.12: mọi lỗi ERP là 424 + mã chi tiết ổn định', 
     expect(mapped.status).toBe(413);
   });
 
-  it('AC-SUP-04.12: tập mã chi tiết ổn định: ERP_NOT_CONFIGURED, ERP_UNREACHABLE, ERP_TIMEOUT, ERP_BAD_RESPONSE, ERP_AUTH_REJECTED, ERP_GATEWAY_AUTH_REJECTED (B3c), FOLDER_UNAVAILABLE', () => {
+  it('AC-SUP-04.12: tập mã chi tiết ổn định: ERP_NOT_CONFIGURED, ERP_UNREACHABLE, ERP_TIMEOUT, ERP_BAD_RESPONSE, ERP_AUTH_REJECTED, ERP_GATEWAY_AUTH_REJECTED (B3c), ERP_REJECTED (AC-SUP-14.9), FOLDER_UNAVAILABLE', () => {
     const errors = readFileSync(path.resolve(__dirname, '../../src/common/errors.ts'), 'utf8');
     const union = /export type UpstreamErrorCode =([^;]+);/.exec(errors)![1].match(/'(\w+)'/g)!.map((c) => c.slice(1, -1));
-    expect(union.sort()).toEqual(['ERP_AUTH_REJECTED', 'ERP_BAD_RESPONSE', 'ERP_GATEWAY_AUTH_REJECTED', 'ERP_NOT_CONFIGURED', 'ERP_TIMEOUT', 'ERP_UNREACHABLE', 'FOLDER_UNAVAILABLE']);
+    expect(union.sort()).toEqual(['ERP_AUTH_REJECTED', 'ERP_BAD_RESPONSE', 'ERP_GATEWAY_AUTH_REJECTED', 'ERP_NOT_CONFIGURED', 'ERP_REJECTED', 'ERP_TIMEOUT', 'ERP_UNREACHABLE', 'FOLDER_UNAVAILABLE']);
   });
 
   it('AC-SUP-04.12: mã nguồn không còn dùng 502/503/504 cho nguồn ngoài (bộ lọc lỗi, client ERP, thư mục, service)', () => {

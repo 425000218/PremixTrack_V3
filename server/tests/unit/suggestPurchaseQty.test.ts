@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { suggestPurchaseQty, type SuggestPurchaseInput } from '../../src/modules/position/domain/suggestPurchaseQty.js';
 import { calculatePosition, NO_SUPPLY } from '../../src/modules/position/domain/calculatePosition.js';
 
-const base: SuggestPurchaseInput = { doiExact: 6.9, dailyKg: 100, criticalDays: 7, warningDays: 15, poPendingKg: 0, sentKg: 0, transferInboundKg: 0 };
+const base: SuggestPurchaseInput = { doiExact: 6.9, dailyKg: 100, criticalDays: 7, warningDays: 15, poPendingKg: 0, sentKg: 0, transferInboundKg: 0, plannedTransferInKg: 0, inTransitKg: 0 };
 const suggest = (over: Partial<SuggestPurchaseInput>) => suggestPurchaseQty({ ...base, ...over });
 
 describe('suggestPurchaseQty (BR-25)', () => {

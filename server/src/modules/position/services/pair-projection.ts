@@ -18,6 +18,7 @@ export function projectionInputOf(snapshotDate: string, config: SystemConfig, pa
     inTransitKg: row.inTransitKg,
     purchaseOrders: pair.purchaseOrders,
     deliveryPlans: pair.deliveryPlans,
+    plannedTransfers: pair.plannedTransfers,
     safetyDays: resolveSafetyDays(config, pair.safetyDays).safetyDays,
     unit: resolveDeliveryUnit(config, pair.delivery, pair.bagKg, row.dailyKgExact),
     leadTimeDays: lead,
@@ -48,7 +49,7 @@ export function suggestionBaseOf(snapshotDate: string, config: SystemConfig, pai
     dailyKg: p.dailyKg,
     availableKg: p.availableKg,
     // Cùng hàm dựng hàng về tầng 1 với dự phóng: lưới và tầng 2 không lệch nhau
-    scheduled: tier1Arrivals(snapshotDate, p.deliveryPlans, p.inTransitKg),
+    scheduled: tier1Arrivals(snapshotDate, p.deliveryPlans, p.inTransitKg, p.plannedTransfers),
     safetyDays: p.safetyDays,
     unit: p.unit,
     purchaseOrders: p.purchaseOrders,

@@ -1,5 +1,5 @@
 // Use case: gợi ý mua (US-SUP-07; BR-25, BR-25a, đặc tả 5.8). Lấy KẾT QUẢ vị thế đã tính (LoadPositionRowsService, không tính lại DOI,
-// mức, tiêu hao), gọi suggestPurchaseQty (nơi duy nhất tính lượng; G3), trừ đề nghị mua đang SENT và (BR-62) đề nghị điều chuyển đang SENT đến cặp, rồi chỉ giữ dòng gợi ý > 0.
+// mức, tiêu hao), gọi suggestPurchaseQty (nơi duy nhất tính lượng; G3), trừ đề nghị mua đang SENT, đề nghị điều chuyển SENT đến cặp (BR-62), TO Created đến cặp (BR-69) và hàng đang đi đường (Q-110), rồi chỉ giữ dòng gợi ý > 0.
 // NCC điền sẵn = NCC của dòng PO Pending gần nhất (BR-27d, mức đầu); ngày cần điền sẵn = ngày hết hàng, sớm hơn hôm nay → hôm nay.
 // Phạm vi nhà máy (G5): LoadPositionRowsService kiểm; đề nghị SENT cũng chỉ cộng trong phạm vi của người gọi.
 import { Inject, Injectable } from '@nestjs/common';
@@ -65,7 +65,18 @@ export class ListSuggestionsService {
       const key = pairKey(r.factoryId, r.materialId);
       const sentKg = sentKgOf.get(key) ?? 0;
       const transferInboundKg = loaded.transferInbound.get(key) ?? 0;
-      const s = suggestPurchaseQty({ doiExact: r.doiExact, dailyKg: r.dailyKg, criticalDays, warningDays, poPendingKg: r.poPendingKg, sentKg, transferInboundKg });
+      const plannedTransferInKg = loaded.plannedTransferIn.get(key) ?? 0;
+      const s = suggestPurchaseQty({
+        doiExact: r.doiExact,
+        dailyKg: r.dailyKg,
+        criticalDays,
+        warningDays,
+        poPendingKg: r.poPendingKg,
+        sentKg,
+        transferInboundKg,
+        plannedTransferInKg,
+        inTransitKg: r.inTransitKg,
+      });
       if (s.suggestedKg <= 0) continue; // bằng 0 thì không hiện (BR-25a)
       const supplier = loaded.lastSuppliers.get(key) ?? null;
       rows.push({
@@ -84,6 +95,8 @@ export class ListSuggestionsService {
         poPendingKg: r.poPendingKg,
         sentKg,
         transferInboundKg,
+        plannedTransferInKg,
+        inTransitKg: r.inTransitKg,
         suggestedKg: s.suggestedKg,
         stockoutDate: r.stockoutDate,
         supplierId: supplier?.supplierId ?? null,

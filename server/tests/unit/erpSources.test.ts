@@ -86,7 +86,7 @@ describe('AC-SUP-04.24: đọc danh sách nguồn từ .env', () => {
 
   it('AC-SUP-04.24: không có nguồn hợp lệ → danh sách rỗng (như chưa cấu hình, 503)', () => {
     expect(parseErpSources({})).toEqual([]);
-    expect(loadConfig({}).erp).toEqual({ sources: [], timeoutMs: 15000 });
+    expect(loadConfig({}).erp).toEqual({ sources: [], timeoutMs: 15000, writeSourceId: null });
   });
 });
 

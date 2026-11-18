@@ -19,15 +19,54 @@ export interface ProjectionPlanLine {
   plannedKg: number;
 }
 
+/** Một dòng TO Created có ngày xuất dự kiến của cặp (BR-69, tập 17 của usp_Position_LoadSnapshot). OUT: cặp là nhà máy cho; IN: cặp là nhà máy nhận. */
+export interface PlannedTransferLine {
+  transferNumber: string;
+  direction: 'OUT' | 'IN';
+  /** Ngày xuất dự kiến P. */
+  plannedShipDate: string;
+  qtyKg: number;
+  /** L = TransferLeadDays hiện hành (Q-117 c). */
+  leadDays: number;
+}
+
 /**
- * Hàng về tầng 1 sau C (BR-34): kế hoạch giao gộp theo ngày + TO đi đường ở C+1. Dùng chung cho dự phóng và lưới
- * Kế hoạch giao (TASK-036) để hai nơi đưa cùng một dãy vào suggestDeliveries.
+ * Luồng BR-69 của một cặp trong khung C+1 … C+28, kg có dấu: nhà máy cho trừ ở P, nhà máy nhận cộng ở P + L.
+ * Biên Q-117: ngày đã qua dồn về C+1; ngày ngoài C+28 bỏ qua. Không lọc theo ngày chốt đang xem (Q-117 d).
  */
-export function tier1Arrivals(snapshotDate: string, deliveryPlans: ProjectionPlanLine[], inTransitKg: number): { date: string; kg: number }[] {
+export function plannedTransferFlows(snapshotDate: string, lines: readonly PlannedTransferLine[] = []): { date: string; kg: number }[] {
+  const firstDay = addDays(snapshotDate, 1);
+  const lastDay = addDays(snapshotDate, PROJECTION_DAYS);
+  const flows: { date: string; kg: number }[] = [];
+  for (const l of lines) {
+    const due = l.direction === 'OUT' ? l.plannedShipDate : addDays(l.plannedShipDate, l.leadDays);
+    const date = due < firstDay ? firstDay : due;
+    if (date > lastDay) continue;
+    flows.push({ date, kg: l.direction === 'OUT' ? -l.qtyKg : l.qtyKg });
+  }
+  return flows;
+}
+
+/** Tổng kg TO Created theo một chiều (BR-60 trừ chiều đi, BR-25a trừ chiều đến); không giới hạn theo khung 28 ngày. */
+export function plannedTransferTotalKg(lines: readonly PlannedTransferLine[] = [], direction: PlannedTransferLine['direction']): number {
+  return lines.filter((l) => l.direction === direction).reduce((total, l) => total + l.qtyKg, 0);
+}
+
+/**
+ * Hàng về tầng 1 sau C (BR-34): kế hoạch giao gộp theo ngày + TO đi đường ở C+1 + luồng TO Created (BR-69, kg có thể âm ở nhà máy cho).
+ * Dùng chung cho dự phóng và lưới Kế hoạch giao (TASK-036) để hai nơi đưa cùng một dãy vào suggestDeliveries (Q-111, G3).
+ */
+export function tier1Arrivals(
+  snapshotDate: string,
+  deliveryPlans: ProjectionPlanLine[],
+  inTransitKg: number,
+  plannedTransfers: readonly PlannedTransferLine[] = [],
+): { date: string; kg: number }[] {
   const byDate = new Map<string, number>();
   for (const p of deliveryPlans) byDate.set(p.planDate, (byDate.get(p.planDate) ?? 0) + p.plannedKg);
   const scheduled = [...byDate].map(([date, kg]) => ({ date, kg }));
   if (inTransitKg > 0) scheduled.push({ date: addDays(snapshotDate, 1), kg: inTransitKg });
+  scheduled.push(...plannedTransferFlows(snapshotDate, plannedTransfers));
   return scheduled;
 }
 
@@ -43,6 +82,8 @@ export interface ProjectionInput {
   purchaseOrders: PurchaseOrderLine[];
   /** Kế hoạch giao của cặp có PlanDate > C, kể cả sau C+28 (để trừ PO). */
   deliveryPlans: ProjectionPlanLine[];
+  /** TO Created có ngày xuất dự kiến của cặp (BR-69); bỏ trống = không có. */
+  plannedTransfers?: readonly PlannedTransferLine[];
   /** Số ngày an toàn hiệu lực (BR-35). */
   safetyDays: number;
   /** Lượng một chuyến U (BR-36a). */
@@ -62,6 +103,8 @@ export interface ProjectionDay {
   plannedKg: number;
   /** TO đi đường (chỉ ở C+1). */
   inTransitKg: number;
+  /** Luồng TO Created ngày này (BR-69), kg có dấu: âm ở nhà máy cho, dương ở nhà máy nhận. */
+  plannedTransferKg: number;
   /** Lượng giao đề xuất ngày này (chỉ tầng 2, BR-36). */
   suggestedKg: number;
   /** Tồn cuối ngày tầng 1 (lịch giao + TO); không chặn ở 0. */
@@ -129,12 +172,14 @@ export function projectStock(input: ProjectionInput): ProjectionResult | null {
     horizonDate: addDays(c, PROJECTION_DAYS),
     dailyKg: d,
     availableKg: input.availableKg,
-    scheduled: tier1Arrivals(c, input.deliveryPlans, input.inTransitKg),
+    scheduled: tier1Arrivals(c, input.deliveryPlans, input.inTransitKg, input.plannedTransfers),
     safetyDays: input.safetyDays,
     unit: input.unit,
     purchaseOrders: input.purchaseOrders,
     deliveryPlans: input.deliveryPlans,
   });
+  const transferByDate = new Map<string, number>();
+  for (const f of plannedTransferFlows(c, input.plannedTransfers)) transferByDate.set(f.date, (transferByDate.get(f.date) ?? 0) + f.kg);
   const suggestedByDate = new Map<string, number>();
   for (const x of suggestion.deliveries) suggestedByDate.set(x.date, (suggestedByDate.get(x.date) ?? 0) + x.kg);
 
@@ -146,13 +191,14 @@ export function projectStock(input: ProjectionInput): ProjectionResult | null {
     const date = addDays(c, t);
     const plannedKg = plannedByDate.get(date) ?? 0;
     const inTransitKg = date === firstDay ? input.inTransitKg : 0;
+    const plannedTransferKg = transferByDate.get(date) ?? 0;
     const suggestedKg = suggestedByDate.get(date) ?? 0;
-    in1 += plannedKg + inTransitKg;
-    in2 += plannedKg + inTransitKg + suggestedKg;
+    in1 += plannedKg + inTransitKg + plannedTransferKg;
+    in2 += plannedKg + inTransitKg + plannedTransferKg + suggestedKg;
     // tồn(t) = tồn(C) + về cộng dồn − t·d (BR-34), không chặn ở 0
     const stock1Kg = kg6(input.availableKg + in1 - t * d);
     const stock2Kg = kg6(input.availableKg + in2 - t * d);
-    days.push({ date, plannedKg, inTransitKg, suggestedKg, stock1Kg, stock2Kg, state1: state(stock1Kg), state2: state(stock2Kg) });
+    days.push({ date, plannedKg, inTransitKg, plannedTransferKg, suggestedKg, stock1Kg, stock2Kg, state1: state(stock1Kg), state2: state(stock2Kg) });
   }
 
   const tier = (stocks: number[]): TierMilestones => ({

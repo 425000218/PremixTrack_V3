@@ -19,6 +19,8 @@ export interface DonorFacts {
   warningDays: number;
   /** Tổng đề nghị điều chuyển SENT ĐI TỪ cặp D (BR-60). */
   sentOutKg: number;
+  /** Tổng TO Created có ngày xuất dự kiến ĐI TỪ cặp D (BR-60 sửa bởi BR-69): lượng đã giữ chỗ không được trả lại khi đề nghị thành MATCHED. */
+  plannedOutKg: number;
 }
 
 /** BR-60: chỉ xét cặp D có số tồn ở ngày chốt, khác nhà máy nhận, không ở mức NO_DEMAND (Q-079). Cặp đang theo dõi do nơi nạp dữ liệu bảo đảm. */
@@ -27,11 +29,11 @@ export function isEligibleDonor(donor: DonorFacts, receiverFactoryId: number): b
 }
 
 /**
- * BR-60: dư(D) = max(0, tồn khả dụng − số ngày Cảnh báo hiệu lực × tiêu hao/ngày − tổng đề nghị SENT đi từ D), lấy phần nguyên kg.
+ * BR-60: dư(D) = max(0, tồn khả dụng − số ngày Cảnh báo hiệu lực × tiêu hao/ngày − tổng đề nghị SENT đi từ D − TO Created đi từ D), lấy phần nguyên kg.
  * Không cộng PO chưa giao hay hàng đang đi đường. Gom 6 chữ số trước khi lấy phần nguyên để sai số dấu phẩy động không biến 3.500 thành 3.499.
  */
 export function donorSurplusKg(donor: DonorFacts): number {
-  const raw = donor.availableKg - donor.warningDays * donor.dailyKgExact - donor.sentOutKg;
+  const raw = donor.availableKg - donor.warningDays * donor.dailyKgExact - donor.sentOutKg - donor.plannedOutKg;
   return Math.max(0, Math.floor(Math.round(raw * 1e6) / 1e6));
 }
 

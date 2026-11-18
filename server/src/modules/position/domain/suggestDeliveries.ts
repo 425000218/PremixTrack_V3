@@ -15,7 +15,7 @@ export interface SuggestDeliveriesInput {
   dailyKg: number;
   /** Tồn khả dụng tại C (BR-03). */
   availableKg: number;
-  /** Hàng về tầng 1 sau C (kế hoạch giao + TO đi đường, BR-34), kể cả sau H. */
+  /** Hàng về tầng 1 sau C (kế hoạch giao + TO đi đường + luồng TO Created BR-69, BR-34), kể cả sau H; kg âm = hàng xuất đi ở nhà máy cho. */
   scheduled: { date: string; kg: number }[];
   /** Số ngày an toàn hiệu lực (BR-35): L = d × số này. */
   safetyDays: number;

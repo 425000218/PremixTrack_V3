@@ -187,7 +187,7 @@ function finishRecord(rec: Partial<ErpCallRecord>, t0: number, size: number): Er
 }
 
 /** Phản hồi do Cloudflare Access chặn (Q-104): 3xx tới host *.cloudflareaccess.com, hoặc 401/403 có content-type HTML. */
-function isAccessBlock(res: Response): boolean {
+export function isAccessBlock(res: Response): boolean {
   if (res.status >= 300 && res.status < 400) {
     try {
       const host = new URL(res.headers.get('location') ?? '', 'http://invalid.local').host.toLowerCase();
@@ -200,7 +200,7 @@ function isAccessBlock(res: Response): boolean {
   return false;
 }
 
-function isTimeout(err: unknown): boolean {
+export function isTimeout(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name;
   return name === 'TimeoutError' || name === 'AbortError';
 }

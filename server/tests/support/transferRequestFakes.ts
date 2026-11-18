@@ -14,6 +14,10 @@ import type {
   TransferRequestRepository,
 } from '../../src/modules/transfer-request/ports.js';
 import type { PositionPairData, PositionRepository, PositionSnapshot, PositionSnapshotFilter } from '../../src/modules/position/ports.js';
+import type { PlannedTransferLine } from '../../src/modules/position/domain/projectStock.js';
+import { FailedDependencyError } from '../../src/common/errors.js';
+import type { ErpFailureLog, ErpTransferGateway, ErpTransferReceipt, TransferRequestTimelineData } from '../../src/modules/transfer-request/ports.js';
+import type { TimelineAuditRow, TimelineTransferFacts } from '../../src/modules/transfer-request/domain/timeline.js';
 import { sqlThrow } from './userAdminFakes.js';
 
 export interface FakeTrackedPair {
@@ -38,6 +42,7 @@ const SORT_KEY: Record<string, (r: TransferRequestRecord) => string | number> = 
   status: (r) => r.requestStatus,
   matchedTransferNumber: (r) => r.matchedTransferNumber ?? '',
   createdAt: (r) => r.createdAt,
+  plannedShipDate: (r) => r.plannedShipDate ?? '',
 };
 
 export class FakeTransferRequestRepository implements TransferRequestRepository {
@@ -46,6 +51,12 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   readonly audit: AuditEntry[] = [];
   /** Dòng TO thô có thể được gợi ý (như bảng fact_Internal_Transfer đã nạp). */
   readonly transferLines: MatchCandidateLine[] = [];
+  /** Dòng nhật ký như usp_TransferRequest_GetTimeline trả (tập 2), gồm cả địa chỉ IP để test khẳng định API không lộ. */
+  readonly timelineAudit: (TimelineAuditRow & { transferRequestId: number; ipAddress: string | null })[] = [];
+  /** Dòng TO do _ConfirmErpTransfer ghi, theo id đề nghị (như fact_Internal_Transfer). */
+  readonly erpTransfers = new Map<number, TimelineTransferFacts & { transferNumber: string }>();
+  /** TransferLeadDays dùng cho tập 17 giả. */
+  transferLeadDays = 2;
   createCalls = 0;
   /** Đặt true để lần Create kế tiếp ném lỗi trùng khóa (2627), như hai request cùng sinh một mã. */
   duplicateOnNextCreate = false;
@@ -60,7 +71,7 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   seed(
     from: FakeTrackedPair,
     to: FakeTrackedPair,
-    over: Partial<Pick<TransferRequestRecord, 'requestCode' | 'requestDate' | 'requestedQtyKg' | 'needByDate' | 'requestStatus' | 'matchedTransferNumber'>> = {},
+    over: Partial<Pick<TransferRequestRecord, 'requestCode' | 'requestDate' | 'requestedQtyKg' | 'needByDate' | 'requestStatus' | 'matchedTransferNumber' | 'plannedShipDate'>> = {},
   ): TransferRequestRecord {
     const id = this.nextId++;
     const record: TransferRequestRecord = {
@@ -82,6 +93,7 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
       matchedTransferNumber: over.matchedTransferNumber ?? null,
       createdByName: 'seed',
       createdAt: `2026-10-01T00:00:${String(id).padStart(2, '0')}.000Z`,
+      plannedShipDate: over.plannedShipDate ?? null,
     };
     this.requests.push(record);
     return record;
@@ -90,6 +102,71 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   /** Tổng đề nghị SENT đến cặp (tập 16 của usp_Position_LoadSnapshot, BR-62). */
   sentInKg(factoryId: number, materialId: number): number {
     return this.requests.filter((r) => r.requestStatus === 'SENT' && r.toFactoryId === factoryId && r.materialId === materialId).reduce((t, r) => t + r.requestedQtyKg, 0);
+  }
+
+  /** Tập 17: TO Created của đề nghị MATCHED có ngày xuất dự kiến, theo cặp. */
+  plannedLines(factoryId: number, materialId: number): PlannedTransferLine[] {
+    const lines: PlannedTransferLine[] = [];
+    for (const r of this.requests) {
+      const to = this.erpTransfers.get(r.transferRequestId);
+      if (r.requestStatus !== 'MATCHED' || r.plannedShipDate === null || !to || to.shippedDate !== null || r.materialId !== materialId) continue;
+      const line = { transferNumber: to.transferNumber, plannedShipDate: r.plannedShipDate, qtyKg: r.requestedQtyKg, leadDays: this.transferLeadDays };
+      if (r.fromFactoryId === factoryId) lines.push({ ...line, direction: 'OUT' });
+      if (r.toFactoryId === factoryId) lines.push({ ...line, direction: 'IN' });
+    }
+    return lines;
+  }
+
+  private logTimeline(transferRequestId: number, action: string, result: string, detail: unknown, actor: AuditActor): void {
+    const text = JSON.stringify(detail);
+    this.audit.push({ userId: actor.userId, username: actor.username, action, entityType: 'fact_Transfer_Request', entityKey: String(transferRequestId), result: result as AuditEntry['result'], detail: text, ipAddress: actor.ipAddress });
+    const auditId = this.timelineAudit.length + 1;
+    this.timelineAudit.push({ transferRequestId, auditId, occurredAt: `2026-10-05T03:00:${String(auditId % 60).padStart(2, '0')}.000Z`, username: actor.username, action, result, detail: text, ipAddress: actor.ipAddress });
+  }
+
+  /** Như usp_TransferRequest_BeginApprove. */
+  async beginApprove(transferRequestId: number, plannedShipDate: string, actor: AuditActor): Promise<TransferRequestRecord> {
+    const found = this.requests.find((r) => r.transferRequestId === transferRequestId);
+    if (!found) throw sqlThrow(50404, 'Không có đề nghị điều chuyển này');
+    if (found.requestStatus !== 'SENT') throw sqlThrow(50409, 'Chỉ đề nghị đang gửi mới được Đồng ý');
+    found.plannedShipDate = plannedShipDate;
+    this.logTimeline(transferRequestId, 'transfer-request.approve', 'SUCCESS', { new: { plannedShipDate } }, actor);
+    this.logTimeline(transferRequestId, 'transfer-request.erp-send', 'SUCCESS', { requestCode: found.requestCode, plannedShipDate }, actor);
+    return { ...found };
+  }
+
+  /** Như usp_TransferRequest_ConfirmErpTransfer: kiểm lại dưới khóa, một dòng TO, đề nghị MATCHED, nhật ký SUCCESS. */
+  async confirmErpTransfer(transferRequestId: number, receipt: ErpTransferReceipt, actor: AuditActor): Promise<void> {
+    const found = this.requests.find((r) => r.transferRequestId === transferRequestId);
+    if (!found) throw sqlThrow(50404, 'Không có đề nghị điều chuyển này');
+    if (found.requestStatus !== 'SENT') throw sqlThrow(50409, 'Đề nghị không còn ở trạng thái đang gửi');
+    const transferNumber = receipt.order.transferNumber;
+    if (this.requests.some((r) => r.requestStatus === 'MATCHED' && r.matchedTransferNumber === transferNumber && r.transferRequestId !== transferRequestId)) {
+      throw sqlThrow(50409, 'Số TO này đã gắn với một đề nghị điều chuyển khác');
+    }
+    found.requestStatus = 'MATCHED';
+    found.matchedTransferNumber = transferNumber;
+    found.plannedShipDate = receipt.order.plannedShipDate ?? found.plannedShipDate;
+    this.erpTransfers.set(transferRequestId, { transferNumber, shippedDate: null, receivedDate: null });
+    this.logTimeline(transferRequestId, 'transfer-request.erp-result', 'SUCCESS', { new: { requestStatus: 'MATCHED', matchedTransferNumber: transferNumber }, idempotentReplay: receipt.idempotentReplay }, actor);
+  }
+
+  /** Như usp_TransferRequest_LogErpFailure. */
+  async logErpFailure(transferRequestId: number, failure: ErpFailureLog, actor: AuditActor): Promise<void> {
+    if (!this.requests.some((r) => r.transferRequestId === transferRequestId)) throw sqlThrow(50404, 'Không có đề nghị điều chuyển này');
+    this.logTimeline(transferRequestId, 'transfer-request.erp-result', 'FAILURE', failure, actor);
+  }
+
+  /** Như usp_TransferRequest_GetTimeline. */
+  async getTimeline(transferRequestId: number): Promise<TransferRequestTimelineData> {
+    const found = this.requests.find((r) => r.transferRequestId === transferRequestId);
+    if (!found) throw sqlThrow(50404, 'Không có đề nghị điều chuyển này');
+    const transfer = this.erpTransfers.get(transferRequestId);
+    return {
+      request: { ...found },
+      audit: this.timelineAudit.filter((a) => a.transferRequestId === transferRequestId),
+      transfer: transfer ? { shippedDate: transfer.shippedDate, receivedDate: transfer.receivedDate } : null,
+    };
   }
 
   async loadSuggestionData(_snapshotDate: string, materialId: number): Promise<SuggestionData> {
@@ -235,8 +312,24 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   }
 }
 
+/** Cổng ERP khi chưa đặt ERP_WRITE_SOURCE (Q-116): mọi lời ghi đều bị từ chối. */
+export class NotConfiguredErpGateway implements ErpTransferGateway {
+  isConfigured() {
+    return false;
+  }
+  async createTransferOrder(): Promise<ErpTransferReceipt> {
+    throw new FailedDependencyError('Chưa cấu hình nguồn ghi ERP', 'ERP_NOT_CONFIGURED');
+  }
+  async findByRequestCode(): Promise<ErpTransferReceipt | null> {
+    throw new FailedDependencyError('Chưa cấu hình nguồn ghi ERP', 'ERP_NOT_CONFIGURED');
+  }
+  async findOrderHint() {
+    return null;
+  }
+}
+
 /**
- * Vị thế giả có tập 16 của usp_Position_LoadSnapshot: mỗi cặp nhận `transferInboundKg` = tổng đề nghị SENT đến cặp lấy từ kho đề nghị giả,
+ * Vị thế giả có tập 16, 17 của usp_Position_LoadSnapshot: mỗi cặp nhận `transferInboundKg` = tổng đề nghị SENT đến cặp lấy từ kho đề nghị giả,
  * nên tạo hay hủy đề nghị làm gợi ý mua đổi ngay như bản thật (BR-62).
  */
 export class TransferAwarePositionRepository implements PositionRepository {
@@ -251,7 +344,11 @@ export class TransferAwarePositionRepository implements PositionRepository {
 
   async loadSnapshot(snapshotDate: string, filter: PositionSnapshotFilter): Promise<PositionSnapshot> {
     const snapshot = await this.inner.loadSnapshot(snapshotDate, filter);
-    const pairs: PositionPairData[] = snapshot.pairs.map((p) => ({ ...p, transferInboundKg: this.requests.sentInKg(p.factoryId, p.materialId) }));
+    const pairs: PositionPairData[] = snapshot.pairs.map((p) => ({
+      ...p,
+      transferInboundKg: this.requests.sentInKg(p.factoryId, p.materialId),
+      plannedTransfers: this.requests.plannedLines(p.factoryId, p.materialId),
+    }));
     return { ...snapshot, pairs };
   }
 }

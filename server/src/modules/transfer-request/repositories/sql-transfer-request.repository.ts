@@ -1,4 +1,5 @@
-// Lớp 3: đề nghị điều chuyển qua usp_TransferRequest_LoadSuggestionData, _List, _GetForExport, _Create, _ChangeStatus, _ListMatchCandidates (GV-03),
+// Lớp 3: đề nghị điều chuyển qua usp_TransferRequest_LoadSuggestionData, _List, _GetForExport, _Create, _ChangeStatus, _ListMatchCandidates,
+// _BeginApprove, _ConfirmErpTransfer, _LogErpFailure, _GetTimeline (GV-03),
 // tham số khai kiểu. Chỉ đổi cột SQL sang trường của ports.ts, ngày DATE sang 'YYYY-MM-DD'; không tính dư, không sinh mã, không kiểm trạng thái (SP làm).
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
@@ -7,11 +8,14 @@ import type { AuditActor } from '../../auth/ports.js';
 import type { NewTransferRequest, TransferRequestStatus } from '../domain/requestRules.js';
 import type {
   CreatedTransferRequest,
+  ErpFailureLog,
+  ErpTransferReceipt,
   MatchCandidateLine,
   SuggestionData,
   TransferRequestListFilter,
   TransferRequestRecord,
   TransferRequestRepository,
+  TransferRequestTimelineData,
 } from '../ports.js';
 
 type Row = Record<string, unknown>;
@@ -46,6 +50,7 @@ export function toTransferRequestRecord(r: Row): TransferRequestRecord {
     matchedTransferNumber: str(r.MatchedTransferNumber),
     createdByName: String(r.CreatedByName),
     createdAt: instant(r.CreatedAt),
+    plannedShipDate: sqlDate(r.PlannedShipDate),
   };
 }
 
@@ -177,5 +182,58 @@ export class SqlTransferRequestRepository implements TransferRequestRepository {
       TransferRequestID: { type: sql.Int, value: transferRequestId },
     });
     return rows.map(toMatchCandidate);
+  }
+
+  async beginApprove(transferRequestId: number, plannedShipDate: string, actor: AuditActor): Promise<TransferRequestRecord> {
+    await this.procedures.query('usp_TransferRequest_BeginApprove', {
+      TransferRequestID: { type: sql.Int, value: transferRequestId },
+      PlannedShipDate: { type: sql.Date, value: plannedShipDate },
+      ...actorParams(actor),
+    });
+    const record = await this.findById(transferRequestId);
+    if (!record) throw new Error(`Không đọc lại được đề nghị ${transferRequestId} sau BeginApprove`);
+    return record;
+  }
+
+  async confirmErpTransfer(transferRequestId: number, receipt: ErpTransferReceipt, actor: AuditActor): Promise<void> {
+    await this.procedures.query('usp_TransferRequest_ConfirmErpTransfer', {
+      TransferRequestID: { type: sql.Int, value: transferRequestId },
+      TransferNumber: { type: sql.NVarChar(30), value: receipt.order.transferNumber },
+      TransactionDate: { type: sql.Date, value: receipt.transactionDate },
+      PlannedShipDate: { type: sql.Date, value: receipt.order.plannedShipDate },
+      IdempotentReplay: { type: sql.Bit, value: receipt.idempotentReplay },
+      ...actorParams(actor),
+    });
+  }
+
+  async logErpFailure(transferRequestId: number, failure: ErpFailureLog, actor: AuditActor): Promise<void> {
+    await this.procedures.query('usp_TransferRequest_LogErpFailure', {
+      TransferRequestID: { type: sql.Int, value: transferRequestId },
+      ErrorCode: { type: sql.NVarChar(50), value: failure.errorCode },
+      ErpErrorCode: { type: sql.NVarChar(50), value: failure.erpErrorCode },
+      TransferNumber: { type: sql.NVarChar(30), value: failure.transferNumber },
+      ...actorParams(actor),
+    });
+  }
+
+  async getTimeline(transferRequestId: number): Promise<TransferRequestTimelineData> {
+    const [requestSet, auditSet, transferSet] = await this.procedures.queryMulti('usp_TransferRequest_GetTimeline', {
+      TransferRequestID: { type: sql.Int, value: transferRequestId },
+    });
+    const r = (requestSet?.[0] ?? {}) as Row;
+    const t = transferSet?.[0] as Row | undefined;
+    return {
+      // Tập 1 không có tên nhà máy; dòng thời gian chỉ dùng mã nhà máy và id để kiểm phạm vi.
+      request: toTransferRequestRecord(r),
+      audit: ((auditSet ?? []) as Row[]).map((a) => ({
+        auditId: Number(a.AuditID),
+        occurredAt: instant(a.OccurredAt),
+        username: String(a.Username),
+        action: String(a.Action),
+        result: String(a.Result),
+        detail: str(a.Detail),
+      })),
+      transfer: t ? { shippedDate: sqlDate(t.ShippedDate), receivedDate: sqlDate(t.ReceivedDate) } : null,
+    };
   }
 }

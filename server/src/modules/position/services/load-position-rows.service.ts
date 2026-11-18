@@ -6,7 +6,7 @@ import { ForbiddenError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
-import { projectStock } from '../domain/projectStock.js';
+import { plannedTransferTotalKg, projectStock } from '../domain/projectStock.js';
 import { POSITION_REPOSITORY, type LastSupplier, type PositionRepository } from '../ports.js';
 import { projectionInputOf, scheduleOf, type PositionSchedule } from './pair-projection.js';
 import { buildPosition, type PositionRow } from './position-row.js';
@@ -36,6 +36,10 @@ export interface LoadedPositionRows {
   lastSuppliers: ReadonlyMap<string, LastSupplier | null>;
   /** Tổng đề nghị điều chuyển SENT đến từng cặp, khóa `${factoryId}|${materialId}` (BR-62); thiếu khóa = 0. */
   transferInbound: ReadonlyMap<string, number>;
+  /** Tổng TO Created có ngày xuất dự kiến ĐẾN từng cặp (BR-25a, BR-69); thiếu khóa = 0. */
+  plannedTransferIn: ReadonlyMap<string, number>;
+  /** Tổng TO Created có ngày xuất dự kiến ĐI TỪ từng cặp (BR-60, BR-69); thiếu khóa = 0. */
+  plannedTransferOut: ReadonlyMap<string, number>;
 }
 
 export const pairKey = (factoryId: number, materialId: number) => `${factoryId}|${materialId}`;
@@ -67,10 +71,12 @@ export class LoadPositionRowsService {
     const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p).row);
     const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
     const transferInbound = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.transferInboundKg] as const));
+    const plannedTransferIn = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), plannedTransferTotalKg(p.plannedTransfers, 'IN')] as const));
+    const plannedTransferOut = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), plannedTransferTotalKg(p.plannedTransfers, 'OUT')] as const));
     const schedules = new Map<string, PositionSchedule>();
     if (input.withSchedule) {
       visible.forEach((p, i) => schedules.set(pairKey(p.factoryId, p.materialId), scheduleOf(projectStock(projectionInputOf(snapshotDate, snapshot.config, p, rows[i])))));
     }
-    return { snapshotDate, rows, schedules, config: snapshot.config, lastSuppliers, transferInbound };
+    return { snapshotDate, rows, schedules, config: snapshot.config, lastSuppliers, transferInbound, plannedTransferIn, plannedTransferOut };
   }
 }

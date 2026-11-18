@@ -33,7 +33,7 @@ describe('projectStock (BR-34, BR-34a) — AC-T31.01', () => {
     const r = run();
     expect(r.horizonDays).toBe(PROJECTION_DAYS);
     expect(r.days).toHaveLength(28);
-    expect(r.days[0]).toEqual({ date: '2026-10-11', plannedKg: 0, inTransitKg: 0, suggestedKg: 0, stock1Kg: 900, stock2Kg: 900, state1: 'OK', state2: 'OK' });
+    expect(r.days[0]).toEqual({ date: '2026-10-11', plannedKg: 0, inTransitKg: 0, plannedTransferKg: 0, suggestedKg: 0, stock1Kg: 900, stock2Kg: 900, state1: 'OK', state2: 'OK' });
     // t = 3: 700 (chưa dưới 700); t = 4: 600 < 700 → mốc C+3
     expect(day(r, '2026-10-13').state1).toBe('OK');
     expect(day(r, '2026-10-14').state1).toBe('BELOW_SAFETY');

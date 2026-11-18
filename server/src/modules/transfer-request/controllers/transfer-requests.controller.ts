@@ -10,21 +10,26 @@ import { toPageRequest } from '../../../common/pagination/pagination.js';
 import { clientIp, CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
 import {
+  ApprovedTransferRequestView,
+  ApproveTransferRequestDto,
   ChangeTransferStatusDto,
   CreateTransferRequestDto,
   ExportTransferRequestsDto,
   ListSourcesQueryDto,
   ListTransferRequestsQueryDto,
   MatchCandidateView,
+  TransferRequestTimelineView,
   TransferRequestView,
   TransferSourceView,
 } from '../dto/transfer-request.dto.js';
 import type { MatchCandidateLine, TransferRequestRecord } from '../ports.js';
+import { ApproveTransferRequestService, type ApprovedTransferRequest } from '../services/approve-transfer-request.service.js';
 import { ChangeTransferRequestStatusService } from '../services/change-transfer-request-status.service.js';
 import { CreateTransferRequestService } from '../services/create-transfer-request.service.js';
 import { ExportTransferRequestsService, XLSX_CONTENT_TYPE } from '../services/export-transfer-requests.service.js';
+import { GetTransferRequestTimelineService, type TransferRequestTimeline } from '../services/get-transfer-request-timeline.service.js';
 import { ListMatchCandidatesService } from '../services/list-match-candidates.service.js';
-import { ListTransferRequestsService } from '../services/list-transfer-requests.service.js';
+import { ListTransferRequestsService, type TransferRequestListItem } from '../services/list-transfer-requests.service.js';
 import { ListTransferSourcesService, type TransferSourceRow } from '../services/list-transfer-sources.service.js';
 
 @ApiTags('Đề nghị điều chuyển')
@@ -39,6 +44,8 @@ export class TransferRequestsController {
     @Inject(ListMatchCandidatesService) private readonly listCandidates: ListMatchCandidatesService,
     @Inject(ChangeTransferRequestStatusService) private readonly changeStatus: ChangeTransferRequestStatusService,
     @Inject(ExportTransferRequestsService) private readonly exportRequests: ExportTransferRequestsService,
+    @Inject(ApproveTransferRequestService) private readonly approveRequest: ApproveTransferRequestService,
+    @Inject(GetTransferRequestTimelineService) private readonly getTimeline: GetTransferRequestTimelineService,
   ) {}
 
   @Get('suggestions')
@@ -62,12 +69,12 @@ export class TransferRequestsController {
   @ApiOperation({
     summary: 'Danh sách đề nghị điều chuyển',
     description:
-      'Quyền transfer-request.view (ADMIN, PLANNER, FACTORY, VIEWER). Phạm vi ASSIGNED chỉ thấy đề nghị có nhà máy cho hoặc nhà máy nhận thuộc nhà máy gán (BR-66). Lọc trạng thái, nhà máy cho, nhà máy nhận, nhà máy (cho hoặc nhận), nguyên liệu, khoảng ngày tạo; tìm mã đề nghị, số TO, mã NL, tên NL; sắp xếp; phân trang (all / 50 / 20 / 10).',
+      'Quyền transfer-request.view (ADMIN, PLANNER, FACTORY, VIEWER). Phạm vi ASSIGNED chỉ thấy đề nghị có nhà máy cho hoặc nhà máy nhận thuộc nhà máy gán (BR-66). Lọc trạng thái, nhà máy cho, nhà máy nhận, nhà máy (cho hoặc nhận), nguyên liệu, khoảng ngày tạo; tìm mã đề nghị, số TO, mã NL, tên NL; sắp xếp; phân trang (all / 50 / 20 / 10). meta.erpWriteConfigured cho biết đã cấu hình nguồn ghi ERP chưa (chỉ đúng/sai).',
   })
   @ApiListEnvelope(200, 'Đề nghị của trang + meta phân trang', TransferRequestView)
   @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
   @ApiError(403, 'Thiếu quyền transfer-request.view, hoặc factoryId ngoài phạm vi được giao', 'FORBIDDEN')
-  async list(@CurrentUser() user: SessionUser, @Query() query: ListTransferRequestsQueryDto): Promise<ApiResult<TransferRequestRecord[]>> {
+  async list(@CurrentUser() user: SessionUser, @Query() query: ListTransferRequestsQueryDto): Promise<ApiResult<TransferRequestListItem[]>> {
     const { items, meta } = await this.listRequests.execute({
       user: toAuthUser(user),
       page: toPageRequest(query),
@@ -134,18 +141,57 @@ export class TransferRequestsController {
     return ok(await this.listCandidates.execute({ user: toAuthUser(user), transferRequestId: id }));
   }
 
+  @Get(':id/timeline')
+  @RequirePermission('transfer-request.view')
+  @ApiOperation({
+    summary: 'Dòng thời gian của một đề nghị điều chuyển',
+    description:
+      'Quyền transfer-request.view, phạm vi BR-66: đề nghị có nhà máy cho hoặc nhà máy nhận thuộc nhà máy được gán (Q-114). Sáu bước: tạo, đồng ý, gửi ERP (mỗi lần gửi một mục), nhận số TO, đã xuất, đã nhận. Chỉ trả danh sách trường cho phép: không có địa chỉ IP, URL ERP, khóa, thân phản hồi của ERP hay cột Detail thô.',
+  })
+  @ApiEnvelope(200, 'Dòng thời gian', TransferRequestTimelineView)
+  @ApiError(403, 'Thiếu quyền transfer-request.view, hoặc đề nghị ngoài phạm vi được giao', 'FORBIDDEN')
+  @ApiError(404, 'Không có đề nghị này', 'NOT_FOUND')
+  async timeline(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number): Promise<ApiResult<TransferRequestTimeline>> {
+    return ok(await this.getTimeline.execute({ user: toAuthUser(user), transferRequestId: id }));
+  }
+
+  @Post(':id/approve')
+  @RequirePermission('transfer-request.status')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Đồng ý đề nghị điều chuyển để tạo TO trên ERP giả lập',
+    description:
+      'Quyền transfer-request.status (ADMIN, PLANNER) và phạm vi mọi nhà máy (BR-67). Chỉ đề nghị SENT. Gọi API ghi của ERP giả lập MOCK_SV ngoài transaction, chống trùng theo mã đề nghị; thành công thì đề nghị thành MATCHED và có ngay dòng TO "Chưa xuất". ERP lỗi: đề nghị giữ SENT, nhật ký ghi FAILURE, bấm lại an toàn (BR-68). Mã 424: ERP_NOT_CONFIGURED, ERP_UNREACHABLE, ERP_TIMEOUT, ERP_AUTH_REJECTED, ERP_GATEWAY_AUTH_REJECTED, ERP_BAD_RESPONSE, ERP_REJECTED.',
+  })
+  @ApiEnvelope(200, 'Đề nghị MATCHED kèm số TO, idempotentReplay', ApprovedTransferRequestView)
+  @ApiError(400, 'Ngày xuất dự kiến trống, sai dạng hoặc trước hôm nay', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền transfer-request.status hoặc phạm vi không phải mọi nhà máy', 'FORBIDDEN')
+  @ApiError(404, 'Không có đề nghị này', 'NOT_FOUND')
+  @ApiError(409, 'Đề nghị không còn ở trạng thái SENT; details có số TO nếu đã tạo', 'CONFLICT')
+  @ApiError(424, 'ERP không dùng được hoặc từ chối; đề nghị vẫn SENT', 'ERP_UNREACHABLE')
+  async approve(
+    @CurrentUser() user: SessionUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: ApproveTransferRequestDto,
+    @Req() req: Request,
+  ): Promise<ApiResult<ApprovedTransferRequest>> {
+    const approved = await this.approveRequest.execute({ user, ipAddress: clientIp(req), transferRequestId: id, body: { ...body } });
+    return ok(approved, `Đã tạo TO ${approved.matchedTransferNumber}`);
+  }
+
   @Put(':id/status')
   @RequirePermission('transfer-request.status')
   @ApiOperation({
     summary: 'Đổi trạng thái đề nghị điều chuyển',
     description:
-      'Quyền transfer-request.status (ADMIN, PLANNER) và phạm vi mọi nhà máy. Chỉ đề nghị SENT đổi được (BR-63): sang MATCHED (bắt buộc transferNumber), EXPIRED hoặc CANCELLED (đổi tay, không tự hết hạn). MATCHED, EXPIRED, CANCELLED là trạng thái cuối → 409; số TO đã gắn với đề nghị MATCHED khác → 409 (BR-65). Ghi nhật ký giá trị cũ và mới.',
+      'Quyền transfer-request.status (ADMIN, PLANNER) và phạm vi mọi nhà máy. Chỉ đề nghị SENT đổi được (BR-63): sang MATCHED (bắt buộc transferNumber), EXPIRED hoặc CANCELLED (đổi tay, không tự hết hạn). MATCHED, EXPIRED, CANCELLED là trạng thái cuối → 409; số TO đã gắn với đề nghị MATCHED khác → 409 (BR-65). Hủy hoặc Hết hạn đề nghị đã từng gửi ERP: tra ERP trước (Q-108), ERP có TO → đồng bộ MATCHED và trả 409 kèm số TO, không tra được → 424. Ghi nhật ký giá trị cũ và mới.',
   })
   @ApiEnvelope(200, 'Đề nghị sau khi đổi', TransferRequestView)
   @ApiError(400, 'Trạng thái đích sai, thiếu số TO khi MATCHED, hoặc có số TO với trạng thái khác', 'VALIDATION_ERROR')
   @ApiError(403, 'Thiếu quyền transfer-request.status hoặc phạm vi không phải mọi nhà máy', 'FORBIDDEN')
   @ApiError(404, 'Không có đề nghị này', 'NOT_FOUND')
-  @ApiError(409, 'Đề nghị đã ở trạng thái cuối, hoặc số TO đã gắn với đề nghị MATCHED khác', 'CONFLICT')
+  @ApiError(409, 'Đề nghị đã ở trạng thái cuối, số TO đã gắn với đề nghị MATCHED khác, hoặc ERP đã có TO (details có số TO)', 'CONFLICT')
+  @ApiError(424, 'Đề nghị đã từng gửi ERP nhưng không tra được ERP; đề nghị vẫn SENT', 'ERP_UNREACHABLE')
   async status(
     @CurrentUser() user: SessionUser,
     @Param('id', ParseIntPipe) id: number,

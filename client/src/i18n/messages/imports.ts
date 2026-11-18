@@ -62,6 +62,7 @@ export const vi = {
     ERP_BAD_RESPONSE: 'ERP trả dữ liệu không hợp lệ (lỗi, chuyển hướng, file hỏng hoặc không phải Excel). Chưa ghi gì.',
     ERP_AUTH_REJECTED: 'ERP từ chối khóa truy cập của nguồn này. Báo quản trị kiểm khóa. Chưa ghi gì.',
     ERP_GATEWAY_AUTH_REJECTED: 'Cổng bảo mật Cloudflare Access từ chối truy cập tới ERP. Báo quản trị kiểm Service Token và chính sách Service Auth. Chưa ghi gì.',
+    ERP_REJECTED: 'ERP từ chối tạo TO theo quy tắc nghiệp vụ của ERP. Đề nghị vẫn đang gửi, chưa có TO.',
     FOLDER_UNAVAILABLE: 'Không đọc được thư mục nạp trên máy chủ. Báo người vận hành kiểm thư mục. Chưa ghi gì.',
   } as Record<string, string>,
   issues: {
@@ -457,6 +458,7 @@ export const en: typeof vi = {
     ERP_BAD_RESPONSE: 'The ERP returned invalid data (error, redirect, corrupted file or not an Excel file). Nothing was written.',
     ERP_AUTH_REJECTED: 'The ERP rejected the access key of this source. Ask an administrator to check it. Nothing was written.',
     ERP_GATEWAY_AUTH_REJECTED: 'The Cloudflare Access security gateway denied access to the ERP. Ask an administrator to check the Service Token and the Service Auth policy. Nothing was written.',
+    ERP_REJECTED: 'The ERP refused to create the TO under its business rules. The request stays open and no TO exists.',
     FOLDER_UNAVAILABLE: 'Cannot read the import folder on the server. Ask the operator to check it. Nothing was written.',
   } as Record<string, string>,
   issues: {

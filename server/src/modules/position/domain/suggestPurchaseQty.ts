@@ -1,6 +1,6 @@
 // Gợi ý mua của một cặp tại ngày chốt (FEATURE-08, TASK-029): nơi duy nhất tính lượng gợi ý (DEC-04); frontend không tính lại.
 // BR-25: DOI < Critical → 10 ngày tiêu hao; Critical ≤ DOI ≤ Warning → 8 ngày; còn lại 0. Mốc là CriticalDays, WarningDays
-// của cfg_System (không theo ghi đè của cặp), so trên DOI chưa làm tròn. BR-25a: trừ PO chưa giao và đề nghị đang SENT; BR-62: trừ thêm đề nghị điều chuyển đang SENT đến cặp.
+// của cfg_System (không theo ghi đè của cặp), so trên DOI chưa làm tròn. BR-25a (sửa bởi Q-110): trừ PO chưa giao, đề nghị đang SENT, đề nghị điều chuyển SENT đến cặp (BR-62), TO Created có ngày xuất dự kiến đến cặp (BR-69) và hàng đang đi đường đến cặp (BR-20).
 import { round } from './calculatePosition.js';
 
 /** Số ngày tiêu hao gợi ý mua theo BR-25. */
@@ -21,6 +21,10 @@ export interface SuggestPurchaseInput {
   sentKg: number;
   /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62). */
   transferInboundKg: number;
+  /** Tổng TO Created có ngày xuất dự kiến đến cặp (BR-69). */
+  plannedTransferInKg: number;
+  /** Hàng đang đi đường đến cặp (BR-20, Q-110). */
+  inTransitKg: number;
 }
 
 export interface PurchaseSuggestion {
@@ -28,7 +32,7 @@ export interface PurchaseSuggestion {
   coverDays: number;
   /** Lượng BR-25 = số ngày × tiêu hao/ngày, kg nguyên (BR-01a). */
   baseKg: number;
-  /** max(0, lượng BR-25 − PO chưa giao − đang SENT − điều chuyển SENT đến), kg nguyên (BR-25a, BR-62). */
+  /** max(0, lượng BR-25 − PO chưa giao − đang SENT − điều chuyển SENT đến − TO Created đến − đi đường), kg nguyên (BR-25a, BR-62, Q-110). */
   suggestedKg: number;
 }
 
@@ -42,6 +46,6 @@ export function coverDaysFor(doiExact: number | null, criticalDays: number, warn
 export function suggestPurchaseQty(input: SuggestPurchaseInput): PurchaseSuggestion {
   const coverDays = input.dailyKg > 0 ? coverDaysFor(input.doiExact, input.criticalDays, input.warningDays) : 0;
   const baseKg = round(coverDays * input.dailyKg, 0);
-  const suggestedKg = Math.max(0, baseKg - input.poPendingKg - input.sentKg - input.transferInboundKg);
+  const suggestedKg = Math.max(0, baseKg - input.poPendingKg - input.sentKg - input.transferInboundKg - input.plannedTransferInKg - input.inTransitKg);
   return { coverDays, baseKg, suggestedKg };
 }

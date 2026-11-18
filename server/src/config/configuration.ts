@@ -68,6 +68,8 @@ export interface ErpSourceIssue {
 export interface ErpConfig {
   sources: ErpSourceConfig[];
   timeoutMs: number;
+  /** ERP_WRITE_SOURCE: mã MỘT nguồn được phép ghi (Q-116). null = chưa đặt; trống hoặc không khớp nguồn nào thì từ chối ghi, không tự chọn nguồn đầu. */
+  writeSourceId: string | null;
 }
 
 export const MAX_ERP_SOURCES = 5;
@@ -145,7 +147,15 @@ export function parseErpSources(env: Env): ErpSourceConfig[] {
 }
 
 function erpOf(env: Env): ErpConfig {
-  return { sources: parseErpSources(env), timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
+  return { sources: parseErpSources(env), timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS), writeSourceId: env.ERP_WRITE_SOURCE?.trim().toLowerCase() || null };
+}
+
+/** Nguồn bị bỏ + ERP_WRITE_SOURCE không khớp nguồn hợp lệ nào (Q-116): chỉ báo ở log lúc khởi động, không ghi giá trị biến; server vẫn chạy và từ chối ghi. */
+function erpIssuesOf(env: Env): ErpSourceIssue[] {
+  const { sources, issues } = parseErpSourcesDetailed(env);
+  const writeSourceId = env.ERP_WRITE_SOURCE?.trim().toLowerCase() || null;
+  if (writeSourceId === null || sources.some((s) => s.id === writeSourceId)) return issues;
+  return [...issues, { id: 'ERP_WRITE_SOURCE', reason: 'không khớp nguồn ERP hợp lệ nào, V3 từ chối ghi sang ERP' }];
 }
 
 export interface AppConfig {
@@ -241,7 +251,7 @@ export function loadConfig(env: Env): AppConfig {
     auth: authOf(env, nodeEnv),
     importRawDir: env.IMPORT_RAW_DIR?.trim() || DEFAULT_IMPORT_RAW_DIR,
     erp: erpOf(env),
-    erpIssues: parseErpSourcesDetailed(env).issues,
+    erpIssues: erpIssuesOf(env),
     webDistDir: env.WEB_DIST_DIR?.trim() || null,
     database: {
       configured: host !== '' && user !== '' && password !== '',

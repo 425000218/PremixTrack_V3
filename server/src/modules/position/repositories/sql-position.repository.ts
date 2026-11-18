@@ -1,12 +1,14 @@
 // Lớp 3: đọc dữ liệu thô của vị thế qua usp_Position_ListSnapshotDates và usp_Position_LoadSnapshot (GV-03), tham số khai kiểu.
 // Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
-// Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô (13 → 15); tập 16 là tổng đề nghị điều chuyển SENT đến cặp, không chọn trong SQL.
-// Thứ tự 16 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
+// Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô (13 → 15); tập 16 là tổng đề nghị điều chuyển SENT đến cặp, không chọn trong SQL;
+// tập 17 là TO Created có ngày xuất dự kiến (BR-69), mỗi dòng gắn vào cặp nhà máy cho và cặp nhà máy nhận. Ngày về P + L tính ở domain/projectStock.ts (G3).
+// Thứ tự 17 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
 import { selectForecast } from '../domain/forecastSelection.js';
+import type { PlannedTransferLine } from '../domain/projectStock.js';
 import {
   type DemandOverrideRecord,
   type LastSupplier,
@@ -59,9 +61,12 @@ function toConfig(row: Row | undefined): SystemConfig {
   };
 }
 
-/** Ghép 16 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C. */
-export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapshot {
-  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections, transferInbound] = sets;
+/**
+ * Ghép 17 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C.
+ * `transferLeadDays` = L hiện hành của cfg_System (Q-117 c), chỉ dùng cho dòng tập 17.
+ */
+export function toSnapshot(sets: Row[][], snapshotDate: string, transferLeadDays = 0): PositionSnapshot {
+  const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections, transferInbound, plannedTransfers] = sets;
 
   const forecastVersions = (fcVersions ?? []).map((r) => ({ factoryId: Number(r.FactoryID), versionDate: requiredDate(r.VersionDate) }));
   const forecastRows = (fcRows ?? []).map((r) => ({
@@ -125,6 +130,17 @@ export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapsho
   // Tập 16 (BR-62): tổng đề nghị điều chuyển SENT đến từng cặp; SP đã cộng, ở đây chỉ chuyển sang map.
   const inboundKg = new Map<string, number>();
   for (const r of transferInbound ?? []) inboundKg.set(pairKey(r.FactoryID, r.MaterialID), Number(r.SentQtyKg));
+  // Tập 17 (BR-69): một TO thuộc về hai cặp, cặp nhà máy cho (OUT) và cặp nhà máy nhận (IN).
+  const plannedLines = new Map<string, PlannedTransferLine[]>();
+  const addPlanned = (factoryId: unknown, r: Row, direction: PlannedTransferLine['direction']) => {
+    const k = pairKey(factoryId, r.MaterialID);
+    const line: PlannedTransferLine = { transferNumber: String(r.TransferNumber), direction, plannedShipDate: requiredDate(r.PlannedShipDate), qtyKg: Number(r.TransferQtyKg), leadDays: transferLeadDays };
+    plannedLines.set(k, [...(plannedLines.get(k) ?? []), line]);
+  };
+  for (const r of plannedTransfers ?? []) {
+    addPlanned(r.FromFactoryID, r, 'OUT');
+    addPlanned(r.ToFactoryID, r, 'IN');
+  }
   const lastSuppliers = new Map<string, LastSupplier>();
   for (const r of suppliers ?? []) {
     lastSuppliers.set(pairKey(r.FactoryID, r.MaterialID), {
@@ -175,6 +191,7 @@ export function toSnapshot(sets: Row[][], snapshotDate: string): PositionSnapsho
         deliveryPlans: planLines.get(k) ?? [],
         lastSupplier: lastSuppliers.get(k) ?? null,
         transferInboundKg: inboundKg.get(k) ?? 0,
+        plannedTransfers: plannedLines.get(k) ?? [],
       };
     }),
   };
@@ -196,7 +213,10 @@ export class SqlPositionRepository implements PositionRepository {
       MaterialID: { type: sql.Int, value: filter.materialId ?? null },
       OnlyUserID: { type: sql.Int, value: filter.onlyUserId },
     };
-    const sets = await this.procedures.queryMulti('usp_Position_LoadSnapshot', params);
-    return toSnapshot(sets as unknown as Row[][], snapshotDate);
+    const sets = (await this.procedures.queryMulti('usp_Position_LoadSnapshot', params)) as unknown as Row[][];
+    // Tập 1 của SP không có TransferLeadDays và SP đã chốt ở T2: đọc riêng, chỉ khi thật sự có TO Created cần tính ngày về.
+    const hasPlanned = (sets[16]?.length ?? 0) > 0;
+    const config = hasPlanned ? await this.procedures.query<{ TransferLeadDays: number }>('usp_Config_Get') : [];
+    return toSnapshot(sets, snapshotDate, Number(config[0]?.TransferLeadDays ?? 0));
   }
 }

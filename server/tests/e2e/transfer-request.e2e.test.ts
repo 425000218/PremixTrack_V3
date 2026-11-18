@@ -32,14 +32,14 @@ import { PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK
 import { XlsxRequestWorkbookBuilder } from '../../src/modules/purchase-request/infrastructure/excel/request-workbook.js';
 import { PURCHASE_REQUEST_CONTROLLERS, PURCHASE_REQUEST_SERVICES } from '../../src/modules/purchase-request/purchase-request.module.js';
 import { XlsxTransferWorkbookBuilder } from '../../src/modules/transfer-request/infrastructure/excel/transfer-workbook.js';
-import { TRANSFER_REQUEST_REPOSITORY, TRANSFER_WORKBOOK_BUILDER } from '../../src/modules/transfer-request/ports.js';
+import { ERP_TRANSFER_GATEWAY, TRANSFER_REQUEST_REPOSITORY, TRANSFER_WORKBOOK_BUILDER } from '../../src/modules/transfer-request/ports.js';
 import { TRANSFER_REQUEST_CONTROLLERS, TRANSFER_REQUEST_SERVICES } from '../../src/modules/transfer-request/transfer-request.module.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, FakeRefreshTokenRepository, RecordingAuditWriter } from '../support/authFakes.js';
 import { FakeConfigRepository } from '../support/configFakes.js';
 import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, FakePositionRepository, fixturePairs } from '../support/positionFakes.js';
 import { FakePurchaseNeedRepository } from '../support/purchaseNeedFakes.js';
 import { FakePurchaseRequestRepository } from '../support/purchaseRequestFakes.js';
-import { FakeTransferRequestRepository, TransferAwarePositionRepository, type FakeTrackedPair } from '../support/transferRequestFakes.js';
+import { FakeTransferRequestRepository, NotConfiguredErpGateway, TransferAwarePositionRepository, type FakeTrackedPair } from '../support/transferRequestFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-tr-abcdefghij';
@@ -230,6 +230,7 @@ beforeAll(async () => {
       GetSystemConfigService,
       { provide: TRANSFER_REQUEST_REPOSITORY, useValue: transfers },
       { provide: TRANSFER_WORKBOOK_BUILDER, useClass: XlsxTransferWorkbookBuilder },
+      { provide: ERP_TRANSFER_GATEWAY, useValue: new NotConfiguredErpGateway() },
       { provide: PURCHASE_REQUEST_REPOSITORY, useValue: purchases },
       { provide: PURCHASE_NEED_REPOSITORY, useValue: new FakePurchaseNeedRepository([], assigned) },
       { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
@@ -586,7 +587,7 @@ describe('GET /transfer-requests (AC-SUP-13.9)', () => {
     expect(Object.keys(row).sort()).toEqual(
       [
         'transferRequestId', 'requestCode', 'requestDate', 'fromFactoryId', 'fromFactoryCode', 'fromFactoryName', 'toFactoryId', 'toFactoryCode', 'toFactoryName',
-        'materialId', 'materialCode', 'materialName', 'requestedQtyKg', 'needByDate', 'requestStatus', 'matchedTransferNumber', 'createdByName', 'createdAt',
+        'materialId', 'materialCode', 'materialName', 'requestedQtyKg', 'needByDate', 'requestStatus', 'matchedTransferNumber', 'createdByName', 'createdAt', 'plannedShipDate', 'defaultPlannedShipDate',
       ].sort(),
     );
   });
