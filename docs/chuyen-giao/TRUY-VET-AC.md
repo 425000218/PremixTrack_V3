@@ -138,6 +138,31 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-14.28 | AC-POS-01.29, AC-POS-01.33 | Đo trình duyệt T4: cùng API giả, chiều cao khung bằng đúng bản `dev` ở 1536 × 730 và 375 × 812, VI và EN (chênh 0 px). Đo trên dữ liệu production: `NOT_RUN`, làm ở T5 | Một phần (không tăng chiều cao; chờ số đo production ở T5) |
 | SUP-14.29 | G2, G3, G7 | `unit/transferRequestErpSqlContract.test.ts` "AC-SUP-14.29" (migration, schema, ERD, baseline, quy ước SP, một transaction: PASS); `unit/schemaBaseline.test.ts`, `unit/sqlGuards.test.ts`; `db/transferRequestErp.db.test.ts` "AC-SUP-14.29" (trên DB thật; viết, **chưa chạy**) | Test tĩnh đạt, `test:db` NOT_RUN chờ chủ dự án chạy |
 | SUP-14.30 | BR-25a, BR-61, BR-62, BR-69, BR-20, G4, Q-110 | `unit/transferToDomain.test.ts` "AC-SUP-14.30" | API xong (T3) |
+| SUP-15.1 | BR-63, BR-64, BR-71, BR-72 | — | Chưa code. Phải có: e2e, test giao diện, đi thử trình duyệt |
+| SUP-15.2 | BR-71, BR-72 | — | Chưa code. Phải có: e2e, test giao diện, đi thử trình duyệt |
+| SUP-15.3 | BR-71, BR-72, BR-73, G4 | — | Chưa code. Phải có: domain (đáp án tính tay), e2e |
+| SUP-15.4 | BR-71 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.5 | BR-72, G4 | — | Chưa code. Phải có: domain, e2e |
+| SUP-15.6 | BR-72, G3 | — | Chưa code. Phải có: e2e |
+| SUP-15.7 | BR-03, BR-69, BR-72, G3, G4 | — | Chưa code. Phải có: domain (đáp án tính tay) |
+| SUP-15.8 | BR-73 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.9 | BR-53, BR-73 | — | Chưa code. Phải có: e2e, `test:db` (nhật ký trong transaction) |
+| SUP-15.10 | BR-10, BR-73, G4, Q-121 | — | Chưa code. Phải có: domain (đáp án tính tay) |
+| SUP-15.11 | BR-72 | — | Chưa code. Phải có: domain, e2e, test giao diện |
+| SUP-15.12 | BR-72, Q-120 | — | Chưa code. Phải có: e2e, `test:db` (kiểm giữ chỗ) |
+| SUP-15.13 | BR-71 | — | Chưa code. Phải có: e2e |
+| SUP-15.14 | BR-63, BR-64 | — | Chưa code. Phải có: domain, e2e |
+| SUP-15.15 | BR-66, G5 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.16 | BR-66, G5 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.17 | BR-60, BR-62, BR-66, BR-72, G4 | — | Chưa code. Phải có: domain (đáp án tính tay), e2e |
+| SUP-15.18 | BR-67 → BR-70, Q-115 | — | Chưa code. Phải có: e2e |
+| SUP-15.19 | BR-60, BR-61, Q-079 | Test hiện có của AC-SUP-13.1, .2, .4 phải tiếp tục đạt | Chưa code. Phải có: e2e hồi quy |
+| SUP-15.20 | BR-72, Q-122 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.21 | US-ALL-04 | — | Chưa code. Phải có: test giao diện, đi thử VI và EN |
+| SUP-15.22 | US-ALL-05 | — | Chưa code. Phải có: đo trình duyệt 375, 768, 1280, 1536 px, sáng và tối |
+| SUP-15.23 | AC-POS-01.29, AC-POS-01.33, Q-123 | — | Chưa code. Phải có: đo trình duyệt so với `dev` |
+| SUP-15.24 | G3 | — | Chưa code. Phải có: test quét mã nguồn giao diện |
+| SUP-15.25 | G2, G3, G7, Q-120 | — | Chưa code. Phải có: test SQL tĩnh, `test:db` |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |

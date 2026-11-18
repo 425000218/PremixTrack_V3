@@ -28,6 +28,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
 | UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Có: API (TR-API) và giao diện (TR-UI, 17/11/2026); kiểm production sau deploy |
 | UF-18 | Đồng ý đề nghị điều chuyển để tạo TO | SUP-14 | mục 13 | Đã code API và giao diện (T3, T4), chờ chạy đầu cuối ở T5 |
+| UF-19 | Chuyển hàng chủ động từ chi tiết cặp | SUP-15 | mục 14 | Chưa code, chờ chủ dự án duyệt AC |
 
 Story không có flow riêng và lý do:
 
@@ -404,3 +405,33 @@ flowchart TD
 ```
 
 Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
+
+## 14. UF-19 Chuyển hàng chủ động từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)
+
+Chủ dự án chốt hướng 19/11/2026, **chưa code, chờ duyệt AC**. Điểm vào: nút "Chuyển hàng" ở chi tiết cặp, mọi mức. Sau khi tạo đề nghị SENT, đi tiếp UF-18 từ bước chọn Hủy hoặc Đồng ý.
+
+```mermaid
+flowchart TD
+  A(["Mở chi tiết cặp ở bất kỳ mức nào"]) --> B{"Có transfer-request.create và phạm vi ALL?"}
+  B -- "Không" --> C["Không có nút Chuyển hàng; API 403"] --> Z1(["Kết thúc"])
+  B -- "Có" --> D["Bấm Chuyển hàng; server trả các nhà máy đang theo dõi nguyên liệu kèm trần ở ngày chốt mới nhất"]
+  D --> E{"Có nhà máy khác đang theo dõi?"}
+  E -- "Không" --> F["Báo không có nhà máy khác, không cho đi tiếp"] --> Z1
+  E -- "Có" --> G["Chọn Chuyển đi hoặc Nhận về, chọn nhà máy còn lại"]
+  G --> H{"Trần của nhà máy cho lớn hơn 0?"}
+  H -- "Không" --> I["Hiện tối đa 0 kg, khóa nút đi tiếp"] --> G
+  H -- "Có" --> J["Nhập số kg, ngày cần; xem tóm tắt và xác nhận"]
+  J --> K{"Server tính lại: dữ liệu hợp lệ, không vượt trần?"}
+  K -- "Không" --> L["400 kèm lý do và số kg tối đa, không ghi"] --> J
+  K -- "Có" --> M{"Còn lại dưới mức giữ và chưa có cờ xác nhận?"}
+  M -- "Có" --> N["400 kèm số liệu; hộp cảnh báo yêu cầu đánh dấu xác nhận"]
+  N -- "Không xác nhận" --> J
+  N -- "Xác nhận" --> O["Gửi lại với confirmBelowWarning = true"] --> K
+  M -- "Không" --> P{"Tổng SENT đi từ cặp còn đúng như lúc tính trần?"}
+  P -- "Không" --> Q["409 số liệu vừa đổi, không ghi; tải lại trần"] --> D
+  P -- "Có" --> R["Trong một transaction: tạo đề nghị SENT, ghi nhật ký"]
+  R --> S["Chuyển sang tab Đề nghị điều chuyển, làm nổi dòng vừa tạo"]
+  S --> T["Đi tiếp UF-18: Hủy hoặc Đồng ý tạo TO"] --> Z2(["Kết thúc"])
+```
+
+Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`). Bước kiểm tổng SENT phụ thuộc Q-120.
