@@ -3,7 +3,7 @@ import { BRAND } from '../../theme/brand.config';
 export const vi = {
   appName: BRAND.name,
   pageTitle: `${BRAND.name} — Theo dõi tồn kho premix`,
-  brandSubtitle: 'Quản lý nguyên liệu Premix',
+  brandSubtitle: 'Nguyên liệu Premix',
   tagline: 'Theo dõi tồn kho, đặt hàng nguyên liệu premix',
   cancel: 'Hủy',
   close: 'Đóng',
@@ -56,7 +56,7 @@ export const vi = {
 export const en: typeof vi = {
   appName: BRAND.name,
   pageTitle: `${BRAND.name} — Premix inventory tracking`,
-  brandSubtitle: 'Premix material management',
+  brandSubtitle: 'Premix materials',
   tagline: 'Premix inventory tracking and material ordering',
   cancel: 'Cancel',
   close: 'Close',

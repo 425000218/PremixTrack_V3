@@ -8,7 +8,7 @@ import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Button } from '../ui/Button';
-import { KeyRound, ShieldCheck, Users } from 'lucide-react';
+import { KeyRound, LayoutGrid, ShieldCheck } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { StatCard } from '../ui/StatCard';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
@@ -221,11 +221,11 @@ export function RolesPage() {
         </div>
       )}
 
-      {catalog && allRoles.length > 0 && (
+      {catalog && meta && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="roles-stats">
-          <StatCard icon={ShieldCheck} label={t.roles.stat.roles} value={fmt.int(allRoles.length)} />
-          <StatCard icon={KeyRound} label={t.roles.stat.permissions} value={fmt.int(catalog.permissions.length)} hint={`${catalog.groups.length} ${t.roles.stat.permissionGroups}`} />
-          <StatCard icon={Users} label={t.roles.stat.assignments} value={fmt.int(allRoles.reduce((n, r) => n + r.userCount, 0))} hint={t.roles.stat.assignmentsHint} />
+          <StatCard icon={ShieldCheck} label={t.roles.stat.roles} value={fmt.int(meta.totalItems)} hint={t.roles.stat.rolesHint} />
+          <StatCard icon={KeyRound} label={t.roles.stat.permissions} value={fmt.int(catalog.permissions.length)} />
+          <StatCard icon={LayoutGrid} label={t.roles.stat.permissionGroups} value={fmt.int(catalog.groups.length)} />
         </div>
       )}
 

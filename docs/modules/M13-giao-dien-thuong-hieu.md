@@ -101,3 +101,16 @@ Nguồn: bản FE `components/QuickSearch.tsx` (chỉ đọc). Story, AC: US-LAY
 
 - Bố cục: từ 1024px ô 256px kèm nhãn phím; dưới 1024px nút biểu tượng ≥ 40px mở ô phủ hàng breadcrumb; thanh trên giữ 52px một hàng, không cuộn ngang ở 375/768/1280px (`AC-LAY-05.1`, `AC-ALL-07.6`).
 - Test phải có (tên ca chứa mã AC): `filterQuickSearch` (VI, EN, không dấu, rỗng, không kết quả, thứ tự), danh sách theo quyền (VIEWER không có màn quản trị), nhãn VI/EN cân bằng khóa (`i18nMessages`), quét tĩnh (không API, không kho trình duyệt), `brandTokens` vẫn qua.
+
+## Sửa 18/11/2026: áp giao diện bản mẫu (chủ dự án duyệt; AC-ALL-06.27 → .31)
+
+Nguồn: bản mẫu https://claude.ai/artifact/1dq89MJdX3wDkAZ8HR2WuZ, giữ ba màu thương hiệu V3. Chỉ phía client; không API, SP, schema, quyền. Thay đổi so với các mục trên:
+
+| Việc | Chi tiết |
+|---|---|
+| Hình dáng | Thay "phẳng, bo 4px, không bóng" (mục Phẳng) bằng token: bo `card` 12px, `control` 8px, `chip` 6px, `pill`; bóng `shadow-card`, `shadow-lift`; thang cũ trỏ về vai trò. Quầng sáng nền `--page-glow` là gradient duy nhất. AC-ALL-06.5 sửa theo. |
+| Một nơi cấu hình | `theme/brand.config.ts` (tên, logo); chữ VI/EN ở `i18n/messages/common.ts`; hướng dẫn `docs/operations/doi-thuong-hieu.md`. |
+| Biểu tượng | `lucide-react` (đã ở danh sách duyệt) thay SVG tự viết ở thanh bên, mức cảnh báo, thẻ số liệu; bỏ câu "không thêm lucide-react" ở mục Sidebar. |
+| Khung | Thanh bên: mục chọn tô xanh đặc (bỏ vạch đỏ), nhãn nhóm nhỏ giãn chữ, phụ đề dưới tên; nền trang quầng sáng; đổi màn hiện dần; thanh trên giữ 52px (AC-LAY-02.1). |
+| Ba màn | Bảng điều khiển (ô mức dạng thẻ trắng + ô biểu tượng), Vị thế, Phân quyền (thêm hàng thẻ số liệu). Không thêm biểu đồ tròn "Cơ cấu mức" của bản mẫu vì ngoài đặc tả (G6). |
+| Còn lại | Trần AC-POS-01.29 (≤ 1500px) và .33 (≤ 1750px) chưa tái hiện được trên dữ liệu giả: xem mô tả PR. |
