@@ -449,13 +449,15 @@ export const FORECAST_VERSION_REPOSITORY = Symbol('ForecastVersionRepository');
 
 /** B3 (AC-SUP-04.8 → .12): ERP giả lập MOCK_SV. Chỉ biết ngày và loại; địa chỉ, khóa nằm trong cấu hình của lớp hạ tầng. */
 export interface ErpExportPort {
+  /** Mô tả nguồn (không có khóa): id, nhãn, địa chỉ gốc (chỉ để đưa vào chi tiết kết nối cho người có quyền), host:cổng. */
+  describe(): { id: string; label: string; baseUrl: string | null; host: string | null };
   isConfigured(): boolean;
   /** host:cổng của ERP để hiện ở giao diện; null = chưa cấu hình. */
   hostLabel(): string | null;
   health(): Promise<boolean>;
-  list(date: string): Promise<import('./domain/erpExports.js').ErpExportEntry[]>;
+  list(date: string, trace?: import('./domain/erpExports.js').ErpCallRecord[]): Promise<import('./domain/erpExports.js').ErpExportEntry[]>;
   /** Tải một file; ném lỗi 413/502/504 theo AC-SUP-04.12; đã đối chiếu SHA-256 với `expected`. */
-  download(date: string, type: string, expected: { size: number; sha256: string }): Promise<Uint8Array>;
+  download(date: string, type: string, expected: { size: number; sha256: string }, trace?: import('./domain/erpExports.js').ErpCallRecord[]): Promise<Uint8Array>;
 }
 
 export const ERP_EXPORT_CLIENT = Symbol('ErpExportPort');

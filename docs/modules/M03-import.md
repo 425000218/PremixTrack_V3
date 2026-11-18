@@ -92,8 +92,8 @@ Story/AC: `US-SUP-04`, `AC-SUP-04.16 → .23`. BR: BR-15, BR-15d, BR-15e, BR-17,
 
 **Test phải có (tên ca mang mã AC):** `AC-SUP-04.18`: `..`, đường dẫn tuyệt đối, thư mục ngày là symlink ra ngoài, file symlink (dùng thư mục tạm của test; ca symlink bỏ qua khi hệ điều hành không cho tạo); `AC-SUP-04.19`: file lạ, `~$`, `.xls`, quá 20 MB, không phải ZIP, hai file cùng loại; `AC-SUP-04.20`: thiếu thư mục (404), thiếu loại, ngày sai, gốc không đọc được; `AC-SUP-04.17`: ghi đi qua `ImportDailySetService`, checksum lệch → 409; `AC-SUP-04.21`: 401/403 trước mọi lần đọc đĩa; `AC-SUP-04.22`: sau xem trước và ghi, thư mục ngày không đổi (liệt kê, kích thước, thời gian sửa), thư mục `ONHAND/`, `_tmp/` không vào danh sách. Giao diện: logic thuần; đo 375/768/1280, Sáng/Tối, VI/EN.
 
-## 14. Đề xuất B3b chọn nguồn ERP từ danh sách và "Chi tiết kết nối" (`ĐỀ XUẤT 18/11/2026`, chờ chủ dự án duyệt; Q-101, Q-102, Q-103)
-Chưa code. Story/AC: `US-SUP-04`, `AC-SUP-04.24 → .31` (`.29` sửa `AC-SUP-04.11`). BR: như B3 (mục 12). Quyền: `import.run` (phạm vi `ALL`) cho lấy và nạp; `system-config.edit` (ADMIN) cho "Chi tiết kết nối" (Q-101: chưa có `system-config.view`, không thêm mã). Không đổi SP, schema.
+## 14. Đề xuất B3b chọn nguồn ERP từ danh sách và "Chi tiết kết nối" (`ĐÃ DUYỆT 18/11/2026`; Q-101 → Q-103 `CONFIRMED`)
+Story/AC: `US-SUP-04`, `AC-SUP-04.24 → .31` (`.29` sửa `AC-SUP-04.11`). BR: như B3 (mục 12). Quyền: `import.run` (phạm vi `ALL`) cho lấy và nạp; `system-config.edit` (ADMIN) cho "Chi tiết kết nối" (Q-101: chưa có `system-config.view`, không thêm mã). Không đổi SP, schema.
 
 **Giao hai bước (Q-103):** (a) chi tiết kết nối với nguồn mặc định duy nhất; (b) nhiều nguồn + ô chọn. Một PR, hai commit theo thứ tự (a) rồi (b); cắt (b) nếu không kịp đóng băng 20/11.
 

@@ -633,6 +633,20 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums(), confirmBackfill: true }).expect(201);
   });
 
+  it('AC-SUP-04.27, .28: ADMIN (system-config.edit) thấy connection ở xem trước và ghi; PLANNER không có trường connection; không có khóa hay header', async () => {
+    const adminPrev = await post(ERP_PREVIEW, 'admin', { date: D }).expect(200);
+    expect(adminPrev.body.data.connection).toMatchObject({ sourceId: 'default', label: 'ERP', baseUrl: 'http://erp.test:4100' });
+    expect(adminPrev.body.data.connection.calls).toHaveLength(6);
+    expect(adminPrev.body.data.connection.calls[0]).toMatchObject({ method: 'GET', path: `/api/erp/v1/exports?date=${D}`, status: 200 });
+    const plannerPrev = await post(ERP_PREVIEW, 'planner', { date: D }).expect(200);
+    expect('connection' in plannerPrev.body.data).toBe(false);
+    const adminCommit = await post(ERP_COMMIT, 'admin', { date: D, checksums: checksums() }).expect(201);
+    expect(adminCommit.body.data.connection.calls).toHaveLength(6);
+    const plannerCommit = await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums() }).expect(201);
+    expect('connection' in plannerCommit.body.data).toBe(false);
+    expect(JSON.stringify([adminPrev.body, adminCommit.body])).not.toMatch(/x-api-key|apikey|api_key/i);
+  });
+
   it('AC-SUP-04.12: ERP lỗi → 502, chưa cấu hình → 503; thông báo chung, thân phản hồi không lộ khóa hay địa chỉ', async () => {
     const { BadGatewayError } = await import('../../src/common/errors.js');
     fakes.erp.failDownload = new BadGatewayError('ERP trả lỗi');

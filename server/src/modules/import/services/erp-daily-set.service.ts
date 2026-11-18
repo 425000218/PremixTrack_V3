@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { BadGatewayError, ServiceUnavailableError } from '../../../common/errors.js';
 import type { SessionUser } from '../../auth/ports.js';
-import { checkErpListing, ERP_TYPES, ERP_TYPE_TO_DAILY_SET, validateErpDate, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
+import { checkErpListing, ERP_CONNECTION_PERMISSION, ERP_TYPES, ERP_TYPE_TO_DAILY_SET, validateErpDate, type ErpCallRecord, type ErpConnection, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
 import { ERP_EXPORT_CLIENT, type ErpExportPort } from '../ports.js';
 import type { UploadedXlsx } from './daily-set-analyzer.js';
 import { assertSameAsPreview } from './daily-set-source.js';
@@ -29,12 +29,17 @@ export interface ErpFileView {
 
 export interface ErpDailySetPreview extends DailySetPreview {
   erp: { date: string; files: ErpFileView[] };
+  /** Chỉ có khi người gọi có system-config.edit (AC-SUP-04.27); người khác: KHÔNG có trường này. */
+  connection?: ErpConnection;
 }
+
+export type ErpImportResult = ImportDailySetResult & { connection?: ErpConnection };
 
 interface Fetched {
   date: string;
   files: UploadedXlsx[];
   entries: Map<ErpType, ErpExportEntry>;
+  calls: ErpCallRecord[];
 }
 
 @Injectable()
@@ -56,15 +61,23 @@ export class ErpDailySetService {
     requireAllFactoriesScope(input.user, 'bộ file ngày chốt'); // 403 trước mọi lời gọi ra ngoài
     const got = await this.fetchSet(input.date);
     const preview = await this.previewer.execute({ user: input.user, files: got.files });
-    return { ...preview, erp: { date: got.date, files: [...got.entries.values()].map(({ type, fileName, size, sha256 }) => ({ type, fileName, size, sha256 })) } };
+    return { ...preview, erp: { date: got.date, files: [...got.entries.values()].map(({ type, fileName, size, sha256 }) => ({ type, fileName, size, sha256 })) }, ...this.connectionOf(input.user, got) };
   }
 
-  async import(input: { user: SessionUser; ipAddress: string | null; date: unknown; confirmBackfill: boolean; checksums: unknown }): Promise<ImportDailySetResult> {
+  async import(input: { user: SessionUser; ipAddress: string | null; date: unknown; confirmBackfill: boolean; checksums: unknown }): Promise<ErpImportResult> {
     requireAllFactoriesScope(input.user, 'bộ file ngày chốt');
     const got = await this.fetchSet(input.date);
     // Q-094: bộ file vừa tải phải đúng bộ đã xem trước, nếu không người dùng ghi thứ họ chưa xem.
     assertSameAsPreview(input.checksums, new Map<ErpType, string>([...got.entries].map(([type, e]) => [type, e.sha256])), ERP_TYPES, 'ERP');
-    return this.importer.execute({ user: input.user, ipAddress: input.ipAddress, files: got.files, confirmBackfill: input.confirmBackfill, source: 'ERP_API' });
+    const result = await this.importer.execute({ user: input.user, ipAddress: input.ipAddress, files: got.files, confirmBackfill: input.confirmBackfill, source: 'ERP_API' });
+    return { ...result, ...this.connectionOf(input.user, got) };
+  }
+
+  /** AC-SUP-04.27: chi tiết kết nối CHỈ cho người có system-config.edit, kiểm ở server; không có quyền → không có trường. */
+  private connectionOf(user: SessionUser, got: Fetched): { connection?: ErpConnection } {
+    if (!user.permissions.includes(ERP_CONNECTION_PERMISSION)) return {};
+    const d = this.erp.describe();
+    return { connection: { sourceId: d.id, label: d.label, baseUrl: d.baseUrl ?? '', calls: got.calls } };
   }
 
   /** Liệt kê rồi tải từng file có mặt (loại thiếu để bộ phân tích báo BR-17, AC-SUP-04.13). */
@@ -73,14 +86,15 @@ export class ErpDailySetService {
     if (!this.erp.isConfigured()) {
       throw new ServiceUnavailableError('Chưa cấu hình kết nối ERP');
     }
-    const { byType, problems } = checkErpListing(await this.erp.list(date));
+    const calls: ErpCallRecord[] = [];
+    const { byType, problems } = checkErpListing(await this.erp.list(date, calls));
     if (problems.length > 0) throw new BadGatewayError(`ERP trả danh sách file không hợp lệ: ${problems.join('; ')}`);
     const files: UploadedXlsx[] = [];
     for (const type of Object.keys(ERP_TYPE_TO_DAILY_SET)) {
       const entry = byType.get(type);
       if (!entry) continue;
-      files.push({ fileName: entry.fileName, content: await this.erp.download(date, type, entry) });
+      files.push({ fileName: entry.fileName, content: await this.erp.download(date, type, entry, calls) });
     }
-    return { date, files, entries: byType };
+    return { date, files, entries: byType, calls };
   }
 }

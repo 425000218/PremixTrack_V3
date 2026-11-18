@@ -269,3 +269,37 @@ describe('AC-SUP-04.10: client không gửi được URL', () => {
     expect(client).toContain('AbortSignal.timeout');
   });
 });
+
+describe('AC-SUP-04.27, .28, .29: chi tiết kết nối chỉ cho người có system-config.edit', () => {
+  const admin: SessionUser = { ...planner, userId: 1, username: 'thu.admin', role: 'ADMIN', permissions: [...planner.permissions, 'system-config.edit'] };
+
+  it('AC-SUP-04.27: PLANNER (có import.run, thiếu system-config.edit) → phản hồi KHÔNG có trường connection (không phải rỗng), xem trước và ghi', async () => {
+    const s = setup();
+    expect(planner.permissions).not.toContain('system-config.edit');
+    const p = await s.service.preview({ user: planner, date: DATE });
+    expect('connection' in p).toBe(false);
+    const r = await s.service.import({ user: planner, ipAddress: null, date: DATE, confirmBackfill: false, checksums: checksumsOf(p) });
+    expect('connection' in r).toBe(false);
+  });
+
+  it('AC-SUP-04.28: người có system-config.edit → connection có sourceId, nhãn, địa chỉ gốc, 6 lời gọi (1 liệt kê + 5 tải) theo thứ tự; ghi cũng có', async () => {
+    const s = setup();
+    const p = await s.service.preview({ user: admin, date: DATE });
+    expect(p.connection).toMatchObject({ sourceId: 'default', label: 'ERP', baseUrl: 'http://erp.test:4100' });
+    expect(p.connection!.calls).toHaveLength(6);
+    expect(p.connection!.calls[0].path).toBe(`/api/erp/v1/exports?date=${DATE}`);
+    expect(p.connection!.calls.slice(1).map((c) => c.path.split('type=')[1])).toEqual(['ON_HAND', 'MOVEMENT', 'PO_PENDING', 'PO_RECEIPT', 'TRANSFER_ORDER']);
+    expect(p.connection!.calls.slice(1).every((c) => /^[0-9a-f]{64}$/.test(c.sha256 ?? ''))).toBe(true);
+    const r = await s.service.import({ user: admin, ipAddress: null, date: DATE, confirmBackfill: false, checksums: checksumsOf(p) });
+    expect(r.connection?.calls).toHaveLength(6);
+    expect(r.batches).toHaveLength(5); // kết quả nạp không đổi so với người không có quyền
+  });
+
+  it('AC-SUP-04.29: status không bao giờ chứa URL đầy đủ, kể cả với người có system-config.edit', async () => {
+    const s = setup();
+    for (const user of [planner, admin]) {
+      const st = JSON.stringify(await s.service.status(user));
+      expect(st).not.toMatch(/http:|https:|\/api\//);
+    }
+  });
+});

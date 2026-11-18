@@ -29,6 +29,10 @@ export interface AuthConfig {
 }
 
 export interface ErpConfig {
+  /** Mã nguồn (nguồn duy nhất của B3 là 'default'). */
+  id: string;
+  /** Nhãn hiển thị. */
+  label: string;
   /** ERP_BASE_URL đã chuẩn hóa (http/https, không user:pass, không query/hash, không dấu / cuối); null = chưa cấu hình hoặc sai dạng. */
   baseUrl: string | null;
   /** ERP_API_KEY; chỉ ở server, không bao giờ ra phản hồi, log, nhật ký. null = chưa đặt. */
@@ -54,7 +58,7 @@ export function normalizeErpBaseUrl(raw: string | undefined): string | null {
 
 function erpOf(env: Env): ErpConfig {
   const apiKey = env.ERP_API_KEY?.trim() || null;
-  return { baseUrl: apiKey === null ? null : normalizeErpBaseUrl(env.ERP_BASE_URL), apiKey, timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
+  return { id: 'default', label: 'ERP', baseUrl: apiKey === null ? null : normalizeErpBaseUrl(env.ERP_BASE_URL), apiKey, timeoutMs: intOf(env, 'ERP_TIMEOUT_MS', DEFAULT_ERP_TIMEOUT_MS) };
 }
 
 export interface AppConfig {

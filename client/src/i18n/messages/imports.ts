@@ -109,6 +109,13 @@ export const vi = {
       pulling: 'Đang lấy từ ERP…',
       unreachable: (host: string) => `ERP (${host}) chưa trả lời. Vẫn có thể thử lấy, hoặc nạp bằng file ở trên.`,
       notConfigured: 'Chưa cấu hình kết nối ERP trên server nên chưa lấy được dữ liệu từ ERP. Vẫn nạp được bằng file ở trên.',
+      connection: {
+        title: 'Chi tiết kết nối',
+        source: 'Nguồn',
+        baseUrl: 'Địa chỉ gốc',
+        callsHint: (n: string) => `${n} lời gọi của lần xem trước hoặc ghi vừa chạy (không có khóa, header hay nội dung trả về):`,
+        col: { method: 'Phương thức', path: 'Đường dẫn', status: 'Mã HTTP', ms: 'ms', size: 'Kích thước (byte)', sha256: 'SHA-256' },
+      },
       sourceNote: (host: string, d: string) => `Nguồn: ERP (${host}), ngày xuất ${d}. Khi ghi, hệ thống tải lại bộ file và chỉ ghi nếu nội dung đúng bản vừa xem trước.`,
     },
     folder: {
@@ -481,6 +488,13 @@ export const en: typeof vi = {
       pulling: 'Fetching from ERP…',
       unreachable: (host: string) => `The ERP (${host}) is not responding. You can still try, or upload files above.`,
       notConfigured: 'The ERP connection is not configured on the server, so data cannot be fetched from the ERP. You can still upload files above.',
+      connection: {
+        title: 'Connection details',
+        source: 'Source',
+        baseUrl: 'Base address',
+        callsHint: (n: string) => `${n} calls of the preview or write that just ran (no key, headers or response content):`,
+        col: { method: 'Method', path: 'Path', status: 'HTTP code', ms: 'ms', size: 'Size (bytes)', sha256: 'SHA-256' },
+      },
       sourceNote: (host: string, d: string) => `Source: ERP (${host}), export date ${d}. On write, the system downloads the set again and writes only if it is identical to the preview.`,
     },
     folder: {

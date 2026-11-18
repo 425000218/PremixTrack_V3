@@ -184,9 +184,28 @@ export interface ErpFile {
   sha256: string;
 }
 
+/** Một lời gọi tới ERP (chi tiết kết nối, AC-SUP-04.28): không header, không khóa, không thân phản hồi. */
+export interface ErpCall {
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  size: number;
+  sha256?: string;
+}
+
+/** Chỉ có trong phản hồi khi người gọi có system-config.edit (server quyết, AC-SUP-04.27). */
+export interface ErpConnection {
+  sourceId: string;
+  label: string;
+  baseUrl: string;
+  calls: ErpCall[];
+}
+
 /** Xem trước bộ file lấy từ ERP: như `DailySetPreview` kèm danh sách file ERP (dùng sha256 khi ghi, Q-094). */
 export interface ErpDailySetPreview extends DailySetPreview {
   erp: { date: string; files: ErpFile[] };
+  connection?: ErpConnection;
 }
 
 export async function getErpStatus(): Promise<ErpStatus> {
@@ -199,8 +218,8 @@ export async function previewErpDailySet(date: string): Promise<ErpDailySetPrevi
 }
 
 /** Ghi bộ file lấy từ ERP; `checksums` lấy từ bản xem trước, lệch → 409 (Q-094); `confirmBackfill` như BR-38. */
-export async function importErpDailySet(date: string, checksums: Record<string, string>, confirmBackfill: boolean): Promise<ImportDailySetResult> {
-  return (await apiRequest<ImportDailySetResult>('POST', '/imports/erp/daily-set', { body: { date, checksums, ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
+export async function importErpDailySet(date: string, checksums: Record<string, string>, confirmBackfill: boolean): Promise<ImportDailySetResult & { connection?: ErpConnection }> {
+  return (await apiRequest<ImportDailySetResult & { connection?: ErpConnection }>('POST', '/imports/erp/daily-set', { body: { date, checksums, ...(confirmBackfill ? { confirmBackfill: true } : {}) } })).data;
 }
 
 /** B2: một ngày có thư mục `<ddmmyy>` trên máy chủ (server liệt kê, 60 ngày mới nhất). */
