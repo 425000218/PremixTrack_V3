@@ -3,7 +3,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BadGatewayError, GatewayTimeoutError, PayloadTooLargeError, ServiceUnavailableError, ValidationError } from '../../src/common/errors.js';
+import { FailedDependencyError, PayloadTooLargeError, ValidationError } from '../../src/common/errors.js';
 import { normalizeErpBaseUrl, loadConfig } from '../../src/config/configuration.js';
 import type { ErpCallRecord } from '../../src/modules/import/domain/erpExports.js';
 import { ErpExportClient } from '../../src/modules/import/infrastructure/erp-export-client.js';
@@ -100,9 +100,9 @@ describe('AC-SUP-04.10: chống SSRF', () => {
     expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100/', ERP_API_KEY: 'k', ERP_TIMEOUT_MS: '3000' }).erp).toEqual({ sources: [{ id: 'default', label: 'ERP', baseUrl: 'http://erp:4100', apiKey: 'k' }], timeoutMs: 3000 });
   });
 
-  it('AC-SUP-04.10: chưa cấu hình → 503, không gọi ra ngoài', async () => {
-    await expect(client({ baseUrl: null }).list(DATE)).rejects.toBeInstanceOf(ServiceUnavailableError);
-    await expect(client({ apiKey: null }).list(DATE)).rejects.toBeInstanceOf(ServiceUnavailableError);
+  it('AC-SUP-04.10: chưa cấu hình → 424 ERP_NOT_CONFIGURED, không gọi ra ngoài', async () => {
+    await expect(client({ baseUrl: null }).list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
+    await expect(client({ apiKey: null }).list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     expect(seen).toHaveLength(0);
   });
 
@@ -114,7 +114,7 @@ describe('AC-SUP-04.10: chống SSRF', () => {
       res.end();
     };
     const err = await client().list(DATE).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(BadGatewayError);
+    expect(err).toBeInstanceOf(FailedDependencyError);
     expect(otherHits).toBe(0);
     expect(seen).toHaveLength(1); // đúng một lời gọi, không theo Location
   });
@@ -125,7 +125,7 @@ describe('AC-SUP-04.10: chống SSRF', () => {
       res.setHeader('Location', `${erpUrl}/api/erp/v1/exports?date=${DATE}`);
       res.end();
     };
-    await expect(client().list(DATE)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(client().list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     expect(seen).toHaveLength(1);
   });
 
@@ -148,8 +148,8 @@ describe('AC-SUP-04.10: chống SSRF', () => {
 
 describe('AC-SUP-04.11: khóa API không lộ', () => {
   it('AC-SUP-04.11: ERP trả 401 (thân có chép lại khóa) → thông báo chung, không có khóa hay thân ERP trong lỗi', async () => {
-    const err = (await client({ apiKey: 'KHOA-SAI-NHUNG-DA-GUI' }).list(DATE).catch((e: unknown) => e)) as BadGatewayError;
-    expect(err).toBeInstanceOf(BadGatewayError);
+    const err = (await client({ apiKey: 'KHOA-SAI-NHUNG-DA-GUI' }).list(DATE).catch((e: unknown) => e)) as FailedDependencyError;
+    expect(err).toBeInstanceOf(FailedDependencyError);
     expect(err.message).toBe('ERP từ chối khóa truy cập');
     const dump = JSON.stringify({ message: err.message, details: err.details, stack: err.stack });
     expect(dump).not.toContain('KHOA-SAI-NHUNG-DA-GUI');
@@ -165,7 +165,7 @@ describe('AC-SUP-04.11: khóa API không lộ', () => {
     const a = (await client().list(DATE).catch((e: unknown) => e)) as Error;
     const b = (await client({ baseUrl: 'http://127.0.0.1:1' }).list(DATE).catch((e: unknown) => e)) as Error;
     for (const e of [a, b]) {
-      expect(e).toBeInstanceOf(BadGatewayError);
+      expect(e).toBeInstanceOf(FailedDependencyError);
       const dump = `${e.message} ${e.stack}`;
       expect(dump).not.toContain(KEY);
       expect(dump).not.toContain('LOI NOI BO');
@@ -195,21 +195,21 @@ describe('AC-SUP-04.12: giới hạn cỡ, timeout, file bất thường', () =>
     await expect(client({}, 1000).download(DATE, 'ON_HAND', { size: 10, sha256: XLSX_SHA })).rejects.toBeInstanceOf(PayloadTooLargeError);
   });
 
-  it('AC-SUP-04.12: ERP không trả lời → 504 sau timeout', async () => {
+  it('AC-SUP-04.12: ERP không trả lời → 424 ERP_TIMEOUT sau timeout', async () => {
     handler = () => undefined; // treo
     const t0 = Date.now();
-    await expect(client({ timeoutMs: 200 }).list(DATE)).rejects.toBeInstanceOf(GatewayTimeoutError);
+    await expect(client({ timeoutMs: 200 }).list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     expect(Date.now() - t0).toBeLessThan(1500);
   });
 
-  it('AC-SUP-04.12: ERP gửi một phần rồi treo → 504 (timeout bao cả lúc đọc thân)', async () => {
+  it('AC-SUP-04.12: ERP gửi một phần rồi treo → 424 ERP_TIMEOUT (timeout bao cả lúc đọc thân)', async () => {
     handler = (_req, res) => {
       res.write(Buffer.from(XLSX_BYTES.slice(0, 50)));
     };
-    await expect(client({ timeoutMs: 300 }).download(DATE, 'ON_HAND', { size: XLSX_BYTES.byteLength, sha256: XLSX_SHA })).rejects.toBeInstanceOf(GatewayTimeoutError);
+    await expect(client({ timeoutMs: 300 }).download(DATE, 'ON_HAND', { size: XLSX_BYTES.byteLength, sha256: XLSX_SHA })).rejects.toBeInstanceOf(FailedDependencyError);
   });
 
-  it('AC-SUP-04.12: thân không phải .xlsx → 502; SHA-256 khác ERP khai → 502', async () => {
+  it('AC-SUP-04.12: thân không phải .xlsx → 424 ERP_BAD_RESPONSE; SHA-256 khác ERP khai → 424 ERP_BAD_RESPONSE', async () => {
     const text = Buffer.from('khong phai zip');
     handler = (_req, res) => void res.end(text);
     await expect(client().download(DATE, 'ON_HAND', { size: text.length, sha256: sha256Hex(text) })).rejects.toThrow('không phải file Excel');
@@ -217,11 +217,11 @@ describe('AC-SUP-04.12: giới hạn cỡ, timeout, file bất thường', () =>
     await expect(client().download(DATE, 'ON_HAND', { size: XLSX_BYTES.byteLength, sha256: 'a'.repeat(64) })).rejects.toThrow('SHA-256 không khớp');
   });
 
-  it('AC-SUP-04.12: danh sách không phải JSON mảng → 502; ERP 404 ngày ngoài khoảng → 400', async () => {
+  it('AC-SUP-04.12: danh sách không phải JSON mảng → 424 ERP_BAD_RESPONSE; ERP 404 ngày ngoài khoảng → 400', async () => {
     handler = (_req, res) => void res.end('<html>');
-    await expect(client().list(DATE)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(client().list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     handler = (_req, res) => void res.end('{"a":1}');
-    await expect(client().list(DATE)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(client().list(DATE)).rejects.toBeInstanceOf(FailedDependencyError);
     handler = (_req, res) => {
       res.statusCode = 404;
       res.end('{"code":"DATE_OUT_OF_RANGE"}');
@@ -263,7 +263,7 @@ describe('AC-SUP-04.28: nhật ký lời gọi (chi tiết kết nối)', () => 
       res.end('x');
     };
     const trace: ErpCallRecord[] = [];
-    await expect(client().list(DATE, trace)).rejects.toBeInstanceOf(BadGatewayError);
+    await expect(client().list(DATE, trace)).rejects.toBeInstanceOf(FailedDependencyError);
     expect(trace).toEqual([]);
   });
 });

@@ -16,7 +16,7 @@ import type { ImportDailySetResult } from '../services/import-daily-set.service.
 @ApiBearerAuth()
 @ApiError(401, 'Chưa đăng nhập hoặc phiên không còn hiệu lực', 'UNAUTHORIZED')
 @ApiError(403, 'Thiếu quyền import.run, hoặc vai trò không có phạm vi tất cả nhà máy', 'FORBIDDEN')
-@ApiError(503, 'Không đọc được thư mục nạp trên máy chủ (thông báo chung, không lộ đường dẫn)', 'SERVICE_UNAVAILABLE')
+@ApiError(424, 'Không đọc được thư mục nạp trên máy chủ (sửa 18/11/2026: không dùng 5xx vì Cloudflare thay phản hồi 5xx bằng trang HTML; thông báo chung, không lộ đường dẫn)', 'FOLDER_UNAVAILABLE')
 @Controller('imports/folder')
 export class FolderImportController {
   constructor(@Inject(FolderDailySetService) private readonly folder: FolderDailySetService) {}

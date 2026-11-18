@@ -2,7 +2,7 @@
 // Không có đường ghi tắt: sau khi tải, file đi qua PreviewDailySetService (xem trước) hoặc ImportDailySetService (ghi), như file người dùng tải lên.
 import { Inject, Injectable } from '@nestjs/common';
 import { AppClock } from '../../../common/time/app-clock.js';
-import { BadGatewayError, ServiceUnavailableError, ValidationError } from '../../../common/errors.js';
+import { FailedDependencyError, ValidationError } from '../../../common/errors.js';
 import type { SessionUser } from '../../auth/ports.js';
 import { checkErpListing, ERP_CONNECTION_PERMISSION, ERP_TYPES, ERP_TYPE_TO_DAILY_SET, validateErpDate, type ErpCallRecord, type ErpConnection, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
 import { ERP_EXPORT_CLIENT, type ErpExportPort, type ErpSourcesPort } from '../ports.js';
@@ -104,7 +104,7 @@ export class ErpDailySetService {
     const source = this.resolveSource(rawSourceId); // id lạ → 400 TRƯỚC mọi lời gọi ra ngoài (AC-SUP-04.25)
     const calls: ErpCallRecord[] = [];
     const { byType, problems } = checkErpListing(await source.list(date, calls));
-    if (problems.length > 0) throw new BadGatewayError(`ERP trả danh sách file không hợp lệ: ${problems.join('; ')}`);
+    if (problems.length > 0) throw new FailedDependencyError(`ERP trả danh sách file không hợp lệ: ${problems.join('; ')}`, 'ERP_BAD_RESPONSE');
     const files: UploadedXlsx[] = [];
     for (const type of Object.keys(ERP_TYPE_TO_DAILY_SET)) {
       const entry = byType.get(type);
@@ -117,7 +117,7 @@ export class ErpDailySetService {
   /** Không có sourceId → nguồn mặc định; sourceId phải thuộc danh sách cấu hình, client không chỉ định được địa chỉ hay khóa. */
   private resolveSource(rawSourceId: unknown): ErpExportPort {
     const defaultId = this.sources.defaultId();
-    if (defaultId === null) throw new ServiceUnavailableError('Chưa cấu hình kết nối ERP');
+    if (defaultId === null) throw new FailedDependencyError('Chưa cấu hình kết nối ERP', 'ERP_NOT_CONFIGURED');
     const id = rawSourceId === undefined || rawSourceId === null ? defaultId : rawSourceId;
     const found = typeof id === 'string' ? this.sources.find(id) : null;
     if (found === null) throw new ValidationError('Nguồn ERP không hợp lệ', [{ field: 'sourceId', message: 'Nguồn ERP không thuộc danh sách cấu hình' }]);

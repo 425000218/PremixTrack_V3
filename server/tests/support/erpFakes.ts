@@ -1,6 +1,6 @@
 // Bản giả của cổng ERP (B3) cho test service và e2e: không gọi mạng. Bộ file ảo lấy từ dailySetWorkbooks (BR-30).
 import { createHash } from 'node:crypto';
-import { BadGatewayError } from '../../src/common/errors.js';
+import { FailedDependencyError } from '../../src/common/errors.js';
 import type { ErpCallRecord, ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
 import { NotFoundError } from '../../src/common/errors.js';
 import { dateFromFolderName, folderNameFromDate } from '../../src/modules/import/domain/dailyFolder.js';
@@ -62,8 +62,8 @@ export class FakeErp implements ErpExportPort {
     this.calls.push(`download ${date} ${type}`);
     if (this.failDownload) throw this.failDownload;
     const f = (this.byDate.get(date) ?? []).find((x) => x.type === type);
-    if (!f) throw new BadGatewayError('ERP trả lỗi');
-    if (sha256Hex(f.content) !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
+    if (!f) throw new FailedDependencyError('ERP trả lỗi', 'ERP_BAD_RESPONSE');
+    if (sha256Hex(f.content) !== expected.sha256) throw new FailedDependencyError('File từ ERP bị hỏng (mã SHA-256 không khớp)', 'ERP_BAD_RESPONSE');
     trace?.push({ method: 'GET', path: `/api/erp/v1/exports/file?date=${date}&type=${type}`, status: 200, ms: 5, size: f.content.byteLength, sha256: sha256Hex(f.content) });
     return f.content;
   }
@@ -98,9 +98,12 @@ export class FakeFolder implements DailyFolderPort {
   /** ngày YYYY-MM-DD → nội dung; ngày không có = 404. */
   byDate = new Map<string, DailyFolderContent>();
   calls: string[] = [];
+  /** Lỗi hệ tệp giả (gốc không đọc được): ném ở cả listDates và read. */
+  fail: Error | null = null;
 
   async listDates() {
     this.calls.push('listDates');
+    if (this.fail) throw this.fail;
     return [...this.byDate.entries()]
       .map(([date, c]) => ({ date, folder: folderNameFromDate(date)!, fileCount: c.files.length }))
       .filter((d) => dateFromFolderName(d.folder) === d.date)
@@ -108,6 +111,7 @@ export class FakeFolder implements DailyFolderPort {
   }
   async read(date: string) {
     this.calls.push(`read ${date}`);
+    if (this.fail) throw this.fail;
     const c = this.byDate.get(date);
     if (!c) throw new NotFoundError('Không có thư mục cho ngày này');
     return c;

@@ -16,9 +16,11 @@ import type { ImportDailySetResult } from '../services/import-daily-set.service.
 @ApiBearerAuth()
 @ApiError(401, 'Chưa đăng nhập hoặc phiên không còn hiệu lực', 'UNAUTHORIZED')
 @ApiError(403, 'Thiếu quyền import.run, hoặc vai trò không có phạm vi tất cả nhà máy', 'FORBIDDEN')
-@ApiError(502, 'ERP từ chối khóa, trả lỗi, chuyển hướng hoặc trả file hỏng (thông báo chung, không kèm thân phản hồi của ERP)', 'BAD_GATEWAY')
-@ApiError(503, 'Chưa cấu hình kết nối ERP trong .env', 'SERVICE_UNAVAILABLE')
-@ApiError(504, 'ERP không trả lời kịp (mặc định 15 giây)', 'GATEWAY_TIMEOUT')
+@ApiError(
+  424,
+  'Nguồn ERP không dùng được (sửa 18/11/2026: không dùng 5xx vì Cloudflare thay phản hồi 5xx bằng trang HTML). Thông báo chung; `error.code`: ERP_NOT_CONFIGURED, ERP_UNREACHABLE, ERP_TIMEOUT (mặc định 15 giây), ERP_BAD_RESPONSE (5xx, redirect, không phải xlsx, SHA-256 lệch), ERP_AUTH_REJECTED',
+  'ERP_UNREACHABLE',
+)
 @Controller('imports/erp')
 export class ErpImportController {
   constructor(@Inject(ErpDailySetService) private readonly erp: ErpDailySetService) {}

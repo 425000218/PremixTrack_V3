@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, utimesSync, writ
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { NotFoundError, ServiceUnavailableError } from '../../src/common/errors.js';
+import { FailedDependencyError, NotFoundError } from '../../src/common/errors.js';
 import {
   classifyFolderEntry,
   dateFromFolderName,
@@ -95,9 +95,9 @@ describe('AC-SUP-04.16, .22: danh sách ngày', () => {
     expect(await new LocalDailyFolder(root).listDates()).toEqual([]);
   });
 
-  it('AC-SUP-04.20: gốc không tồn tại → 503 thông báo chung, không lộ đường dẫn', async () => {
+  it('AC-SUP-04.20: gốc không tồn tại → 424 FOLDER_UNAVAILABLE thông báo chung, không lộ đường dẫn', async () => {
     const err = (await new LocalDailyFolder(path.join(base, 'khong-co')).listDates().catch((e: unknown) => e)) as Error;
-    expect(err).toBeInstanceOf(ServiceUnavailableError);
+    expect(err).toBeInstanceOf(FailedDependencyError);
     expect(err.message).not.toContain(base);
     expect(err.message).toBe('Không đọc được thư mục nạp trên máy chủ');
   });
@@ -197,11 +197,11 @@ describe('AC-SUP-04.19, .20: chỉ nhận file hợp lệ', () => {
     expect(c.ignored.filter((i) => i.reason === 'tooMany').length).toBeGreaterThan(0);
   });
 
-  it('AC-SUP-04.20: chưa có thư mục của ngày → 404; thư mục rỗng → 200 không file; gốc không tồn tại → 503', async () => {
+  it('AC-SUP-04.20: chưa có thư mục của ngày → 404; thư mục rỗng → 200 không file; gốc không tồn tại → 424 FOLDER_UNAVAILABLE', async () => {
     await expect(new LocalDailyFolder(root).read('2026-10-06')).rejects.toBeInstanceOf(NotFoundError);
     mkdirSync(day('061026'));
     expect(await new LocalDailyFolder(root).read('2026-10-06')).toEqual({ files: [], ignored: [] });
-    await expect(new LocalDailyFolder(path.join(base, 'khong-co')).read('2026-10-06')).rejects.toBeInstanceOf(ServiceUnavailableError);
+    await expect(new LocalDailyFolder(path.join(base, 'khong-co')).read('2026-10-06')).rejects.toBeInstanceOf(FailedDependencyError);
   });
 
   it('AC-SUP-04.19: domain classifyFolderEntry: thứ tự kiểm symlink → thư mục → ~$ → đuôi → loại → rỗng → cỡ', () => {

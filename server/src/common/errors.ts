@@ -60,17 +60,25 @@ export class PayloadTooLargeError extends AppError {
   readonly code = 'PAYLOAD_TOO_LARGE';
 }
 
-/** Hệ thống bên ngoài (ERP) trả lỗi hoặc dữ liệu hỏng → 502. Thông báo luôn chung, không kèm thân phản hồi của bên kia. */
-export class BadGatewayError extends AppError {
-  readonly code = 'BAD_GATEWAY';
-}
+/** Mã chi tiết ổn định của lỗi do nguồn ngoài (ERP, thư mục nạp ở máy chủ); giao diện dịch theo mã. */
+export type UpstreamErrorCode =
+  | 'ERP_NOT_CONFIGURED'
+  | 'ERP_UNREACHABLE'
+  | 'ERP_TIMEOUT'
+  | 'ERP_BAD_RESPONSE'
+  | 'ERP_AUTH_REJECTED'
+  | 'FOLDER_UNAVAILABLE';
 
-/** Chưa cấu hình kết nối bên ngoài → 503. */
-export class ServiceUnavailableError extends AppError {
-  readonly code = 'SERVICE_UNAVAILABLE';
-}
-
-/** Hệ thống bên ngoài không trả lời kịp → 504. */
-export class GatewayTimeoutError extends AppError {
-  readonly code = 'GATEWAY_TIMEOUT';
+/**
+ * Nguồn ngoài (ERP, thư mục nạp) không dùng được → 424 Failed Dependency, KHÔNG dùng 502/503/504 (sửa 18/11/2026, AC-SUP-04.12, .20):
+ * Cloudflare Tunnel thay phản hồi 5xx của máy gốc bằng trang HTML của nó nên client không đọc được JSON. Thông báo luôn chung,
+ * không kèm thân phản hồi của bên kia, địa chỉ nội bộ hay đường dẫn; `code` là mã chi tiết ổn định.
+ */
+export class FailedDependencyError extends AppError {
+  constructor(
+    message: string,
+    readonly code: UpstreamErrorCode,
+  ) {
+    super(message);
+  }
 }

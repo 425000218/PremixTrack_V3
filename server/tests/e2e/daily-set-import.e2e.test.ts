@@ -675,15 +675,16 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     }
   });
 
-  it('AC-SUP-04.12: ERP lỗi → 502, chưa cấu hình → 503; thông báo chung, thân phản hồi không lộ khóa hay địa chỉ', async () => {
-    const { BadGatewayError } = await import('../../src/common/errors.js');
-    fakes.erp.failDownload = new BadGatewayError('ERP trả lỗi');
-    const bad = await post(ERP_PREVIEW, 'planner', { date: D }).expect(502);
-    expect(bad.body.error).toMatchObject({ code: 'BAD_GATEWAY', message: 'ERP trả lỗi' });
+  it('AC-SUP-04.12: ERP lỗi → 424 (không 5xx: Cloudflare thay phản hồi 5xx), chưa cấu hình → 424; mã chi tiết ổn định, thân JSON, không lộ khóa hay địa chỉ', async () => {
+    const { FailedDependencyError } = await import('../../src/common/errors.js');
+    fakes.erp.failDownload = new FailedDependencyError('ERP trả lỗi', 'ERP_BAD_RESPONSE');
+    const bad = await post(ERP_PREVIEW, 'planner', { date: D }).expect(424);
+    expect(bad.headers['content-type']).toMatch(/application\/json/);
+    expect(bad.body.error).toMatchObject({ code: 'ERP_BAD_RESPONSE', message: 'ERP trả lỗi' });
     fakes.erp.failDownload = null;
     fakes.erp.configured = false;
-    const off = await post(ERP_PREVIEW, 'planner', { date: D }).expect(503);
-    expect(off.body.error.code).toBe('SERVICE_UNAVAILABLE');
+    const off = await post(ERP_PREVIEW, 'planner', { date: D }).expect(424);
+    expect(off.body.error.code).toBe('ERP_NOT_CONFIGURED');
     expect(JSON.stringify([bad.body, off.body])).not.toMatch(/KHOA|X-API-Key|127\.0\.0\.1|localhost/i);
   });
 });
@@ -745,6 +746,21 @@ describe('B2 /imports/folder: nạp từ thư mục ngày ở máy chủ', () =>
       expect((await post(PREVIEW, 'planner', body).expect(400)).body.error.code, JSON.stringify(body)).toBe('VALIDATION_ERROR');
     }
     expect(fakes.folder.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.20: thư mục nạp không đọc được → 424 FOLDER_UNAVAILABLE (JSON, không 5xx) ở cả danh sách ngày, xem trước, ghi', async () => {
+    const { FailedDependencyError } = await import('../../src/common/errors.js');
+    fakes.folder.fail = new FailedDependencyError('Không đọc được thư mục nạp trên máy chủ', 'FOLDER_UNAVAILABLE');
+    try {
+      const list = await http().get(DATES).set(bearer('planner')).expect(424);
+      expect(list.headers['content-type']).toMatch(/application\/json/);
+      expect(list.body.error).toMatchObject({ code: 'FOLDER_UNAVAILABLE', message: 'Không đọc được thư mục nạp trên máy chủ' });
+      expect((await post(PREVIEW, 'planner', { date: D }).expect(424)).body.error.code).toBe('FOLDER_UNAVAILABLE');
+      expect((await post(COMMIT, 'planner', { date: D, checksums: checksums() }).expect(424)).body.error.code).toBe('FOLDER_UNAVAILABLE');
+      expect(fakes.uow.runs).toBe(0);
+    } finally {
+      fakes.folder.fail = null;
+    }
   });
 
   it('AC-SUP-04.20: ngày chưa có thư mục → 404; thiếu loại → 200, canCommit = false (BR-17)', async () => {

@@ -54,6 +54,15 @@ export const vi = {
     previewResult: (fileName: string) => `Kết quả xem trước: ${fileName}`,
     alreadyImportedAt: (at: string, id: string) => `File có cùng nội dung đã nạp lúc ${at} (lần nạp #${id}).`,
   },
+  /** Lỗi do nguồn ngoài (ERP, thư mục nạp): server trả 424 kèm mã chi tiết ổn định (sửa 18/11/2026); giao diện hiện câu theo mã. */
+  upstream: {
+    ERP_NOT_CONFIGURED: 'Chưa cấu hình kết nối ERP trên máy chủ. Chưa ghi gì; vẫn nạp được bằng file.',
+    ERP_UNREACHABLE: 'Không kết nối được ERP. Kiểm tra ERP đang chạy và chọn đúng nguồn, rồi thử lại. Chưa ghi gì.',
+    ERP_TIMEOUT: 'ERP không trả lời kịp. Thử lại sau. Chưa ghi gì.',
+    ERP_BAD_RESPONSE: 'ERP trả dữ liệu không hợp lệ (lỗi, chuyển hướng, file hỏng hoặc không phải Excel). Chưa ghi gì.',
+    ERP_AUTH_REJECTED: 'ERP từ chối khóa truy cập của nguồn này. Báo quản trị kiểm khóa. Chưa ghi gì.',
+    FOLDER_UNAVAILABLE: 'Không đọc được thư mục nạp trên máy chủ. Báo người vận hành kiểm thư mục. Chưa ghi gì.',
+  } as Record<string, string>,
   issues: {
     sheet: 'Sheet',
     row: 'Dòng',
@@ -437,6 +446,14 @@ export const en: typeof vi = {
     previewResult: (fileName: string) => `Preview result: ${fileName}`,
     alreadyImportedAt: (at: string, id: string) => `A file with the same content was already imported at ${at} (import #${id}).`,
   },
+  upstream: {
+    ERP_NOT_CONFIGURED: 'The ERP connection is not configured on the server. Nothing was written; you can still upload files.',
+    ERP_UNREACHABLE: 'Cannot connect to the ERP. Check the ERP is running and the right source is selected, then retry. Nothing was written.',
+    ERP_TIMEOUT: 'The ERP did not answer in time. Try again later. Nothing was written.',
+    ERP_BAD_RESPONSE: 'The ERP returned invalid data (error, redirect, corrupted file or not an Excel file). Nothing was written.',
+    ERP_AUTH_REJECTED: 'The ERP rejected the access key of this source. Ask an administrator to check it. Nothing was written.',
+    FOLDER_UNAVAILABLE: 'Cannot read the import folder on the server. Ask the operator to check it. Nothing was written.',
+  } as Record<string, string>,
   issues: {
     sheet: 'Sheet',
     row: 'Row',

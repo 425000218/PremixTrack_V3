@@ -2,7 +2,7 @@
 // Chống SSRF (AC-SUP-04.10): host, cổng, gốc đường dẫn chỉ lấy từ ERP_BASE_URL; mọi tham số được mã hóa qua URLSearchParams; KHÔNG theo redirect.
 // Khóa API (AC-SUP-04.11): chỉ ở header X-API-Key của lời gọi đi; mọi lỗi dùng thông báo chung, không kèm thân phản hồi, URL, hay khóa.
 import { createHash } from 'node:crypto';
-import { BadGatewayError, GatewayTimeoutError, PayloadTooLargeError, ServiceUnavailableError, ValidationError } from '../../../common/errors.js';
+import { FailedDependencyError, PayloadTooLargeError, ValidationError } from '../../../common/errors.js';
 import { hasZipSignature } from '../../../common/http/xlsx-upload.js';
 import type { ErpClientConfig, ErpConfig } from '../../../config/configuration.js';
 import { ERP_MAX_FILE_BYTES, ERP_TYPES, type ErpCallRecord, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
@@ -77,9 +77,9 @@ export class ErpExportClient implements ErpExportPort {
     try {
       json = JSON.parse(text);
     } catch {
-      throw new BadGatewayError('ERP trả dữ liệu không đọc được');
+      throw new FailedDependencyError('ERP trả dữ liệu không đọc được', 'ERP_BAD_RESPONSE');
     }
-    if (!Array.isArray(json)) throw new BadGatewayError('ERP trả dữ liệu không đúng dạng');
+    if (!Array.isArray(json)) throw new FailedDependencyError('ERP trả dữ liệu không đúng dạng', 'ERP_BAD_RESPONSE');
     return json.map((x): ErpExportEntry => {
       const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
       return { type: String(o.type), fileName: String(o.fileName), size: Number(o.size), sha256: String(o.sha256).toLowerCase() };
@@ -94,9 +94,9 @@ export class ErpExportClient implements ErpExportPort {
     const rec: Partial<ErpCallRecord> = {};
     const res = await this.send('/exports/file', { date, type }, true, rec);
     const content = await this.readBody(res, this.maxFileBytes);
-    if (!hasZipSignature(content)) throw new BadGatewayError('File từ ERP không phải file Excel .xlsx');
+    if (!hasZipSignature(content)) throw new FailedDependencyError('File từ ERP không phải file Excel .xlsx', 'ERP_BAD_RESPONSE');
     const sha256 = createHash('sha256').update(content).digest('hex');
-    if (sha256 !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
+    if (sha256 !== expected.sha256) throw new FailedDependencyError('File từ ERP bị hỏng (mã SHA-256 không khớp)', 'ERP_BAD_RESPONSE');
     trace?.push({ ...finishRecord(rec, t0, content.byteLength), sha256 });
     return content;
   }
@@ -104,7 +104,7 @@ export class ErpExportClient implements ErpExportPort {
   private async send(path: string, params: Record<string, string>, withKey: boolean, rec: Partial<ErpCallRecord> = {}, timeoutOverride?: number): Promise<Response> {
     const { baseUrl, apiKey } = this.config;
     const timeoutMs = timeoutOverride ?? this.config.timeoutMs;
-    if (baseUrl === null || apiKey === null) throw new ServiceUnavailableError('Chưa cấu hình kết nối ERP');
+    if (baseUrl === null || apiKey === null) throw new FailedDependencyError('Chưa cấu hình kết nối ERP', 'ERP_NOT_CONFIGURED');
     const url = new URL(baseUrl + API_PREFIX + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     let res: Response;
@@ -116,18 +116,18 @@ export class ErpExportClient implements ErpExportPort {
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
-      throw isTimeout(err) ? new GatewayTimeoutError('ERP không trả lời kịp') : new BadGatewayError('Không kết nối được ERP');
+      throw isTimeout(err) ? new FailedDependencyError('ERP không trả lời kịp', 'ERP_TIMEOUT') : new FailedDependencyError('Không kết nối được ERP', 'ERP_UNREACHABLE');
     }
     rec.method = 'GET';
     rec.path = url.pathname + url.search;
     rec.status = res.status;
     if (res.status >= 300 && res.status < 400) {
       await res.body?.cancel();
-      throw new BadGatewayError('ERP chuyển hướng sang địa chỉ khác, bị từ chối');
+      throw new FailedDependencyError('ERP chuyển hướng sang địa chỉ khác, bị từ chối', 'ERP_BAD_RESPONSE');
     }
     if (res.status === 401 || res.status === 403) {
       await res.body?.cancel();
-      throw new BadGatewayError('ERP từ chối khóa truy cập');
+      throw new FailedDependencyError('ERP từ chối khóa truy cập', 'ERP_AUTH_REJECTED');
     }
     if (res.status === 404 && path === '/exports') {
       await res.body?.cancel();
@@ -135,7 +135,7 @@ export class ErpExportClient implements ErpExportPort {
     }
     if (!res.ok) {
       await res.body?.cancel();
-      throw new BadGatewayError('ERP trả lỗi');
+      throw new FailedDependencyError('ERP trả lỗi', 'ERP_BAD_RESPONSE');
     }
     return res;
   }
@@ -164,7 +164,7 @@ export class ErpExportClient implements ErpExportPort {
       }
     } catch (err) {
       if (err instanceof PayloadTooLargeError) throw err;
-      throw isTimeout(err) ? new GatewayTimeoutError('ERP không trả lời kịp') : new BadGatewayError('Đọc dữ liệu từ ERP bị gián đoạn');
+      throw isTimeout(err) ? new FailedDependencyError('ERP không trả lời kịp', 'ERP_TIMEOUT') : new FailedDependencyError('Đọc dữ liệu từ ERP bị gián đoạn', 'ERP_BAD_RESPONSE');
     }
     return Buffer.concat(chunks);
   }
