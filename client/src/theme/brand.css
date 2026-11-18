@@ -179,17 +179,24 @@
   --color-info-soft-fg: var(--info-soft-fg);
 }
 
-/* Phẳng, bo 4px, không bóng (Q-060): thang bo góc lớn thu về 4px; `rounded-full` là giá trị cố định của Tailwind nên do test chặn.
-   Bóng của Tailwind tắt hết; phần tử nổi dùng viền `line-strong` (kế hoạch mục 9.8). */
+/* BO GÓC, BÓNG, CHUYỂN ĐỘNG (sửa 18/11/2026, chủ dự án duyệt áp giao diện bản mẫu; thay "phẳng, bo 4px, không bóng" của Q-060).
+   MỘT nơi cấu hình hình dáng: thành phần chỉ dùng TÊN VAI TRÒ (rounded-card, rounded-control, rounded-chip, rounded-pill, shadow-card, shadow-lift), không ghi số px.
+   card = thẻ, bảng, hộp thoại, ngăn kéo (12px); control = nút, ô nhập, mục menu (8px); chip = nhãn nhỏ, thẻ trạng thái (6px); pill = chấm, ảnh đại diện.
+   Thang cũ (`rounded`, `rounded-sm`…) vẫn có cho mã cũ nhưng trỏ về ba vai trò trên, nên đổi một vai trò là đổi cả ứng dụng.
+   Bóng của Tailwind (shadow-md…) vẫn tắt; chỉ có hai bóng nhẹ theo token: card (đứng yên) và lift (rê chuột, phần tử nổi). */
 @theme {
-  --radius: 4px;
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-chip: 6px;
+  --radius-pill: 9999px;
+  --radius: var(--radius-control);
+  --radius-xs: var(--radius-chip);
+  --radius-sm: var(--radius-chip);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
   --shadow-2xs: 0 0 #0000;
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
@@ -197,7 +204,30 @@
   --shadow-lg: 0 0 #0000;
   --shadow-xl: 0 0 #0000;
   --shadow-2xl: 0 0 #0000;
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--ink) 5%, transparent);
+  --shadow-lift: 0 6px 16px -4px color-mix(in srgb, var(--ink) 18%, transparent), 0 2px 4px color-mix(in srgb, var(--ink) 7%, transparent);
   --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Chủ đề tối: bóng đậm hơn và suy từ nền tối (bóng sáng trên nền tối không nhìn thấy). */
+:root.dark {
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--paper-dark) 70%, transparent);
+  --shadow-lift: 0 8px 20px -6px color-mix(in srgb, var(--paper-dark) 85%, transparent);
+}
+
+/* Quầng sáng nền: NGOẠI LỆ DUY NHẤT của quy tắc "không gradient" (AC-ALL-06.27; test brandTokens kiểm đúng một chỗ này).
+   Một vệt xanh rất nhẹ (tối đa 13%) ở góc trên phải vùng nội dung, nên tương phản của chữ nằm trên đó không đổi đáng kể. */
+:root {
+  --page-glow: radial-gradient(60rem 22rem at 85% -6rem, color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%);
+}
+
+:root.dark {
+  --page-glow: radial-gradient(60rem 22rem at 85% -6rem, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%);
+}
+
+@utility bg-page-glow {
+  background-image: var(--page-glow);
+  background-repeat: no-repeat;
 }
 
 /* Màu CỐ ĐỊNH của ảnh "Chụp lịch" gửi NCC (US-DEL-02): ảnh luôn nền trắng, không theo chế độ sáng/tối nên KHÔNG có bản .dark.

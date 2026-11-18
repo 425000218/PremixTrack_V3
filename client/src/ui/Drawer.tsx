@@ -91,7 +91,7 @@ export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg'
         ref={panelRef}
         tabIndex={-1}
         data-drawer-panel
-        className={`drawer-in relative flex h-full w-full ${size === 'md' ? 'sm:max-w-xl' : 'sm:max-w-3xl'} flex-col border-l border-line-strong bg-surface-raised text-fg outline-none`}
+        className={`drawer-in relative flex h-full w-full ${size === 'md' ? 'sm:max-w-xl' : 'sm:max-w-3xl'} flex-col border-l border-line-strong bg-surface-raised text-fg shadow-lift outline-none`}
       >
         <div className="flex shrink-0 items-start justify-between gap-2 border-b border-line bg-primary-soft py-2 pl-5 pr-2">
           <div className="flex min-w-0 flex-col gap-1 py-1.5">

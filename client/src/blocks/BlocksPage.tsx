@@ -95,7 +95,7 @@ export function BlocksPage() {
       sortKey: 'status',
       locked: true,
       className: 'whitespace-nowrap',
-      render: (r) => <span className={`rounded px-2 py-0.5 text-xs ${STATUS_CLASS[r.status]}`}>{t.blocks.status[r.status]}</span>,
+      render: (r) => <span className={`rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[r.status]}`}>{t.blocks.status[r.status]}</span>,
     },
     { key: 'createdByName', label: t.blocks.col.createdBy, render: (r) => r.createdByName, className: 'whitespace-nowrap', minor: true },
     { key: 'releasedByName', label: t.blocks.col.releasedBy, render: (r) => r.releasedByName ?? <span className="text-fg-muted">—</span>, className: 'whitespace-nowrap', minor: true },

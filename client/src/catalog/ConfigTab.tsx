@@ -141,7 +141,7 @@ export function ConfigTab({ onChanged }: { onChanged(config: SystemConfig): void
         </div>
       )}
       {GROUPS.map((g) => (
-        <fieldset key={g.id} className="flex flex-col gap-2 rounded border border-line p-3">
+        <fieldset key={g.id} className="flex flex-col gap-2 rounded-card border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-primary">{groupText(g.id).title}</legend>
           <p className="text-xs text-fg-muted">{groupText(g.id).note}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

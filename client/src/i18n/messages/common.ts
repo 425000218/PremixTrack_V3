@@ -1,7 +1,9 @@
+import { BRAND } from '../../theme/brand.config';
 // Chữ dùng chung nhiều màn hình (bảng, nút, trạng thái). Chỉ T1 thêm vào file này; nhóm sau thiếu chữ thì đặt khóa trong file module của mình.
 export const vi = {
-  appName: 'PremixTrack',
-  pageTitle: 'PremixTrack — Theo dõi tồn kho premix',
+  appName: BRAND.name,
+  pageTitle: `${BRAND.name} — Theo dõi tồn kho premix`,
+  brandSubtitle: 'Nguyên liệu Premix',
   tagline: 'Theo dõi tồn kho, đặt hàng nguyên liệu premix',
   cancel: 'Hủy',
   close: 'Đóng',
@@ -52,8 +54,9 @@ export const vi = {
 };
 
 export const en: typeof vi = {
-  appName: 'PremixTrack',
-  pageTitle: 'PremixTrack — Premix inventory tracking',
+  appName: BRAND.name,
+  pageTitle: `${BRAND.name} — Premix inventory tracking`,
+  brandSubtitle: 'Premix materials',
   tagline: 'Premix inventory tracking and material ordering',
   cancel: 'Cancel',
   close: 'Close',

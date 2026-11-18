@@ -122,16 +122,27 @@ describe('brand.css: mã màu chỉ ở một file (AC-ALL-06.3)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('AC-ALL-06.1: không gradient (CSS lẫn lớp Tailwind) ở client', () => {
+  // Ngoại lệ DUY NHẤT (sửa 18/11/2026, chủ dự án duyệt, AC-ALL-06.27): quầng sáng nền `--page-glow` trong brand.css (một bản sáng, một bản tối).
+  // Mọi gradient khác, kể cả `radial-gradient` ở chỗ khác trong brand.css hay lớp `bg-gradient-*` ở .tsx, vẫn cấm.
+  const GLOW_DECLARATION = /--page-glow:\s*radial-gradient\([^;]*;/g;
+  it('AC-ALL-06.1: không gradient (CSS lẫn lớp Tailwind) ở client, trừ quầng sáng nền --page-glow (AC-ALL-06.27)', () => {
     const GRADIENT = /gradient|\bbg-(?:linear|radial|conic)-/i;
     expect(GRADIENT.test('bg-gradient-to-r')).toBe(true);
     expect(GRADIENT.test('background: linear-gradient(red, blue)')).toBe(true);
     expect(GRADIENT.test('bg-linear-to-r')).toBe(true); // Tailwind 4 đặt tên gradient là bg-linear-*, bg-radial-*, bg-conic-*
     expect(GRADIENT.test('bg-primary text-fg')).toBe(false);
     const offenders = scannedFiles()
-      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8'))))
+      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8')).replace(GLOW_DECLARATION, '')))
       .map(rel);
     expect(offenders).toEqual([]);
+    // Ngoại lệ chỉ đúng hai khai báo (sáng, tối), mỗi bản là radial-gradient của MỘT màu primary pha trong suốt, tối đa 15%.
+    const glows = stripComments(brandRaw).match(GLOW_DECLARATION) ?? [];
+    expect(glows.length, 'một bản sáng và một bản tối').toBe(2);
+    for (const g of glows) {
+      expect(g).toMatch(/color-mix\(in srgb, var\(--primary\) (?:\d|1[0-5])%, transparent\)/);
+      expect(g).toContain('transparent 70%');
+    }
+    expect(GLOW_DECLARATION.test('--page-glow: linear-gradient(red, blue);')).toBe(false); // tự kiểm: chỉ radial
   });
 });
 
@@ -309,11 +320,28 @@ describe('cấu hình Tailwind 4 (AC-ALL-06.11)', () => {
 });
 
 describe('phẳng (AC-ALL-06.5)', () => {
-  it('AC-ALL-06.5: --radius 4px, thang bo góc lớn thu về 4px, bóng của Tailwind tắt hết', () => {
+  // SỬA 18/11/2026 (chủ dự án duyệt áp giao diện bản mẫu, AC-ALL-06.27): bỏ "bo 4px, không bóng"; bo góc theo bốn vai trò, hai bóng nhẹ theo token.
+  // Thang cũ của Tailwind (rounded, rounded-sm…) vẫn tắt bóng và trỏ về vai trò nên đổi vai trò là đổi cả ứng dụng.
+  it('AC-ALL-06.27: bo góc theo vai trò (card 12px, control 8px, chip 6px, pill tròn) và thang cũ trỏ về vai trò', () => {
     const t = scaleVars();
-    expect(t.get('--radius')).toBe('4px');
-    for (const k of ['sm', 'md', 'lg', 'xl', '2xl', '3xl']) expect(t.get(`--radius-${k}`), `--radius-${k}`).toBe('4px');
+    expect(t.get('--radius-card')).toBe('12px');
+    expect(t.get('--radius-control')).toBe('8px');
+    expect(t.get('--radius-chip')).toBe('6px');
+    expect(t.get('--radius-pill')).toBe('9999px');
+    expect(t.get('--radius')).toBe('var(--radius-control)');
+    const legacy: Record<string, string> = { xs: 'chip', sm: 'chip', md: 'control', lg: 'control', xl: 'card', '2xl': 'card', '3xl': 'card' };
+    for (const [k, role] of Object.entries(legacy)) expect(t.get(`--radius-${k}`), `--radius-${k}`).toBe(`var(--radius-${role})`);
+  });
+
+  it('AC-ALL-06.27: hai bóng nhẹ shadow-card, shadow-lift (token, dựng từ màu chữ, có bản tối); bóng của Tailwind vẫn tắt hết', () => {
+    const t = scaleVars();
     for (const k of ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl']) expect(t.get(`--shadow-${k}`), `--shadow-${k}`).toBe('0 0 #0000');
+    for (const k of ['card', 'lift']) {
+      const v = t.get(`--shadow-${k}`) ?? '';
+      expect(v, `--shadow-${k}`).toContain('color-mix(in srgb, var(--ink)');
+      expect(v, `--shadow-${k}: không màu cố định`).not.toMatch(/#|rgba?\(|hsl\(/);
+      expect(stripComments(brandRaw), `bản tối của --shadow-${k}`).toMatch(new RegExp(`:root\\.dark \\{[^}]*--shadow-${k}:`));
+    }
   });
 
   // Danh sách miễn trừ: số lần dùng lớp bo lớn / bóng nặng ĐO 03/11/2026 (đầu M1), chia khối theo mốc để các PR sau không sửa chung hàng.

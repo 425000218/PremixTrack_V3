@@ -22,7 +22,7 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { LevelIcon } from '../ui/LevelBadge';
 import { TabPanel, Tabs } from '../ui/Tabs';
-import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, CARD, CARD_INTERACTIVE, FOCUS_RING } from '../ui/styles';
 import { DASHBOARD_TABS, parseDashboardTab, withDashboardTab } from './dashboardTab';
 import { DeliveryScheduleCard } from './DeliveryScheduleCard';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
@@ -63,16 +63,18 @@ function positionQuery(filters: Filters, snapshotDate: string | null, extra: Rec
   return q.toString();
 }
 
-/** Ô tổng quan theo mức: màu + biểu tượng riêng của mức + nhãn + số (không chỉ dựa vào màu, AC-ALL-06.10). */
+/** Ô tổng quan theo mức (bản mẫu 18/11/2026): thẻ trắng bấm được, ô biểu tượng tô màu của mức (cùng bảng mapping badge) + nhãn + số lớn; mức = biểu tượng + chữ + màu, không chỉ màu (AC-ALL-06.10, .17). */
 function Tile({ level, label, value, hint }: { level: AlertLevel; label: string; value: string; hint?: string }) {
   return (
-    <div data-level={level} className={`h-full rounded px-4 py-3 ${LEVEL_CLASS[level]}`}>
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
-        <LevelIcon level={level} className="size-4" />
-        {label}
+    <div data-level={level} className={`h-full ${CARD} ${CARD_INTERACTIVE} px-4 py-3`}>
+      <div className="flex items-center gap-2 text-sm font-semibold text-fg-muted">
+        <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-control ${LEVEL_CLASS[level]}`}>
+          <LevelIcon level={level} className="size-4" />
+        </span>
+        <span className="min-w-0">{label}</span>
       </div>
-      <div className="text-2xl font-bold tabular-nums">{value}</div>
-      {hint && <div className="text-xs">{hint}</div>}
+      <div className="mt-2 text-2xl font-bold tabular-nums text-fg">{value}</div>
+      {hint && <div className="text-xs text-fg-muted">{hint}</div>}
     </div>
   );
 }
@@ -241,7 +243,7 @@ export function DashboardPage() {
             <TabPanel idPrefix="dashboard" id={tab}>
             {tab === 'overview' && (
             <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded border border-line bg-primary-soft px-4 py-2 text-sm" data-testid="dashboard-snapshot">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-card border border-line bg-primary-soft px-4 py-2 text-sm" data-testid="dashboard-snapshot">
               <span>
                 {d.snapshot}
                 <strong>{date(snapshotDate)}</strong>
@@ -257,7 +259,7 @@ export function DashboardPage() {
                 <li key={level}>
                   <Link
                     to={`/position?${positionQuery(filters, snapshotDate, { level })}`}
-                    className={`block h-full rounded ${FOCUS_RING}`}
+                    className={`block h-full rounded-card ${FOCUS_RING}`}
                     aria-label={d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}
                   >
                     <Tile level={level} label={levelLabel(t, level)} value={fmt.int(data.summary.byLevel[level])} hint={d.pairsUnit(data.summary.byLevel[level])} />
@@ -290,7 +292,7 @@ export function DashboardPage() {
                           .map(([flag, count]) => (
                             <li key={flag}>
                               <Link
-                                className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs hover:underline max-md:min-h-10 max-md:px-3 ${flagChipClass(flag)} ${FOCUS_RING}`}
+                                className={`inline-flex items-center rounded-chip px-1.5 py-0.5 text-xs hover:underline max-md:min-h-10 max-md:px-3 ${flagChipClass(flag)} ${FOCUS_RING}`}
                                 to={`/position?${positionQuery(filters, snapshotDate, { flag })}`}
                               >
                                 {flagLabel(t, flag)}: {fmt.int(count)}
@@ -368,7 +370,7 @@ export function DashboardPage() {
                                 <Link
                                   to={positionOpenPath(snapshotDate, c.factoryId, c.materialId)}
                                   data-level={c.level}
-                                  className={`flex items-center justify-center gap-1 rounded px-1 py-1.5 text-center text-xs font-semibold tabular-nums hover:outline-2 hover:outline-offset-1 hover:outline-primary max-md:min-h-10 ${FOCUS_RING} ${LEVEL_CLASS[c.level]}`}
+                                  className={`flex items-center justify-center gap-1 rounded-chip px-1 py-1.5 text-center text-xs font-semibold tabular-nums hover:outline-2 hover:outline-offset-1 hover:outline-primary max-md:min-h-10 ${FOCUS_RING} ${LEVEL_CLASS[c.level]}`}
                                   title={`${m.materialCode} · ${f.factoryCode}: ${levelLabel(t, c.level)}${problems.length ? ` · ${problems.map((p) => flagLabel(t, p)).join(', ')}` : ''}`}
                                   aria-label={d.matrix.cellAria(m.materialCode, f.factoryCode, levelLabel(t, c.level), doi(c.doi))}
                                 >
@@ -387,7 +389,7 @@ export function DashboardPage() {
               )}
               <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label={d.matrix.legend}>
                 {LEVELS.map((l) => (
-                  <li key={l} data-level={l} className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${LEVEL_CLASS[l]}`}>
+                  <li key={l} data-level={l} className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 ${LEVEL_CLASS[l]}`}>
                     <LevelIcon level={l} />
                     {levelLabel(t, l)}
                   </li>

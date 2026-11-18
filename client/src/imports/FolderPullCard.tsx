@@ -27,13 +27,13 @@ export function FolderPullCard({
   if (dates === null) return null; // chưa biết (đang tải hoặc lỗi quyền, đọc đĩa): không chặn các cách nạp khác
   if (dates.length === 0) {
     return (
-      <p className="rounded border border-dashed border-line px-3 py-2 text-xs text-fg-muted" data-testid="folder-empty">
+      <p className="rounded-card border border-dashed border-line px-3 py-2 text-xs text-fg-muted" data-testid="folder-empty">
         {f.empty}
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded border border-line bg-surface p-3 max-md:p-2" data-testid="folder-pull">
+    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3 max-md:p-2" data-testid="folder-pull">
       <p className="text-sm font-semibold">{f.title}</p>
       <p className="text-xs text-fg-muted">{f.hint}</p>
       <div className="flex flex-wrap items-end gap-2">

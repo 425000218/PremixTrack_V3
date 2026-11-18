@@ -142,7 +142,7 @@ export function QuickSearch({ items, wide, blocked = false }: { items: MenuItem[
             onKeyDown={onKeyDown}
             className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
           />
-          {wide && <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 text-xs text-fg-muted">{kbd}</kbd>}
+          {wide && <kbd className="shrink-0 rounded-chip border border-line px-1.5 py-0.5 text-xs text-fg-muted">{kbd}</kbd>}
         </div>
       )}
       <p role="status" aria-live="polite" className="sr-only">
@@ -153,7 +153,7 @@ export function QuickSearch({ items, wide, blocked = false }: { items: MenuItem[
           id={listId}
           role="listbox"
           aria-label={t.layout.quickSearch.listLabel}
-          className={`absolute top-full z-40 mt-1 max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded border border-line-strong bg-surface-raised py-1 text-fg ${wide ? 'right-0' : 'left-3'}`}
+          className={`absolute top-full z-40 mt-1 max-h-96 w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line-strong bg-surface-raised py-1 text-fg ${wide ? 'right-0' : 'left-3'}`}
         >
           {results.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">{t.layout.quickSearch.empty}</li>}
           {results.map((r, i) => {

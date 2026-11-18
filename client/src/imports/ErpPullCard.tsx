@@ -30,7 +30,7 @@ export function ErpPullCard({
   if (!status) return null; // chưa biết trạng thái (đang tải hoặc lỗi): không chặn nạp bằng file
   if (!status.configured) {
     return (
-      <p className="rounded border border-dashed border-line px-3 py-2 text-xs text-fg-muted" data-testid="erp-not-configured">
+      <p className="rounded-card border border-dashed border-line px-3 py-2 text-xs text-fg-muted" data-testid="erp-not-configured">
         {e.notConfigured}
       </p>
     );
@@ -38,7 +38,7 @@ export function ErpPullCard({
   const current = status.sources.find((x) => x.id === sourceId) ?? status.sources.find((x) => x.id === status.defaultSourceId) ?? status.sources[0];
   const host = current?.host ?? '';
   return (
-    <div className="flex flex-col gap-2 rounded border border-line bg-surface p-3 max-md:p-2" data-testid="erp-pull">
+    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3 max-md:p-2" data-testid="erp-pull">
       <p className="text-sm font-semibold">{e.title}</p>
       <p className="text-xs text-fg-muted">{e.hint(host)}</p>
       {status.sources.length >= 2 ? (

@@ -36,7 +36,7 @@ export function OverPoBanner({ result, timeZone }: { result: OrderedWarnings; ti
         <ul id={listId} tabIndex={0} className="mt-2 max-h-48 list-disc overflow-y-auto pl-5 pr-2">
           {items.map(({ warning: w, edited }) => (
             <li key={`${w.factoryCode}|${w.materialCode}|${w.poNumber}`}>
-              {edited && <span className="mr-1 rounded bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{o.edited}</span>}
+              {edited && <span className="mr-1 rounded-chip bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{o.edited}</span>}
               {o.item({
                 factory: w.factoryCode,
                 material: w.materialCode,

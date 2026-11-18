@@ -111,12 +111,12 @@ export function FlagChips({
   return (
     <span ref={box} className="flex flex-wrap gap-x-1 gap-y-0.5">
       {flags.slice(0, shown).map((f, i) => (
-        <span key={f} title={texts[i]} className={`whitespace-nowrap rounded px-1.5 py-0 text-xs ${flagChipClass(f)}`}>
+        <span key={f} title={texts[i]} className={`whitespace-nowrap rounded-chip px-1.5 py-0 text-xs ${flagChipClass(f)}`}>
           {texts[i]}
         </span>
       ))}
       {hidden.length > 0 && (
-        <span data-testid="flag-more" title={hidden.join(', ')} className="whitespace-nowrap rounded border border-line-strong px-1.5 py-0 text-xs text-fg-muted">
+        <span data-testid="flag-more" title={hidden.join(', ')} className="whitespace-nowrap rounded-chip border border-line-strong px-1.5 py-0 text-xs text-fg-muted">
           +{hidden.length}
         </span>
       )}
@@ -152,7 +152,7 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
   return (
     <div className="flex flex-col gap-0.5 leading-tight">
       <span className="flex items-center gap-1.5 font-medium">
-        <span title={`${factoryLabel}: ${factory}`} className="whitespace-nowrap rounded border border-line-strong px-1 text-xs font-normal text-fg-muted">
+        <span title={`${factoryLabel}: ${factory}`} className="whitespace-nowrap rounded-chip border border-line-strong px-1 text-xs font-normal text-fg-muted">
           {factory}
         </span>
         {code}

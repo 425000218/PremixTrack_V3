@@ -3,6 +3,7 @@ export const vi = {
   title: 'Phân quyền',
   subtitle: 'Vai trò và quyền của từng vai trò; đổi quyền có hiệu lực ở lần gọi tiếp theo.',
   createAction: 'Tạo vai trò',
+  stat: { roles: 'Vai trò', rolesHint: 'theo bộ lọc hiện tại', permissions: 'Quyền', permissionGroups: 'Nhóm quyền' },
   retry: 'Thử lại',
   scope: {
     ALL: 'Mọi nhà máy',
@@ -81,6 +82,7 @@ export const en: typeof vi = {
   title: 'Permissions',
   subtitle: 'Roles and what each role may do; permission changes apply on the next request.',
   createAction: 'Create role',
+  stat: { roles: 'Roles', rolesHint: 'matching the current filter', permissions: 'Permissions', permissionGroups: 'Permission groups' },
   retry: 'Retry',
   scope: {
     ALL: 'All factories',

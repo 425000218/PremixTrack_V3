@@ -103,7 +103,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
                       <Link
                         to={weekLinkPath(trip.factoryId, day)}
                         aria-label={s.openAria(trip.materialCode, trip.factoryCode, trip.supplierName)}
-                        className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-2 py-1.5 text-sm hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
+                        className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-1.5 text-sm hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
                       >
                         <span className="order-1 min-w-0 flex-1 basis-40">
                           <span className="font-medium">{trip.materialCode}</span>
@@ -115,7 +115,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
                           {tons(trip.tons)} {s.tons}
                         </span>
                         <span className="order-3 flex basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-auto">
-                          <span className="rounded border border-line bg-surface-muted px-1.5 py-0.5 text-xs">{trip.factoryCode}</span>
+                          <span className="rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 text-xs">{trip.factoryCode}</span>
                           <span className="text-xs text-fg-muted">{trip.poNumber ?? s.noPo}</span>
                           <StatusChip tone={STATUS_TONE[trip.status]}>{statusLabel(trip)}</StatusChip>
                         </span>

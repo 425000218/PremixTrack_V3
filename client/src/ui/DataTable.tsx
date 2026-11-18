@@ -9,7 +9,7 @@ import { ColumnPicker } from './columns/ColumnPicker';
 import type { ColumnSpec } from './columns/columnPrefs';
 import { useColumnPrefs } from './columns/useColumnPrefs';
 import { isActivateKey, navStep } from './drawerKeys';
-import { FOCUS_RING, INPUT } from './styles';
+import { FOCUS_RING, INPUT, TRANSITION } from './styles';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -153,7 +153,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
       )}
       {props.beforeTable}
 
-      <div className="overflow-x-auto rounded border border-line">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
           <thead className="bg-primary-tint text-primary">
             <tr>
@@ -237,7 +237,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                           }
                         : undefined
                     }
-                    className={`border-t border-line ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
+                    className={`border-t border-line ${TRANSITION} ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
                       selected ? 'bg-primary-tint outline-2 outline-primary' : `${pinTotal > 0 ? 'odd:bg-surface ' : ''}even:bg-primary-soft hover:bg-primary-tint`
                     }`}
                   >

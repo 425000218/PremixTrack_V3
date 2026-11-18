@@ -31,7 +31,7 @@ const BADGE: Record<string, string> = {
 };
 
 export function Badge({ value }: { value: string }) {
-  return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${BADGE[value] ?? BADGE.NOT_RUN}`}>{value}</span>;
+  return <span className={`rounded-chip px-2 py-0.5 text-xs font-semibold ${BADGE[value] ?? BADGE.NOT_RUN}`}>{value}</span>;
 }
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {

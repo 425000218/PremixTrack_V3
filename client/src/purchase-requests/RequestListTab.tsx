@@ -27,7 +27,7 @@ const STATUS_CLASS: Record<RequestStatus, string> = {
 
 function StatusChip({ status }: { status: RequestStatus }) {
   const { t } = useI18n();
-  return <span className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.purchaseRequests.requestStatus[status]}</span>;
+  return <span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.purchaseRequests.requestStatus[status]}</span>;
 }
 
 export function RequestListTab({

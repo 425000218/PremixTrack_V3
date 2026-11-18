@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { LevelIcon } from './LevelBadge';
 import { LEVELS, LEVEL_STYLE, toggleLevel, type Level } from './levelStyle';
-import { FOCUS_RING } from './styles';
+import { CARD_INTERACTIVE, FOCUS_RING } from './styles';
 
-const TILE = 'flex min-w-0 items-center gap-2 rounded border border-line bg-surface-raised px-3 py-1 text-left';
+const TILE = 'flex min-w-0 items-center gap-2 rounded-card border border-line bg-surface-raised px-3 py-1 text-left shadow-card';
 
 export function LevelStrip({
   label,
@@ -36,10 +36,10 @@ export function LevelStrip({
             data-level-tile={level}
             aria-pressed={pressed}
             onClick={() => onChange(toggleLevel(active, level))}
-            className={`${TILE} transition-colors hover:bg-primary-soft max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`}
+            className={`${TILE} ${CARD_INTERACTIVE} max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`}
           >
             <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-fg-muted">
-              <span className={`inline-flex size-5 items-center justify-center rounded border ${LEVEL_STYLE[level]}`}>
+              <span className={`inline-flex size-5 items-center justify-center rounded-chip border ${LEVEL_STYLE[level]}`}>
                 <LevelIcon level={level} className="size-3" />
               </span>
               {t.position.level[level]}

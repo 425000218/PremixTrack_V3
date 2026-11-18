@@ -97,7 +97,8 @@ describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
   });
   it('vẫn dùng đúng một BrandLogo không thêm ảnh mới; lọc quyền không đổi; thanh bên không còn link Tài liệu API (AC-LAY-02.6)', () => {
     const logo = read('layout/BrandLogo.tsx');
-    expect(logo.match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
+    expect(logo).toContain('BRAND.logo[variant]'); // đường dẫn ảnh nằm ở theme/brand.config.ts (AC-ALL-06.28)
+    expect(read('theme/brand.config.ts').match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
     expect(layout).toContain('visibleMenu(MENU,');
     expect(read('layout/menu.ts')).not.toContain("label: 'apiDocs'");
     expect(sidebar).not.toMatch(/api\/docs|apiDocs|_blank|external/);

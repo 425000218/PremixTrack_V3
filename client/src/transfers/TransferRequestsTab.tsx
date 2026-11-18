@@ -81,7 +81,7 @@ function Candidates({ request, canConfirm, onConfirmed }: { request: TransferReq
         </p>
       )}
       {list && list.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line rounded border border-line">
+        <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
           {list.map((c) => (
             <li key={c.transferId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
               <div className="flex min-w-0 flex-col">
@@ -376,7 +376,7 @@ export function TransferRequestsTab() {
         </div>
       )}
       {hasPair && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-primary-soft px-3 py-2 text-sm">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-primary-soft px-3 py-2 text-sm">
           <span>{tr.list.pairFilter}</span>
           <Button size="sm" onClick={clearPair}>
             {tr.list.pairClear}

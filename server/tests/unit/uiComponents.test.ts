@@ -32,6 +32,9 @@ const RAW = new RegExp(
 );
 const rawCount = (text: string) => (strip(text).match(RAW) ?? []).length;
 
+// Sửa 18/11/2026 (chủ dự án duyệt áp giao diện bản mẫu, AC-ALL-06.27): hai bóng nhẹ theo token `shadow-card` và `shadow-lift` được phép; tên thuộc tính `box-shadow` trong danh sách chuyển động (TRANSITION) cũng được bỏ qua; mọi bóng khác (shadow, shadow-md…) vẫn cấm.
+const withoutShadowTokens = (text: string) => text.replace(/shadow-(?:card|lift)(?![w-])|box-shadow/g, '');
+
 describe('lớp màu thô (AC-ALL-06.4)', () => {
   it('AC-ALL-06.4: tự kiểm bộ lọc, bắt lớp thô (kể cả tiền tố biến thể, độ trong) và bỏ qua tên vai trò', () => {
     expect(rawCount('className="bg-slate-100 dark:text-sky-400 hover:bg-red-600/40 text-white border-black"')).toBe(5);
@@ -96,7 +99,7 @@ describe('Button, Input, Card, thông báo (AC-ALL-06.10, .15)', () => {
     expect(s.INPUT).toContain('aria-invalid:border-danger');
     expect(s.INPUT).toContain('disabled:');
     expect(s.CARD).toMatch(/\bborder-line\b/);
-    expect(s.CARD).not.toMatch(/shadow|rounded-(?:lg|xl|2xl|3xl|full)/);
+    expect(withoutShadowTokens(s.CARD)).not.toMatch(/shadow|rounded-(?:lg|xl|2xl|3xl|full)/);
     expect(s.ALERT_ERROR).toMatch(/bg-danger-soft/);
     expect(s.ALERT_WARN).toMatch(/bg-warning-soft/);
     expect(s.ALERT_OK).toMatch(/bg-success-soft/);
@@ -194,7 +197,7 @@ describe('Dialog (AC-ALL-06.14)', () => {
     expect(rawCount(login)).toBe(0);
     for (const c of ['<Card', '<Field', '<Input', '<Button']) expect(login).toContain(c);
     expect(login).toContain('<Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>');
-    expect(login).not.toMatch(/shadow|bg-white|text-white/);
+    expect(withoutShadowTokens(login)).not.toMatch(/shadow|bg-white|text-white/);
   });
 
   it('AC-ALL-06.10: ô Không nhu cầu có viền line-strong (nền xám nhạt gần trùng nền trang)', async () => {
@@ -268,7 +271,7 @@ describe('cụm tiện ích và trang /home (AC-ALL-06.4, AC-ALL-07.14)', () => 
     for (const f of ['home/HomePage.tsx', 'health/HealthCard.tsx']) {
       const src = strip(read(f));
       expect(src, f).toContain('<Card');
-      expect(src, f).not.toMatch(/shadow|rounded-lg/);
+      expect(withoutShadowTokens(src), f).not.toMatch(/shadow|rounded-lg/);
       expect(src, f).not.toMatch(/<h2/);
     }
   });
@@ -303,7 +306,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
       const text = source(f);
       expect(rawCount(text), `${f}: lớp màu thô`).toBe(0);
       expect(text, `${f}: mã màu`).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
-      expect(text, `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
+      expect(withoutShadowTokens(text), `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
     }
   });
 
@@ -415,7 +418,7 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
       expect(rawCount(text), `${f}: lớp màu thô`).toBe(0);
       expect(text, `${f}: dark: ghép tay`).not.toMatch(/\bdark:/);
       expect(text, `${f}: mã màu`).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
-      expect(text, `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
+      expect(withoutShadowTokens(text), `${f}: bo góc lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow|gradient/);
     }
   });
 
@@ -509,7 +512,7 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
       const text = strip(readFileSync(file, 'utf8'));
       expect(rawCount(text), `${rel(file)}: lớp màu thô`).toBe(0);
       expect(text, `${rel(file)}: slate/sky`).not.toMatch(/\b(?:slate|sky)-\d/);
-      expect(text, `${rel(file)}: bo lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow/);
+      expect(withoutShadowTokens(text), `${rel(file)}: bo lớn / bóng`).not.toMatch(/\brounded-(?:lg|xl|2xl|3xl|full)\b|\bshadow(?:-(?:sm|md|lg|xl|2xl))?\b|\bdrop-shadow/);
     }
   });
 
@@ -600,7 +603,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(d).toMatch(/\{footer && </);
     expect(d).toContain('<SectionTitle id={titleId}>');
     expect(rawCount(d)).toBe(0);
-    expect(d).not.toMatch(/shadow|bg-white|text-white|rounded-(?:full|lg|xl)/);
+    expect(withoutShadowTokens(d)).not.toMatch(/shadow|bg-white|text-white|rounded-(?:full|lg|xl)/);
   });
 
   it('AC-ALL-06.14: Drawer đóng bằng Esc, ×, bấm lớp phủ; focus vào panel khi mở và trả về dòng/nút đã mở khi đóng; giữ Tab trong panel', () => {
@@ -770,7 +773,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(ui).toContain('offsetTop');
     expect(ui).toContain('data-testid="flag-more"');
     expect(ui).toContain('title={hidden.join(');
-    expect(ui).toMatch(/whitespace-nowrap rounded px-1.5 py-0 text-xs \$\{flagChipClass/);
+    expect(ui).toMatch(/whitespace-nowrap rounded-chip px-1.5 py-0 text-xs \$\{flagChipClass/);
   });
 
   it('AC-POS-01.9, AC-POS-01.11: Khóa gộp trong ô SOH (dòng dưới), không còn cột riêng; > 0 chữ đậm màu cảnh báo, = 0 ẩn dòng dưới', () => {
@@ -832,7 +835,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     }
     expect(picker, 'thư viện kéo-thả không được thêm').not.toMatch(/from '(react-dnd|@dnd-kit|react-beautiful-dnd|sortablejs)/);
     const deps = JSON.parse(readFileSync(path.resolve(clientSrc, '../package.json'), 'utf8')).dependencies as Record<string, string>;
-    expect(Object.keys(deps).sort()).toEqual(['react', 'react-dom', 'react-router-dom', 'xlsx']) // xlsx: bản đã duyệt, chỉ nạp khi xuất Excel (US-DEL-01, PR xuất Excel 14/11/2026);
+    expect(Object.keys(deps).sort()).toEqual(['lucide-react', 'react', 'react-dom', 'react-router-dom', 'xlsx']) // xlsx: bản đã duyệt, chỉ nạp khi xuất Excel (US-DEL-01, PR xuất Excel 14/11/2026);
   });
 
   it('AC-POS-01.12: vùng nội dung chính giãn hết bề ngang cạnh thanh bên, bảng không bị bọc giới hạn; trang chữ giữ giới hạn đọc cục bộ', () => {
@@ -843,7 +846,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(main, 'không còn khối căn giữa giới hạn bề ngang').not.toMatch(/max-w-|mx-auto/);
     expect(read('layout/RouteGuards.tsx')).toContain('flex max-w-3xl flex-col gap-4');
     expect(read('home/HomePage.tsx')).toContain('flex max-w-xl flex-col gap-4');
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded border border-line">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">');
   });
 
   it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); Vị thế và Đề nghị mua bật, bảng khác giữ hàng trần', () => {
@@ -963,7 +966,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(needs).not.toContain("key: 'materialName'");
     const msg = read('i18n/messages/purchaseRequests.ts');
     expect(msg.split('coverCell: (days: number)').length - 1, 'coverCell có vi và en').toBe(2);
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<div className="overflow-x-auto rounded border border-line">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">');
   });
 });
 
