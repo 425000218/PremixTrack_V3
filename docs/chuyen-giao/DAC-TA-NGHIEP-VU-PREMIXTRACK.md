@@ -91,7 +91,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 ### 2.3. Không làm (non-goals) `CONFIRMED`
 
 - Dữ liệu giá, tiền tệ, giá trị tồn.
-- Kết nối trực tiếp D365 (chỉ nạp file).
+- Kết nối trực tiếp D365 (chỉ nạp file). Làm rõ 18/11/2026 (Q-107): chức năng Đồng ý tạo TO ghi sang ERP, nhưng đích ghi là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật.
 - Điều xe, tối ưu tải trọng; trợ lý AI; BOM công thức; dự báo nhiều phiên bản có so sánh; ánh xạ cột Excel tự học.
 - Nạp các file theo dõi tay `I_M_R...`, `Pre_W...` (chỉ tham khảo).
 - Tự đăng ký tài khoản, quên mật khẩu qua email, SSO.
@@ -426,6 +426,7 @@ Chủ dự án quyết bổ sung ngày 16/11/2026, ngoài phạm vi bản 1.3 ba
 - Processing: server tính lượng dư của nhà máy cho (BR-60) và lượng thiếu của nhà máy nhận (BR-61); tạo đề nghị trạng thái SENT (BR-63, BR-64); đề nghị đang gửi trừ vào gợi ý mua (BR-62); gợi ý khớp với TO thật sau khi nạp file TO, người dùng xác nhận (BR-65). Đề nghị không làm đổi tồn, vị thế, dự phóng.
 - Output: danh sách đề xuất nguồn, danh sách đề nghị, file Excel gửi người tạo TO trên D365, liên kết sang TO đã khớp.
 - Quyền: `transfer-request.view`, `.create`, `.status`, `.export` (BR-66).
+- Bổ sung 18/11/2026 (US-SUP-14, BR-67 → BR-70): đề nghị SENT được Đồng ý để tạo TO; đích ghi là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật (Q-107). TO Created có ngày xuất dự kiến được tính vào dự phóng theo BR-69.
 
 Chi tiết: `docs/domain/business-rules.md` mục 7, US-SUP-13, UF-17, Gói module M14, `docs/plans/TASK-TR-plan.md`.
 
@@ -649,7 +650,7 @@ Các cờ dưới đây **không đổi mức cảnh báo**. Ngưỡng nằm tro
 | BR-26c | Lưới kế hoạch giao: một tuần Thứ 2 → CN; nhập tấn tối đa 3 số lẻ (đổi đúng sang kg nguyên), > 0; sửa: ADMIN, PLANNER | CONFIRMED |
 | BR-26d | Tổng kế hoạch sau ngày chốt mới nhất của một PO > còn lại ở bản PO Pending mới nhất → cảnh báo, vẫn cho lưu | CONFIRMED |
 | BR-25 | Gợi ý mua: DOI < 7 → 10 ngày tiêu hao; 7 ≤ DOI ≤ 15 → 8 ngày; còn lại 0. Mốc 7, 15 là `CriticalDays`, `WarningDays` chung (không theo ghi đè cặp); 10 và 8 là hằng số; so trên DOI chưa làm tròn; tiêu hao/ngày theo BR-08; NO_DEMAND → 0 | CONFIRMED |
-| BR-25a | Gợi ý = max(0, lượng BR-25 − PO chưa giao của cặp ở ngày chốt − tổng đề nghị đang SENT của cặp); bằng 0 thì không hiện | CONFIRMED |
+| BR-25a | Gợi ý = max(0, lượng BR-25 − PO chưa giao của cặp ở ngày chốt − tổng đề nghị đang SENT của cặp); bằng 0 thì không hiện. Sửa 18/11/2026 (Q-110, BR-62, BR-69): trừ thêm đề nghị điều chuyển SENT đến cặp, TO Created có ngày xuất dự kiến đến cặp và hàng đang đi đường đến cặp (BR-20); nội dung chính thức ở `docs/domain/business-rules.md` | CONFIRMED |
 | BR-27 | Đề nghị mua có trạng thái SENT, MATCHED, EXPIRED, CANCELLED; MATCHED phải có số PO; mã đề nghị được ghi vào ghi chú PO trên D365 để khớp lại | CONFIRMED |
 | BR-27a | Chỉ SENT đổi được trạng thái, đổi tay: SENT → MATCHED (bắt buộc số PO), EXPIRED hoặc CANCELLED. Ba trạng thái sau là cuối; không tự hết hạn | CONFIRMED |
 
@@ -815,7 +816,7 @@ Quy ước:
 - Bảng điều khiển: chỉ số ở mục 5.5.
 - Xuất Excel đề nghị mua: mã, NM, NL, NCC, kg, ngày cần (đọc lại đúng số dòng, số kg).
 - Không gửi thông báo trong bản đầu (đã chừa hàm "hôm nay" theo múi giờ cho lịch gửi cảnh báo sau này).
-- Không kết nối D365; dữ liệu vào chỉ qua file Excel. Mã đề nghị mua ghi vào ghi chú PO trên D365 để khớp tay.
+- Không kết nối D365; dữ liệu vào chỉ qua file Excel. Mã đề nghị mua ghi vào ghi chú PO trên D365 để khớp tay. Làm rõ 18/11/2026 (Q-107): đích ghi là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật.
 
 ## 11. Bảo mật và vận hành
 
