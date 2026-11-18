@@ -108,6 +108,35 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-13.9 | G3, GV-08 | `db/transferRequest.db.test.ts` "AC-SUP-13.9" (List: phân trang Tất cả / 10 / 2, sắp xếp, lọc, tìm; viết, **chưa chạy**); `e2e/transfer-request.e2e.test.ts` "AC-SUP-13.9" (phân trang Tất cả / 50 / 20 / 10 và mặc định 20, sắp xếp, lọc trạng thái, bên cho, bên nhận, bên nào cũng được kèm NL, khoảng ngày tạo; tìm mã, mã NL, tên NL, số TO; cột sắp xếp sai → 400) (TR-API, 17/11/2026) | `unit/transferRequestUi.test.ts` "AC-SUP-13.9" (hai mục ở chi tiết cặp đóng mặc định, `aria-expanded`, tự mở sau khi tạo; tab trên URL, tham số lọc, mục "đang gửi", thanh nhảy mục, VI và EN đủ); đo trình duyệt 1280 / 768 / 375 px: trang không tràn; bảng trong khung cuộn ngang ở 375 và 768 px như các bảng DataTable khác (TR-UI) |
 | SUP-13.10 | BR-66, G5 | `unit/permissionMatrix.test.ts` "AC-SUP-13.10" (4 mã, ADMIN và PLANNER đủ 4, FACTORY và VIEWER chỉ `view`, seed, migration, tài liệu khớp); `unit/transferRequestSqlContract.test.ts` (phạm vi bên cho HOẶC bên nhận ở List, GetForExport); `db/transferRequest.db.test.ts` "AC-SUP-13.10" (viết, **chưa chạy**); `e2e/transfer-request.e2e.test.ts` "AC-SUP-13.10" (401 cả sáu đường dẫn; FACTORY, VIEWER → 403 đề xuất, tạo, đổi, xuất và không ghi gì; PLANNER phạm vi ASSIGNED → 403 bốn thao tác; FACTORY chỉ thấy đề nghị có nhà máy gán, `factoryId` ngoài phạm vi → 403; mở gợi ý khớp của đề nghị ngoài phạm vi → 403 không 404) (TR-API, 17/11/2026) | `unit/transferRequestUi.test.ts` "AC-SUP-13.10" (quyền + phạm vi ALL; thiếu quyền xem không gọi API); đi thử PLANNER, FACTORY, VIEWER, vai trò không có `.view` (TR-UI) |
 | SUP-13.11 | BR-64 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-13.11" (cột DEFAULT 2, CHECK 0 → 30, SP cấu hình); `unit/configSqlContract.test.ts`; `db/transferRequest.db.test.ts` "AC-SUP-13.11" (đổi giá trị, nhật ký cũ và mới, 0 và 30 hợp lệ, 31 → 50400; viết, **chưa chạy**); `e2e/config.e2e.test.ts` "AC-SUP-13.11" (2 → 5 lưu, nhật ký cũ và mới; 0 và 30 hợp lệ; 31, -1, 2,5, chữ → 400; client cũ không gửi trường này → giữ nguyên; PLANNER, FACTORY, VIEWER → 403); `unit/masterDataConfigDomain.test.ts`; `unit/configSqlContract.test.ts` (repository truyền `@TransferLeadDays` TINYINT, vắng → NULL) (TR-API, 17/11/2026) | `unit/transferRequestUi.test.ts` "AC-SUP-13.11" (ô 0–30 trong Cấu hình chung, chỉ người có `system-config.edit` sửa); đi thử: lưu 2 → 5 (TR-UI) |
+| SUP-14.1 | BR-63 | — (chưa code; phải có: Giao diện: quét mã nguồn và đo trình duyệt) | AC chờ chủ dự án duyệt |
+| SUP-14.2 | BR-67 | — (chưa code; phải có: e2e, gateway ERP giả, `test:db`) | AC chờ chủ dự án duyệt |
+| SUP-14.3 | BR-67, Q-113, Q-117, GV-08 | — (chưa code; phải có: Giao diện; e2e danh sách) | AC chờ chủ dự án duyệt |
+| SUP-14.4 | BR-67, G9 | — (chưa code; phải có: Domain; e2e 400) | AC chờ chủ dự án duyệt |
+| SUP-14.5 | BR-63, BR-67 | — (chưa code; phải có: e2e 404, 409; `test:db`) | AC chờ chủ dự án duyệt |
+| SUP-14.6 | BR-66, BR-67, G5 | — (chưa code; phải có: e2e 401, 403; giao diện) | AC chờ chủ dự án duyệt |
+| SUP-14.7 | BR-66, BR-67, G5, Q-114 | — (chưa code; phải có: e2e phạm vi ASSIGNED) | AC chờ chủ dự án duyệt |
+| SUP-14.8 | BR-68 | — (chưa code; phải có: e2e gateway giả: không kết nối, quá giờ, sai khóa) | AC chờ chủ dự án duyệt |
+| SUP-14.9 | BR-68 | — (chưa code; phải có: e2e gateway giả: ERP từ chối) | AC chờ chủ dự án duyệt |
+| SUP-14.10 | BR-68 | — (chưa code; phải có: Unit kiểm phản hồi ERP; e2e) | AC chờ chủ dự án duyệt |
+| SUP-14.11 | BR-68, Q-109 | — (chưa code; phải có: e2e replay; MOCK_SV `erp-test`) | AC chờ chủ dự án duyệt |
+| SUP-14.12 | BR-67 | — (chưa code; phải có: e2e hai yêu cầu song song; `test:db` khóa dòng) | AC chờ chủ dự án duyệt |
+| SUP-14.13 | BR-67, Q-108 | — (chưa code; phải có: e2e ba nhánh tra ERP) | AC chờ chủ dự án duyệt |
+| SUP-14.14 | BR-67, Q-116, G5 | — (chưa code; phải có: Unit cấu hình; e2e 424; giao diện) | AC chờ chủ dự án duyệt |
+| SUP-14.15 | BR-63 | — (chưa code; phải có: e2e; `test:db`) | AC chờ chủ dự án duyệt |
+| SUP-14.16 | BR-69, G4 | — (chưa code; phải có: Domain đáp án tính tay `projectStock`) | AC chờ chủ dự án duyệt |
+| SUP-14.17 | BR-69, BR-34a, G4 | — (chưa code; phải có: Domain đáp án tính tay `projectStock`) | AC chờ chủ dự án duyệt |
+| SUP-14.18 | BR-69, G4, Q-117 | — (chưa code; phải có: Domain đáp án tính tay các biên) | AC chờ chủ dự án duyệt |
+| SUP-14.19 | BR-60, BR-62, BR-69, G4 | — (chưa code; phải có: Domain `transferSuggestion`, `suggestPurchaseQty`) | AC chờ chủ dự án duyệt |
+| SUP-14.20 | BR-10, BR-20, BR-69 | — (chưa code; phải có: Domain so vị thế trước và sau) | AC chờ chủ dự án duyệt |
+| SUP-14.21 | BR-20, BR-69, BR-70, Q-110 | — (chưa code; phải có: Domain; `test:db`) | AC chờ chủ dự án duyệt |
+| SUP-14.22 | BR-19a, BR-70 | — (chưa code; phải có: `test:db` `usp_Import_Transfer`) | AC chờ chủ dự án duyệt |
+| SUP-14.23 | BR-70 | — (chưa code; phải có: `test:db` `_ConfirmErpTransfer`) | AC chờ chủ dự án duyệt |
+| SUP-14.24 | BR-38, BR-48, BR-70, Q-118 | — (chưa code; phải có: `test:db`; SQL tĩnh) | AC chờ chủ dự án duyệt |
+| SUP-14.25 | BR-53, BR-66, Q-114 | — (chưa code; phải có: Domain dựng bước; e2e; giao diện) | AC chờ chủ dự án duyệt |
+| SUP-14.26 | BR-53, Q-114 | — (chưa code; phải có: e2e kiểm danh sách trường; quét bí mật) | AC chờ chủ dự án duyệt |
+| SUP-14.27 | BR-67, Q-109 | — (chưa code; phải có: MOCK_SV `npm run erp-test`) | AC chờ chủ dự án duyệt |
+| SUP-14.28 | AC-POS-01.29, AC-POS-01.33 | — (chưa code; phải có: Đo trình duyệt VI, EN) | AC chờ chủ dự án duyệt |
+| SUP-14.29 | G2, G3, G7 | — (chưa code; phải có: SQL tĩnh; `baseline.json`; `test:db`) | AC chờ chủ dự án duyệt |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |
