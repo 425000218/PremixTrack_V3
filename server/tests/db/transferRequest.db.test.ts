@@ -62,6 +62,9 @@ interface NewReq {
   kg: number;
   needBy?: string;
   date?: string;
+  /** Hai tham số tùy chọn của Q-120; bỏ trống thì gọi đúng kiểu API đang chạy trên production. */
+  expectedSentOutKg?: number;
+  auditContext?: string;
 }
 async function create(tx: Transaction, s: Seed, r: NewReq): Promise<{ id: number; code: string }> {
   const res = await exec(tx, 'usp_TransferRequest_Create', {
@@ -74,6 +77,8 @@ async function create(tx: Transaction, s: Seed, r: NewReq): Promise<{ id: number
     ActorUserID: [sql.Int, s.user],
     ActorUsername: [sql.NVarChar(50), 'zz_tr_user'],
     IpAddress: [sql.NVarChar(45), '10.0.0.9'],
+    ...(r.expectedSentOutKg === undefined ? {} : { ExpectedSentOutKg: [sql.Decimal(18, 0), r.expectedSentOutKg] as Inputs[string] }),
+    ...(r.auditContext === undefined ? {} : { AuditContext: [sql.NVarChar(sql.MAX), r.auditContext] as Inputs[string] }),
   });
   const row = res.recordset[0] as { TransferRequestID: number; RequestCode: string };
   return { id: row.TransferRequestID, code: row.RequestCode };
@@ -539,6 +544,88 @@ describe.skipIf(!dbConfigured)('đề nghị điều chuyển (F09) trên Premix
     const err = await withRollback(pool, async (tx) => {
       const s = await seed(tx);
       return updateConfig(tx, s, await readConfig(tx), 31).catch((e: unknown) => e);
+    });
+    expect(bad(err).number).toBe(50400);
+  });
+
+  // ---------------- Chuyển hàng: giữ chỗ và ngữ cảnh nhật ký (US-SUP-15, Q-120) ----------------
+  // Hai kết nối chạy song song thật phải commit dữ liệu nên không làm ở đây (G8): các ca dưới chạy tuần tự, khóa được kiểm tĩnh ở transferRequestSqlContract.test.ts.
+
+  it('AC-SUP-15.25: hai tham số cuối của SP là @ExpectedSentOutKg DECIMAL(18,0), @AuditContext NVARCHAR(400)', async () => {
+    const r = await pool.request().query<{ name: string; type: string; precision: number; scale: number; max_length: number }>(
+      `SELECT p.name, TYPE_NAME(p.user_type_id) AS type, p.precision, p.scale, p.max_length FROM sys.parameters p
+       WHERE p.object_id = OBJECT_ID(N'dbo.usp_TransferRequest_Create') ORDER BY p.parameter_id`,
+    );
+    expect(r.recordset).toHaveLength(11);
+    expect(r.recordset[8].name).toBe('@IpAddress');
+    expect(r.recordset[9]).toMatchObject({ name: '@ExpectedSentOutKg', type: 'decimal', precision: 18, scale: 0 });
+    expect(r.recordset[10]).toMatchObject({ name: '@AuditContext', type: 'nvarchar', max_length: 800 });
+  });
+
+  it('AC-SUP-15.25: gọi kiểu cũ không có hai tham số mới → tạo như trước, không kiểm giữ chỗ, Detail không có khóa context', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 300 });
+    const b = await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 200 });
+    expect(b.code).toBe('TR990310-002');
+    const [entry] = await auditOf(tx, 'transfer-request.create', b.id);
+    expect(Object.keys(JSON.parse(entry.Detail))).toEqual(['old', 'new']);
+  }));
+
+  it('AC-SUP-15.12: tổng SENT đúng như đã kiểm → tạo được; chỉ tính SENT đi từ đúng cặp (bỏ CANCELLED, nhà máy cho khác, nguyên liệu khác)', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    const first = await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 300, expectedSentOutKg: 0 });
+    const cancelled = await create(tx, s, { from: s.f1, to: s.f3, m: s.m1, kg: 700, expectedSentOutKg: 300 });
+    await changeStatus(tx, s, cancelled.id, 'CANCELLED');
+    await create(tx, s, { from: s.f2, to: s.f1, m: s.m1, kg: 50 }); // nhà máy cho khác
+    await create(tx, s, { from: s.f1, to: s.f2, m: s.m2, kg: 60 }); // nguyên liệu khác
+    const next = await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 3000, expectedSentOutKg: 300 });
+    expect([first.code, next.code]).toEqual(['TR990310-001', 'TR990310-005']);
+  }));
+
+  it('AC-SUP-15.12: người thứ hai dùng tổng SENT cũ → 50409, không có đề nghị nào của lần gọi đó', async () => {
+    const err = await withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 3000, expectedSentOutKg: 0 });
+      return create(tx, s, { from: s.f1, to: s.f3, m: s.m1, kg: 3000, expectedSentOutKg: 0 }).catch((e: unknown) => e);
+    });
+    expect(bad(err).number).toBe(50409);
+    const n = await pool.request().query<{ n: number }>(`SELECT COUNT(*) AS n FROM dbo.fact_Transfer_Request WHERE RequestCode LIKE N'TR9903%'`);
+    expect(n.recordset[0].n).toBe(0);
+  });
+
+  it('AC-SUP-15.9: ngữ cảnh nhật ký ghi vào Detail cùng transaction, Detail là JSON hợp lệ, không quá 1000 ký tự (BR-53, BR-73)', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    const context = { flow: 'MANUAL', direction: 'OUT', viewedFactoryId: s.f1, capKg: 4500, warningReserveKg: 1500, remainingKg: 1499, belowWarningConfirmed: true };
+    const a = await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 3001, expectedSentOutKg: 0, auditContext: JSON.stringify(context) });
+    const [entry, ...rest] = await auditOf(tx, 'transfer-request.create', a.id);
+    expect(rest).toHaveLength(0);
+    expect(entry.Result).toBe('SUCCESS');
+    expect(entry.Detail.length).toBeLessThanOrEqual(1000);
+    const detail = JSON.parse(entry.Detail);
+    expect(detail.old).toBeNull();
+    expect(detail.new).toMatchObject({ requestCode: a.code, requestedQtyKg: 3001, requestStatus: 'SENT' });
+    expect(detail.context).toEqual(context);
+  }));
+
+  it('AC-SUP-15.9: ngữ cảnh dài đúng 400 ký tự vẫn cho Detail là JSON hợp lệ, không bị cắt', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    const shell = '{"note":""}';
+    const a = await create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 10, auditContext: `{"note":"${'x'.repeat(400 - shell.length)}"}` });
+    const [entry] = await auditOf(tx, 'transfer-request.create', a.id);
+    expect(entry.Detail.length).toBeLessThanOrEqual(1000);
+    expect(JSON.parse(entry.Detail).context.note).toHaveLength(400 - shell.length);
+  }));
+
+  it.each([
+    ['không phải JSON', { auditContext: 'khong-phai-json' }],
+    ['chuỗi rỗng', { auditContext: '' }],
+    ['mảng JSON', { auditContext: '[1,2]' }],
+    ['dài quá 400 ký tự nên bị cắt thành JSON hỏng', { auditContext: `{"note":"${'x'.repeat(500)}"}` }],
+    ['tổng SENT âm', { expectedSentOutKg: -1 }],
+  ])('AC-SUP-15.9: tham số mới sai (%s) → 50400, không ghi', async (_name, extra) => {
+    const err = await withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      return create(tx, s, { from: s.f1, to: s.f2, m: s.m1, kg: 10, ...extra }).catch((e: unknown) => e);
     });
     expect(bad(err).number).toBe(50400);
   });

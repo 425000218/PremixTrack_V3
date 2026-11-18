@@ -78,7 +78,7 @@ Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau
 | Module | Procedure | Việc |
 |---|---|---|
 | transfer-request | `usp_TransferRequest_LoadSuggestionData` | 3 tập: cặp (NM, NL) đang theo dõi kèm tồn ngày chốt; tổng SENT đi từ cặp; tổng SENT đến cặp. Vị thế của từng nhà máy lấy bằng `usp_Position_LoadSnapshot` (@MaterialID, mọi nhà máy), không chép lại |
-| transfer-request | `usp_TransferRequest_Create` | Tạo MỘT đề nghị + nhật ký trong một transaction; mã `TRyyMMdd-nnn` dưới khóa dải; kiểm hai cặp đang theo dõi |
+| transfer-request | `usp_TransferRequest_Create` | Tạo MỘT đề nghị + nhật ký trong một transaction; mã `TRyyMMdd-nnn` dưới khóa dải; kiểm hai cặp đang theo dõi; tùy chọn kiểm tổng SENT đi dưới khóa (50409) và ghi ngữ cảnh nhật ký (Q-120) |
 | transfer-request | `usp_TransferRequest_List` | Lọc, tìm, sắp xếp, phân trang (Tất cả / 50 / 20 / 10), phạm vi nhà máy (bên cho HOẶC bên nhận); 2 tập (tổng, trang) |
 | transfer-request | `usp_TransferRequest_ListMatchCandidates` | Dòng TO thật có thể khớp một đề nghị (BR-65) |
 | transfer-request | `usp_TransferRequest_ChangeStatus` | SENT → MATCHED (kèm số TO) / EXPIRED / CANCELLED + nhật ký; 404, 409, 400 |

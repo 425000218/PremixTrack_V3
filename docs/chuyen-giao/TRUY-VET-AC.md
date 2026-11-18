@@ -146,10 +146,10 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-15.6 | BR-72, G3 | — | Chưa code. Phải có: e2e |
 | SUP-15.7 | BR-03, BR-69, BR-72, G3, G4 | — | Chưa code. Phải có: domain (đáp án tính tay) |
 | SUP-15.8 | BR-73 | — | Chưa code. Phải có: e2e, test giao diện |
-| SUP-15.9 | BR-53, BR-73 | — | Chưa code. Phải có: e2e, `test:db` (nhật ký trong transaction) |
+| SUP-15.9 | BR-53, BR-73 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.9" (kiểm JSON trước transaction, ghi Detail trước COMMIT: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.9" (ngữ cảnh trong Detail, dài 400 ký tự, 5 ca 50400; viết, **chưa chạy**) | SP xong (bước 2), `test:db` NOT_RUN chờ chủ dự án chạy. Còn e2e ở bước API |
 | SUP-15.10 | BR-10, BR-73, G4, Q-121 | — | Chưa code. Phải có: domain (đáp án tính tay) |
 | SUP-15.11 | BR-72 | — | Chưa code. Phải có: domain, e2e, test giao diện |
-| SUP-15.12 | BR-72, Q-120 | — | Chưa code. Phải có: e2e, `test:db` (kiểm giữ chỗ) |
+| SUP-15.12 | BR-72, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.12" (khóa UPDLOCK, HOLDLOCK, 50409 trước INSERT, thứ tự lấy khóa: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.12" (đúng tổng tạo được, chỉ tính SENT của đúng cặp, tổng cũ → 50409, chạy tuần tự; viết, **chưa chạy**) | SP xong (bước 2), `test:db` NOT_RUN chờ chủ dự án chạy. Hai kết nối song song thật chưa kiểm vì phải commit dữ liệu (G8). Còn e2e ở bước API |
 | SUP-15.13 | BR-71 | — | Chưa code. Phải có: e2e |
 | SUP-15.14 | BR-63, BR-64 | — | Chưa code. Phải có: domain, e2e |
 | SUP-15.15 | BR-66, G5 | — | Chưa code. Phải có: e2e, test giao diện |
@@ -162,7 +162,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-15.22 | US-ALL-05 | — | Chưa code. Phải có: đo trình duyệt 375, 768, 1280, 1536 px, sáng và tối |
 | SUP-15.23 | AC-POS-01.29, AC-POS-01.33, Q-123 | — | Chưa code. Phải có: đo trình duyệt so với `dev` |
 | SUP-15.24 | G3 | — | Chưa code. Phải có: test quét mã nguồn giao diện |
-| SUP-15.25 | G2, G3, G7, Q-120 | — | Chưa code. Phải có: test SQL tĩnh, `test:db` |
+| SUP-15.25 | G2, G3, G7, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.25" (hai tham số cuối mặc định NULL, không migration, không công thức: PASS); `unit/sqlGuards.test.ts` (G1, G7, G10: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.25" (kiểu tham số, gọi kiểu cũ như trước; viết, **chưa chạy**) | Test tĩnh đạt, `test:db` NOT_RUN chờ chủ dự án chạy |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |

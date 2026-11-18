@@ -2,7 +2,7 @@
 // khớp nhau, SP chỉ trả dữ liệu thô và chỉ ném 504xx (G3, G7), không dùng hàm SQL Server 2022 (G10, do sqlGuards.test.ts quét thêm).
 // Vì SP chưa chạy trên SQL Server khi viết, test này bắt lệch tên SP, tên và kiểu tham số, cột trả về, cột sắp xếp, thứ tự kiểm lỗi.
 // Hành vi thật của SP kiểm ở tests/db/transferRequest.db.test.ts (NOT_RUN tới khi chủ dự án chạy migration 009 và các SP).
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { summarizeSchema } from '../support/sqlSchema.js';
@@ -26,6 +26,7 @@ const files = {
 };
 const all = Object.entries(files);
 const migration = read('database/migrations/009_transfer_request.sql');
+const migrationFiles = readdirSync(path.join(root, 'database/migrations'));
 const schema = read('database/schema/PremixTrack_V3_Schema.sql');
 
 /** Phần khai báo bảng fact_Transfer_Request trong một file (schema hoặc migration). */
@@ -77,9 +78,9 @@ describe('6 SP của F09 có mặt, đúng quy ước (AC-SUP-13.3)', () => {
     }
   });
 
-  it('G7: chỉ THROW 50400 / 50404 / 50409; Create và LoadSuggestionData có 50400, ChangeStatus có cả 50404 và 50409, ListMatchCandidates có 50404', () => {
+  it('G7: chỉ THROW 50400 / 50404 / 50409; Create có 50400 và 50409 (Q-120), LoadSuggestionData có 50400, 50404, ChangeStatus có cả ba, ListMatchCandidates có 50404', () => {
     const used = (text: string) => [...new Set([...noComments(text).matchAll(/THROW\s+(\d+)/gi)].map((m) => m[1]))].sort();
-    expect(used(files.create)).toEqual(['50400']);
+    expect(used(files.create)).toEqual(['50400', '50409']);
     expect(used(files.suggest)).toEqual(['50400', '50404']);
     expect(used(files.status)).toEqual(['50400', '50404', '50409']);
     expect(used(files.candidates)).toEqual(['50404']);
@@ -118,7 +119,47 @@ describe('usp_TransferRequest_Create (AC-SUP-13.3, AC-SUP-13.4, BR-63, BR-64)', 
     expect(declaredParams(files.create, 'usp_TransferRequest_Create')).toEqual([
       ['RequestDate', 'DATE'], ['FromFactoryID', 'INT'], ['ToFactoryID', 'INT'], ['MaterialID', 'INT'], ['RequestedQtyKg', 'DECIMAL'], ['NeedByDate', 'DATE'],
       ['ActorUserID', 'INT'], ['ActorUsername', 'NVARCHAR'], ['IpAddress', 'NVARCHAR'],
+      ['ExpectedSentOutKg', 'DECIMAL'], ['AuditContext', 'NVARCHAR'],
     ]);
+  });
+
+  it('AC-SUP-15.25: hai tham số mới nằm cuối, đều mặc định NULL nên API đang chạy gọi kiểu cũ không đổi; không cần migration (Q-120)', () => {
+    const code = noComments(files.create);
+    expect(code).toMatch(/@IpAddress\s+NVARCHAR\(45\) = NULL,\s+@ExpectedSentOutKg\s+DECIMAL\(18,0\) = NULL,\s+@AuditContext\s+NVARCHAR\(400\) = NULL\s+AS\b/);
+    expect(code).toMatch(/IF @ExpectedSentOutKg IS NOT NULL\s+BEGIN/); // không truyền thì bỏ qua toàn bộ phần kiểm giữ chỗ
+    expect(code).toMatch(/CASE WHEN @AuditContext IS NULL THEN N'' ELSE N',"context":' \+ @AuditContext END/); // không truyền thì Detail giữ nguyên dạng cũ
+    expect(migrationFiles.filter((f) => /chuyen_hang|manual_transfer/i.test(f))).toEqual([]);
+  });
+
+  it('AC-SUP-15.12: đọc lại tổng SENT đi của đúng cặp dưới UPDLOCK, HOLDLOCK trong transaction, lệch thì THROW 50409 trước khi INSERT (Q-120)', () => {
+    const code = noComments(files.create);
+    const guard = /DECLARE @CurrentSentOutKg[\s\S]*?THROW 50409/.exec(code)?.[0] ?? '';
+    expect(guard).toMatch(/SUM\(r\.RequestedQtyKg\)/);
+    expect(guard).toMatch(/fact_Transfer_Request r WITH \(UPDLOCK, HOLDLOCK\)/);
+    expect(guard).toMatch(/r\.FromFactoryID = @FromFactoryID AND r\.MaterialID = @MaterialID AND r\.RequestStatus = N'SENT'/);
+    expect(guard).toMatch(/@CurrentSentOutKg <> @ExpectedSentOutKg/);
+    expect(code.search(/BEGIN TRANSACTION/i)).toBeLessThan(code.indexOf('DECLARE @CurrentSentOutKg'));
+    expect(code.indexOf('THROW 50409')).toBeLessThan(code.search(/INSERT INTO dbo\.fact_Transfer_Request/));
+  });
+
+  it('AC-SUP-15.12: mọi lần tạo lấy khóa số thứ tự trước khóa giữ chỗ để không khóa chết với lần gọi kiểu cũ', () => {
+    const code = noComments(files.create);
+    expect(code.indexOf('DECLARE @MaxSeq')).toBeGreaterThan(0);
+    expect(code.indexOf('DECLARE @MaxSeq')).toBeLessThan(code.indexOf('DECLARE @CurrentSentOutKg'));
+  });
+
+  it('AC-SUP-15.25: SP không tính trần hay mức giữ, không đọc tồn hay ngưỡng, chỉ so hai tổng thô (G3)', () => {
+    const code = noComments(files.create);
+    expect(code).not.toMatch(/fact_Inventory_SOH|fact_Internal_Transfer|WarningDays|TransferLeadDays|DailyKg|PlannedShipDate/i);
+    expect(code).not.toMatch(/@ExpectedSentOutKg\s*[-+*/]|@CurrentSentOutKg\s*[-+*/]|@RequestedQtyKg\s*[-+*/]/);
+  });
+
+  it('AC-SUP-15.9: ngữ cảnh nhật ký phải là đối tượng JSON, kiểm trước transaction, ghi vào Detail trước COMMIT; không dùng ISJSON hai tham số (G10)', () => {
+    const code = noComments(files.create);
+    expect(code).toMatch(/ISJSON\(@AuditContext\) = 0 OR LEFT\(LTRIM\(@AuditContext\), 1\) <> N'\{'/);
+    expect(code.indexOf('ISJSON(@AuditContext)')).toBeLessThan(code.search(/BEGIN TRANSACTION/i));
+    expect(code.indexOf('@AuditContext END')).toBeLessThan(code.indexOf('usp_Audit_Write'));
+    expect(code).not.toMatch(/ISJSON\s*\([^)]*,/i);
   });
 
   it('AC-SUP-13.3: mã TR + yyMMdd + - + số thứ tự (≥ 3 chữ số) đọc dưới khóa UPDLOCK, HOLDLOCK trên đúng tiền tố ngày; ngày tạo do app truyền (G9)', () => {
