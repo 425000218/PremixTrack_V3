@@ -80,7 +80,7 @@ File `database/migrations/010_transfer_request_erp.sql`, chạy lại được:
 2. Xóa rồi tạo lại `CK_Batch_Type`, thêm `N'ERP_API'` (7 ký tự, vừa `NVARCHAR(12)`).
 3. Cập nhật cùng lúc `database/schema/PremixTrack_V3_Schema.sql`, `database/schema/PremixTrack_V3_ERD.mermaid`, `database/baseline.json` (cột 262 → 263; số CHECK giữ 76).
 
-Lần ghi `ERP_API`: mỗi TO một dòng `sys_Import_Batch`, `SnapshotDate` = `transactionDate` của ERP, `CutoffDate` NULL, `FileName` = `ERP_API:<mã đề nghị>`, `TotalRows` = `ValidRows` = 1, `ImportedBy` = người Đồng ý.
+Lần ghi `ERP_API`: mỗi TO do V3 thêm một dòng `sys_Import_Batch` (file đã đưa TO vào trước thì không tạo lần ghi, AC-SUP-14.23), `SnapshotDate` = `transactionDate` của ERP, `CutoffDate` NULL, `FileName` = `ERP_API:<mã đề nghị>`, `TotalRows` = `ValidRows` = 1, `ImportedBy` = người Đồng ý.
 
 Vì sao chọn `transactionDate`: `usp_Import_Transfer` chỉ ghi đè khi ngày chốt của dòng cũ ≤ ngày chốt của file. File đầu tiên chứa TO này có ngày chốt đúng bằng `transactionDate`. Nếu dùng "hôm nay" thì file đó bị bỏ qua và trạng thái TO lùi lại một ngày.
 
@@ -94,9 +94,10 @@ Mỗi SP một file trong `database/procedures/<module>/`, có TRY…CATCH…THR
 | `usp_TransferRequest_ConfirmErpTransfer` | Mới | Một transaction: khóa dòng; đã MATCHED hoặc đã hủy → 50409; số TO gắn đề nghị khác → 50409; tạo lần ghi `ERP_API`; thêm dòng TO nếu chưa có khóa (số TO, nguyên liệu), có rồi thì giữ nguyên; chuyển MATCHED; ghi `transfer-request.erp-result` SUCCESS |
 | `usp_TransferRequest_LogErpFailure` | Mới | Ghi `transfer-request.erp-result` FAILURE kèm mã lỗi; không đổi trạng thái |
 | `usp_TransferRequest_GetTimeline` | Mới | Trả thô: đề nghị, dòng nhật ký của đề nghị, dòng TO đã gắn |
-| `usp_TransferRequest_List` | Sửa | Thêm cột `PlannedShipDate` ở cuối |
-| `usp_Position_LoadSnapshot` | Sửa | Chỉ thêm tập 17 `PlannedTransfers` ở cuối: số TO, nhà máy cho, nhà máy nhận, nguyên liệu, `TransferQtyKg`, `PlannedShipDate`; điều kiện TO Created, đề nghị MATCHED, có ngày xuất dự kiến |
+| `usp_TransferRequest_List` | Sửa | Thêm cột `PlannedShipDate` ở cuối, sắp xếp được theo cột này (GV-08) |
+| `usp_Position_LoadSnapshot` | Sửa | Chỉ thêm tập 17 `PlannedTransfers` ở cuối: số TO, nhà máy cho, nhà máy nhận, nguyên liệu, `TransferQtyKg`, `PlannedShipDate`; điều kiện TO Created, đề nghị MATCHED, có ngày xuất dự kiến, nhà máy cho hoặc nhà máy nhận thuộc phạm vi |
 | `usp_Import_ListBatches` | Sửa | Ẩn `ERP_API` (Q-118) |
+| `usp_Import_ListIssues` | Sửa | Ẩn `ERP_API` theo `BatchID`: nếu không, mở thẳng chi tiết hoặc file gốc của lần ghi này sẽ lỗi 500 vì loại đó không có thư mục lưu file (Q-118, thêm ở T2) |
 
 Các SP lấy ngày chốt mới nhất (`usp_DataFreshness_Get`, `usp_Import_GetLatest`, `usp_Transfer_List`, `usp_Transfer_GetByNumber`) đã lọc theo danh sách loại file nên **không phải sửa**.
 
@@ -156,7 +157,7 @@ Thêm biến vào `server/.env.example` với giá trị trống và cập nhậ
 
 1. **Nhanh, không đụng CSDL:** xóa `ERP_WRITE_SOURCE` khỏi `.env`, khởi động lại server. Nút Đồng ý khóa, các chức năng F09 khác chạy như cũ.
 2. **Quay code:** revert PR của T4, T3. TO đã tạo vẫn là TO thường, file nạp sau tiếp tục ghi đè. Dòng `PlannedShipDate` không còn được đọc nên dự phóng về như trước.
-3. **Quay CSDL (chỉ khi chưa có dữ liệu `ERP_API`):** phục hồi các SP đã sửa từ git, xóa bốn SP mới, tạo lại `CK_Batch_Type` bản cũ, xóa cột `PlannedShipDate`. Đã có dòng `ERP_API` thì **không** quay CSDL; dùng cách 1 hoặc phục hồi từ bản sao lưu.
+3. **Quay CSDL (chỉ khi chưa có dữ liệu `ERP_API`):** phục hồi bốn SP đã sửa từ git, xóa bốn SP mới, tạo lại `CK_Batch_Type` bản cũ, xóa cột `PlannedShipDate`. Đã có dòng `ERP_API` thì **không** quay CSDL; dùng cách 1 hoặc phục hồi từ bản sao lưu.
 4. **MOCK_SV:** triển khai lại bản `86516e2`; hai trường `plannedShipDate`, `plannedReceiveDate` trong nhật ký bị bỏ qua.
 
 ## 13. Lệnh SQL chủ dự án tự chạy
@@ -176,14 +177,16 @@ foreach ($f in 'BeginApprove','ConfirmErpTransfer','LogErpFailure','GetTimeline'
 ```
 
 ```powershell
-foreach ($f in 'position/usp_Position_LoadSnapshot','import/usp_Import_ListBatches') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+foreach ($f in 'position/usp_Position_LoadSnapshot','import/usp_Import_ListBatches','import/usp_Import_ListIssues') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
 ```
 
-Kiểm tra sau khi chạy (chỉ đọc):
+Kiểm tra bằng test (ghi trong transaction rồi hoàn tác, G8), chạy trong thư mục `server/`:
 
 ```powershell
-sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COL_LENGTH(N'dbo.fact_Transfer_Request', N'PlannedShipDate') AS DoDaiCot; SELECT definition FROM sys.check_constraints WHERE name = N'CK_Batch_Type'"
+npm run test:db
 ```
+
+Kiểm tra sau khi chạy (chỉ đọc), đo tập 17 và cách quay lui: `docs/operations/local-development.md` mục 25.
 
 Thứ tự triển khai production: MOCK_SV → sao lưu → migration → SP → server → đặt `ERP_WRITE_SOURCE` → giao diện.
 

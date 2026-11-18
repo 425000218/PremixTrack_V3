@@ -611,3 +611,55 @@ sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "SET XACT_ABORT ON; BEGIN TRANSACT
 foreach ($f in 'config/usp_Config_Get','config/usp_Config_Update','position/usp_Position_LoadSnapshot') { git show "2b94820:database/procedures/$f.sql" | Out-File -Encoding utf8 "$env:TEMP\old_$($f.Replace('/','_')).sql"; sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "$env:TEMP\old_$($f.Replace('/','_')).sql" }
 foreach ($f in 'LoadSuggestionData','Create','List','ListMatchCandidates','ChangeStatus','GetForExport') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP PROCEDURE IF EXISTS dbo.usp_TransferRequest_$f" }
 ```
+
+## 25. F09 Đồng ý tạo TO (TASK-tao-to bước T2, migration 010): cột, loại lần ghi, 4 SP mới, 4 SP sửa — chờ chủ dự án sao lưu, duyệt và chạy
+
+Thiết kế đã duyệt 18/11/2026 (`docs/plans/TASK-tao-to-plan.md`, BR-67 → BR-70, `AC-SUP-14.1 → .30`). Thêm cột `fact_Transfer_Request.PlannedShipDate`, loại lần ghi `ERP_API` ở `CK_Batch_Type`, 4 SP mới, 4 SP sửa chỉ bằng cách THÊM. Mã server hiện tại vẫn chạy đúng trước và sau các lệnh này. **Thứ tự bắt buộc: sao lưu, migration, rồi SP** (SP đọc cột mới). Kết nối lấy từ biến môi trường `SQLCMDSERVER`, `SQLCMDUSER`, `SQLCMDPASSWORD`.
+
+```powershell
+sqlcmd -C -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'<đường dẫn sao lưu>\PremixTrack_V3_truoc_010.bak' WITH COPY_ONLY, INIT, CHECKSUM"
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/010_transfer_request_erp.sql
+```
+
+```powershell
+foreach ($f in 'BeginApprove','ConfirmErpTransfer','LogErpFailure','GetTimeline','List') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/transfer-request/usp_TransferRequest_$f.sql" }
+```
+
+```powershell
+foreach ($f in 'position/usp_Position_LoadSnapshot','import/usp_Import_ListBatches','import/usp_Import_ListIssues') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra bằng test (ghi trong transaction rồi hoàn tác, G8), chạy trong thư mục `server/`:
+
+```powershell
+npm run test:db
+```
+
+Kiểm tra sau khi chạy (chỉ đọc). Kết quả đúng: `DoDaiCot` = 3, `definition` có `ERP_API`, `SoSP` = 10, `LanGhiErp` = 0:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COL_LENGTH(N'dbo.fact_Transfer_Request', N'PlannedShipDate') AS DoDaiCot; SELECT definition FROM sys.check_constraints WHERE name = N'CK_Batch_Type'; SELECT COUNT(*) AS SoSP FROM sys.procedures WHERE name LIKE N'usp[_]TransferRequest[_]%'; SELECT COUNT(*) AS LanGhiErp FROM dbo.sys_Import_Batch WHERE BatchType = N'ERP_API'"
+```
+
+Đo thời gian và số lần đọc của bảng vị thế (chỉ đọc, plan mục 10). Chạy một lần trước khi cập nhật `usp_Position_LoadSnapshot` (đổi tên file thành `vi-the-truoc-010.txt`), một lần sau, rồi so hai file. Thay `<ngày chốt>` bằng ngày chốt mới nhất:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -o vi-the-sau-010.txt -Q "SET STATISTICS IO, TIME ON; EXEC dbo.usp_Position_LoadSnapshot @SnapshotDate = '<ngày chốt>'"
+```
+
+Quay lui **chỉ khi `LanGhiErp` = 0**. Đã có lần ghi `ERP_API` thì không quay CSDL: xóa `ERP_WRITE_SOURCE` khỏi `.env` rồi khởi động lại server, hoặc phục hồi bản sao lưu. Bốn SP cũ lấy từ git ở commit `d836895`, trước task này:
+
+```powershell
+foreach ($f in 'transfer-request/usp_TransferRequest_List','position/usp_Position_LoadSnapshot','import/usp_Import_ListBatches','import/usp_Import_ListIssues') { $o = "$env:TEMP\old_$($f.Replace('/','_')).sql"; git show "d836895:database/procedures/$f.sql" | Out-File -Encoding utf8 $o; sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i $o }
+```
+
+```powershell
+foreach ($f in 'BeginApprove','ConfirmErpTransfer','LogErpFailure','GetTimeline') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP PROCEDURE IF EXISTS dbo.usp_TransferRequest_$f" }
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "SET XACT_ABORT ON; BEGIN TRANSACTION; IF EXISTS (SELECT 1 FROM dbo.sys_Import_Batch WHERE BatchType = N'ERP_API') THROW 50409, N'Đã có lần ghi ERP_API, không hoàn tác được', 1; ALTER TABLE dbo.sys_Import_Batch DROP CONSTRAINT CK_Batch_Type; ALTER TABLE dbo.sys_Import_Batch WITH CHECK ADD CONSTRAINT CK_Batch_Type CHECK (BatchType IN (N'MASTER', N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER', N'FORECAST')); ALTER TABLE dbo.fact_Transfer_Request DROP COLUMN PlannedShipDate; COMMIT TRANSACTION;"
+```

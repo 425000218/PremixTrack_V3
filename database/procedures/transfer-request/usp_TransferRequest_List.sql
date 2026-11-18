@@ -7,6 +7,7 @@
 -- (cùng mẫu usp_Transfer_List). Service vẫn kiểm lại; mở một đề nghị ngoài phạm vi → 403 do Service (nạp bằng @OnlyUserID = NULL rồi so).
 -- Sắp xếp động bằng CASE (không SQL động). SP không tính tuổi đề nghị hay gợi ý nào (G3): tuổi tính ở giao diện từ RequestDate.
 -- Trả HAI tập kết quả: (1) TotalItems; (2) các dòng của trang. @Limit NULL = lấy tất cả (cho phân trang "Tất cả").
+-- 18/11/2026 (US-SUP-14): tập (2) thêm cột cuối PlannedShipDate, sắp xếp thêm 'plannedShipDate' (dòng chưa có ngày xếp cuối); cột cũ không đổi.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_TransferRequest_List
     @TransferRequestID INT           = NULL,
@@ -60,7 +61,8 @@ BEGIN
                r.ToFactoryID,   ft.FactoryCode AS ToFactoryCode,   ft.FactoryName AS ToFactoryName,
                r.MaterialID, m.MaterialCode, m.MaterialName,
                r.RequestedQtyKg, r.NeedByDate, r.RequestStatus, r.MatchedTransferNumber,
-               cu.Username AS CreatedByName, r.CreatedAt
+               cu.Username AS CreatedByName, r.CreatedAt,
+               r.PlannedShipDate
         FROM #Matched x
         JOIN dbo.fact_Transfer_Request r ON r.TransferRequestID = x.TransferRequestID
         JOIN dbo.dim_Factory  ff ON ff.FactoryID  = r.FromFactoryID
@@ -69,6 +71,9 @@ BEGIN
         JOIN dbo.sys_User     cu ON cu.UserID     = r.CreatedBy
         ORDER BY
             CASE WHEN @SortColumn = N'matchedTransferNumber' AND r.MatchedTransferNumber IS NULL THEN 1 ELSE 0 END,
+            CASE WHEN @SortColumn = N'plannedShipDate' AND r.PlannedShipDate IS NULL THEN 1 ELSE 0 END,
+            CASE WHEN @SortDesc = 0 AND @SortColumn = N'plannedShipDate'        THEN r.PlannedShipDate END ASC,
+            CASE WHEN @SortDesc = 1 AND @SortColumn = N'plannedShipDate'        THEN r.PlannedShipDate END DESC,
             CASE WHEN @SortDesc = 0 AND @SortColumn = N'requestCode'            THEN r.RequestCode END ASC,
             CASE WHEN @SortDesc = 1 AND @SortColumn = N'requestCode'            THEN r.RequestCode END DESC,
             CASE WHEN @SortDesc = 0 AND @SortColumn = N'requestDate'            THEN r.RequestDate END ASC,

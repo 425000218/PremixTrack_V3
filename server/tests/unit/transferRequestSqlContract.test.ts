@@ -264,7 +264,8 @@ describe('migration 009 và schema khớp nhau (G2, 6 loại ràng buộc, AC-SU
     expect(constraintNames(inMigration)).toEqual(constraintNames(inSchema));
     const columns = (block: string) =>
       block.split('\n').map((l) => l.trim()).filter((l) => l && !/^CONSTRAINT\b/i.test(l)).map((l) => l.replace(/,\s*(--.*)?$/, '').replace(/\s+/g, ' '));
-    expect(columns(inMigration)).toEqual(columns(inSchema));
+    // PlannedShipDate thêm bằng migration 010 (migration đã chạy thì không sửa), nên so 12 cột gốc của migration 009.
+    expect(columns(inMigration)).toEqual(columns(inSchema).filter((c) => !c.startsWith('PlannedShipDate ')));
     for (const name of ['CK_TrReq_Qty', 'CK_TrReq_Status', 'CK_TrReq_Factories', 'CK_TrReq_Matched', 'CK_TrReq_NeedBy']) {
       const rule = (block: string) => new RegExp(`CONSTRAINT ${name}\\s+CHECK \\((.*)\\)`).exec(block)![1];
       expect(rule(inMigration), name).toBe(rule(inSchema));
@@ -275,7 +276,7 @@ describe('migration 009 và schema khớp nhau (G2, 6 loại ràng buộc, AC-SU
     const s = summarizeSchema(schema);
     const block = tableBlock(schema);
     expect(s.tables.fact_Transfer_Request).toEqual([
-      'TransferRequestID', 'RequestCode', 'RequestDate', 'FromFactoryID', 'ToFactoryID', 'MaterialID', 'RequestedQtyKg', 'NeedByDate', 'RequestStatus', 'MatchedTransferNumber', 'CreatedBy', 'CreatedAt',
+      'TransferRequestID', 'RequestCode', 'RequestDate', 'FromFactoryID', 'ToFactoryID', 'MaterialID', 'RequestedQtyKg', 'NeedByDate', 'RequestStatus', 'MatchedTransferNumber', 'CreatedBy', 'CreatedAt', 'PlannedShipDate',
     ]);
     expect(block).toMatch(/PRIMARY KEY \(TransferRequestID\)/);
     expect(constraintNames(block).filter((n) => n.startsWith('UQ_'))).toEqual(['UQ_TrReq_Code']);

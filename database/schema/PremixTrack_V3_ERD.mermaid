@@ -82,7 +82,7 @@ erDiagram
     }
     sys_Import_Batch {
         INT BatchID PK
-        NVARCHAR BatchType "MASTER / ONHAND / MOVEMENT / PO_PENDING / POR / TRANSFER / FORECAST"
+        NVARCHAR BatchType "MASTER / ONHAND / MOVEMENT / PO_PENDING / POR / TRANSFER / FORECAST / ERP_API"
         DATE SnapshotDate "ngay chot C = D-1"
         DATE CutoffDate "ngay cut-off D"
         DATE PeriodMonth "ngay dau thang, bat buoc voi FORECAST"
@@ -323,6 +323,7 @@ erDiagram
         NVARCHAR MatchedTransferNumber "bat buoc khi MATCHED, UK co dieu kien"
         INT CreatedBy FK
         DATETIME2 CreatedAt "UTC"
+        DATE PlannedShipDate "ngay xuat du kien khi Dong y, NULL khi chua Dong y"
     }
 
     %% ===== QUAN HE: NHA MAY (14) =====

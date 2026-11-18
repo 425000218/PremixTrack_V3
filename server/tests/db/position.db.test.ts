@@ -129,10 +129,10 @@ describe.skipIf(!dbConfigured)('stored procedure vị thế trên PremixTrack_V3
     expect([...dates].sort().reverse()).toEqual(dates);
   }));
 
-  it('AC-POS-01.1: LoadSnapshot trả 16 tập (tập 16 TransferInbound: FactoryID, MaterialID, SentQtyKg, F09), cặp theo dõi có SOH, ghi đè ngưỡng; dự báo do domain chọn từ tập 13 → 15 (BR-55)', () => withRollback(pool, async (tx) => {
+  it('AC-POS-01.1: LoadSnapshot trả 17 tập (tập 16 TransferInbound: FactoryID, MaterialID, SentQtyKg, tập 17 PlannedTransfers, F09), cặp theo dõi có SOH, ghi đè ngưỡng; dự báo do domain chọn từ tập 13 → 15 (BR-55)', () => withRollback(pool, async (tx) => {
     await seed(tx);
     const sets = await load(tx);
-    expect(sets).toHaveLength(16);
+    expect(sets).toHaveLength(17);
     expect(sets[0]).toHaveLength(1); // Config
     expect(Array.isArray(sets[15])).toBe(true); // TransferInbound (nội dung kiểm ở transferRequest.db.test.ts)
     const pairs = sets[1].filter((p) => String(p.FactoryCode).startsWith('ZZ'));

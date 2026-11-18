@@ -4,6 +4,7 @@
 -- Sắp xếp theo cột cho phép (CASE, không SQL động). @Limit NULL = lấy tất cả.
 -- Trả BA tập kết quả: (1) đầu lần nạp (rỗng nếu không có BatchID → Service trả 404); (2) TotalItems; (3) các dòng của trang.
 -- 14/11/2026 (US-SUP-12): tập (1) thêm FileChecksum để server tìm file gốc đã nạp trước đổi cách đặt tên (thêm cột cuối, không đổi cột cũ).
+-- 18/11/2026 (Q-118, AC-SUP-14.24): lần ghi ERP_API không phải lần nạp file nên tập (1) rỗng → 404, không mở được chi tiết hay file gốc theo BatchID.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_Import_ListIssues
     @BatchID    INT,
@@ -22,7 +23,8 @@ BEGIN
                b.ImportedAt, b.Notes, b.FileChecksum
         FROM dbo.sys_Import_Batch b
         JOIN dbo.sys_User u ON u.UserID = b.ImportedBy
-        WHERE b.BatchID = @BatchID;
+        WHERE b.BatchID = @BatchID
+          AND b.BatchType <> N'ERP_API';
 
         DECLARE @Pattern NVARCHAR(400) = NULL;
         IF @Search IS NOT NULL AND LEN(@Search) > 0

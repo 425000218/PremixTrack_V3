@@ -85,3 +85,16 @@ Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau
 | transfer-request | `usp_TransferRequest_GetForExport` | Đề nghị đã chọn để xuất Excel (TVP `dbo.IdList`) |
 
 3 SP đã sửa, **chỉ THÊM ở cuối** nên mã đọc theo vị trí hoặc theo tên cột cũ vẫn chạy: `usp_Position_LoadSnapshot` (tập 16 `TransferInbound`: tổng SENT đến từng cặp, để trừ vào gợi ý mua theo BR-62), `usp_Config_Get` (cột cuối `TransferLeadDays`), `usp_Config_Update` (tham số tùy chọn `@TransferLeadDays`, NULL = giữ nguyên). Chạy migration 009 trước, rồi các SP: `docs/operations/local-development.md` mục 24.
+
+## F09 Đồng ý tạo TO (TASK-tao-to bước T2, migration 010)
+
+4 SP mới trong `transfer-request/`:
+
+| Module | Procedure | Việc |
+|---|---|---|
+| transfer-request | `usp_TransferRequest_BeginApprove` | Khóa dòng, kiểm SENT, lưu ngày xuất dự kiến, ghi nhật ký rồi COMMIT trước khi gọi ERP |
+| transfer-request | `usp_TransferRequest_ConfirmErpTransfer` | Một transaction: lần ghi `ERP_API`, dòng TO Created nếu chưa có, chuyển MATCHED, nhật ký SUCCESS |
+| transfer-request | `usp_TransferRequest_LogErpFailure` | Ghi nhật ký FAILURE kèm mã lỗi, không đổi trạng thái |
+| transfer-request | `usp_TransferRequest_GetTimeline` | 3 tập thô: đề nghị, nhật ký, dòng TO đã gắn |
+
+4 SP đã sửa, **chỉ THÊM** nên API hiện tại vẫn chạy: `usp_TransferRequest_List` (cột cuối `PlannedShipDate`), `usp_Position_LoadSnapshot` (tập 17 `PlannedTransfers`, BR-69), `usp_Import_ListBatches` và `usp_Import_ListIssues` (ẩn lần ghi `ERP_API`, Q-118). Chạy migration 010 trước, rồi các SP: `docs/operations/local-development.md` mục 25.

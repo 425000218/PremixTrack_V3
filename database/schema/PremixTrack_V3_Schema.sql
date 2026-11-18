@@ -7,6 +7,7 @@
 --   A.11 cfg_System thêm UnusedStockDays, ReorderCoverDays, UsageDeviationPct, StaleDataDays (BR-49 → BR-51, BR-48)
 --   A.12 dim_Factory_Material thêm IsActive (BR-31a)       Seed (tham số mặc định, vai trò, quyền) tách ra database/seed/.
 --   F09  fact_Transfer_Request + cfg_System.TransferLeadDays (BR-60 → BR-66, TASK-TR, migration 009).
+--   F09  fact_Transfer_Request.PlannedShipDate, CK_Batch_Type thêm ERP_API (BR-67 → BR-70, TASK-tao-to, migration 010).
 -- Máy chủ có thể là SQL Server 2022 nhưng KHÔNG dùng hàm chỉ có ở 2022 (GREATEST, LEAST, DATETRUNC, ... — G10).
 -- Số CHECK / FK / UNIQUE phải khớp database/baseline.json (G2; test server/tests/unit/schemaBaseline.test.ts).
 --
@@ -234,7 +235,7 @@ CREATE TABLE dbo.sys_Import_Batch (
     CONSTRAINT PK_sys_Import_Batch PRIMARY KEY (BatchID),
     CONSTRAINT FK_Batch_User FOREIGN KEY (ImportedBy) REFERENCES dbo.sys_User(UserID),
     CONSTRAINT CK_Batch_Type    CHECK (BatchType IN (N'MASTER', N'ONHAND', N'MOVEMENT', N'PO_PENDING',
-                                                     N'POR', N'TRANSFER', N'FORECAST')),
+                                                     N'POR', N'TRANSFER', N'FORECAST', N'ERP_API')),
     CONSTRAINT CK_Batch_Rows    CHECK (ValidRows + ErrorRows <= TotalRows),
     CONSTRAINT CK_Batch_Month   CHECK (PeriodMonth IS NULL OR DAY(PeriodMonth) = 1),
     CONSTRAINT CK_Batch_FcMonth CHECK (BatchType <> N'FORECAST' OR PeriodMonth IS NOT NULL),
@@ -730,6 +731,7 @@ CREATE TABLE dbo.fact_Transfer_Request (
     MatchedTransferNumber  NVARCHAR(30)  NULL,
     CreatedBy              INT           NOT NULL,
     CreatedAt              DATETIME2(0)  NOT NULL CONSTRAINT DF_TrReq_Created DEFAULT SYSUTCDATETIME(),
+    PlannedShipDate        DATE          NULL,                -- ngày xuất dự kiến khi Đồng ý (BR-67, BR-69; migration 010)
     CONSTRAINT PK_fact_Transfer_Request PRIMARY KEY (TransferRequestID),
     CONSTRAINT UQ_TrReq_Code      UNIQUE (RequestCode),
     CONSTRAINT FK_TrReq_From      FOREIGN KEY (FromFactoryID) REFERENCES dbo.dim_Factory(FactoryID),
