@@ -76,7 +76,9 @@ Nguồn: đặc tả 5.1.
 - **AC-ALL-03.4 (Happy):** Given đã đăng nhập; When bấm "Đăng xuất"; Then refresh token trong CSDL bị thu hồi, cookie bị xóa, gọi `/auth/refresh` sau đó → 401.
 - **AC-ALL-03.5 (Security):** Given một người dùng có phiên; When đổi mật khẩu, quản trị đặt lại mật khẩu, khóa hoặc xóa tài khoản; Then mọi refresh token của người đó bị thu hồi.
 - **AC-ALL-03.6 (Happy):** Given đã đăng nhập; When tải lại trang (F5) hoặc access token hết hạn giữa chừng; Then giao diện tự refresh một lần, gọi lại request, không bị đưa về trang đăng nhập; refresh thất bại mới về trang đăng nhập.
-Nguồn: `open-questions.md` Q-012; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`; đặc tả 5.1, 11, GV-11.
+- **AC-ALL-03.7 (Happy):** Given nhiều tab cùng trình duyệt, cùng phiên; When các tab cùng làm mới phiên (mở trang, F5, access token hết hạn); Then các lời gọi `/auth/refresh` chạy lần lượt, mọi tab vẫn đăng nhập, không phát sinh dòng nhật ký `auth.refresh.reuse`. (Bổ sung 18/11/2026, chủ dự án duyệt; chỉ sửa client, khóa Web Locks.)
+- **AC-ALL-03.8 (Error):** Given trình duyệt không hỗ trợ Web Locks, hoặc chờ khóa quá giới hạn (10 giây); When làm mới phiên; Then vẫn làm mới như trước (chạy thẳng), không treo trang.
+Nguồn: `open-questions.md` Q-012, Q-106; kế hoạch `docs/plans/TASK-AUTH-REFRESH-plan.md`; đặc tả 5.1, 11, GV-11.
 
 #### US-ALL-04: Đổi ngôn ngữ giao diện VI/EN · `CHƯA LÀM` (Q-059, chủ dự án chốt 01/11/2026; kế hoạch `docs/plans/TASK-I18N-plan.md`, Gói module `docs/modules/M12-giao-dien-da-ngon-ngu.md`)
 **As a** người dùng (mọi vai trò), **I want to** đổi giao diện giữa tiếng Việt và tiếng Anh bằng một nút, **So that** tôi và đồng nghiệp nói tiếng Anh dùng được hệ thống mà không phụ thuộc người khác dịch.

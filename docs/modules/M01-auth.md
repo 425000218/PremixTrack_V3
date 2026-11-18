@@ -3,7 +3,7 @@
 Gói module v1.1 (01/11/2026: thêm refresh token, US-ALL-03, Q-012 Hybrid). Bản v1.0 **đã duyệt ngày 26/10/2026 (chủ dự án)**; phần bổ sung v1.1 **đã duyệt lại ngày 01/11/2026 (chủ dự án)**. Phạm vi: F01a, F01b đã có; F01c (phân quyền động, màn hình vai trò) đã có (bước 14, 27/10/2026). Nguồn I-P-O đầy đủ: đặc tả 5.1.
 
 ## 1. Story và AC
-ALL-01, ALL-02 (`ĐÃ CÓ`); ALL-03 duy trì phiên (`ĐÃ CÓ`, task `feat/auth-refresh-token`); ADM-01, ADM-02 (`ĐÃ CÓ`); ADM-03 nhật ký (xem M09); ADM-04 phân quyền (`ĐÃ CÓ`, bước 14). AC: `AC-ALL-01.1 → .4`, `AC-ALL-02.1 → .3`, `AC-ALL-03.1 → .6`, `AC-ADM-01.1 → .4`, `AC-ADM-02.1 → .3`, `AC-ADM-04.1 → .5`. Truy vết test: `TRUY-VET-AC.md`.
+ALL-01, ALL-02 (`ĐÃ CÓ`); ALL-03 duy trì phiên (`ĐÃ CÓ`, task `feat/auth-refresh-token`); ADM-01, ADM-02 (`ĐÃ CÓ`); ADM-03 nhật ký (xem M09); ADM-04 phân quyền (`ĐÃ CÓ`, bước 14). AC: `AC-ALL-01.1 → .4`, `AC-ALL-02.1 → .3`, `AC-ALL-03.1 → .8`, `AC-ADM-01.1 → .4`, `AC-ADM-02.1 → .3`, `AC-ADM-04.1 → .5`. Truy vết test: `TRUY-VET-AC.md`.
 
 ## 2. Flow
 UF-01 (đăng nhập, đặc tả 6.2), UF-10 (tài khoản), UF-12 (vai trò).
