@@ -36,6 +36,8 @@ export interface ImportDailySetInput {
   confirmBackfill: boolean;
   /** Nguồn file: bỏ trống = người dùng tải lên; 'ERP_API' = lấy từ ERP giả lập (B3, AC-SUP-04.14), 'FOLDER' = thư mục ngày ở máy chủ (B2, AC-SUP-04.17); ghi vào chi tiết nhật ký. */
   source?: 'ERP_API' | 'FOLDER';
+  /** Mã nguồn ERP (B3b, AC-SUP-04.30): ghi vào chi tiết nhật ký, không ghi URL hay khóa. */
+  sourceId?: string;
 }
 
 export interface ImportedFileResult {
@@ -171,7 +173,7 @@ export class ImportDailySetService {
         entityType: 'sys_Import_Batch',
         entityKey: snapshotDate,
         result: 'SUCCESS',
-        detail: `Bộ 5 file ngày chốt ${snapshotDate}${input.source ? ` [nguồn ${input.source}]` : ''}${backfill ? ' (nạp bù)' : ''}: cảnh báo kiểm chéo ${quality.warnings}, cặp ngoài Plant Items ${pairWarnings}`,
+        detail: `Bộ 5 file ngày chốt ${snapshotDate}${input.source ? ` [nguồn ${input.source}${input.sourceId ? `:${input.sourceId}` : ''}]` : ''}${backfill ? ' (nạp bù)' : ''}: cảnh báo kiểm chéo ${quality.warnings}, cặp ngoài Plant Items ${pairWarnings}`,
         ipAddress: input.ipAddress,
       });
 
@@ -206,7 +208,7 @@ export class ImportDailySetService {
       action: AUDIT_ACTION,
       entityType: 'sys_Import_Batch',
       result: 'FAILURE',
-      detail: input.source ? `[nguồn ${input.source}] ${detail}` : detail,
+      detail: input.source ? `[nguồn ${input.source}${input.sourceId ? `:${input.sourceId}` : ''}] ${detail}` : detail,
       ipAddress: input.ipAddress,
     });
   }

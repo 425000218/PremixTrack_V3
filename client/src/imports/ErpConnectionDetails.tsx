@@ -1,5 +1,5 @@
 // B3b (AC-SUP-04.27, .28, .31): mục gập "Chi tiết kết nối": địa chỉ gốc của nguồn ERP và nhật ký lời gọi của lần chạy vừa xong.
-// Chỉ hiện khi server TRẢ `connection` (server chỉ trả cho người có system-config.edit); giao diện không tự quyết quyền. Không có khóa, header.
+// Chỉ hiện khi server TRẢ `connection` (server chỉ trả cho người đủ quyền cấu hình); giao diện không tự quyết quyền. Không có khóa, header.
 import { useI18n } from '../i18n';
 import { useImportFormat } from './importUi';
 import type { ErpConnection } from './importsApi';

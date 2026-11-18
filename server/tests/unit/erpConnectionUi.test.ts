@@ -44,4 +44,37 @@ describe('AC-SUP-04.31: mục "Chi tiết kết nối"', () => {
     expect(tab).toMatch(/setSource\(null\);\s+setConnection\(null\);/);
     expect(tab).toMatch(/setConnection\(null\);\s+setFolderIgnored\(p\.folder\.ignored\);/);
   });
+
+  it('AC-SUP-04.26: chữ VI/EN của khối ERP cùng đủ khóa (kể cả chọn nguồn)', () => {
+    expect(Object.keys(en.daily.erp).sort()).toEqual(Object.keys(vi.daily.erp).sort());
+    for (const k of ['sourceLabel', 'sourceOption', 'sourceDown', 'sourceLine']) expect(Object.keys(vi.daily.erp)).toContain(k);
+    expect(vi.daily.erp.sourceLine('ERP giả lập', 'erp-mock:4100')).toBe('Nguồn: ERP giả lập (erp-mock:4100)');
+    expect(en.daily.erp.sourceNote('Demo', 'h:1', '17/11/2026')).toContain('Demo (h:1)');
+  });
+
+  it('AC-SUP-04.26: ô chọn nguồn chỉ có từ 2 nguồn; một nguồn thì dòng chữ; chỉ chọn trong danh sách server trả, không ô nhập URL', () => {
+    const card = src('imports/ErpPullCard.tsx');
+    expect(card).toContain('status.sources.length >= 2');
+    expect(card).toContain('<Select');
+    expect(card).toContain('e.sourceLine(');
+    expect(card).not.toMatch(/type="(text|url)"|webkitdirectory/);
+    expect(card).not.toMatch(/apiKey|api-key|X-API-Key/i);
+  });
+
+  it('AC-SUP-04.25: client chỉ gửi sourceId (khi có) cùng ngày; không URL, khóa; ghi dùng đúng nguồn của lần xem trước', () => {
+    const api = src('imports/importsApi.ts');
+    expect(api).toContain('...(sourceId ? { sourceId } : {})');
+    expect(api).not.toMatch(/apiKey|api-key/i);
+    const tab = src('imports/DailySetTab.tsx');
+    expect(tab).toContain('importErpDailySet(source.date, source.checksums, confirmBackfill, source.sourceId)');
+    expect(tab).toContain('pullFromErp(source.date, source.sourceId)');
+  });
+
+  it('AC-SUP-04.26: đổi nguồn khi đang có bản xem trước từ ERP thì xóa bản xem trước, kết quả, chi tiết kết nối', () => {
+    const tab = src('imports/DailySetTab.tsx');
+    const body = tab.slice(tab.indexOf('function changeErpSource(id: string)'));
+    const fn = body.slice(0, body.indexOf('\n  }\n'));
+    expect(fn).toContain("source?.kind === 'erp' && source.sourceId !== id");
+    for (const call of ['setSource(null)', 'setPreview(null)', 'setResult(null)', 'setConnection(null)']) expect(fn, call).toContain(call);
+  });
 });

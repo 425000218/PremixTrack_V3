@@ -2,11 +2,13 @@
 // Không tính gì: ngày chốt C do server trả ở bản xem trước.
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
-import { Field, Input } from '../ui/Field';
+import { Field, Input, Select } from '../ui/Field';
 import type { ErpStatus } from './importsApi';
 
 export function ErpPullCard({
   status,
+  sourceId,
+  onSource,
   dateValue,
   onDate,
   busy,
@@ -14,6 +16,9 @@ export function ErpPullCard({
   onPull,
 }: {
   status: ErpStatus | null;
+  /** Mã nguồn đang chọn ('' = nguồn mặc định). */
+  sourceId: string;
+  onSource(id: string): void;
   dateValue: string;
   onDate(v: string): void;
   busy: boolean;
@@ -30,13 +35,31 @@ export function ErpPullCard({
       </p>
     );
   }
+  const current = status.sources.find((x) => x.id === sourceId) ?? status.sources.find((x) => x.id === status.defaultSourceId) ?? status.sources[0];
+  const host = current?.host ?? '';
   return (
     <div className="flex flex-col gap-2 rounded border border-line bg-surface p-3 max-md:p-2" data-testid="erp-pull">
       <p className="text-sm font-semibold">{e.title}</p>
-      <p className="text-xs text-fg-muted">{e.hint(status.host ?? '')}</p>
-      {status.reachable === false && (
+      <p className="text-xs text-fg-muted">{e.hint(host)}</p>
+      {status.sources.length >= 2 ? (
+        <Field label={e.sourceLabel}>
+          {(c) => (
+            <Select {...c} className="w-auto max-w-full max-md:min-h-10" value={current?.id ?? ''} disabled={disabled} onChange={(ev) => onSource(ev.target.value)}>
+              {status.sources.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {e.sourceOption(x.label, x.host ?? '')}
+                  {x.reachable ? '' : ` — ${e.sourceDown}`}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      ) : (
+        current && <p className="text-xs font-medium">{e.sourceLine(current.label, host)}</p>
+      )}
+      {current && !current.reachable && (
         <p role="status" className="text-xs text-fg-muted">
-          {e.unreachable(status.host ?? '')}
+          {e.unreachable(host)}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">

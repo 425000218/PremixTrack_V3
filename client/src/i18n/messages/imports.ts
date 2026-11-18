@@ -107,6 +107,10 @@ export const vi = {
       dateLabel: 'Ngày xuất của ERP (D)',
       pull: 'Lấy từ ERP',
       pulling: 'Đang lấy từ ERP…',
+      sourceLabel: 'Nguồn ERP',
+      sourceOption: (label: string, host: string) => `${label} (${host})`,
+      sourceDown: 'không phản hồi',
+      sourceLine: (label: string, host: string) => `Nguồn: ${label} (${host})`,
       unreachable: (host: string) => `ERP (${host}) chưa trả lời. Vẫn có thể thử lấy, hoặc nạp bằng file ở trên.`,
       notConfigured: 'Chưa cấu hình kết nối ERP trên server nên chưa lấy được dữ liệu từ ERP. Vẫn nạp được bằng file ở trên.',
       connection: {
@@ -116,7 +120,7 @@ export const vi = {
         callsHint: (n: string) => `${n} lời gọi của lần xem trước hoặc ghi vừa chạy (không có khóa, header hay nội dung trả về):`,
         col: { method: 'Phương thức', path: 'Đường dẫn', status: 'Mã HTTP', ms: 'ms', size: 'Kích thước (byte)', sha256: 'SHA-256' },
       },
-      sourceNote: (host: string, d: string) => `Nguồn: ERP (${host}), ngày xuất ${d}. Khi ghi, hệ thống tải lại bộ file và chỉ ghi nếu nội dung đúng bản vừa xem trước.`,
+      sourceNote: (label: string, host: string, d: string) => `Nguồn: ${label} (${host}), ngày xuất ${d}. Khi ghi, hệ thống tải lại bộ file và chỉ ghi nếu nội dung đúng bản vừa xem trước.`,
     },
     folder: {
       title: 'Nạp từ thư mục máy chủ',
@@ -486,6 +490,10 @@ export const en: typeof vi = {
       dateLabel: 'ERP export date (D)',
       pull: 'Get from ERP',
       pulling: 'Fetching from ERP…',
+      sourceLabel: 'ERP source',
+      sourceOption: (label: string, host: string) => `${label} (${host})`,
+      sourceDown: 'not responding',
+      sourceLine: (label: string, host: string) => `Source: ${label} (${host})`,
       unreachable: (host: string) => `The ERP (${host}) is not responding. You can still try, or upload files above.`,
       notConfigured: 'The ERP connection is not configured on the server, so data cannot be fetched from the ERP. You can still upload files above.',
       connection: {
@@ -495,7 +503,7 @@ export const en: typeof vi = {
         callsHint: (n: string) => `${n} calls of the preview or write that just ran (no key, headers or response content):`,
         col: { method: 'Method', path: 'Path', status: 'HTTP code', ms: 'ms', size: 'Size (bytes)', sha256: 'SHA-256' },
       },
-      sourceNote: (host: string, d: string) => `Source: ERP (${host}), export date ${d}. On write, the system downloads the set again and writes only if it is identical to the preview.`,
+      sourceNote: (label: string, host: string, d: string) => `Source: ${label} (${host}), export date ${d}. On write, the system downloads the set again and writes only if it is identical to the preview.`,
     },
     folder: {
       title: 'Load from the server folder',

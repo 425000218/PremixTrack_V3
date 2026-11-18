@@ -4,18 +4,41 @@
 import { createHash } from 'node:crypto';
 import { BadGatewayError, GatewayTimeoutError, PayloadTooLargeError, ServiceUnavailableError, ValidationError } from '../../../common/errors.js';
 import { hasZipSignature } from '../../../common/http/xlsx-upload.js';
-import type { ErpConfig } from '../../../config/configuration.js';
+import type { ErpClientConfig, ErpConfig } from '../../../config/configuration.js';
 import { ERP_MAX_FILE_BYTES, ERP_TYPES, type ErpCallRecord, type ErpExportEntry, type ErpType } from '../domain/erpExports.js';
-import type { ErpExportPort } from '../ports.js';
+import type { ErpExportPort, ErpSourcesPort } from '../ports.js';
 
 const API_PREFIX = '/api/erp/v1';
 const MAX_JSON_BYTES = 1024 * 1024;
+/** /health chỉ để báo "có trả lời không": ngắn hơn timeout nạp để danh sách nguồn không treo khi một nguồn không phản hồi. */
+const HEALTH_TIMEOUT_MS = 3000;
+
+/** Sổ đăng ký các nguồn ERP (B3b): mỗi nguồn một client, khóa chỉ nằm trong client của nguồn đó (AC-SUP-04.24). */
+export class ErpSourceRegistry implements ErpSourcesPort {
+  private readonly clients: ErpExportClient[];
+
+  constructor(config: ErpConfig, fetchImpl?: FetchLike) {
+    this.clients = config.sources.map((s) => new ErpExportClient({ ...s, timeoutMs: config.timeoutMs }, fetchImpl));
+  }
+
+  all(): ErpExportPort[] {
+    return this.clients;
+  }
+
+  defaultId(): string | null {
+    return this.clients[0]?.describe().id ?? null;
+  }
+
+  find(id: string): ErpExportPort | null {
+    return this.clients.find((c) => c.describe().id === id) ?? null;
+  }
+}
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export class ErpExportClient implements ErpExportPort {
   constructor(
-    private readonly config: ErpConfig,
+    private readonly config: ErpClientConfig,
     private readonly fetchImpl: FetchLike = (url, init) => fetch(url, init),
     private readonly maxFileBytes: number = ERP_MAX_FILE_BYTES,
   ) {}
@@ -35,7 +58,7 @@ export class ErpExportClient implements ErpExportPort {
 
   async health(): Promise<boolean> {
     try {
-      const res = await this.send('/health', {}, false);
+      const res = await this.send('/health', {}, false, {}, Math.min(this.config.timeoutMs, HEALTH_TIMEOUT_MS));
       await res.body?.cancel();
       return res.ok;
     } catch {
@@ -78,8 +101,9 @@ export class ErpExportClient implements ErpExportPort {
     return content;
   }
 
-  private async send(path: string, params: Record<string, string>, withKey: boolean, rec: Partial<ErpCallRecord> = {}): Promise<Response> {
-    const { baseUrl, apiKey, timeoutMs } = this.config;
+  private async send(path: string, params: Record<string, string>, withKey: boolean, rec: Partial<ErpCallRecord> = {}, timeoutOverride?: number): Promise<Response> {
+    const { baseUrl, apiKey } = this.config;
+    const timeoutMs = timeoutOverride ?? this.config.timeoutMs;
     if (baseUrl === null || apiKey === null) throw new ServiceUnavailableError('Chưa cấu hình kết nối ERP');
     const url = new URL(baseUrl + API_PREFIX + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);

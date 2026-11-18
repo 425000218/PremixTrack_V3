@@ -14,7 +14,7 @@ import { ImportDailySetService } from '../../src/modules/import/services/import-
 import { PreviewDailySetService } from '../../src/modules/import/services/preview-daily-set.service.js';
 import { fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { validSetFiles } from '../support/dailySetWorkbooks.js';
-import { erpFilesFromSet, FakeErp, sha256Hex } from '../support/erpFakes.js';
+import { erpFilesFromSet, FakeErp, FakeErpSources, sha256Hex } from '../support/erpFakes.js';
 import { FakeImportLookup, FakeImportUnitOfWork } from '../support/importDailySetFakes.js';
 import { FakeImportBatchLookup, MemoryRawFileStorage } from '../support/importFakes.js';
 
@@ -39,8 +39,9 @@ function setup(drop: string[] = []) {
   erp.byDate.set(DATE, erpFilesFromSet(validSetFiles(), drop));
   const preview = new PreviewDailySetService(analyzer, new FakeImportBatchLookup(), lookup);
   const importer = new ImportDailySetService(analyzer, lookup, uow, storage, audit);
-  const service = new ErpDailySetService(erp, { today: () => TODAY } as never, preview, importer);
-  return { erp, uow, storage, audit, service, lookup };
+  const sources = new FakeErpSources([erp]);
+  const service = new ErpDailySetService(sources, { today: () => TODAY } as never, preview, importer);
+  return { erp, sources, uow, storage, audit, service, lookup };
 }
 
 /** checksums như giao diện lấy từ `erp.files` của bản xem trước. */
@@ -91,7 +92,7 @@ describe('AC-SUP-04.13: thiếu loại, ngày sai', () => {
     await expect(s.service.import({ user: planner, ipAddress: null, date: DATE, confirmBackfill: false, checksums: checksumsOf(p) })).rejects.toBeInstanceOf(ValidationError);
     expect(s.uow.committed.length).toBe(0);
     expect(s.storage.saved.size).toBe(0);
-    expect(s.audit.entries.map((e) => [e.result, e.detail?.startsWith('[nguồn ERP_API]')])).toEqual([['FAILURE', true]]); // lần bị từ chối cũng ghi, kèm nguồn
+    expect(s.audit.entries.map((e) => [e.result, e.detail?.startsWith('[nguồn ERP_API:default]')])).toEqual([['FAILURE', true]]); // lần bị từ chối cũng ghi, kèm nguồn
   });
 
   it('AC-SUP-04.13: ngày tương lai, sai dạng, không có trong lịch → 400 và chưa gọi ERP', async () => {
@@ -117,7 +118,7 @@ describe('AC-SUP-04.9: ghi từ ERP đi qua đúng ImportDailySetService', () =>
     // Nhật ký thành công được ghi TRONG transaction (tx.writeAudit): ghi nguồn, không ghi khóa hay nội dung file.
     const audit = s.uow.committed.find((o) => o.op === 'writeAudit')?.args as { action: string; detail: string; ipAddress: string | null };
     expect(audit.action).toBe('import.daily-set');
-    expect(audit.detail).toContain('[nguồn ERP_API]');
+    expect(audit.detail).toContain('[nguồn ERP_API:default]');
     expect(audit.ipAddress).toBe('192.0.2.9');
   });
 
@@ -176,7 +177,7 @@ describe('AC-SUP-04.14: quyền và phạm vi, chưa gọi ERP khi bị chặn',
   it('AC-SUP-04.14: chưa cấu hình ERP → status báo chưa cấu hình (không gọi); xem trước, ghi → 503', async () => {
     const s = setup();
     s.erp.configured = false;
-    expect(await s.service.status(planner)).toEqual({ configured: false, reachable: null, host: null });
+    expect(await s.service.status(planner)).toEqual({ configured: false, defaultSourceId: null, sources: [] });
     await expect(s.service.preview({ user: planner, date: DATE })).rejects.toBeInstanceOf(ServiceUnavailableError);
     expect(s.erp.calls).toEqual([]);
   });
@@ -184,9 +185,9 @@ describe('AC-SUP-04.14: quyền và phạm vi, chưa gọi ERP khi bị chặn',
   it('AC-SUP-04.11: status chỉ trả host:cổng, không có khóa hay đường dẫn', async () => {
     const s = setup();
     const st = await s.service.status(planner);
-    expect(st).toEqual({ configured: true, reachable: true, host: 'erp.test:4100' });
+    expect(st).toEqual({ configured: true, defaultSourceId: 'default', sources: [{ id: 'default', label: 'ERP', host: 'erp.test:4100', reachable: true }] });
     s.erp.reachable = false;
-    expect((await s.service.status(planner)).reachable).toBe(false);
+    expect((await s.service.status(planner)).sources[0].reachable).toBe(false);
   });
 });
 
@@ -245,7 +246,7 @@ describe('AC-SUP-04.10: client không gửi được URL', () => {
   it('AC-SUP-04.10: DTO của B3 chỉ có date, confirmBackfill, checksums; controller không nhận URL, host, path', () => {
     const dto = readFileSync(path.resolve(__dirname, '../../src/modules/import/dto/erp-import.dto.ts'), 'utf8');
     const props = [...dto.matchAll(/^ {2}(\w+)[!?]?:/gm)].map((m) => m[1]);
-    expect(props.filter((p) => ['date', 'confirmBackfill', 'checksums', 'configured', 'reachable', 'host'].includes(p)).length).toBe(props.length);
+    expect(props.filter((p) => ['date', 'sourceId', 'confirmBackfill', 'checksums', 'id', 'label', 'configured', 'defaultSourceId', 'sources', 'reachable', 'host'].includes(p)).length).toBe(props.length);
     const code = dto.replace(/description:[^\n]*|\/\/[^\n]*/g, ''); // bỏ chú thích, mô tả
     expect(code).not.toMatch(/url|uri|endpoint|host:|path/i);
     const ctl = readFileSync(path.resolve(__dirname, '../../src/modules/import/controllers/erp-import.controller.ts'), 'utf8');
@@ -301,5 +302,99 @@ describe('AC-SUP-04.27, .28, .29: chi tiết kết nối chỉ cho người có 
       const st = JSON.stringify(await s.service.status(user));
       expect(st).not.toMatch(/http:|https:|\/api\//);
     }
+  });
+});
+
+describe('AC-SUP-04.25, .26, .30: chọn nguồn bằng sourceId', () => {
+  /** Thêm nguồn thứ hai "ERP mất kết nối (demo)" có dữ liệu riêng để biết lời gọi đi đâu. */
+  function withSecond() {
+    const s = setup();
+    const other = new FakeErp();
+    other.id = 'erp-offline';
+    other.label = 'ERP mất kết nối (demo)';
+    other.host = 'erp-offline.invalid:4100';
+    other.byDate.set(DATE, erpFilesFromSet());
+    s.sources.list.push(other);
+    return { ...s, other };
+  }
+  const admin: SessionUser = { ...planner, userId: 1, username: 'thu.admin', role: 'ADMIN', permissions: [...planner.permissions, 'system-config.edit'] };
+
+  it('AC-SUP-04.25: bỏ sourceId → nguồn mặc định (nguồn đầu); nguồn thứ hai không bị gọi', async () => {
+    const s = withSecond();
+    const p = await s.service.preview({ user: planner, date: DATE });
+    expect(p.erp).toMatchObject({ sourceId: 'default', label: 'ERP', host: 'erp.test:4100' });
+    expect(s.erp.calls.length).toBeGreaterThan(0);
+    expect(s.other.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.25: sourceId thuộc danh sách → gọi đúng nguồn đó; erp và connection nêu nguồn; chỉ host trong erp, URL đầy đủ chỉ trong connection', async () => {
+    const s = withSecond();
+    const p = await s.service.preview({ user: admin, date: DATE, sourceId: 'erp-offline' });
+    expect(s.erp.calls).toEqual([]);
+    expect(s.other.calls.length).toBe(6);
+    expect(p.erp).toMatchObject({ sourceId: 'erp-offline', label: 'ERP mất kết nối (demo)', host: 'erp-offline.invalid:4100' });
+    expect(p.connection).toMatchObject({ sourceId: 'erp-offline', baseUrl: 'http://erp-offline.invalid:4100' });
+    const noPerm = await s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' });
+    expect(JSON.stringify(noPerm)).not.toMatch(/http:\/\//); // người không có quyền: không URL đầy đủ ở bất kỳ trường nào
+  });
+
+  it('AC-SUP-04.25: sourceId lạ, sai kiểu, kiểu đường dẫn/URL → 400 TRƯỚC mọi lời gọi ra ngoài (cả hai nguồn không bị gọi)', async () => {
+    const s = withSecond();
+    for (const sourceId of ['khong-co', '', 'DEFAULT', 'http://evil.test', '../x', 'default ', 123, {}, [], true]) {
+      await expect(s.service.preview({ user: planner, date: DATE, sourceId }), JSON.stringify(sourceId)).rejects.toBeInstanceOf(ValidationError);
+      await expect(s.service.import({ user: planner, ipAddress: null, date: DATE, sourceId, confirmBackfill: false, checksums: {} }), JSON.stringify(sourceId)).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(s.erp.calls).toEqual([]);
+    expect(s.other.calls).toEqual([]);
+  });
+
+  it('AC-SUP-04.25: không có nguồn nào cấu hình → xem trước, ghi → 503, chưa gọi ra ngoài', async () => {
+    const s = withSecond();
+    s.erp.configured = false;
+    s.other.configured = false;
+    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(ServiceUnavailableError);
+    expect(await s.service.status(planner)).toEqual({ configured: false, defaultSourceId: null, sources: [] });
+  });
+
+  it('AC-SUP-04.25: ghi dùng nguồn đã chọn; checksums của nguồn này; lệch giữa hai nguồn → 409', async () => {
+    const s = withSecond();
+    const p = await s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' });
+    const changed = validSetFiles();
+    changed[0] = { fileName: changed[0].fileName, content: new Uint8Array([...changed[0].content, 0]) };
+    s.erp.byDate.set(DATE, erpFilesFromSet(changed)); // nguồn mặc định có dữ liệu khác
+    await expect(s.service.import({ user: planner, ipAddress: null, date: DATE, confirmBackfill: false, checksums: checksumsOf(p) })).rejects.toBeInstanceOf(ConflictError); // ghi ở nguồn mặc định
+    expect(s.uow.runs).toBe(0);
+    const r = await s.service.import({ user: planner, ipAddress: null, date: DATE, sourceId: 'erp-offline', confirmBackfill: false, checksums: checksumsOf(p) });
+    expect(r.batches).toHaveLength(5);
+    expect(s.erp.calls.filter((c) => c.startsWith('download')).length).toBe(5); // chỉ lần ghi bị 409 ở nguồn mặc định
+  });
+
+  it('AC-SUP-04.25: nguồn lỗi (502) → xem trước báo lỗi chung, không ghi gì; status liệt kê từng nguồn kèm reachable', async () => {
+    const s = withSecond();
+    s.other.failDownload = new BadGatewayError('Không kết nối được ERP');
+    s.other.reachable = false;
+    await expect(s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' })).rejects.toBeInstanceOf(BadGatewayError);
+    expect(s.uow.runs).toBe(0);
+    const st = await s.service.status(planner);
+    expect(st.defaultSourceId).toBe('default');
+    expect(st.sources.map((x) => [x.id, x.label, x.host, x.reachable])).toEqual([
+      ['default', 'ERP', 'erp.test:4100', true],
+      ['erp-offline', 'ERP mất kết nối (demo)', 'erp-offline.invalid:4100', false],
+    ]);
+    expect(JSON.stringify(st)).not.toMatch(/http:|\/api\//);
+  });
+
+  it('AC-SUP-04.30: nhật ký ghi sourceId (thành công trong transaction và FAILURE), không ghi URL, khóa', async () => {
+    const s = withSecond();
+    const p = await s.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' });
+    await s.service.import({ user: planner, ipAddress: null, date: DATE, sourceId: 'erp-offline', confirmBackfill: false, checksums: checksumsOf(p) });
+    const ok = s.uow.committed.find((o) => o.op === 'writeAudit')?.args as { detail: string };
+    expect(ok.detail).toContain('[nguồn ERP_API:erp-offline]');
+    expect(ok.detail).not.toMatch(/http|erp-offline\.invalid|sha|byte/i);
+    const t = withSecond();
+    t.other.byDate.set(DATE, erpFilesFromSet(undefined, ['MOVEMENT']));
+    const tp = await t.service.preview({ user: planner, date: DATE, sourceId: 'erp-offline' });
+    await expect(t.service.import({ user: planner, ipAddress: null, date: DATE, sourceId: 'erp-offline', confirmBackfill: false, checksums: checksumsOf(tp) })).rejects.toBeInstanceOf(ValidationError);
+    expect(t.audit.entries.map((e) => [e.result, e.detail?.startsWith('[nguồn ERP_API:erp-offline]')])).toEqual([['FAILURE', true]]);
   });
 });

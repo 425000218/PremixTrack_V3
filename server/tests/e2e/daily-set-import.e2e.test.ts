@@ -30,7 +30,7 @@ import {
 import { IMPORT_CONTROLLERS, IMPORT_SERVICES } from '../../src/modules/import/import.module.js';
 import { FakeAuthUserRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
 import { FORECAST_FILE_NAME, forecastRows, SET_FILE_NAMES, toXlsx, validSetFiles } from '../support/dailySetWorkbooks.js';
-import { erpFilesFromSet, folderFilesFromSet, sha256Hex } from '../support/erpFakes.js';
+import { erpFilesFromSet, FakeErp, folderFilesFromSet, sha256Hex } from '../support/erpFakes.js';
 import { batchRow } from '../support/importDailySetFakes.js';
 import { createImportFakes, importProviders } from '../support/importTestProviders.js';
 
@@ -568,13 +568,13 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     expect(fakes.uow.runs).toBe(0);
   });
 
-  it('AC-SUP-04.11: status chỉ trả configured, reachable, host; chưa cấu hình → không gọi ra ngoài', async () => {
+  it('AC-SUP-04.11: status chỉ trả configured, defaultSourceId, sources[{id, label, host, reachable}]; chưa cấu hình → không gọi ra ngoài', async () => {
     const ok = await http().get(ERP_STATUS).set(bearer('planner')).expect(200);
-    expect(ok.body.data).toEqual({ configured: true, reachable: true, host: 'erp.test:4100' });
+    expect(ok.body.data).toEqual({ configured: true, defaultSourceId: 'default', sources: [{ id: 'default', label: 'ERP', host: 'erp.test:4100', reachable: true }] });
     fakes.erp.configured = false;
     fakes.erp.calls.length = 0;
     const off = await http().get(ERP_STATUS).set(bearer('planner')).expect(200);
-    expect(off.body.data).toEqual({ configured: false, reachable: null, host: null });
+    expect(off.body.data).toEqual({ configured: false, defaultSourceId: null, sources: [] });
     expect(fakes.erp.calls).toEqual([]);
   });
 
@@ -618,7 +618,7 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     expect(fakes.uow.runs).toBe(1);
     expect(fakes.storage.finalized.size).toBe(5);
     const audit = fakes.uow.committed.find((o) => o.op === 'writeAudit')?.args as { detail: string };
-    expect(audit.detail).toContain('[nguồn ERP_API]');
+    expect(audit.detail).toContain('[nguồn ERP_API:default]');
   });
 
   it('AC-SUP-04.9: thiếu checksums → 400; checksums lệch (ERP đã đổi) → 409; thiếu confirmBackfill khi nạp bù → 409; không ghi', async () => {
@@ -645,6 +645,34 @@ describe('B3 /imports/erp: lấy bộ 5 file từ ERP', () => {
     const plannerCommit = await post(ERP_COMMIT, 'planner', { date: D, checksums: checksums() }).expect(201);
     expect('connection' in plannerCommit.body.data).toBe(false);
     expect(JSON.stringify([adminPrev.body, adminCommit.body])).not.toMatch(/x-api-key|apikey|api_key/i);
+  });
+
+  it('AC-SUP-04.25: sourceId: lạ hoặc sai dạng → 400 chưa gọi ra ngoài; đúng → dùng nguồn đó; body có apiKey, key, baseUrl → 400; status liệt kê nguồn', async () => {
+    const other = new FakeErp();
+    other.id = 'erp-offline';
+    other.label = 'ERP mất kết nối (demo)';
+    other.host = 'erp-offline.invalid:4100';
+    other.byDate.set(D, erpFilesFromSet());
+    fakes.erpSources.list.push(other);
+    try {
+      for (const sourceId of ['khong-co', 'A B', '../x', 'http://evil.test', 'ERP-OFFLINE']) await post(ERP_PREVIEW, 'planner', { date: D, sourceId }).expect(400);
+      for (const extra of [{ apiKey: 'x' }, { key: 'x' }, { baseUrl: 'http://evil.test' }, { sourceUrl: 'http://evil.test' }]) {
+        await post(ERP_PREVIEW, 'planner', { date: D, sourceId: 'erp-offline', ...extra }).expect(400);
+        await post(ERP_COMMIT, 'planner', { date: D, sourceId: 'erp-offline', checksums: checksums(), ...extra }).expect(400);
+      }
+      expect(fakes.erp.calls).toEqual([]);
+      expect(other.calls).toEqual([]);
+      const prev = await post(ERP_PREVIEW, 'planner', { date: D, sourceId: 'erp-offline' }).expect(200);
+      expect(prev.body.data.erp).toMatchObject({ sourceId: 'erp-offline', label: 'ERP mất kết nối (demo)', host: 'erp-offline.invalid:4100' });
+      expect(fakes.erp.calls).toEqual([]);
+      const st = await http().get(ERP_STATUS).set(bearer('planner')).expect(200);
+      expect(st.body.data.sources.map((x: { id: string }) => x.id)).toEqual(['default', 'erp-offline']);
+      const done = await post(ERP_COMMIT, 'planner', { date: D, sourceId: 'erp-offline', checksums: checksums() }).expect(201);
+      expect(done.body.data.batches).toHaveLength(5);
+      expect((fakes.uow.committed.find((o) => o.op === 'writeAudit')?.args as { detail: string }).detail).toContain('[nguồn ERP_API:erp-offline]');
+    } finally {
+      fakes.erpSources.list.pop();
+    }
   });
 
   it('AC-SUP-04.12: ERP lỗi → 502, chưa cấu hình → 503; thông báo chung, thân phản hồi không lộ khóa hay địa chỉ', async () => {

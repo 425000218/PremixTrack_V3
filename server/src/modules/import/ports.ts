@@ -460,7 +460,14 @@ export interface ErpExportPort {
   download(date: string, type: string, expected: { size: number; sha256: string }, trace?: import('./domain/erpExports.js').ErpCallRecord[]): Promise<Uint8Array>;
 }
 
-export const ERP_EXPORT_CLIENT = Symbol('ErpExportPort');
+/** Các nguồn ERP đã cấu hình (B3b): nguồn đầu là mặc định. `find` trả null khi id không thuộc danh sách (client không chỉ định được nguồn ngoài danh sách). */
+export interface ErpSourcesPort {
+  all(): ErpExportPort[];
+  defaultId(): string | null;
+  find(id: string): ErpExportPort | null;
+}
+
+export const ERP_EXPORT_CLIENT = Symbol('ErpSourcesPort');
 
 /** B2 (AC-SUP-04.16 → .22): thư mục ngày `<ddmmyy>` dưới IMPORT_RAW_DIR ở máy chủ. Chỉ đọc; client không chỉ định đường dẫn. */
 export interface DailyFolderFile {

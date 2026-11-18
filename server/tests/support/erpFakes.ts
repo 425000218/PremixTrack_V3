@@ -4,7 +4,7 @@ import { BadGatewayError } from '../../src/common/errors.js';
 import type { ErpCallRecord, ErpExportEntry } from '../../src/modules/import/domain/erpExports.js';
 import { NotFoundError } from '../../src/common/errors.js';
 import { dateFromFolderName, folderNameFromDate } from '../../src/modules/import/domain/dailyFolder.js';
-import type { DailyFolderContent, DailyFolderFile, DailyFolderIgnored, DailyFolderPort, ErpExportPort } from '../../src/modules/import/ports.js';
+import type { DailyFolderContent, DailyFolderFile, DailyFolderIgnored, DailyFolderPort, ErpExportPort, ErpSourcesPort } from '../../src/modules/import/ports.js';
 import { validSetFiles, type SetFile } from './dailySetWorkbooks.js';
 import type { DailySetType } from '../../src/modules/import/domain/dailySet.js';
 
@@ -25,6 +25,9 @@ export function erpFilesFromSet(set: SetFile[] = validSetFiles(), drop: readonly
 }
 
 export class FakeErp implements ErpExportPort {
+  id = 'default';
+  label = 'ERP';
+  host = 'erp.test:4100';
   configured = true;
   reachable = true;
   /** ngày → file; ngày không có trong map = ERP trả danh sách rỗng. */
@@ -36,7 +39,7 @@ export class FakeErp implements ErpExportPort {
   failDownload: Error | null = null;
 
   describe() {
-    return { id: 'default', label: 'ERP', baseUrl: this.configured ? 'http://erp.test:4100' : null, host: this.configured ? 'erp.test:4100' : null };
+    return { id: this.id, label: this.label, baseUrl: this.configured ? `http://${this.host}` : null, host: this.configured ? this.host : null };
   }
   isConfigured() {
     return this.configured;
@@ -63,6 +66,20 @@ export class FakeErp implements ErpExportPort {
     if (sha256Hex(f.content) !== expected.sha256) throw new BadGatewayError('File từ ERP bị hỏng (mã SHA-256 không khớp)');
     trace?.push({ method: 'GET', path: `/api/erp/v1/exports/file?date=${date}&type=${type}`, status: 200, ms: 5, size: f.content.byteLength, sha256: sha256Hex(f.content) });
     return f.content;
+  }
+}
+
+/** Danh sách nguồn ERP giả (B3b): chỉ nguồn `configured` được coi là có; nguồn đầu là mặc định. */
+export class FakeErpSources implements ErpSourcesPort {
+  constructor(public list: FakeErp[]) {}
+  all() {
+    return this.list.filter((s) => s.configured);
+  }
+  defaultId() {
+    return this.all()[0]?.id ?? null;
+  }
+  find(id: string) {
+    return this.all().find((s) => s.id === id) ?? null;
   }
 }
 

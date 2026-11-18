@@ -95,9 +95,9 @@ describe('AC-SUP-04.10: chống SSRF', () => {
     for (const bad of ['', '   ', 'ftp://erp', 'file:///etc/passwd', 'javascript:alert(1)', 'http://u:p@erp:4100', 'http://erp?x=1', 'http://erp#a', 'erp.local', undefined]) {
       expect(normalizeErpBaseUrl(bad), String(bad)).toBeNull();
     }
-    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100' }).erp).toEqual({ id: 'default', label: 'ERP', baseUrl: null, apiKey: null, timeoutMs: 15000 }); // thiếu khóa = chưa cấu hình
-    expect(loadConfig({ ERP_BASE_URL: 'ftp://erp', ERP_API_KEY: 'k' }).erp.baseUrl).toBeNull();
-    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100/', ERP_API_KEY: 'k', ERP_TIMEOUT_MS: '3000' }).erp).toEqual({ id: 'default', label: 'ERP', baseUrl: 'http://erp:4100', apiKey: 'k', timeoutMs: 3000 });
+    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100' }).erp).toEqual({ sources: [], timeoutMs: 15000 }); // thiếu khóa = chưa cấu hình
+    expect(loadConfig({ ERP_BASE_URL: 'ftp://erp', ERP_API_KEY: 'k' }).erp.sources).toEqual([]);
+    expect(loadConfig({ ERP_BASE_URL: 'http://erp:4100/', ERP_API_KEY: 'k', ERP_TIMEOUT_MS: '3000' }).erp).toEqual({ sources: [{ id: 'default', label: 'ERP', baseUrl: 'http://erp:4100', apiKey: 'k' }], timeoutMs: 3000 });
   });
 
   it('AC-SUP-04.10: chưa cấu hình → 503, không gọi ra ngoài', async () => {
