@@ -184,6 +184,8 @@ export const vi = {
       addSchedule: '+ Lịch giao',
       addScheduleGeneral: 'Thêm lịch giao (PO bổ sung sau)',
       addScheduleShort: '+ Lịch giao (chưa có PO)',
+      allTransfers: 'Xem tất cả TO của nguyên liệu này',
+      allTransfersShort: 'Xem tất cả TO',
       addScheduleAria: (po: string) => `Thêm lịch giao cho PO ${po}`,
       basis: (reference: 'TODAY' | 'SNAPSHOT', date: string, months: number) =>
         `Tuổi tính tới ${reference === 'TODAY' ? 'hôm nay' : 'ngày chốt'} (${date}); trễ hạn nhận từ ${months} tháng.`,
@@ -497,6 +499,8 @@ export const en: typeof vi = {
       addSchedule: '+ Schedule',
       addScheduleGeneral: 'Add delivery schedule (PO added later)',
       addScheduleShort: '+ Schedule (no PO yet)',
+      allTransfers: 'View all TOs of this material',
+      allTransfersShort: 'View all TOs',
       addScheduleAria: (po: string) => `Add delivery schedule for PO ${po}`,
       basis: (reference: 'TODAY' | 'SNAPSHOT', date: string, months: number) =>
         `Age counted up to ${reference === 'TODAY' ? 'today' : 'the snapshot date'} (${date}); a receipt is late from ${months} months.`,

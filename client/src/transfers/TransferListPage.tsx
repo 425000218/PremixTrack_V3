@@ -17,6 +17,7 @@ import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { TransferRequestsTab } from './TransferRequestsTab';
+import { searchFromUrl } from '../position/pairLinks';
 import { canViewTransferRequests, tabFromUrl, type TransferTab } from './transferRequestLogic';
 
 const STATUS_CLASS: Record<LineDisplayStatus, string> = {
@@ -54,14 +55,14 @@ interface Filters {
 const NO_FILTERS: Filters = { status: '', fromFactoryId: '', toFactoryId: '', inTransitOnly: false, shippedFrom: '', shippedTo: '' };
 
 /** Tab "Danh sách TO" (tra cứu, chỉ đọc). */
-function TransferOrdersTab() {
+function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
   const { t, fmt } = useI18n();
   // Chữ lỗi dự phòng đọc qua ref để đổi ngôn ngữ không làm effect tải lại dữ liệu.
   const tRef = useRef(t);
   tRef.current = t;
   const { user } = useAuth();
   const date = (iso: string | null) => fmt.date(iso, user?.timeZone ?? '');
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber' });
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', search: initialSearch });
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [rows, setRows] = useState<TransferLine[]>([]);
@@ -284,6 +285,8 @@ export function TransferListPage() {
   const [params, setParams] = useSearchParams();
   const tab = tabFromUrl(params, canRequests);
   const tr = t.transferRequests;
+  // AC-POS-01.37: `?search=` từ chi tiết cặp điền sẵn ô tìm kiếm của tab Danh sách TO; đổi chuỗi trên URL thì dựng lại tab (key) để ô và danh sách theo kịp.
+  const urlSearch = searchFromUrl(params);
 
   function openTab(key: TransferTab) {
     setParams(key === 'orders' ? {} : { tab: key }, { replace: true });
@@ -310,10 +313,10 @@ export function TransferListPage() {
         </TabPanel>
       ) : canRequests ? (
         <TabPanel idPrefix="to" id="orders">
-          <TransferOrdersTab />
+          <TransferOrdersTab key={urlSearch} initialSearch={urlSearch} />
         </TabPanel>
       ) : (
-        <TransferOrdersTab />
+        <TransferOrdersTab key={urlSearch} initialSearch={urlSearch} />
       )}
     </section>
   );

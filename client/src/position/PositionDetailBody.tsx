@@ -13,8 +13,8 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowPlanButtons, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
-import { deliveryPlanPath } from './pairLinks';
+import { canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
+import { deliveryPlanPath, transfersSearchPath } from './pairLinks';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
@@ -227,6 +227,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
   const planPath = (po: string | null) => (p && detail ? deliveryPlanPath(p, po, detail.snapshotDate) : '#');
   const planButton = `${BUTTON} min-h-8 px-2 py-0.5 text-xs`;
+  const showTransferLink = canShowTransferLink(user);
   const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
   const transitAll = detail?.lines.inTransit ?? [];
@@ -453,12 +454,30 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 tight
                 title={d.po.title(detail.lines.purchaseOrders.length)}
                 actions={
-                  showPlanButtons && (
-                    <Link className={`${planButton}`} to={planPath(null)} aria-label={d.po.addScheduleGeneral}>
-                      {/* AC-POS-01.31: dưới 640 px nhãn rút gọn; tên đầy đủ vẫn là nhãn cho trình đọc màn hình. */}
-                      <span className="sm:hidden">{d.po.addScheduleShort}</span>
-                      <span className="max-sm:hidden">{d.po.addScheduleGeneral}</span>
-                    </Link>
+                  (showPlanButtons || showTransferLink) && (
+                    <span className="flex flex-wrap items-center gap-2">
+                      {showPlanButtons && (
+                        <Link className={`${planButton}`} to={planPath(null)} aria-label={d.po.addScheduleGeneral}>
+                          {/* AC-POS-01.31: dưới 640 px nhãn rút gọn; tên đầy đủ vẫn là nhãn cho trình đọc màn hình. */}
+                          <span className="sm:hidden">{d.po.addScheduleShort}</span>
+                          <span className="max-sm:hidden">{d.po.addScheduleGeneral}</span>
+                        </Link>
+                      )}
+                      {/* AC-POS-01.36: cùng dòng với nút lịch giao nên không thêm hàng; hiện cả khi không có TO đang đi đường; dưới 640 px nhãn ngắn, tên đầy đủ là nhãn cho trình đọc màn hình. */}
+                      {showTransferLink && (
+                        <Link className={planButton} to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}>
+                          {drawer ? (
+                            // Khung trượt: nhãn ngắn ở mọi bề rộng (không theo breakpoint 640 px của viewport, vì khung rộng tối đa 48rem); nhãn đầy đủ nằm ở aria-label.
+                            d.po.allTransfersShort
+                          ) : (
+                            <>
+                              <span className="sm:hidden">{d.po.allTransfersShort}</span>
+                              <span className="max-sm:hidden">{d.po.allTransfers}</span>
+                            </>
+                          )}
+                        </Link>
+                      )}
+                    </span>
                   )
                 }
               >

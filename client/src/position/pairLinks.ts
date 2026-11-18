@@ -134,3 +134,16 @@ export function decideDeliveryPlanLinkAction(input: { canEdit: boolean; link: Pi
   if (existing) return { kind: 'highlight', lineKey: existing.key };
   return { kind: 'dialog', poNumber: po, supplierId: String(found.supplierId), missingPo: null };
 }
+
+/** Liên kết từ chi tiết cặp sang màn Điều chuyển, tab "Danh sách TO", đã điền sẵn ô tìm kiếm bằng mã nguyên liệu (AC-POS-01.36). */
+export function transfersSearchPath(materialCode: string): string {
+  return `/transfers?${new URLSearchParams({ search: materialCode }).toString()}`;
+}
+
+const SEARCH_MAX = 100; // cột @Search của usp_Transfer_List là NVARCHAR(100)
+
+/** Chuỗi tìm kiếm từ `?search=` của màn Điều chuyển (AC-POS-01.37): bỏ ký tự điều khiển, cắt khoảng trắng đầu cuối, tối đa 100 ký tự; không có thì ''. Chỉ là tham số tìm kiếm của API, không dùng để dựng HTML hay đường dẫn. */
+export function searchFromUrl(params: URLSearchParams): string {
+  // eslint-disable-next-line no-control-regex
+  return (params.get('search') ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, SEARCH_MAX);
+}

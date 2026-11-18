@@ -100,3 +100,6 @@ export function foldToOpenOnJump(available: Readonly<Record<FoldKey, boolean>>, 
   if (FOLD_KEYS.some((k) => available[k] && open[k])) return null;
   return FOLD_KEYS.find((k) => available[k]) ?? null;
 }
+
+/** Liên kết "Xem tất cả TO của nguyên liệu này" (AC-POS-01.36): chỉ cần `transfer.view`; phạm vi nhà máy của danh sách do server lọc (G5). */
+export const canShowTransferLink = (user: Pick<Actor, 'permissions'> | null): boolean => user !== null && user.permissions.includes('transfer.view');
