@@ -1,22 +1,26 @@
 // Tab "Đề nghị điều chuyển" của màn Điều chuyển (F09, US-SUP-13, UF-17): danh sách đủ phân trang Tất cả / 50 / 20 / 10, sắp xếp, lọc (trạng thái,
-// nhà máy cho, nhà máy nhận), tìm (mã đề nghị, nguyên liệu), chọn cột. Bấm dòng mở panel chi tiết: với đề nghị SENT hiện TO gợi ý khớp (chỉ là gợi ý,
-// người dùng bấm xác nhận thì mới chuyển MATCHED kèm số TO, AC-SUP-13.7). Nút đổi trạng thái và xuất Excel chỉ hiện khi có quyền VÀ phạm vi ALL
-// (AC-SUP-13.10); server vẫn kiểm lại từng API (G5). Lọc, cắt trang, phạm vi nhà máy do API xử lý (AC-SUP-13.9). Chữ qua t, số và ngày qua fmt.
+// nhà máy cho, nhà máy nhận), tìm (mã đề nghị, nguyên liệu), chọn cột. Bấm dòng mở panel chi tiết có dòng thời gian (AC-SUP-14.25); đề nghị SENT hiện thêm TO
+// gợi ý khớp (chỉ là gợi ý, người dùng bấm xác nhận thì mới chuyển MATCHED kèm số TO, AC-SUP-13.7). Dòng SENT có Hủy, Đồng ý; Khớp TO, Hết hạn ở menu phụ (Q-113).
+// Nút thao tác và xuất Excel chỉ hiện khi có quyền VÀ phạm vi ALL (AC-SUP-13.10, AC-SUP-14.6); server vẫn kiểm lại từng API (G5). Lọc, cắt trang, phạm vi nhà máy do API xử lý (AC-SUP-13.9). Chữ qua t, số và ngày qua fmt.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ApiError, type PageMeta } from '../api/client';
+import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { DetailList, type DetailItem } from '../purchase-requests/DetailPanels';
+import { RowMenu } from '../imports/RowMenu';
+import { transfersSearchPath } from '../position/pairLinks';
 import { Button } from '../ui/Button';
 import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Drawer } from '../ui/Drawer';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, ALERT_OK, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, ALERT_OK, ALERT_WARN, FOCUS_RING } from '../ui/styles';
+import { ApproveTransferDialog } from './TransferApproveDialog';
 import { ChangeTransferStatusDialog } from './TransferRequestDialogs';
+import { TransferTimeline } from './TransferTimeline';
 import { StatusChip } from './transferRequestUi';
 import {
   changeTransferRequestStatus,
@@ -26,8 +30,35 @@ import {
   TRANSFER_REQUEST_STATUSES,
   type MatchCandidate,
   type TransferRequest,
+  type TransferRequestListMeta,
+  type TransferTargetStatus,
 } from './transferRequestApi';
-import { canChangeTransferRequestStatus, canExportTransferRequests, requestFiltersFromUrl, requestListFilters } from './transferRequestLogic';
+import { canChangeTransferRequestStatus, canExportTransferRequests, highlightFromUrl, requestFiltersFromUrl, requestListFilters, sentRowActions } from './transferRequestLogic';
+
+/** Hủy, Đồng ý và menu phụ của một dòng SENT (AC-SUP-14.3, .14, Q-113). Nút khóa nêu lý do ở title và ở dải cảnh báo đầu bảng. */
+function SentActions({ request: r, erpWriteConfigured, inRow = false, onApprove, onAction }: { request: TransferRequest; erpWriteConfigured: boolean; inRow?: boolean; onApprove(): void; onAction(target: TransferTargetStatus): void }) {
+  const { t } = useI18n();
+  const l = t.transferRequests.list;
+  const a = sentRowActions(r, true, erpWriteConfigured);
+  // Trong bảng, dưới 1536 px cụm nút xếp hai hàng để Đồng ý không bị cắt ở màn 1280 px.
+  return (
+    <div className={`flex flex-wrap items-center justify-end gap-1 whitespace-nowrap ${inRow ? 'max-2xl:w-28' : ''}`}>
+      <Button size="sm" disabled={a.closeLocked} title={a.closeLocked ? l.closeLocked : undefined} aria-label={l.cancelAria(r.requestCode)} onClick={() => onAction('CANCELLED')}>
+        {l.cancel}
+      </Button>
+      <Button size="sm" variant="primary" disabled={a.approveLocked} title={a.approveLocked ? l.approveLocked : undefined} aria-label={l.approveAria(r.requestCode)} onClick={onApprove}>
+        {l.approve}
+      </Button>
+      <RowMenu
+        label={l.more(r.requestCode)}
+        items={[
+          { key: 'match', label: l.matchTo, onSelect: () => onAction('MATCHED') },
+          { key: 'expire', label: l.expire, disabled: a.closeLocked, hint: a.closeLocked ? l.closeLocked : undefined, onSelect: () => onAction('EXPIRED') },
+        ]}
+      />
+    </div>
+  );
+}
 
 /** Ứng viên TO khớp của một đề nghị SENT (BR-65): chỉ gợi ý; "Xác nhận khớp" mới đổi trạng thái. */
 function Candidates({ request, canConfirm, onConfirmed }: { request: TransferRequest; canConfirm: boolean; onConfirmed(r: TransferRequest): void }) {
@@ -105,7 +136,7 @@ function Candidates({ request, canConfirm, onConfirmed }: { request: TransferReq
   );
 }
 
-function RequestDetail({ request: r, canConfirm, onConfirmed }: { request: TransferRequest; canConfirm: boolean; onConfirmed(r: TransferRequest): void }) {
+function RequestDetail({ request: r, canConfirm, onConfirmed, reloadKey }: { request: TransferRequest; canConfirm: boolean; onConfirmed(r: TransferRequest): void; reloadKey: number }) {
   const { t, fmt } = useI18n();
   const { user } = useAuth();
   const d = t.transferRequests.detail;
@@ -123,6 +154,7 @@ function RequestDetail({ request: r, canConfirm, onConfirmed }: { request: Trans
     { label: d.createdDate, value: fmt.date(r.requestDate, timeZone) },
     { label: d.createdBy, value: r.createdByName },
     { label: d.createdAt, value: fmt.dateTime(r.createdAt, timeZone) },
+    { label: d.plannedShip, value: r.plannedShipDate ? fmt.date(r.plannedShipDate, timeZone) : dash },
     {
       label: d.matchedTo,
       value: r.matchedTransferNumber ? (
@@ -137,6 +169,7 @@ function RequestDetail({ request: r, canConfirm, onConfirmed }: { request: Trans
   return (
     <div className="flex flex-col gap-4">
       <DetailList items={items} />
+      <TransferTimeline transferRequestId={r.transferRequestId} reloadKey={reloadKey} />
       {r.requestStatus === 'SENT' && <Candidates request={r} canConfirm={canConfirm} onConfirmed={onConfirmed} />}
     </div>
   );
@@ -158,14 +191,17 @@ export function TransferRequestsTab() {
   const [pair, setPair] = useState({ factoryId: initial.factoryId, materialId: initial.materialId });
   const [factories, setFactories] = useState<Factory[]>([]);
   const [rows, setRows] = useState<TransferRequest[]>([]);
-  const [meta, setMeta] = useState<PageMeta | null>(null);
+  const [meta, setMeta] = useState<TransferRequestListMeta | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Held | null>(null);
   const [notice, setNotice] = useState<Held | null>(null);
   const [exportError, setExportError] = useState<Held | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [picked, setPicked] = useState<Map<number, string>>(new Map());
-  const [changing, setChanging] = useState<TransferRequest | null>(null);
+  const [changing, setChanging] = useState<{ request: TransferRequest; target: TransferTargetStatus } | null>(null);
+  const [approving, setApproving] = useState<TransferRequest | null>(null);
+  const [highlightId] = useState(() => highlightFromUrl(params)); // dòng vừa tạo từ chi tiết cặp (AC-SUP-14.1)
+  const highlightDone = useRef(false);
   const [exporting, setExporting] = useState(false);
   const [detail, setDetail] = useState<TransferRequest | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -201,6 +237,24 @@ export function TransferRequestsTab() {
     return () => controller.abort();
   }, [queryString, reloadKey]);
 
+  // Panel đang mở theo dòng mới nhất sau khi tải lại: đề nghị vừa đổi trạng thái thì nút trong panel đổi theo.
+  useEffect(() => {
+    setDetail((cur) => (cur ? (rows.find((r) => r.transferRequestId === cur.transferRequestId) ?? cur) : cur));
+  }, [rows]);
+
+  // Dòng vừa tạo: cuộn tới và đưa tiêu điểm vào đúng dòng một lần; bỏ tham số khỏi URL để F5 không làm nổi lại.
+  useEffect(() => {
+    if (highlightId === null || highlightDone.current || !rows.some((r) => r.transferRequestId === highlightId)) return;
+    highlightDone.current = true;
+    const row = tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${highlightId}"]`);
+    row?.scrollIntoView({ block: 'center' });
+    row?.focus({ preventScroll: true });
+    const next = new URLSearchParams(params);
+    next.delete('highlight');
+    setParams(next, { replace: true });
+  }, [rows, highlightId, params, setParams]);
+  const highlighted = highlightId === null ? undefined : rows.find((r) => r.transferRequestId === highlightId);
+
   function toggle(r: TransferRequest, on: boolean) {
     setExportError(null);
     setPicked((cur) => {
@@ -232,6 +286,15 @@ export function TransferRequestsTab() {
     setReloadKey((k) => k + 1);
   }
 
+  /** Đồng ý thành công: hộp vẫn mở để hiện số TO, danh sách phía sau tải lại ngay (AC-SUP-14.2). */
+  function approved() {
+    setDetail(null);
+    setReloadKey((k) => k + 1);
+  }
+
+  /** Thao tác lỗi nhưng dữ liệu có thể đã đổi (409, nhật ký lần gửi): tải lại danh sách và dòng thời gian đang mở. */
+  const stale = () => setReloadKey((k) => k + 1);
+
   function clearPair() {
     setPair({ factoryId: '', materialId: '' });
     const next = new URLSearchParams(params);
@@ -242,6 +305,7 @@ export function TransferRequestsTab() {
   }
 
   const resetPage = () => setQuery((q) => ({ ...q, page: 1 }));
+  const erpWriteConfigured = meta?.erpWriteConfigured === true;
   const columns: Column<TransferRequest>[] = [
     ...(canExport
       ? [
@@ -287,7 +351,7 @@ export function TransferRequestsTab() {
       sortKey: 'materialCode',
       altSorts: [{ sortKey: 'materialName', label: tr.detail.materialName }],
       render: (r) => (
-        <div className="flex max-w-48 flex-col" title={`${r.materialCode} — ${r.materialName}`}>
+        <div className="flex max-w-36 flex-col" title={`${r.materialCode} — ${r.materialName}`}>
           <span className="font-mono">{r.materialCode}</span>
           <span className="truncate text-xs text-fg-muted">{r.materialName}</span>
         </div>
@@ -310,19 +374,37 @@ export function TransferRequestsTab() {
       key: 'status',
       label: tr.col.status,
       sortKey: 'status',
-      altSorts: [{ sortKey: 'matchedTransferNumber', label: tr.detail.matchedTo }],
+      render: (r) => <StatusChip status={r.requestStatus} />,
+    },
+    {
+      key: 'toPlan',
+      label: tr.col.toPlan,
+      sortKey: 'matchedTransferNumber',
+      altSorts: [{ sortKey: 'plannedShipDate', label: tr.detail.plannedShip }],
       render: (r) => (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <StatusChip status={r.requestStatus} />
-          {r.matchedTransferNumber && <span className="text-xs text-fg-muted">{tr.col.toShort(r.matchedTransferNumber)}</span>}
-          {canStatus && r.requestStatus === 'SENT' && (
-            <Button size="sm" onClick={() => setChanging(r)}>
-              {tr.list.changeStatus}
-            </Button>
+        <div className="flex flex-col">
+          {r.matchedTransferNumber ? (
+            <Link className={`w-fit whitespace-nowrap rounded text-primary hover:underline ${FOCUS_RING}`} to={transfersSearchPath(r.matchedTransferNumber)} aria-label={tr.col.openToList(r.matchedTransferNumber)}>
+              {r.matchedTransferNumber}
+            </Link>
+          ) : (
+            <span className="text-fg-muted">—</span>
           )}
+          {r.plannedShipDate && <span className="whitespace-nowrap text-xs text-fg-muted">{tr.col.planned(fmt.date(r.plannedShipDate, timeZone))}</span>}
         </div>
       ),
     },
+    ...(canStatus
+      ? [
+          {
+            key: 'actions',
+            label: tr.col.actions,
+            locked: true,
+            render: (r: TransferRequest) =>
+              canStatus && r.requestStatus === 'SENT' ? <SentActions inRow request={r} erpWriteConfigured={erpWriteConfigured} onApprove={() => setApproving(r)} onAction={(target) => setChanging({ request: r, target })} /> : null,
+          } satisfies Column<TransferRequest>,
+        ]
+      : []),
   ];
 
   const factoryOptions = (
@@ -375,6 +457,16 @@ export function TransferRequestsTab() {
           {notice.msg(t)}
         </div>
       )}
+      {highlighted && (
+        <div role="status" className={ALERT_OK}>
+          {tr.list.createdRow(highlighted.requestCode)}
+        </div>
+      )}
+      {canStatus && meta !== null && !erpWriteConfigured && (
+        <div role="status" className={ALERT_WARN}>
+          {tr.list.erpOff}
+        </div>
+      )}
       {hasPair && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-primary-soft px-3 py-2 text-sm">
           <span>{tr.list.pairFilter}</span>
@@ -424,7 +516,7 @@ export function TransferRequestsTab() {
           emptyText={error ? tr.list.emptyError : filtered ? tr.list.emptyFiltered : tr.list.empty}
           filters={filterControls}
           onRowClick={(r: TransferRequest) => setDetail(r)}
-          selectedKey={detail ? detail.transferRequestId : null}
+          selectedKey={detail ? detail.transferRequestId : highlightId}
         />
       </div>
       {detail && (
@@ -435,17 +527,14 @@ export function TransferRequestsTab() {
           onClose={() => setDetail(null)}
           restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${detail.transferRequestId}"]`)}
           footer={
-            canStatus && detail.requestStatus === 'SENT' ? (
-              <Button variant="primary" onClick={() => setChanging(detail)}>
-                {tr.list.changeStatus}
-              </Button>
-            ) : undefined
+            canStatus && detail.requestStatus === 'SENT' ? <SentActions request={detail} erpWriteConfigured={erpWriteConfigured} onApprove={() => setApproving(detail)} onAction={(target) => setChanging({ request: detail, target })} /> : undefined
           }
         >
-          <RequestDetail request={detail} canConfirm={canStatus} onConfirmed={changed} />
+          <RequestDetail request={detail} canConfirm={canStatus} onConfirmed={changed} reloadKey={reloadKey} />
         </Drawer>
       )}
-      {changing && <ChangeTransferStatusDialog request={changing} onClose={() => setChanging(null)} onSaved={changed} />}
+      {changing && <ChangeTransferStatusDialog request={changing.request} target={changing.target} onClose={() => setChanging(null)} onSaved={changed} onStale={stale} />}
+      {approving && <ApproveTransferDialog request={approving} onClose={() => setApproving(null)} onApproved={approved} onStale={stale} />}
     </div>
   );
 }

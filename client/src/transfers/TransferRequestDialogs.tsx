@@ -1,16 +1,18 @@
-// Hộp thoại của Đề nghị điều chuyển (F09, US-SUP-13): tạo (hai bước: nhập, rồi hộp xác nhận tóm tắt trước khi gọi API, AC-SUP-13.3) và đổi trạng thái
-// (AC-SUP-13.8). Giao diện chỉ kiểm nhẹ (kg nguyên > 0, ngày đúng dạng, MATCHED cần số TO); luật thật (kg ≤ dư, ngày cần ≥ hôm nay, trạng thái cuối,
+// Hộp thoại của Đề nghị điều chuyển (F09, US-SUP-13): tạo (hai bước: nhập, rồi hộp xác nhận tóm tắt trước khi gọi API, AC-SUP-13.3) và Hủy, Hết hạn, Khớp TO
+// (AC-SUP-13.8, Q-113; hộp Đồng ý ở TransferApproveDialog.tsx). Giao diện chỉ kiểm nhẹ (kg nguyên > 0, ngày đúng dạng, MATCHED cần số TO); luật thật (kg ≤ dư, ngày cần ≥ hôm nay, trạng thái cuối,
 // TO đã gắn) do server kiểm và lỗi 400 / 403 / 409 hiện nguyên văn (kèm số kg tối đa khi vượt dư, AC-SUP-13.4). Chữ qua t, số qua fmt (US-ALL-04).
 import { useState, type FormEvent } from 'react';
+import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import { held, heldError, type Held } from '../purchase-requests/heldMessage';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Field, Input } from '../ui/Field';
-import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
+import { ALERT_ERROR, ALERT_INFO, ALERT_WARN } from '../ui/styles';
 import { changeTransferRequestStatus, createTransferRequest, type TransferRequest, type TransferSource, type TransferTargetStatus } from './transferRequestApi';
-import { parseNeedByDate, parseRequestedKg } from './transferRequestLogic';
+import { heldCloseError } from './transferRequestErrors';
+import { parseNeedByDate, parseRequestedKg, wasSentToErp } from './transferRequestLogic';
 
 export interface CreatePair {
   toFactoryCode: string;
@@ -118,17 +120,14 @@ export function CreateTransferRequestDialog({ source, pair, onClose, onCreated }
   );
 }
 
-const TARGETS: TransferTargetStatus[] = ['MATCHED', 'EXPIRED', 'CANCELLED'];
-
-/** Hộp đổi trạng thái đề nghị SENT: MATCHED cần số TO, hủy phải xác nhận (BR-63, BR-65). */
-export function ChangeTransferStatusDialog({ request, onClose, onSaved }: { request: TransferRequest; onClose(): void; onSaved(request: TransferRequest): void }) {
+/** Hộp xác nhận một thao tác trên đề nghị SENT: Hủy, Hết hạn, Khớp TO (BR-63, BR-65, Q-113). MATCHED cần số TO; hủy phải xác nhận. */
+export function ChangeTransferStatusDialog({ request, target, onClose, onSaved, onStale }: { request: TransferRequest; target: TransferTargetStatus; onClose(): void; onSaved(request: TransferRequest): void; onStale(): void }) {
   const { t, fmt } = useI18n();
   const d = t.transferRequests.dialog;
-  const [status, setStatus] = useState<TransferTargetStatus>('EXPIRED');
+  const status = target;
   const [transferNumber, setTransferNumber] = useState('');
   const [error, setError] = useState<Held | null>(null);
   const [busy, setBusy] = useState(false);
-  const label: Record<TransferTargetStatus, string> = { MATCHED: d.matchedLabel, EXPIRED: d.expiredLabel, CANCELLED: d.cancelledLabel };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -138,7 +137,8 @@ export function ChangeTransferStatusDialog({ request, onClose, onSaved }: { requ
     try {
       onSaved(await changeTransferRequestStatus(request.transferRequestId, status, status === 'MATCHED' ? transferNumber.trim() : null));
     } catch (err) {
-      setError(heldError(err, (m) => m.transferRequests.dialog.error));
+      setError(heldCloseError(err, (m) => m.transferRequests.dialog.error));
+      if (err instanceof ApiError && err.status === 409) onStale(); // ERP đã có TO hoặc đề nghị vừa đổi: danh sách phía sau phải hiện trạng thái mới (AC-SUP-14.13)
     } finally {
       setBusy(false);
     }
@@ -146,30 +146,12 @@ export function ChangeTransferStatusDialog({ request, onClose, onSaved }: { requ
 
   const cancelling = status === 'CANCELLED';
   return (
-    <Dialog title={d.title} onClose={onClose}>
+    <Dialog title={d.titles[target]} onClose={busy ? () => undefined : onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
-        <p className="text-sm">
+        <p className="text-sm [overflow-wrap:anywhere]">
           <strong>{request.requestCode}</strong> · {request.fromFactoryCode} → {request.toFactoryCode} · {request.materialCode} — {request.materialName}: <strong>{fmt.int(request.requestedQtyKg)} kg</strong>
         </p>
-        <fieldset className="flex flex-col gap-2 text-sm">
-          <legend className="mb-1">{d.moveTo}</legend>
-          {TARGETS.map((a) => (
-            <label key={a} className="flex items-center gap-2 max-md:min-h-10">
-              <input
-                type="radio"
-                className="accent-primary"
-                name="transfer-status"
-                value={a}
-                checked={status === a}
-                onChange={() => {
-                  setStatus(a);
-                  setError(null); // lỗi của lựa chọn cũ (vd "cần nhập số TO") không còn đúng khi đã chọn trạng thái khác
-                }}
-              />
-              {label[a]}
-            </label>
-          ))}
-        </fieldset>
+        {wasSentToErp(request) && status !== 'MATCHED' && <p className={ALERT_INFO}>{d.erpCheckNote}</p>}
         {status === 'MATCHED' && <Field label={d.toLabel}>{(c) => (
               <Input
                 {...c}
@@ -189,12 +171,14 @@ export function ChangeTransferStatusDialog({ request, onClose, onSaved }: { requ
         )}
         <p className="text-xs text-fg-muted">{d.finalNote}</p>
         {error && (
-          <p role="alert" className={ALERT_ERROR}>
+          <p role="alert" className={`${ALERT_ERROR} [overflow-wrap:anywhere]`}>
             {error.msg(t)}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>{d.close}</Button>
+          <Button onClick={onClose} disabled={busy}>
+            {d.close}
+          </Button>
           <Button type="submit" variant={cancelling ? 'danger' : 'primary'} loading={busy}>
             {busy ? d.saving : cancelling ? d.confirmCancel : d.save}
           </Button>

@@ -76,6 +76,66 @@ export function pairSentQuery(factoryId: number | string, materialId: number | s
   return new URLSearchParams({ factoryId: String(factoryId), materialId: String(materialId), status: 'SENT', pageSize: 'all', sort: 'needByDate', order: 'asc' }).toString();
 }
 
+/** Sau khi tạo từ chi tiết cặp: mở tab đề nghị đã lọc theo cặp và làm nổi dòng vừa tạo (AC-SUP-14.1). */
+export function pairCreatedPath(factoryId: number | string, materialId: number | string, transferRequestId: number): string {
+  return `${pairRequestsPath(factoryId, materialId)}&highlight=${transferRequestId}`;
+}
+
+/** Id dòng cần làm nổi trên URL; sai định dạng thì null. */
+export function highlightFromUrl(params: URLSearchParams): number | null {
+  const id = idOrEmpty(params.get('highlight'));
+  return id === '' ? null : Number(id);
+}
+
+/** Đề nghị đã từng gửi ERP: server lưu ngày xuất dự kiến ngay khi bắt đầu Đồng ý, nên đây cũng là điều kiện server dùng để tra ERP khi Hủy (Q-108). */
+export const wasSentToErp = (r: Pick<TransferRequest, 'plannedShipDate'>): boolean => r.plannedShipDate !== null;
+
+export interface SentRowActions {
+  /** Có hiện Hủy, Đồng ý và menu phụ trên dòng không. */
+  visible: boolean;
+  approveLocked: boolean;
+  /** Khóa cả Hủy và Hết hạn: đề nghị đã từng gửi ERP mà chưa cấu hình nguồn ghi thì server trả 424 (AC-SUP-14.14). */
+  closeLocked: boolean;
+}
+
+/** Thao tác trên một dòng (AC-SUP-14.3, .6, .14). Chỉ ẩn hiện nút; server vẫn kiểm quyền và trạng thái (G5). */
+export function sentRowActions(r: Pick<TransferRequest, 'requestStatus' | 'plannedShipDate'>, canStatus: boolean, erpWriteConfigured: boolean): SentRowActions {
+  return {
+    visible: canStatus && r.requestStatus === 'SENT',
+    approveLocked: !erpWriteConfigured,
+    closeLocked: !erpWriteConfigured && wasSentToErp(r),
+  };
+}
+
+export type ShipDateCheck = { ok: true; date: string } | { ok: false; reason: 'required' | 'format' | 'past' };
+
+/** Kiểm nhẹ ô ngày xuất dự kiến (AC-SUP-14.4); `today` là hôm nay theo múi giờ ứng dụng. Server kiểm lại và là nơi quyết định (G9). */
+export function checkShipDate(text: string, today: string): ShipDateCheck {
+  const s = text.trim();
+  if (s === '') return { ok: false, reason: 'required' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return { ok: false, reason: 'format' };
+  return s < today ? { ok: false, reason: 'past' } : { ok: true, date: s };
+}
+
+export const ERP_FAILURE_CODES = ['ERP_NOT_CONFIGURED', 'ERP_UNREACHABLE', 'ERP_TIMEOUT', 'ERP_AUTH_REJECTED', 'ERP_GATEWAY_AUTH_REJECTED', 'ERP_BAD_RESPONSE', 'ERP_REJECTED'] as const;
+export type ErpFailureCode = (typeof ERP_FAILURE_CODES)[number];
+
+export type ActionFailure = { kind: 'erp'; code: ErpFailureCode } | { kind: 'conflict'; transferNumber: string | null } | { kind: 'network' } | { kind: 'other' };
+
+/** Phân loại lỗi của Đồng ý, Hủy, Hết hạn để hiện đúng câu (AC-SUP-14.8 → .14). 409 mang số TO ở `details` (field `transferNumber`). */
+export function classifyActionFailure(err: { status: number; code: string; details: readonly { field?: string; message: string }[] }): ActionFailure {
+  if (err.status === 424 && (ERP_FAILURE_CODES as readonly string[]).includes(err.code)) return { kind: 'erp', code: err.code as ErpFailureCode };
+  if (err.status === 409) return { kind: 'conflict', transferNumber: err.details.find((d) => d.field === 'transferNumber')?.message ?? null };
+  if (err.status === 0) return { kind: 'network' };
+  return { kind: 'other' };
+}
+
+/** 'YYYY-MM-DD HH:mm:ss' theo APP_TIMEZONE do server trả → 'dd/MM/yyyy HH:mm'; sai dạng thì null (AC-SUP-14.25). */
+export function localStamp(value: string | null): string | null {
+  const m = value ? /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(value) : null;
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : null;
+}
+
 /** Chiều của đề nghị so với nhà máy của cặp đang xem: đi (nhà máy này là bên cho) hay đến. */
 export const requestDirection = (r: Pick<TransferRequest, 'fromFactoryId'>, factoryId: number): 'out' | 'in' => (r.fromFactoryId === factoryId ? 'out' : 'in');
 

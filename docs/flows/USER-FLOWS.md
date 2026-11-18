@@ -27,7 +27,7 @@ Quy tắc nghiệp vụ chỉ dẫn mã `BR-xx` (nội dung ở `docs/domain/bus
 | UF-15 | Đổi ngôn ngữ VI/EN và chế độ sáng/tối | ALL-04, ALL-05 | mục 11 | Đã có (task i18n T1 → T4) |
 | UF-16 | Điều hướng bằng sidebar và ngăn kéo | ALL-06, ALL-07 | mục 12 | Chưa (mốc UI M2) |
 | UF-17 | Đề nghị điều chuyển | SUP-13 | mục 12 | Có: API (TR-API) và giao diện (TR-UI, 17/11/2026); kiểm production sau deploy |
-| UF-18 | Đồng ý đề nghị điều chuyển để tạo TO | SUP-14 | mục 13 | Chưa code (chủ dự án duyệt 18/11/2026) |
+| UF-18 | Đồng ý đề nghị điều chuyển để tạo TO | SUP-14 | mục 13 | Đã code API và giao diện (T3, T4), chờ chạy đầu cuối ở T5 |
 
 Story không có flow riêng và lý do:
 
@@ -371,7 +371,7 @@ Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
 
 ## 13. UF-18 Đồng ý đề nghị điều chuyển để tạo TO (US-SUP-14; BR-67 → BR-70)
 
-Chủ dự án duyệt thiết kế và AC ngày 18/11/2026, **chưa code**. ERP ở flow này là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật (Q-107). Điểm vào: nút "Tạo TO" ở chi tiết cặp hoặc dòng SENT ở tab "Đề nghị điều chuyển".
+Chủ dự án duyệt thiết kế và AC ngày 18/11/2026; API và giao diện đã code (T3, T4), chờ chạy đầu cuối ở T5. ERP ở flow này là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật (Q-107). Điểm vào: nút "Tạo TO" ở chi tiết cặp hoặc dòng SENT ở tab "Đề nghị điều chuyển".
 
 ```mermaid
 flowchart TD
