@@ -1066,3 +1066,21 @@ Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 
 | XU | Xuất Excel vị thế (US-POS-03, `GET /position/export`, dựng ở server), Excel kế hoạch giao (US-DEL-01) và chụp lịch PNG gửi từng NCC + ZIP (US-DEL-02, chép TASK-050 bản FE, bỏ "Đã gửi"); quyền xem (Q-078); không SP mới | `DONE` (CI xanh; kiểm production 14/11 bằng admin và FACTORY BD: đạt; ZIP sửa ngày giờ ở #126; còn `NOT_RUN`: sao chép clipboard trên Chrome thật; `test:db` không cần vì không đổi SP) | #121, #122, #123, #126 | L7, L9 |
 | RAM | `mem_limit` của `premixtrack-v3-app` 1024m → 1536m (đề xuất chủ dự án, đo đỉnh RAM khi đọc Excel tại máy; LXC 101 3 GiB, bản cũ 1,5 GiB nên không đặt 2G) | `DONE` (deploy run 43611214775: 146,3 MiB / 1,5 GiB; còn: đo đỉnh khi nạp file thật lớn nhất lúc nghiệm thu) | #128, #129 | nhật ký LXC 101 mục 22 |
 | FG | US-SUP-12: lưu file nạp `<BatchType>/<BatchID>_<tên gốc>` như bản FE (lưu tạm `_tmp/<SHA-256>` trước SP, đổi tên sau khi có BatchID); "Tải file gốc", "Xem nội dung" ở Lịch sử nạp (`GET /imports/:batch/file`, `/content`, quyền `import.view`, theo TASK-046 bản FE); file cũ tên SHA-256 vẫn đọc được | `DONE` (`test:db` 263 PASS; kiểm production #5832: xem nội dung 200, tải về trùng SHA-256 file trên máy chủ) | #130, #131 | L10 |
+
+## L25. 18 → 19/11/2026: thanh chi tiết cặp, Đồng ý tạo TO sang MOCK_SV (PR #173 → #177)
+
+- Chủ dự án yêu cầu 18/11: hiện mã nhà máy, mã và tên nguyên liệu trên thanh nhảy mục; tạo TO từ chi tiết cặp, Hủy hoặc Đồng ý ở danh sách đề nghị, đẩy sang MOCK_SV sinh số TO, đồng bộ về V3, có nhật ký trực quan. Lịch mới: đóng băng 27/11, nghiệm thu 28/11, nộp 29/11.
+- PR #173 (`ab151ce`): AC-POS-01.38, chỉ client. Đo production: VI 1476 / 1712 px, EN 1476 / 1788 px.
+- PR #174 (`d836895`): BR-67 → BR-70, US-SUP-14 (30 AC), UF-18, M14 bản 1.1, Q-107 → Q-118. Chủ dự án chọn: ghi TO vào V3 ngay, gợi ý mua trừ hàng đang đi đường (Q-110), MOCK_SV tự xuất và tự nhận theo ngày (Q-112), chưa làm outbox (Q-100).
+- T1 MOCK_SV `2acd1fc`: nhận `plannedShipDate`, `plannedReceiveDate`; triển khai LXC 101, 15 file của 3 ngày chốt giữ nguyên SHA-256, sao lưu ở `/root/erp-mock-bak-t1/`.
+- PR #175 (`4f91d85`): migration 010, 4 SP mới, 4 SP sửa; chủ dự án chạy sau khi sao lưu `PremixTrack_V3_truoc_010.bak`; `test:db` 333 PASS, 1 skipped.
+- PR #176 (`348ff77`): domain, cổng ghi ERP, API approve và timeline; chủ dự án chốt chặn Hủy đề nghị đã gửi ERP khi chưa cấu hình nguồn ghi (AC-SUP-14.14). Điều phối chạy thêm hợp đồng với bản MOCK_SV thật ở máy: đạt.
+- PR #177 (`b93f688`): giao diện Tạo TO, hộp Đồng ý, dòng thời gian; 4081 ca PASS. `.env` production thêm `ERP_WRITE_SOURCE=erp-mock` (sao lưu `/root/v3-env-truoc-t5.bak`).
+- Chạy thật 18/11 23:58: `TR261118-001`, 1 kg 3800110 HG → BD → `HQ/TO/99000001`; gợi ý BD 322 → 321 kg, dư HG 1.461 → 1.460 kg. Deploy `b93f688` run 44353877660.
+
+Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 KB:
+
+| Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
+|---|---|---|---|---|
+| AC-CT | Chi tiết cặp và luồng lịch giao ↔ Vị thế, 13 AC (LOC-02.6 → .8, LOC-03.6, .7, POS-01.21, .22, SUP-06.10 → .14, VIE-01.5): nhu cầu tháng một khối, lịch sử gập, bảng PO gọn, khóa / mở khóa tại chi tiết, `open=` trên URL, ô Bảng điều khiển mở khung, nút lịch giao, Kế hoạch giao đọc URL, "Quay lại Vị thế"; sửa regex bộ lọc URL trang Vị thế; chỉ client, không SP | `DONE` (CI xanh, `npm test` 3320 PASS; đo bằng API giả; đã kiểm production 15 → 16/11 bằng tài khoản admin, gồm 375 px, tối, EN và lưu thật; còn chưa kiểm ẩn nút theo quyền, ghi ở 3l) | #133 → #136 | L12, L13, L14, L15 |
+| UI7 | Tối ưu khung chi tiết cặp, 8 AC (POS-01.23 → .29, SUP-06.15): một thẻ lưới chồng đôi thay ba thẻ, bảng dự phóng 3 cột đóng mặc định và chỉ hiện ngày có sự kiện, bảng PO chồng ô, mục rỗng một dòng, thanh nhảy mục, khung trượt bỏ dòng tiêu đề nhóm, `add=1` dùng một lần; chỉ client, không SP | `DONE` (CI xanh, `npm test` 3355 PASS; production `ebc4f0e` 16/11: khung 1419 px ở 1536 × 730 px, trước 2672 px; không bảng nào cuộn ngang ở 375 / 768 / 1536 px) | #139, #140 | L15 |
