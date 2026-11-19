@@ -15,16 +15,22 @@ import { ERP_TRANSFER_GATEWAY, TRANSFER_REQUEST_REPOSITORY, TRANSFER_WORKBOOK_BU
 import { SqlTransferRequestRepository } from './repositories/sql-transfer-request.repository.js';
 import { ApproveTransferRequestService } from './services/approve-transfer-request.service.js';
 import { ChangeTransferRequestStatusService } from './services/change-transfer-request-status.service.js';
+import { CreateManualTransferRequestService } from './services/create-manual-transfer-request.service.js';
 import { CreateTransferRequestService } from './services/create-transfer-request.service.js';
 import { ExportTransferRequestsService } from './services/export-transfer-requests.service.js';
 import { GetTransferRequestTimelineService } from './services/get-transfer-request-timeline.service.js';
+import { ListManualTransferOptionsService } from './services/list-manual-transfer-options.service.js';
 import { ListMatchCandidatesService } from './services/list-match-candidates.service.js';
 import { ListTransferRequestsService } from './services/list-transfer-requests.service.js';
 import { ListTransferSourcesService } from './services/list-transfer-sources.service.js';
+import { LoadDonorFactsService } from './services/load-donor-facts.service.js';
 import { LoadTransferSourcesService } from './services/load-transfer-sources.service.js';
 
 export const TRANSFER_REQUEST_SERVICES: Provider[] = [
+  LoadDonorFactsService,
   LoadTransferSourcesService,
+  ListManualTransferOptionsService,
+  CreateManualTransferRequestService,
   ListTransferSourcesService,
   ListTransferRequestsService,
   CreateTransferRequestService,

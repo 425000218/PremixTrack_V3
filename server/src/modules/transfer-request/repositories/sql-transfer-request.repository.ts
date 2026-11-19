@@ -8,6 +8,7 @@ import type { AuditActor } from '../../auth/ports.js';
 import type { NewTransferRequest, TransferRequestStatus } from '../domain/requestRules.js';
 import type {
   CreatedTransferRequest,
+  CreateTransferRequestOptions,
   ErpFailureLog,
   ErpTransferReceipt,
   MatchCandidateLine,
@@ -155,7 +156,7 @@ export class SqlTransferRequestRepository implements TransferRequestRepository {
     return rows.map(toTransferRequestRecord);
   }
 
-  async create(input: NewTransferRequest, requestDate: string, actor: AuditActor): Promise<CreatedTransferRequest> {
+  async create(input: NewTransferRequest, requestDate: string, actor: AuditActor, options: CreateTransferRequestOptions = {}): Promise<CreatedTransferRequest> {
     const rows = await this.procedures.query<{ TransferRequestID: number; RequestCode: string }>('usp_TransferRequest_Create', {
       RequestDate: { type: sql.Date, value: requestDate },
       FromFactoryID: { type: sql.Int, value: input.fromFactoryId },
@@ -164,6 +165,8 @@ export class SqlTransferRequestRepository implements TransferRequestRepository {
       RequestedQtyKg: { type: sql.Decimal(18, 0), value: input.requestedQtyKg },
       NeedByDate: { type: sql.Date, value: input.needByDate },
       ...actorParams(actor),
+      ExpectedSentOutKg: { type: sql.Decimal(18, 0), value: options.expectedSentOutKg ?? null },
+      AuditContext: { type: sql.NVarChar(400), value: options.auditContext ?? null },
     });
     return { transferRequestId: Number(rows[0].TransferRequestID), requestCode: String(rows[0].RequestCode) };
   }

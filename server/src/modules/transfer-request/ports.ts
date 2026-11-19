@@ -125,6 +125,14 @@ export interface ErpFailureLog {
   transferNumber: string | null;
 }
 
+/** Hai tham số tùy chọn của usp_TransferRequest_Create (Q-120). */
+export interface CreateTransferRequestOptions {
+  /** Tổng SENT đi từ cặp mà Service đã dùng để kiểm; SP đọc lại dưới khóa, lệch thì 50409. */
+  expectedSentOutKg?: number;
+  /** Đối tượng JSON ghi vào nhật ký cùng transaction. */
+  auditContext?: string;
+}
+
 export interface TransferRequestRepository {
   /** usp_TransferRequest_LoadSuggestionData: 404 không có nguyên liệu. */
   loadSuggestionData(snapshotDate: string, materialId: number): Promise<SuggestionData>;
@@ -134,8 +142,8 @@ export interface TransferRequestRepository {
   findById(transferRequestId: number): Promise<TransferRequestRecord | null>;
   /** usp_TransferRequest_GetForExport: đề nghị theo danh sách id, mã tăng dần; onlyUserId lọc phạm vi (G5). */
   getByIds(ids: readonly number[], onlyUserId: number | null): Promise<TransferRequestRecord[]>;
-  /** usp_TransferRequest_Create: sinh mã dưới khóa, ghi đề nghị và nhật ký cùng transaction; sai dữ liệu → 50400, trùng mã → 2627. */
-  create(input: NewTransferRequest, requestDate: string, actor: AuditActor): Promise<CreatedTransferRequest>;
+  /** usp_TransferRequest_Create: sinh mã dưới khóa, ghi đề nghị và nhật ký cùng transaction; sai dữ liệu → 50400, tổng SENT đã đổi → 50409, trùng mã → 2627. */
+  create(input: NewTransferRequest, requestDate: string, actor: AuditActor, options?: CreateTransferRequestOptions): Promise<CreatedTransferRequest>;
   /** usp_TransferRequest_ChangeStatus: 50404 không có, 50409 trạng thái cuối hoặc số TO đã gắn, 50400 sai dữ liệu; nhật ký cùng transaction. */
   changeStatus(transferRequestId: number, status: string, transferNumber: string | null, actor: AuditActor): Promise<void>;
   /** usp_TransferRequest_ListMatchCandidates: dòng TO thô theo BR-65; 404 không có đề nghị. */

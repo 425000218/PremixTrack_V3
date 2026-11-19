@@ -4,9 +4,7 @@
 // duy nhất dưới khóa, ghi đề nghị SENT và nhật ký trong MỘT transaction. "Hôm nay" (ngày tạo) lấy từ AppClock (G9); ngày cần bỏ trống →
 // hôm nay + TransferLeadDays (BR-64). Trùng mã hiếm hoi (2627) → Exception Filter đổi thành 409.
 //
-// Hai request cùng lúc có thể cùng vượt dư: kiểm dư (đọc) và ghi nằm ở hai bước, không khóa chung. Chấp nhận có chủ đích: đề nghị do PLANNER tạo
-// tay (ít người, ít lần), hậu quả chỉ là dư của nhà máy cho âm tạm thời — dư luôn tính lại mỗi lần (max(0, …)) và đề nghị SENT hiện ở danh sách
-// để hủy. Khóa dư bắt buộc phải tính dư trong SP, trái G3; chưa có số đo thì không thêm cơ chế (rules.md mục Cách làm).
+// Hai request cùng lúc (Q-120): truyền tổng SENT đi đã dùng để tính dư; SP đọc lại dưới khóa, lệch thì 50409 → 409. SP chỉ so hai tổng thô, không tính dư (G3).
 import { Inject, Injectable } from '@nestjs/common';
 import { ValidationError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
@@ -51,7 +49,7 @@ export class CreateTransferRequestService {
     if (tooMuch) throw new ValidationError('Số kg vượt lượng dư của nhà máy cho', [tooMuch]);
 
     const actor: AuditActor = { userId: input.user.userId, username: input.user.username, ipAddress: input.ipAddress };
-    const created = await this.requests.create(parsed, today, actor);
+    const created = await this.requests.create(parsed, today, actor, { expectedSentOutKg: donor.donor.sentOutKg });
     const record = await this.requests.findById(created.transferRequestId);
     if (!record) throw new Error(`Không đọc lại được đề nghị ${created.transferRequestId} vừa tạo`);
     return record;

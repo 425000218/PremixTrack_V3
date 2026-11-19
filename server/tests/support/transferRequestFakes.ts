@@ -7,6 +7,7 @@ import type { AuditActor } from '../../src/modules/auth/ports.js';
 import { codePrefix, generateRequestCode, nextSequence, type NewTransferRequest, type TransferRequestStatus } from '../../src/modules/transfer-request/domain/requestRules.js';
 import type {
   CreatedTransferRequest,
+  CreateTransferRequestOptions,
   MatchCandidateLine,
   SuggestionData,
   TransferRequestListFilter,
@@ -60,6 +61,9 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   createCalls = 0;
   /** Đặt true để lần Create kế tiếp ném lỗi trùng khóa (2627), như hai request cùng sinh một mã. */
   duplicateOnNextCreate = false;
+  /** Tham số tùy chọn của từng lần Create (Q-120). */
+  readonly createOptions: CreateTransferRequestOptions[] = [];
+  private createGate: (() => Promise<void>) | null = null;
   private nextId = 1;
 
   constructor(
@@ -225,8 +229,34 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
       .map((r) => ({ ...r }));
   }
 
-  async create(input: NewTransferRequest, requestDate: string, actor: AuditActor): Promise<CreatedTransferRequest> {
+  /** Giữ các lần Create lại cho tới khi đủ `count` lần gọi: mọi yêu cầu đều đã đọc số liệu cũ trước khi lần đầu được ghi (hai người tạo cùng lúc, AC-SUP-15.12). */
+  holdCreatesUntil(count: number): void {
+    let arrived = 0;
+    let open!: () => void;
+    const opened = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    this.createGate = async () => {
+      arrived += 1;
+      if (arrived >= count) {
+        this.createGate = null;
+        open();
+      }
+      await opened;
+    };
+  }
+
+  async create(input: NewTransferRequest, requestDate: string, actor: AuditActor, options: CreateTransferRequestOptions = {}): Promise<CreatedTransferRequest> {
     this.createCalls += 1;
+    this.createOptions.push(options);
+    if (this.createGate) await this.createGate();
+    // Như SP (Q-120): đọc lại tổng SENT đi từ cặp, lệch thì 50409, không ghi.
+    if (options.expectedSentOutKg !== undefined) {
+      const current = this.requests
+        .filter((r) => r.requestStatus === 'SENT' && r.fromFactoryId === input.fromFactoryId && r.materialId === input.materialId)
+        .reduce((t, r) => t + r.requestedQtyKg, 0);
+      if (current !== options.expectedSentOutKg) throw sqlThrow(50409, 'Số liệu đề nghị đang gửi của nhà máy cho vừa thay đổi, hãy tải lại rồi thử lại');
+    }
     if (this.duplicateOnNextCreate) {
       this.duplicateOnNextCreate = false;
       throw sqlThrow(2627, 'Violation of UNIQUE KEY constraint UQ_TrReq_Code');
@@ -264,6 +294,7 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
           needByDate: input.needByDate,
           requestStatus: 'SENT',
         },
+        ...(options.auditContext === undefined ? {} : { context: JSON.parse(options.auditContext) as unknown }),
       }),
       ipAddress: actor.ipAddress,
     });

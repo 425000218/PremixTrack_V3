@@ -109,7 +109,25 @@ const M = {
   L: 412, // bên cho BD, bên nhận VL2: ngoài phạm vi của FACTORY (HG)
   N: 413, // đề nghị có HG
   O: 414, // dùng cho nhiều dòng của danh sách
+  // Chuyển hàng (US-SUP-15): BD tồn 5.000, SENT đi 300, TO Created đi 200 → trần 4.500, dư 3.000, mức giữ 1.500; DN tồn 500; VL2 tồn 500.
+  P: 420, // chỉ đọc và các ca bị từ chối
+  Q: 421, // AC-SUP-15.1, .17
+  R: 422, // AC-SUP-15.2
+  S: 423, // AC-SUP-15.5
+  T: 424, // AC-SUP-15.9
+  U: 425, // AC-SUP-15.10
+  V: 426, // AC-SUP-15.12 luồng Chuyển hàng
+  W: 427, // Q-120 luồng Tạo TO
+  LC: 430, // Nguy cấp
+  LW: 431, // Cảnh báo
+  LB: 432, // Cân đối
+  LO: 433, // Tồn cao
+  LN: 434, // Không nhu cầu
+  ZERO: 435, // BD không có số tồn
+  ALONE: 436, // chỉ BD theo dõi
 } as const;
+/** Nguyên liệu dùng số liệu mẫu của US-SUP-15. */
+const MANUAL_SAMPLE = [M.P, M.Q, M.R, M.S, M.T, M.U, M.V] as const;
 const PAIRS: PositionPairData[] = [
   craft(M.A, 'TR-A', DN, 'DN', 500),
   craft(M.A, 'TR-A', BD, 'BD', 5000),
@@ -140,6 +158,15 @@ const PAIRS: PositionPairData[] = [
   craft(M.N, 'TR-N', HG, 'HG', 500),
   craft(M.O, 'TR-O', BD, 'BD', 5000),
   craft(M.O, 'TR-O', DN, 'DN', 500),
+  ...MANUAL_SAMPLE.flatMap((m) => [craft(m, `TR-${m}`, BD, 'BD', 5000), craft(m, `TR-${m}`, DN, 'DN', 500), craft(m, `TR-${m}`, VL2, 'VL2', 500)]),
+  craft(M.W, 'TR-W', BD, 'BD', 5000),
+  craft(M.W, 'TR-W', DN, 'DN', 500),
+  ...([[M.LC, 500], [M.LW, 1000], [M.LB, 2000], [M.LO, 20000]] as const).flatMap(([m, soh]) => [craft(m, `TR-${m}`, BD, 'BD', soh), craft(m, `TR-${m}`, DN, 'DN', 500)]),
+  craft(M.LN, 'TR-LN', BD, 'BD', 800, NO_FORECAST),
+  craft(M.LN, 'TR-LN', DN, 'DN', 500),
+  craft(M.ZERO, 'TR-ZERO', BD, 'BD', null),
+  craft(M.ZERO, 'TR-ZERO', DN, 'DN', 500),
+  craft(M.ALONE, 'TR-ALONE', BD, 'BD', 5000),
 ];
 const tracked: FakeTrackedPair[] = PAIRS.map((p) => ({ factoryId: p.factoryId, factoryCode: p.factoryCode, materialId: p.materialId, materialCode: p.materialCode, materialName: p.materialName, sohKg: p.sohKg }));
 const pairOf = (factoryCode: string, material: number) => tracked.find((p) => p.factoryCode === factoryCode && p.materialId === material)!;
@@ -727,5 +754,195 @@ describe('POST /transfer-requests/export (AC-SUP-13.6)', () => {
     await http().post('/api/v1/transfer-requests/export').set(bearer(tok.planner)).send({}).expect(400);
     await exportIds('admin', [3]).expect(200);
     expect(transfers.audit.length + audit.entries.length).toBe(auditBefore);
+  });
+});
+
+describe('Chuyển hàng từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)', () => {
+  type Figures = { factoryId: number; factoryCode: string; level: string; hasStock: boolean; availableKg: number; sentOutKg: number; plannedOutKg: number; capKg: number; surplusKg: number; warningReserveKg: number };
+  type Options = { snapshotDate: string; factoryId: number; materialId: number; needByDate: string; viewed: Figures; partners: Figures[] };
+  const options = async (who: Who, factoryId: number, materialId: number) =>
+    (await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${factoryId}&materialId=${materialId}`).set(bearer(tok[who])).expect(200)).body.data as Options;
+  const manual = (who: Who, payload: Record<string, unknown>) => http().post('/api/v1/transfer-requests/manual').set(bearer(tok[who])).send(payload);
+  const out = (material: number, kg: number, extra: Record<string, unknown> = {}) => ({ factoryId: BD, partnerFactoryId: DN, direction: 'OUT', materialId: material, requestedQtyKg: kg, ...extra });
+  const detail = (res: request.Response) => Object.fromEntries((res.body.error.details as { field: string; message: string }[]).map((d) => [d.field, d.message]));
+
+  beforeAll(() => {
+    // Giữ chỗ của số liệu mẫu: 300 kg SENT và 200 kg TO Created có ngày xuất dự kiến, đều đi VL2.
+    for (const m of MANUAL_SAMPLE) {
+      transfers.seed(pairOf('BD', m), pairOf('VL2', m), { requestCode: `TR261004-${m}`, requestDate: '2026-10-04', requestedQtyKg: 300, needByDate: '2026-10-06' });
+      const planned = transfers.seed(pairOf('BD', m), pairOf('VL2', m), { requestCode: `TR261003-${m}`, requestDate: '2026-10-03', requestedQtyKg: 200, requestStatus: 'MATCHED', matchedTransferNumber: `HQ/TO/99${m}`, plannedShipDate: '2026-10-08' });
+      transfers.erpTransfers.set(planned.transferRequestId, { transferNumber: `HQ/TO/99${m}`, shippedDate: null, receivedDate: null });
+    }
+  });
+
+  describe('GET /transfer-requests/manual-options', () => {
+    it('AC-SUP-15.24: server trả sẵn trần, dư, mức giữ của nhà máy đang xem và từng nhà máy còn lại, tính ở ngày chốt mới nhất (AC-SUP-15.20)', async () => {
+      const data = await options('planner', BD, M.P);
+      expect(data).toMatchObject({ snapshotDate: FAKE_C, factoryId: BD, materialId: M.P, needByDate: '2026-10-07' });
+      expect(data.viewed).toMatchObject({ factoryCode: 'BD', availableKg: 5000, sentOutKg: 300, plannedOutKg: 200, capKg: 4500, surplusKg: 3000, warningReserveKg: 1500 });
+      expect(data.partners.find((p) => p.factoryCode === 'DN')).toMatchObject({ availableKg: 500, capKg: 500, surplusKg: 0, warningReserveKg: 1500 });
+    });
+
+    it('AC-SUP-15.2: đang xem DN, dòng BD có trần 4.500 của nhà máy cho khi chọn Nhận về', async () => {
+      const data = await options('planner', DN, M.P);
+      expect(data.viewed.capKg).toBe(500);
+      expect(data.partners.find((p) => p.factoryCode === 'BD')?.capKg).toBe(4500);
+    });
+
+    it('AC-SUP-15.4: chỉ có nhà máy đang theo dõi nguyên liệu và khác nhà máy đang xem; chỉ một nhà máy theo dõi → danh sách rỗng', async () => {
+      expect((await options('planner', BD, M.P)).partners.map((p) => p.factoryCode)).toEqual(['DN', 'VL2']);
+      expect((await options('planner', BD, M.ALONE)).partners).toEqual([]);
+    });
+
+    it.each([
+      ['Nguy cấp', M.LC, 'CRITICAL', 500, 0],
+      ['Cảnh báo', M.LW, 'WARNING', 1000, 0],
+      ['Cân đối', M.LB, 'BALANCED', 2000, 500],
+      ['Tồn cao', M.LO, 'OVERSTOCK', 20000, 18500],
+      ['Không nhu cầu', M.LN, 'NO_DEMAND', 800, 800],
+    ])('AC-SUP-15.3: mức %s vẫn có dữ liệu Chuyển hàng', async (_name, material, level, cap, surplus) => {
+      expect((await options('planner', BD, material)).viewed).toMatchObject({ level, capKg: cap, surplusKg: surplus });
+    });
+
+    it('AC-SUP-15.11: nhà máy không có số tồn ở ngày chốt → trần 0, vẫn hiện trong danh sách', async () => {
+      expect((await options('planner', DN, M.ZERO)).partners).toEqual([expect.objectContaining({ factoryCode: 'BD', hasStock: false, capKg: 0 })]);
+    });
+
+    it('AC-SUP-15.13: cặp đang xem không được theo dõi → 404; AC-SUP-15.20: không nhận ngày chốt từ client → 400', async () => {
+      await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${HG}&materialId=${M.P}`).set(bearer(tok.planner)).expect(404);
+      await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${BD}&materialId=${M.P}&snapshotDate=2026-10-01`).set(bearer(tok.planner)).expect(400);
+    });
+  });
+
+  describe('POST /transfer-requests/manual', () => {
+    it('AC-SUP-15.1: Chuyển đi 600 kg từ BD sang DN → 201, SENT, ngày cần mặc định, luôn truyền tổng SENT đã kiểm', async () => {
+      const res = await manual('planner', out(M.Q, 600)).expect(201);
+      expect(res.body.data).toMatchObject({ fromFactoryCode: 'BD', toFactoryCode: 'DN', requestedQtyKg: 600, requestStatus: 'SENT', needByDate: '2026-10-07', plannedShipDate: null });
+      expect(res.body.data.requestCode).toContain(TODAY_CODE);
+      expect(transfers.createOptions.at(-1)?.expectedSentOutKg).toBe(300);
+    });
+
+    it('AC-SUP-15.17: sau khi tạo 600 kg: trần 3.900, dư 2.400, gợi ý mua của DN 400, tồn không đổi; Hủy thì về 4.500, 3.000, 1.000', async () => {
+      let data = await options('planner', BD, M.Q);
+      expect(data.viewed).toMatchObject({ capKg: 3900, surplusKg: 2400, availableKg: 5000 });
+      expect((await purchaseRow(M.Q))?.suggestedKg).toBe(400);
+      const created = transfers.requests.find((r) => r.materialId === M.Q && r.toFactoryId === DN)!;
+      await http().put(`/api/v1/transfer-requests/${created.transferRequestId}/status`).set(bearer(tok.planner)).send({ status: 'CANCELLED' }).expect(200);
+      data = await options('planner', BD, M.Q);
+      expect(data.viewed).toMatchObject({ capKg: 4500, surplusKg: 3000 });
+      expect((await purchaseRow(M.Q))?.suggestedKg).toBe(1000);
+    });
+
+    it('AC-SUP-15.2: đang xem DN chọn Nhận về từ BD → đề nghị đi từ BD sang DN, kiểm theo trần của BD', async () => {
+      const res = await manual('planner', { factoryId: DN, partnerFactoryId: BD, direction: 'IN', materialId: M.R, requestedQtyKg: 600 }).expect(201);
+      expect(res.body.data).toMatchObject({ fromFactoryCode: 'BD', toFactoryCode: 'DN', requestedQtyKg: 600 });
+    });
+
+    it('AC-SUP-15.5: đúng trần 4.500 kg kèm xác nhận → 201', async () => {
+      await manual('planner', out(M.S, 4500, { confirmBelowWarning: true })).expect(201);
+      expect((await options('planner', BD, M.S)).viewed.capKg).toBe(0);
+    });
+
+    it('AC-SUP-15.6: 4.501 kg bị từ chối kể cả có cờ, nêu tối đa 4.500 kg, không gọi SP', async () => {
+      const calls = transfers.createCalls;
+      for (const extra of [{}, { confirmBelowWarning: true }]) {
+        const res = await manual('planner', out(M.P, 4501, extra)).expect(400);
+        expect(detail(res).maxKg).toBe('4500');
+        expect(detail(res).requestedQtyKg).toContain('tối đa 4500 kg');
+      }
+      await manual('planner', out(M.P, 100, { capKg: 999999 })).expect(400); // client không tự đặt trần được
+      expect(transfers.createCalls).toBe(calls);
+    });
+
+    it('AC-SUP-15.8: 3.001 kg thiếu cờ hoặc cờ false → 400 kèm số liệu, không ghi', async () => {
+      const calls = transfers.createCalls;
+      for (const extra of [{}, { confirmBelowWarning: false }]) {
+        const res = await manual('planner', out(M.P, 3001, extra)).expect(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(detail(res)).toMatchObject({ requestedQtyKg: '3001', remainingKg: '1499', warningReserveKg: '1500', capKg: '4500' });
+        expect(detail(res)).toHaveProperty('confirmBelowWarning');
+      }
+      expect(transfers.createCalls).toBe(calls);
+    });
+
+    it('AC-SUP-15.9: 3.001 kg có cờ → 201, nhật ký ghi đã xác nhận, chiều, nhà máy đang xem, số kg, còn lại, mức giữ, trần', async () => {
+      const res = await manual('planner', out(M.T, 3001, { confirmBelowWarning: true })).expect(201);
+      const entry = transfers.audit.find((a) => a.action === 'transfer-request.create' && a.entityKey === String(res.body.data.transferRequestId))!;
+      expect(JSON.parse(entry.detail!).context).toEqual({ flow: 'MANUAL', direction: 'OUT', viewedFactoryId: BD, requestedQtyKg: 3001, capKg: 4500, warningReserveKg: 1500, remainingKg: 1499, belowWarningConfirmed: true });
+    });
+
+    it('AC-SUP-15.10: 3.000 kg còn đúng mức giữ → 201 không cần cờ; Không nhu cầu chuyển hết 800 kg không cần cờ; nhà máy đã dưới mức giữ thì 1 kg cũng phải xác nhận', async () => {
+      const res = await manual('planner', out(M.U, 3000)).expect(201);
+      const entry = transfers.audit.find((a) => a.entityKey === String(res.body.data.transferRequestId))!;
+      expect(JSON.parse(entry.detail!).context.belowWarningConfirmed).toBe(false);
+      await manual('planner', out(M.LN, 800)).expect(201);
+      const low = await manual('planner', { factoryId: DN, partnerFactoryId: BD, direction: 'OUT', materialId: M.P, requestedQtyKg: 1 }).expect(400);
+      expect(detail(low)).toMatchObject({ remainingKg: '499', warningReserveKg: '1500' });
+    });
+
+    it('AC-SUP-15.11: trần 0 → 1 kg bị từ chối, tối đa 0 kg', async () => {
+      const res = await manual('planner', out(M.ZERO, 1, { confirmBelowWarning: true })).expect(400);
+      expect(detail(res).maxKg).toBe('0');
+    });
+
+    it('AC-SUP-15.12: hai người cùng gửi 3.000 kg → một 201, một 409, tổng SENT 3.300, trần còn 1.500', async () => {
+      transfers.holdCreatesUntil(2);
+      const results = await Promise.all([manual('planner', out(M.V, 3000)), manual('admin', out(M.V, 3000, { partnerFactoryId: VL2 }))]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(results.find((r) => r.status === 409)!.body.error.code).toBe('CONFLICT');
+      expect((await options('planner', BD, M.V)).viewed).toMatchObject({ sentOutKg: 3300, capKg: 1500 });
+    });
+
+    it('AC-SUP-15.13: nhà máy còn lại không theo dõi nguyên liệu → 400 ở cả hai chiều; cặp đang xem không theo dõi → 404', async () => {
+      for (const direction of ['OUT', 'IN']) {
+        const res = await manual('planner', out(M.P, 10, { partnerFactoryId: HG, direction })).expect(400);
+        expect(res.body.error.details[0].field).toBe('partnerFactoryId');
+      }
+      await manual('planner', out(M.P, 10, { factoryId: HG })).expect(404);
+    });
+
+    it('AC-SUP-15.14: dữ liệu sai → 400 theo trường, không ghi', async () => {
+      const calls = transfers.createCalls;
+      await manual('planner', out(M.P, 10, { partnerFactoryId: BD })).expect(400);
+      await manual('planner', out(M.P, 10, { direction: 'SIDE' })).expect(400);
+      for (const kg of [0, -1, 10.5]) await manual('planner', out(M.P, kg)).expect(400);
+      await manual('planner', out(M.P, 10, { needByDate: '2026-10-04' })).expect(400);
+      await manual('planner', out(M.P, 10, { confirmBelowWarning: 'true' })).expect(400);
+      await manual('planner', out(M.P, 10, { khac: 1 })).expect(400);
+      expect(transfers.createCalls).toBe(calls);
+    });
+
+    it('AC-SUP-15.15: không token → 401 cả hai đường dẫn; FACTORY, VIEWER → 403, không ghi', async () => {
+      const calls = transfers.createCalls;
+      await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${BD}&materialId=${M.P}`).expect(401);
+      await http().post('/api/v1/transfer-requests/manual').send(out(M.P, 10)).expect(401);
+      for (const who of ['factory', 'viewer'] as const) {
+        await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${BD}&materialId=${M.P}`).set(bearer(tok[who])).expect(403);
+        await manual(who, out(M.P, 10)).expect(403);
+      }
+      expect(transfers.createCalls).toBe(calls);
+    });
+
+    it('AC-SUP-15.16: PLANNER phạm vi ASSIGNED, kể cả đúng nhà máy được gán → 403, không trả số tồn', async () => {
+      const res = await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${HG}&materialId=${M.N}`).set(bearer(tok.scoped)).expect(403);
+      expect(res.body.data).toBeUndefined();
+      await manual('scoped', { factoryId: HG, partnerFactoryId: BD, direction: 'OUT', materialId: M.N, requestedQtyKg: 1 }).expect(403);
+    });
+  });
+
+  describe('Luồng Tạo TO giữ nguyên trần BR-60 (AC-SUP-15.19, Q-120)', () => {
+    it('AC-SUP-15.19: dư 3.000: tạo 3.001 kg → 400 tối đa 3.000 kg, không có cờ xác nhận', async () => {
+      const res = await create('planner', body(M.P, 3001)).expect(400);
+      expect(res.body.error.details[0].message).toContain('tối đa 3000 kg');
+      await create('planner', body(M.P, 10, { confirmBelowWarning: true })).expect(400);
+      expect((await sources('planner', DN, M.P))[0]).toMatchObject({ surplusKg: 3000, suggestedKg: 1000 });
+    });
+
+    it('AC-SUP-15.12: luồng Tạo TO cũng kiểm giữ chỗ: hai người cùng tạo 2.000 kg → một 201, một 409', async () => {
+      transfers.holdCreatesUntil(2);
+      const results = await Promise.all([create('planner', body(M.W, 2000)), create('admin', body(M.W, 2000))]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(transfers.requests.filter((r) => r.materialId === M.W)).toHaveLength(1);
+    });
   });
 });
