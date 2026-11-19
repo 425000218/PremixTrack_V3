@@ -3,12 +3,12 @@
 //  - "Đề nghị điều chuyển đang gửi": đề nghị SENT của cặp (chiều đi và đến) cho người có `transfer-request.view`; liên kết sang tab danh sách đã lọc.
 // Thiếu quyền thì hook KHÔNG gọi API tương ứng. Mục rỗng không vẽ thẻ: chi tiết cặp gom thành một dòng (AC-POS-01.27); có dữ liệu thì dùng dòng chồng
 // ô, không bảng nên không cuộn ngang ở 375 px. Số dư, đề xuất, ngày cần do server tính (G3). Server kiểm quyền và phạm vi (G5): đây chỉ ẩn hiện nút.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { BUTTON } from '../ui/styles';
+import { BUTTON, FOCUS_RING } from '../ui/styles';
 import { listTransferRequests, listTransferSources, type TransferRequest, type TransferSource } from '../transfers/transferRequestApi';
 import { pairRequestsPath, pairSentQuery, requestDirection } from '../transfers/transferRequestLogic';
 import { useDisplay } from './positionUi';
@@ -126,7 +126,27 @@ export interface FoldItem {
   onToggle(): void;
 }
 
+/** Nút Chuyển hàng (US-SUP-15) trên hàng nút điều chuyển: cùng chiều cao với các nút gập để không tăng chiều cao khung (AC-SUP-15.23). */
+export function ManualTransferButton({ label, aria, onClick }: { label: string; aria: string; onClick(): void }) {
+  return (
+    <Button size="sm" className="ml-auto min-h-8 shrink-0 px-2 max-sm:w-min max-sm:whitespace-normal max-sm:px-1 max-sm:py-0 max-sm:text-xs max-sm:leading-tight" aria-label={aria} onClick={onClick}>
+      {label}
+    </Button>
+  );
+}
+
+/** Nút Chuyển hàng nằm trong dòng chữ "mục rỗng" (AC-POS-01.27): không làm cao dòng; vùng bấm mở rộng bằng lớp phủ, không chiếm chỗ. */
+export function ManualTransferInline({ label, aria, onClick }: { label: string; aria: string; onClick(): void }) {
+  return (
+    <button type="button" className={`relative whitespace-nowrap rounded font-medium text-primary underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-2.5 ${FOCUS_RING}`} aria-label={aria} onClick={onClick}>
+      {label}
+    </button>
+  );
+}
+
 export function TransferToggleRow(props: {
+  /** Nút Chuyển hàng ở cuối hàng (US-SUP-15); không truyền khi thiếu quyền. */
+  action?: ReactNode;
   /** Nút gập của TO đang đi đường và Phiếu nhận sau ngày chốt (khung trượt, AC-POS-01.27); chỉ truyền mục có dữ liệu. */
   leading?: FoldItem[];
   sources: LoadState<TransferSource>;
@@ -149,7 +169,7 @@ export function TransferToggleRow(props: {
   );
   const leading = props.leading ?? [];
   const toggle = (open: boolean, short: string, full: string, id: string, onClick: () => void, first: boolean) => (
-    <Button variant="ghost" size="sm" className="min-h-8 px-1.5 max-sm:gap-1 max-sm:px-1 max-sm:text-xs" aria-expanded={open} aria-controls={id} aria-label={full} onClick={onClick} {...(first ? { 'data-jump-title': '' } : {})}>
+    <Button variant="ghost" size="sm" className={`min-h-8 px-1.5 max-sm:gap-1 max-sm:px-1 max-sm:text-xs${props.action ? ' max-sm:px-0.5!' : ''}`} aria-expanded={open} aria-controls={id} aria-label={full} onClick={onClick} {...(first ? { 'data-jump-title': '' } : {})}>
       <span aria-hidden="true">{open ? '▾' : '▸'}</span>
       {both(short, full)}
     </Button>
@@ -160,7 +180,7 @@ export function TransferToggleRow(props: {
   const sourcesNote = sourcesN === 0 ? note(props.sources.state, p.sourcesShort('0'), p.sourcesEmpty, p.sourcesLoadError) : null;
   const requestsNote = requestsN === 0 ? note(props.requests.state, p.requestsShort('0'), p.requestsEmpty, p.requestsLoadError) : null;
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+    <div className={`flex flex-wrap items-center gap-x-1 gap-y-0.5 ${props.action ? 'max-sm:gap-x-0.5' : ''}`}>
       {leading.map((f, i) => (
         <span key={f.panelId} className="contents">
           {toggle(f.open, f.short, f.full, f.panelId, f.onToggle, i === 0)}
@@ -168,6 +188,7 @@ export function TransferToggleRow(props: {
       ))}
       {sourcesN > 0 ? toggle(props.sourcesOpen, p.sourcesShort(fmt.int(sourcesN)), p.sourcesTitle(fmt.int(sourcesN)), props.sourcesId, props.onToggleSources, leading.length === 0) : sourcesNote && <span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>}
       {requestsN > 0 ? toggle(props.requestsOpen, p.requestsShort(fmt.int(requestsN)), p.requestsToggle(fmt.int(requestsN)), props.requestsId, props.onToggleRequests, leading.length === 0 && sourcesN === 0) : requestsNote && <span className="px-1.5 text-sm text-fg-muted">{requestsNote}</span>}
+      {props.action}
     </div>
   );
 }

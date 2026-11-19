@@ -1,8 +1,9 @@
 // Logic thuần của giao diện Đề nghị điều chuyển (F09, US-SUP-13): nút nào hiện, ô nhập hợp lệ không, tham số lọc và URL.
 // Không gọi API, không tính số nghiệp vụ (G3): số dư, đề xuất, ngày cần do server trả. Server vẫn là nơi kiểm quyền và phạm vi nhà máy (G5);
 // ở đây chỉ quyết định hiện hay ẩn nút và thanh tab.
+import { ApiError, localizeApiMessage } from '../api/client';
 import { idOrEmpty } from '../position/pairLinks';
-import { TRANSFER_REQUEST_STATUSES, type TransferRequest } from './transferRequestApi';
+import { TRANSFER_REQUEST_STATUSES, type ManualDirection, type ManualTransferFactory, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
 
 interface Actor {
   permissions: readonly string[];
@@ -134,6 +135,57 @@ export function classifyActionFailure(err: { status: number; code: string; detai
 export function localStamp(value: string | null): string | null {
   const m = value ? /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(value) : null;
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : null;
+}
+
+/** Nhà máy cho và nhận theo chiều đã chọn (BR-71); null khi chưa chọn nhà máy còn lại hợp lệ. Chỉ đọc số server trả (G3). */
+export function manualRoute(options: ManualTransferOptions, direction: ManualDirection, partnerId: string): { donor: ManualTransferFactory; receiver: ManualTransferFactory } | null {
+  const partner = options.partners.find((f) => String(f.factoryId) === partnerId);
+  if (!partner) return null;
+  return direction === 'OUT' ? { donor: options.viewed, receiver: partner } : { donor: partner, receiver: options.viewed };
+}
+
+export type ManualBlock = { kind: 'NO_PARTNER' } | { kind: 'ZERO_CAP'; factoryCode: string | null };
+
+/** Lý do khóa hộp Chuyển hàng (AC-SUP-15.4, .11): không có nhà máy còn lại, hoặc bên cho có trần 0 do server trả. */
+export function manualBlock(options: ManualTransferOptions, direction: ManualDirection): ManualBlock | null {
+  if (options.partners.length === 0) return { kind: 'NO_PARTNER' };
+  if (direction === 'OUT') return options.viewed.capKg === 0 ? { kind: 'ZERO_CAP', factoryCode: options.viewed.factoryCode } : null;
+  return options.partners.every((f) => f.capKg === 0) ? { kind: 'ZERO_CAP', factoryCode: null } : null;
+}
+
+/** Số liệu của bước cảnh báo, đọc nguyên từ `details` của lỗi 400 (BR-73, AC-SUP-15.8). */
+export interface ManualWarning {
+  requestedKg: number;
+  remainingKg: number;
+  reserveKg: number;
+  capKg: number;
+}
+
+export type ManualFailure =
+  | { kind: 'warning'; warning: ManualWarning }
+  | { kind: 'overCap'; maxKg: number }
+  | { kind: 'conflict' }
+  | { kind: 'network' }
+  | { kind: 'session' }
+  | { kind: 'other'; message: string | null };
+
+/** Phân loại lỗi của POST /transfer-requests/manual (AC-SUP-15.6, .8, .12); giao diện không tự suy ra điều kiện xác nhận (G3). */
+export function classifyManualFailure(err: unknown): ManualFailure {
+  if (!(err instanceof ApiError)) return { kind: 'other', message: null };
+  if (err.status === 401) return { kind: 'session' };
+  if (err.status === 0) return { kind: 'network' };
+  if (err.status === 409) return { kind: 'conflict' };
+  const value = (field: string) => {
+    const text = err.details.find((d) => d.field === field)?.message;
+    return text === undefined || text.trim() === '' ? Number.NaN : Number(text);
+  };
+  if (err.status === 400 && err.details.some((d) => d.field === 'confirmBelowWarning')) {
+    const warning = { requestedKg: value('requestedQtyKg'), remainingKg: value('remainingKg'), reserveKg: value('warningReserveKg'), capKg: value('capKg') };
+    if (Object.values(warning).every(Number.isFinite)) return { kind: 'warning', warning };
+  }
+  if (err.status === 400 && Number.isFinite(value('maxKg'))) return { kind: 'overCap', maxKg: value('maxKg') };
+  const details = err.details.map((d) => d.message).filter((m) => m !== err.message);
+  return { kind: 'other', message: localizeApiMessage(details.length > 0 ? `${err.message}: ${details.join('; ')}` : err.message) };
 }
 
 /** Chiều của đề nghị so với nhà máy của cặp đang xem: đi (nhà máy này là bên cho) hay đến. */

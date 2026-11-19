@@ -581,7 +581,7 @@ Số liệu mẫu dùng chung cho các AC tính tay: ngày chốt C = 20/11/2026
 
 Nguồn: chủ dự án duyệt thiết kế 18/11/2026; BR-67 → BR-70; UF-18; Gói module M14; `docs/plans/TASK-tao-to-plan.md`. Câu hỏi liên quan: Q-100, Q-107 → Q-119.
 
-#### US-SUP-15: Chuyển hàng chủ động giữa các nhà máy từ chi tiết cặp (F09) · `CHƯA LÀM` · `CONFIRMED` (**chủ dự án duyệt 19/11/2026**: thiết kế và 25 AC dưới đây)
+#### US-SUP-15: Chuyển hàng chủ động giữa các nhà máy từ chi tiết cặp (F09) · `ĐÃ LÀM` (SP, API, giao diện; kiểm production sau deploy) · `CONFIRMED` (**chủ dự án duyệt 19/11/2026**: thiết kế và 25 AC dưới đây)
 **As a** người điều phối cung ứng, **I want to** tạo đề nghị chuyển hàng đi hoặc nhận hàng về cho bất kỳ nguyên liệu nào đang xem, **So that** tôi điều phối được cả khi hệ thống không tự đề xuất nguồn, mà vẫn không chuyển quá lượng thật sự còn.
 
 Số liệu mẫu dùng chung: ngày chốt mới nhất C = 20/11/2026, hôm nay = 21/11/2026, `TransferLeadDays` = 2. Nhà máy D: tồn khả dụng 5.000 kg, tiêu hao 100 kg/ngày, ngưỡng Cảnh báo 15 ngày (mức giữ 1.500 kg), đề nghị SENT đi 300 kg, TO Created có ngày xuất dự kiến đi 200 kg (cả hai đi nhà máy X), nên **trần(D) = 4.500 kg**, **dư(D) = 3.000 kg**. Nhà máy R: tồn khả dụng 500 kg, tiêu hao 100 kg/ngày, ngưỡng Cảnh báo 15 ngày, không có đề nghị hay TO nào (trần(R) = 500 kg, lượng BR-25 = 1.000 kg, gợi ý mua 1.000 kg). D, R, X cùng theo dõi nguyên liệu M.
