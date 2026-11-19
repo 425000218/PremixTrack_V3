@@ -9,6 +9,11 @@
 -- @RequestDate do ứng dụng truyền (AppClock, G9), SP không đọc giờ hệ thống làm ngày nghiệp vụ. Ngày cần mặc định (hôm nay + TransferLeadDays,
 -- BR-64) do Service tính và truyền vào @NeedByDate.
 -- Nhật ký 'transfer-request.create', Detail theo BR-53: {"old":null,"new":{…}} (tên trường theo cột, camelCase).
+-- Hai tham số tùy chọn cho luồng Chuyển hàng (US-SUP-15; BR-72, BR-73, Q-120 phương án a). Không truyền thì SP chạy y như trước:
+--   @ExpectedSentOutKg: tổng kg đề nghị SENT đi từ cặp (nhà máy cho, NL) mà Service đã dùng để kiểm. SP đọc lại tổng thô dưới khóa dải
+--     (UPDLOCK, HOLDLOCK), khác thì 50409 và không ghi. SP chỉ so hai số, không tính trần hay mức giữ (G3). Kiểm SAU khi giữ khóa số thứ tự
+--     để mọi lần tạo lấy khóa cùng một thứ tự, tránh khóa chết với lần gọi không truyền tham số này.
+--   @AuditContext: một đối tượng JSON do Service dựng, ghi vào Detail ở khóa "context" trong cùng transaction: {"old":null,"new":{…},"context":{…}}.
 -- Trả MỘT dòng: TransferRequestID, RequestCode.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE dbo.usp_TransferRequest_Create
@@ -20,7 +25,9 @@ CREATE OR ALTER PROCEDURE dbo.usp_TransferRequest_Create
     @NeedByDate     DATE,
     @ActorUserID    INT,
     @ActorUsername  NVARCHAR(50),
-    @IpAddress      NVARCHAR(45) = NULL
+    @IpAddress      NVARCHAR(45) = NULL,
+    @ExpectedSentOutKg DECIMAL(18,0) = NULL,
+    @AuditContext   NVARCHAR(400) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -36,6 +43,10 @@ BEGIN
             THROW 50400, N'Ngày cần không được trước ngày tạo', 1;
         IF @FromFactoryID = @ToFactoryID
             THROW 50400, N'Nhà máy cho phải khác nhà máy nhận', 1;
+        IF @ExpectedSentOutKg < 0
+            THROW 50400, N'Tổng kg đề nghị đang gửi không được âm', 1;
+        IF @AuditContext IS NOT NULL AND (ISJSON(@AuditContext) = 0 OR LEFT(LTRIM(@AuditContext), 1) <> N'{')
+            THROW 50400, N'Ngữ cảnh nhật ký phải là một đối tượng JSON', 1;
 
         BEGIN TRANSACTION;
 
@@ -56,6 +67,18 @@ BEGIN
             SELECT MAX(TRY_CAST(SUBSTRING(r.RequestCode, LEN(@Prefix) + 1, 10) AS INT))
             FROM dbo.fact_Transfer_Request r WITH (UPDLOCK, HOLDLOCK)
             WHERE r.RequestCode LIKE @Prefix + N'%');
+
+        -- Giữ chỗ (Q-120): đọc lại tổng SENT đi từ cặp dưới khóa dải, giữ khóa tới hết transaction nên yêu cầu thứ hai phải chờ rồi thấy số mới.
+        IF @ExpectedSentOutKg IS NOT NULL
+        BEGIN
+            DECLARE @CurrentSentOutKg DECIMAL(38,0) = (
+                SELECT ISNULL(SUM(r.RequestedQtyKg), 0)
+                FROM dbo.fact_Transfer_Request r WITH (UPDLOCK, HOLDLOCK)
+                WHERE r.FromFactoryID = @FromFactoryID AND r.MaterialID = @MaterialID AND r.RequestStatus = N'SENT');
+            IF @CurrentSentOutKg <> @ExpectedSentOutKg
+                THROW 50409, N'Số liệu đề nghị đang gửi của nhà máy cho vừa thay đổi, hãy tải lại rồi thử lại', 1;
+        END;
+
         DECLARE @No INT = ISNULL(@MaxSeq, 0) + 1;
         DECLARE @Code NVARCHAR(30) =
             @Prefix + CASE WHEN @No < 1000 THEN RIGHT(N'00' + CAST(@No AS NVARCHAR(10)), 3) ELSE CAST(@No AS NVARCHAR(10)) END;
@@ -74,7 +97,8 @@ BEGIN
                    r.RequestStatus AS requestStatus
             FROM dbo.fact_Transfer_Request r WHERE r.TransferRequestID = @Id
             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES);
-        DECLARE @Detail NVARCHAR(1000) = CAST(N'{"old":null,"new":' + @NewJson + N'}' AS NVARCHAR(1000));
+        DECLARE @Detail NVARCHAR(1000) = CAST(
+            N'{"old":null,"new":' + @NewJson + CASE WHEN @AuditContext IS NULL THEN N'' ELSE N',"context":' + @AuditContext END + N'}' AS NVARCHAR(1000));
         DECLARE @Key NVARCHAR(100) = CAST(@Id AS NVARCHAR(100));
         EXEC dbo.usp_Audit_Write
             @UserID = @ActorUserID, @Username = @ActorUsername, @Action = N'transfer-request.create',

@@ -663,3 +663,37 @@ foreach ($f in 'BeginApprove','ConfirmErpTransfer','LogErpFailure','GetTimeline'
 ```powershell
 sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "SET XACT_ABORT ON; BEGIN TRANSACTION; IF EXISTS (SELECT 1 FROM dbo.sys_Import_Batch WHERE BatchType = N'ERP_API') THROW 50409, N'Đã có lần ghi ERP_API, không hoàn tác được', 1; ALTER TABLE dbo.sys_Import_Batch DROP CONSTRAINT CK_Batch_Type; ALTER TABLE dbo.sys_Import_Batch WITH CHECK ADD CONSTRAINT CK_Batch_Type CHECK (BatchType IN (N'MASTER', N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER', N'FORECAST')); ALTER TABLE dbo.fact_Transfer_Request DROP COLUMN PlannedShipDate; COMMIT TRANSACTION;"
 ```
+
+## 26. F09 Chuyển hàng bước 2 (Q-120): sửa `usp_TransferRequest_Create` — chờ chủ dự án sao lưu, duyệt và chạy
+
+Thêm hai tham số tùy chọn ở cuối, không có migration. API đang chạy không truyền hai tham số này nên hoạt động như cũ. **Thứ tự bắt buộc: chạy SP này trước, deploy API của bước 3 sau.** Kết nối lấy từ biến môi trường `SQLCMDSERVER`, `SQLCMDUSER`, `SQLCMDPASSWORD`.
+
+```powershell
+sqlcmd -C -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'/var/opt/mssql/backups/PremixTrack_V3_truoc_chuyen_hang_b2.bak' WITH COPY_ONLY, INIT, COMPRESSION, CHECKSUM"
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/procedures/transfer-request/usp_TransferRequest_Create.sql
+```
+
+Kiểm tra bằng test (ghi trong transaction rồi hoàn tác, G8), chạy trong thư mục `server/`:
+
+```powershell
+npm run test:db
+```
+
+Kiểm tra sau khi chạy (chỉ đọc). Kết quả đúng: `SoThamSo` = 11, `ThamSoMoi` = 2, `ChuDung` = 1, `DuLieuThu` = 0:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT COUNT(*) AS SoThamSo, SUM(CASE WHEN name IN (N'@ExpectedSentOutKg', N'@AuditContext') THEN 1 ELSE 0 END) AS ThamSoMoi FROM sys.parameters WHERE object_id = OBJECT_ID(N'dbo.usp_TransferRequest_Create'); SELECT CASE WHEN CHARINDEX(NCHAR(7889) COLLATE Latin1_General_100_BIN2, OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_TransferRequest_Create')) COLLATE Latin1_General_100_BIN2) > 0 THEN 1 ELSE 0 END AS ChuDung; SELECT COUNT(*) AS DuLieuThu FROM dbo.fact_Transfer_Request WHERE RequestCode LIKE N'TR9903%'"
+```
+
+Quay lui về bản SP ở commit `d6d3ed1`, **chỉ khi API của bước 3 chưa deploy** (API mới truyền hai tham số mà bản cũ không có). Dùng `cmd /c` để giữ nguyên mã UTF-8 của file:
+
+```powershell
+cmd /c "git show d6d3ed1:database/procedures/transfer-request/usp_TransferRequest_Create.sql > %TEMP%\usp_TransferRequest_Create_d6d3ed1.sql"
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "$env:TEMP\usp_TransferRequest_Create_d6d3ed1.sql"
+```
