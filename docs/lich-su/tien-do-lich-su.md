@@ -1093,6 +1093,7 @@ Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 
 - PR #182 (`b97ee75`): nút và hộp thoại Chuyển hàng ở chi tiết cặp. Deploy run 44453588882.
 - Kiểm production: khung VI 1476 / 1712 px, EN 1476 / 1788 px (không đổi); `TR261119-001` 1 kg BD → BD1 không phải xác nhận; `TR261119-002` 1 kg BD1 → BD2 có bước xác nhận, nhật ký `belowWarningConfirmed: true`; cả hai đã hủy, MOCK_SV không có TO.
 - Đo lại `usp_Position_LoadSnapshot` (19/11, ngày chốt 18/11, chỉ đọc): 274 ms và 352 ms cũ là lần đầu sau khi tạo lại SP, gồm ~210 ms biên dịch. Các lần sau: 72 cặp 33 – 37 ms, một cặp 19 ms; ứng dụng production 274 lần gọi, trung bình 28 ms, cao nhất 104 ms. Execution plan: không cảnh báo, không tràn tempdb; SQL Server gợi ý chỉ mục `SnapshotDate` cho `fact_Inventory_Movement` (~2.200 dòng) và `fact_PO_Pending` (~1.200 dòng), không thêm vì chưa cần theo số đo.
+- Execution plan truy vấn UserID của `sys_Refresh_Token` (19/11, chỉ đọc kế hoạch đã lưu, không chạy SP ghi): hai câu `UPDATE … WHERE UserID = @UserID AND RevokedAt IS NULL` (`usp_Auth_RevokeUserRefreshTokens`, nhánh dùng lại token của `usp_Auth_RotateRefreshToken`) quét cả bảng (1.177 dòng, 27 trang), 26 lần đọc, ~1,4 ms; không dùng `IX_Refresh_User` vì chỉ mục thiếu `RevokedAt` (admin 684 dòng, tra lại từng dòng đắt hơn quét). Không đổi; khi bảng lớn: chỉ mục lọc `WHERE RevokedAt IS NULL` hoặc dọn token hết hạn (cần số đo). Chưa rõ lần `RotateRefreshToken` cao nhất 140 ms (trung bình 16 ms, 407 lần).
 
 Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 KB:
 

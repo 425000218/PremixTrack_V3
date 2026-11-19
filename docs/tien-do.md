@@ -56,7 +56,6 @@ Quy tắc ở `.agent/rules.md` mục Git (gộp việc nhỏ, 26/10/2026; sửa
 - 16/11/2026: run deploy 43838026125 kẹt ở "queued" phía GitHub (không tạo job dù runner `lxc101-v3` online, rảnh; không hủy được). Không chặn deploy sau; lệnh chờ deploy của phiên điều phối nên có giới hạn thời gian.
 - 10/11/2026: kiểm tay tài khoản viewer trên production `c0f101e` (Claude in Chrome, chỉ đọc): menu 7 mục, 5 màn quản trị báo "Không có quyền", không có nút ghi, 11 màn không tràn ngang; chưa kiểm trường hợp BR-59 chặn trên bản chạy thật (cần tài khoản có `role.manage` không phải ADMIN).
 - 08/11/2026: phần còn mở của "Việc còn lại sau đợt này" (mục 3z8): 5 trang quản trị (Tài khoản, Phân quyền, Nhật ký, Danh mục, Nạp dữ liệu) chưa dùng thẻ lọc gọn riêng (chưa có AC, cần chủ dự án quyết có làm không); chưa kiểm thao tác ghi thật của 4 màn mới trên site thật (chờ test tay). Đã xong: `test:db`, xóa cột dự báo cũ (#98), migration 008, tối/EN 4 màn mới (#115).
-- 06/11/2026: nợ kỹ thuật còn lại ở cuối mục 3z7: chưa kiểm execution plan cho truy vấn UserID của `sys_Refresh_Token` (cần chủ dự án chạy SQL). Nợ UI ở 3z7 đã đo lại và đóng ở #117 (lịch sử L4).
 - 14/11/2026: `npx tsc --noEmit -p tsconfig.json` ở `server/` còn lỗi cũ: `tests/unit/userAdminServices.test.ts:237` (`factoryIds` không thuộc `UpdateUserInput`) và lỗi cấu hình khi test import từ `client/` (TS2835/TS6059). `npm test`, build và CI không bị ảnh hưởng; cần phiên task.
 - 06/11/2026: tên `zz_rt_27379` mất dấu trong dữ liệu (dọn khi mở công khai).
 
