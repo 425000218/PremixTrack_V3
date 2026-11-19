@@ -1084,3 +1084,18 @@ Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 
 |---|---|---|---|---|
 | AC-CT | Chi tiết cặp và luồng lịch giao ↔ Vị thế, 13 AC (LOC-02.6 → .8, LOC-03.6, .7, POS-01.21, .22, SUP-06.10 → .14, VIE-01.5): nhu cầu tháng một khối, lịch sử gập, bảng PO gọn, khóa / mở khóa tại chi tiết, `open=` trên URL, ô Bảng điều khiển mở khung, nút lịch giao, Kế hoạch giao đọc URL, "Quay lại Vị thế"; sửa regex bộ lọc URL trang Vị thế; chỉ client, không SP | `DONE` (CI xanh, `npm test` 3320 PASS; đo bằng API giả; đã kiểm production 15 → 16/11 bằng tài khoản admin, gồm 375 px, tối, EN và lưu thật; còn chưa kiểm ẩn nút theo quyền, ghi ở 3l) | #133 → #136 | L12, L13, L14, L15 |
 | UI7 | Tối ưu khung chi tiết cặp, 8 AC (POS-01.23 → .29, SUP-06.15): một thẻ lưới chồng đôi thay ba thẻ, bảng dự phóng 3 cột đóng mặc định và chỉ hiện ngày có sự kiện, bảng PO chồng ô, mục rỗng một dòng, thanh nhảy mục, khung trượt bỏ dòng tiêu đề nhóm, `add=1` dùng một lần; chỉ client, không SP | `DONE` (CI xanh, `npm test` 3355 PASS; production `ebc4f0e` 16/11: khung 1419 px ở 1536 × 730 px, trước 2672 px; không bảng nào cuộn ngang ở 375 / 768 / 1536 px) | #139, #140 | L15 |
+
+## L26. 19/11/2026: nạp ngày chốt 18/11, nút Chuyển hàng ở chi tiết cặp (PR #179 → #182)
+- Nạp bộ file ngày chốt 18/11: `HQ/TO/99000001` được ghi đè đúng một dòng, chuyển Đang đi đường; gợi ý mua BD vẫn 321 kg (không trừ hai lần). Bước Đã nhận chờ ngày chốt 20/11.
+- PR #179 (`d6d3ed1`): BR-71 → BR-73, US-SUP-15 (25 AC), M14 bản 1.2. Chủ dự án chọn: mọi mức tồn, hai chiều, trần = tồn khả dụng, cảnh báo và xác nhận khi còn lại dưới mức Cảnh báo.
+- PR #180 (`f441da5`): `usp_TransferRequest_Create` thêm `@ExpectedSentOutKg` (kiểm dưới khóa, lệch → 50409) và `@AuditContext`; chủ dự án chạy sau sao lưu; `test:db` 344 PASS, 1 skipped.
+- PR #181 (`89ff0eb`): domain `manualTransfer.ts`, API `GET /transfer-requests/manual-options`, `POST /transfer-requests/manual`.
+- PR #182 (`b97ee75`): nút và hộp thoại Chuyển hàng ở chi tiết cặp. Deploy run 44453588882.
+- Kiểm production: khung VI 1476 / 1712 px, EN 1476 / 1788 px (không đổi); `TR261119-001` 1 kg BD → BD1 không phải xác nhận; `TR261119-002` 1 kg BD1 → BD2 có bước xác nhận, nhật ký `belowWarningConfirmed: true`; cả hai đã hủy, MOCK_SV không có TO.
+
+Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 KB:
+
+| Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
+|---|---|---|---|---|
+| UI8 | Khung chi tiết cặp trên điện thoại, 5 AC (POS-01.30 → .34): nhãn ngắn một dòng, dòng PO thành khối hai dòng, chân khung một hàng, thanh nhảy mục ≤ 44 px, bảng dự phóng hiện kg số nguyên; cắt thêm sau số đo production (ghi chú dự phóng sau nút xem bảng, mốc một dòng, thẻ Nhu cầu gọn); chỉ client, không SP | `DONE` (CI xanh, `npm test` 3395 PASS; production `4a3dc92` 16/11 ở 375 × 812 px: cuộn 1652 px, trước 2080 px; vùng nhìn 686 px, trước 630 px; EN tối 1748 px, sát trần 1750 px) | #142, #144, #145 | L16 |
+| UI9 | Bảng điều khiển, 4 AC (VIE-01.6 → .9): tab "Tổng quan" / "Ma trận" (`?tab=matrix`), thẻ "Lịch NCC giao" theo ngày (ngày trước / sau / Hôm nay, gom theo NCC, trạng thái chuyến bằng `tripStatus`), bấm chuyến mở Kế hoạch giao đúng tuần (`weekStart` trên URL); chỉ client, không API mới | `DONE` (CI xanh; production 16/11: 16/11 có 3 chuyến 0.74 tấn, 14/11 có 6 chuyến 38.675 tấn trạng thái Trễ; không tràn ngang ở 375 / 768 / 1536 px) | #142, #143 | L16 |
