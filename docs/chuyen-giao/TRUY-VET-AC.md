@@ -138,31 +138,31 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-14.28 | AC-POS-01.29, AC-POS-01.33 | Đo trình duyệt T4: cùng API giả, chiều cao khung bằng đúng bản `dev` ở 1536 × 730 và 375 × 812, VI và EN (chênh 0 px). Đo trên dữ liệu production: `NOT_RUN`, làm ở T5 | Một phần (không tăng chiều cao; chờ số đo production ở T5) |
 | SUP-14.29 | G2, G3, G7 | `unit/transferRequestErpSqlContract.test.ts` "AC-SUP-14.29" (migration, schema, ERD, baseline, quy ước SP, một transaction: PASS); `unit/schemaBaseline.test.ts`, `unit/sqlGuards.test.ts`; `db/transferRequestErp.db.test.ts` "AC-SUP-14.29" (trên DB thật; viết, **chưa chạy**) | Test tĩnh đạt, `test:db` NOT_RUN chờ chủ dự án chạy |
 | SUP-14.30 | BR-25a, BR-61, BR-62, BR-69, BR-20, G4, Q-110 | `unit/transferToDomain.test.ts` "AC-SUP-14.30" | API xong (T3) |
-| SUP-15.1 | BR-63, BR-64, BR-71, BR-72 | — | Chưa code. Phải có: e2e, test giao diện, đi thử trình duyệt |
-| SUP-15.2 | BR-71, BR-72 | — | Chưa code. Phải có: e2e, test giao diện, đi thử trình duyệt |
-| SUP-15.3 | BR-71, BR-72, BR-73, G4 | — | Chưa code. Phải có: domain (đáp án tính tay), e2e |
-| SUP-15.4 | BR-71 | — | Chưa code. Phải có: e2e, test giao diện |
-| SUP-15.5 | BR-72, G4 | — | Chưa code. Phải có: domain, e2e |
-| SUP-15.6 | BR-72, G3 | — | Chưa code. Phải có: e2e |
-| SUP-15.7 | BR-03, BR-69, BR-72, G3, G4 | — | Chưa code. Phải có: domain (đáp án tính tay) |
-| SUP-15.8 | BR-73 | — | Chưa code. Phải có: e2e, test giao diện |
-| SUP-15.9 | BR-53, BR-73 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.9" (kiểm JSON trước transaction, ghi Detail trước COMMIT: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.9" (ngữ cảnh trong Detail, dài 400 ký tự, 5 ca 50400; viết, **chưa chạy**) | SP xong (bước 2), `test:db` NOT_RUN chờ chủ dự án chạy. Còn e2e ở bước API |
-| SUP-15.10 | BR-10, BR-73, G4, Q-121 | — | Chưa code. Phải có: domain (đáp án tính tay) |
-| SUP-15.11 | BR-72 | — | Chưa code. Phải có: domain, e2e, test giao diện |
-| SUP-15.12 | BR-72, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.12" (khóa UPDLOCK, HOLDLOCK, 50409 trước INSERT, thứ tự lấy khóa: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.12" (đúng tổng tạo được, chỉ tính SENT của đúng cặp, tổng cũ → 50409, chạy tuần tự; viết, **chưa chạy**) | SP xong (bước 2), `test:db` NOT_RUN chờ chủ dự án chạy. Hai kết nối song song thật chưa kiểm vì phải commit dữ liệu (G8). Còn e2e ở bước API |
-| SUP-15.13 | BR-71 | — | Chưa code. Phải có: e2e |
-| SUP-15.14 | BR-63, BR-64 | — | Chưa code. Phải có: domain, e2e |
-| SUP-15.15 | BR-66, G5 | — | Chưa code. Phải có: e2e, test giao diện |
-| SUP-15.16 | BR-66, G5 | — | Chưa code. Phải có: e2e, test giao diện |
-| SUP-15.17 | BR-60, BR-62, BR-66, BR-72, G4 | — | Chưa code. Phải có: domain (đáp án tính tay), e2e |
-| SUP-15.18 | BR-67 → BR-70, Q-115 | — | Chưa code. Phải có: e2e |
-| SUP-15.19 | BR-60, BR-61, Q-079 | Test hiện có của AC-SUP-13.1, .2, .4 phải tiếp tục đạt | Chưa code. Phải có: e2e hồi quy |
-| SUP-15.20 | BR-72, Q-122 | — | Chưa code. Phải có: e2e, test giao diện |
+| SUP-15.1 | BR-63, BR-64, BR-71, BR-72 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.1" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.2 | BR-71, BR-72 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.2" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.3 | BR-71, BR-72, BR-73, G4 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.3" (đáp án tính tay cả năm mức; e2e dùng tồn 20.000 cho mức Tồn cao) | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.4 | BR-71 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.4" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.5 | BR-72, G4 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.5" | API xong (bước 3) |
+| SUP-15.6 | BR-72, G3 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.6" | API xong (bước 3) |
+| SUP-15.7 | BR-03, BR-69, BR-72, G3, G4 | `unit/manualTransferDomain.test.ts` "AC-SUP-15.7" | API xong (bước 3) |
+| SUP-15.8 | BR-73 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.8" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.9 | BR-53, BR-73 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.9"; `unit/transferRequestSqlContract.test.ts`, `db/transferRequest.db.test.ts` "AC-SUP-15.9" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.10 | BR-10, BR-73, G4, Q-121 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.10" | API xong (bước 3) |
+| SUP-15.11 | BR-72 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.11" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.12 | BR-72, Q-120 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.12" (hai yêu cầu đồng thời ở tầng service với repository giả, cả luồng Chuyển hàng và Tạo TO); `unit/transferRequestSqlContract.test.ts`, `db/transferRequest.db.test.ts` "AC-SUP-15.12" (chủ dự án chạy `test:db` 344 PASS) | API xong (bước 3). Ca `test:db` chạy tuần tự; hai kết nối song song thật trên SQL Server chưa kiểm vì phải commit dữ liệu (G8). Thông báo 409 ở giao diện làm ở bước 4 |
+| SUP-15.13 | BR-71 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.13" | API xong (bước 3) |
+| SUP-15.14 | BR-63, BR-64 | `unit/manualTransferDomain.test.ts`, `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.14" | API xong (bước 3) |
+| SUP-15.15 | BR-66, G5 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.15" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.16 | BR-66, G5 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.16" | API xong (bước 3). Còn giao diện ở bước 4 |
+| SUP-15.17 | BR-60, BR-62, BR-66, BR-72, G4 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.17" (trần, dư, gợi ý mua, Hủy trả lại). Nhánh Đồng ý: đáp án không trừ hai lần đã có ở AC-SUP-14.19 | API xong (bước 3) |
+| SUP-15.18 | BR-67 → BR-70, Q-115 | Đề nghị của luồng này là dòng SENT như mọi đề nghị, service Đồng ý và Hủy không đổi: test hiện có của AC-SUP-14.2 → .15 phải tiếp tục đạt; Hủy kiểm ở "AC-SUP-15.17" | API xong (bước 3). Đồng ý đầu cuối trên đề nghị của luồng này chưa có ca riêng, kiểm ở bước 4 |
+| SUP-15.19 | BR-60, BR-61, Q-079 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.19"; test hiện có của AC-SUP-13.1, .2, .4 đạt | API xong (bước 3) |
+| SUP-15.20 | BR-72, Q-122 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.24", "AC-SUP-15.13" (luôn ngày chốt mới nhất, không nhận ngày chốt từ client) | API xong (bước 3). Còn giao diện ở bước 4 |
 | SUP-15.21 | US-ALL-04 | — | Chưa code. Phải có: test giao diện, đi thử VI và EN |
 | SUP-15.22 | US-ALL-05 | — | Chưa code. Phải có: đo trình duyệt 375, 768, 1280, 1536 px, sáng và tối |
 | SUP-15.23 | AC-POS-01.29, AC-POS-01.33, Q-123 | — | Chưa code. Phải có: đo trình duyệt so với `dev` |
-| SUP-15.24 | G3 | — | Chưa code. Phải có: test quét mã nguồn giao diện |
-| SUP-15.25 | G2, G3, G7, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.25" (hai tham số cuối mặc định NULL, không migration, không công thức: PASS); `unit/sqlGuards.test.ts` (G1, G7, G10: PASS); `db/transferRequest.db.test.ts` "AC-SUP-15.25" (kiểu tham số, gọi kiểu cũ như trước; viết, **chưa chạy**) | Test tĩnh đạt, `test:db` NOT_RUN chờ chủ dự án chạy |
+| SUP-15.24 | G3 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.24" (server trả sẵn trần, dư, mức giữ) | Phần API xong (bước 3). Test quét mã nguồn giao diện làm ở bước 4 |
+| SUP-15.25 | G2, G3, G7, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.25"; `unit/sqlGuards.test.ts`; `db/transferRequest.db.test.ts` "AC-SUP-15.25" (chủ dự án chạy `test:db` 344 PASS) | Đạt |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |

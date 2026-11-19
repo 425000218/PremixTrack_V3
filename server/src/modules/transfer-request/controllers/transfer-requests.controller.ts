@@ -13,10 +13,13 @@ import {
   ApprovedTransferRequestView,
   ApproveTransferRequestDto,
   ChangeTransferStatusDto,
+  CreateManualTransferRequestDto,
   CreateTransferRequestDto,
   ExportTransferRequestsDto,
   ListSourcesQueryDto,
   ListTransferRequestsQueryDto,
+  ManualTransferOptionsQueryDto,
+  ManualTransferOptionsView,
   MatchCandidateView,
   TransferRequestTimelineView,
   TransferRequestView,
@@ -25,9 +28,11 @@ import {
 import type { MatchCandidateLine, TransferRequestRecord } from '../ports.js';
 import { ApproveTransferRequestService, type ApprovedTransferRequest } from '../services/approve-transfer-request.service.js';
 import { ChangeTransferRequestStatusService } from '../services/change-transfer-request-status.service.js';
+import { CreateManualTransferRequestService } from '../services/create-manual-transfer-request.service.js';
 import { CreateTransferRequestService } from '../services/create-transfer-request.service.js';
 import { ExportTransferRequestsService, XLSX_CONTENT_TYPE } from '../services/export-transfer-requests.service.js';
 import { GetTransferRequestTimelineService, type TransferRequestTimeline } from '../services/get-transfer-request-timeline.service.js';
+import { ListManualTransferOptionsService, type ManualTransferOptions } from '../services/list-manual-transfer-options.service.js';
 import { ListMatchCandidatesService } from '../services/list-match-candidates.service.js';
 import { ListTransferRequestsService, type TransferRequestListItem } from '../services/list-transfer-requests.service.js';
 import { ListTransferSourcesService, type TransferSourceRow } from '../services/list-transfer-sources.service.js';
@@ -46,6 +51,8 @@ export class TransferRequestsController {
     @Inject(ExportTransferRequestsService) private readonly exportRequests: ExportTransferRequestsService,
     @Inject(ApproveTransferRequestService) private readonly approveRequest: ApproveTransferRequestService,
     @Inject(GetTransferRequestTimelineService) private readonly getTimeline: GetTransferRequestTimelineService,
+    @Inject(ListManualTransferOptionsService) private readonly listManualOptions: ListManualTransferOptionsService,
+    @Inject(CreateManualTransferRequestService) private readonly createManualRequest: CreateManualTransferRequestService,
   ) {}
 
   @Get('suggestions')
@@ -103,6 +110,38 @@ export class TransferRequestsController {
   @ApiError(409, 'Trùng mã đề nghị do hai request đến cùng lúc (thử lại)', 'CONFLICT')
   async create(@CurrentUser() user: SessionUser, @Body() body: CreateTransferRequestDto, @Req() req: Request): Promise<ApiResult<TransferRequestRecord>> {
     const created = await this.createRequest.execute({ user, ipAddress: clientIp(req), body: { ...body } });
+    return ok(created, `Đã tạo đề nghị điều chuyển ${created.requestCode}`);
+  }
+
+  @Get('manual-options')
+  @RequirePermission('transfer-request.create')
+  @ApiOperation({
+    summary: 'Dữ liệu cho hộp thoại Chuyển hàng của một cặp',
+    description:
+      'Quyền transfer-request.create (ADMIN, PLANNER) và phạm vi mọi nhà máy (BR-66: trả tồn của nhà máy khác). Tính ở ngày chốt mới nhất (Q-122). Trả nhà máy đang xem và các nhà máy còn dùng đang theo dõi nguyên liệu, mỗi nhà máy kèm trần (BR-72), dư và mức giữ (BR-73). Không phân trang: mỗi nhà máy một dòng.',
+  })
+  @ApiEnvelope(200, 'Nhà máy đang xem và các nhà máy còn lại', ManualTransferOptionsView)
+  @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền transfer-request.create hoặc phạm vi không phải mọi nhà máy', 'FORBIDDEN')
+  @ApiError(404, 'Cặp đang xem không được theo dõi, hoặc chưa nạp ngày chốt', 'NOT_FOUND')
+  async manualOptions(@CurrentUser() user: SessionUser, @Query() query: ManualTransferOptionsQueryDto): Promise<ApiResult<ManualTransferOptions>> {
+    return ok(await this.listManualOptions.execute({ user: toAuthUser(user), factoryId: query.factoryId, materialId: query.materialId }));
+  }
+
+  @Post('manual')
+  @RequirePermission('transfer-request.create')
+  @ApiOperation({
+    summary: 'Tạo đề nghị điều chuyển bằng luồng Chuyển hàng',
+    description:
+      'Quyền transfer-request.create (ADMIN, PLANNER) và phạm vi mọi nhà máy. Chọn chiều OUT hoặc IN so với nhà máy đang xem (BR-71). Server tính lại trần (BR-72), vượt trần → 400 kèm số kg tối đa ở details.maxKg. Còn lại dưới mức giữ mà thiếu confirmBelowWarning = true → 400, details có confirmBelowWarning, requestedQtyKg, remainingKg, warningReserveKg, capKg (BR-73). Tổng đề nghị SENT vừa đổi → 409. Thành công: đề nghị SENT, ghi nhật ký cùng transaction.',
+  })
+  @ApiEnvelope(201, 'Đề nghị vừa tạo (SENT)', TransferRequestView)
+  @ApiError(400, 'Dữ liệu sai, nhà máy còn lại không theo dõi nguyên liệu, vượt trần, hoặc thiếu xác nhận dưới mức Cảnh báo', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền transfer-request.create hoặc phạm vi không phải mọi nhà máy', 'FORBIDDEN')
+  @ApiError(404, 'Cặp đang xem không được theo dõi, hoặc chưa nạp ngày chốt', 'NOT_FOUND')
+  @ApiError(409, 'Số liệu đề nghị đang gửi của nhà máy cho vừa đổi, tải lại rồi thử lại', 'CONFLICT')
+  async createManual(@CurrentUser() user: SessionUser, @Body() body: CreateManualTransferRequestDto, @Req() req: Request): Promise<ApiResult<TransferRequestRecord>> {
+    const created = await this.createManualRequest.execute({ user, ipAddress: clientIp(req), body: { ...body } });
     return ok(created, `Đã tạo đề nghị điều chuyển ${created.requestCode}`);
   }
 

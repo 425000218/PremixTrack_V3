@@ -5,15 +5,10 @@
 //   đề nghị điều chuyển SENT đến, TO Created đến và hàng đang đi đường, Q-110). Cặp không có dòng gợi ý (bằng 0) → thiếu 0.
 // Gọi sau khi đã kiểm phạm vi ALL (BR-66): người gọi là ALL nên LoadPositionRowsService trả đủ mọi nhà máy.
 import { Inject, Injectable } from '@nestjs/common';
-import { NotFoundError } from '../../../common/errors.js';
 import type { AuthUser } from '../../auth/domain/AuthUser.js';
 import { ListSuggestionsService } from '../../purchase-request/services/list-suggestions.service.js';
-import { LoadPositionRowsService, pairKey } from '../../position/services/load-position-rows.service.js';
-import { NO_SNAPSHOT_YET } from '../../position/services/resolve-snapshot-date.js';
 import { donorSurpluses, suggestTransfers, type DonorFacts, type TransferSuggestionLine } from '../domain/transferSuggestion.js';
-import { TRANSFER_REQUEST_REPOSITORY, type TransferRequestRepository } from '../ports.js';
-
-export const RECEIVER_PAIR_NOT_FOUND = 'Cặp nhà máy – nguyên liệu không được theo dõi hoặc không có ở ngày chốt này';
+import { LoadDonorFactsService } from './load-donor-facts.service.js';
 
 export interface LoadTransferSourcesInput {
   user: AuthUser;
@@ -39,32 +34,14 @@ export interface TransferSources {
 @Injectable()
 export class LoadTransferSourcesService {
   constructor(
-    @Inject(LoadPositionRowsService) private readonly positions: LoadPositionRowsService,
+    @Inject(LoadDonorFactsService) private readonly facts: LoadDonorFactsService,
     @Inject(ListSuggestionsService) private readonly suggestions: ListSuggestionsService,
-    @Inject(TRANSFER_REQUEST_REPOSITORY) private readonly requests: TransferRequestRepository,
   ) {}
 
   async execute(input: LoadTransferSourcesInput): Promise<TransferSources> {
     const { user, factoryId, materialId } = input;
-    const loaded = await this.positions.execute({ user, snapshotDate: input.snapshotDate, materialId });
-    if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
-    if (!loaded.rows.some((r) => r.factoryId === factoryId)) throw new NotFoundError(RECEIVER_PAIR_NOT_FOUND);
-
-    const data = await this.requests.loadSuggestionData(loaded.snapshotDate, materialId);
-    const hasStock = new Map(data.pairs.map((p) => [p.factoryId, p.sohKg !== null] as const));
-    const sentOut = new Map(data.sentOut.map((s) => [s.factoryId, s.sentKg] as const));
-    const donorFacts: DonorFacts[] = loaded.rows.map((r) => ({
-      factoryId: r.factoryId,
-      factoryCode: r.factoryCode,
-      factoryName: r.factoryName,
-      hasStock: hasStock.get(r.factoryId) ?? false,
-      level: r.level,
-      availableKg: r.availableKg,
-      dailyKgExact: r.dailyKgExact,
-      warningDays: r.thresholds.warningDays,
-      sentOutKg: sentOut.get(r.factoryId) ?? 0,
-      plannedOutKg: loaded.plannedTransferOut.get(pairKey(r.factoryId, r.materialId)) ?? 0,
-    }));
+    const loaded = await this.facts.execute({ user, factoryId, materialId, snapshotDate: input.snapshotDate });
+    const donorFacts = loaded.donors;
 
     const { items } = await this.suggestions.execute({
       user,

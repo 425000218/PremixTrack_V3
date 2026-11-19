@@ -3,9 +3,10 @@
 // bằng domain/requestRules.ts và transferSuggestion.ts nên lỗi theo trường có thông báo tiếng Việt thống nhất.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import { ALERT_LEVELS } from '../../position/domain/calculatePosition.js';
+import { MANUAL_DIRECTIONS } from '../domain/manualTransfer.js';
 import { MAX_EXPORT_IDS, TARGET_STATUSES, TRANSFER_NUMBER_MAX_LENGTH, TRANSFER_REQUEST_STATUSES, type TransferRequestStatus } from '../domain/requestRules.js';
 import { TIMELINE_STEPS } from '../domain/timeline.js';
 import { TRANSFER_REQUEST_SORT_COLUMNS } from '../ports.js';
@@ -91,6 +92,36 @@ export class CreateTransferRequestDto {
   @IsOptional()
   @IsString({ message: 'needByDate phải là chuỗi YYYY-MM-DD' })
   needByDate?: string | null;
+}
+
+export class ManualTransferOptionsQueryDto {
+  @ApiProperty({ minimum: 1, description: 'Id nhà máy đang xem' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId: number;
+
+  @ApiProperty({ minimum: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId: number;
+}
+
+export class CreateManualTransferRequestDto {
+  @ApiProperty({ minimum: 1, description: 'Nhà máy đang xem' }) @IsNumber({}, num) factoryId: number;
+  @ApiProperty({ minimum: 1, description: 'Nhà máy còn lại, đang theo dõi nguyên liệu và khác nhà máy đang xem (BR-71)' }) @IsNumber({}, num) partnerFactoryId: number;
+  @ApiProperty({ enum: MANUAL_DIRECTIONS, description: 'OUT: nhà máy đang xem là bên cho; IN: nhà máy đang xem là bên nhận' }) @IsString({ message: 'direction bắt buộc' }) direction: string;
+  @ApiProperty({ minimum: 1 }) @IsNumber({}, num) materialId: number;
+  @ApiProperty({ minimum: 1, description: 'Số kg nguyên > 0, không vượt trần của nhà máy cho (server tính lại, BR-72)' }) @IsNumber({}, num) requestedQtyKg: number;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Không trước hôm nay; bỏ trống = hôm nay + TransferLeadDays (BR-64)' })
+  @IsOptional()
+  @IsString({ message: 'needByDate phải là chuỗi YYYY-MM-DD' })
+  needByDate?: string | null;
+  @ApiPropertyOptional({ type: Boolean, description: 'true: đã xác nhận chuyển làm nhà máy cho xuống dưới mức giữ (BR-73)' })
+  @IsOptional()
+  @IsBoolean({ message: 'confirmBelowWarning phải là true hoặc false' })
+  confirmBelowWarning?: boolean;
 }
 
 export class ChangeTransferStatusDto {
@@ -207,6 +238,31 @@ export class TransferSourceView {
   @ApiProperty({ description: 'Tiêu hao/ngày của nhà máy cho (BR-08)' }) dailyKg: number;
   @ApiProperty({ description: 'Số ngày Cảnh báo hiệu lực của cặp nhà máy cho (kể cả ghi đè)' }) warningDays: number;
   @ApiProperty({ type: String, format: 'date', description: 'Ngày cần mặc định = hôm nay + TransferLeadDays (BR-64)' }) needByDate: string;
+}
+
+/** Bộ số của một nhà máy ở hộp thoại Chuyển hàng; server tính sẵn, giao diện không tính lại (G3). */
+export class ManualTransferFactoryView {
+  @ApiProperty() factoryId: number;
+  @ApiProperty() factoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) factoryName: string | null;
+  @ApiProperty({ enum: ALERT_LEVELS }) level: string;
+  @ApiProperty({ description: 'Cặp có số tồn ở ngày chốt' }) hasStock: boolean;
+  @ApiProperty({ description: 'Tồn khả dụng (BR-03)' }) availableKg: number;
+  @ApiProperty({ description: 'Tổng đề nghị SENT đi từ cặp' }) sentOutKg: number;
+  @ApiProperty({ description: 'Tổng TO Created có ngày xuất dự kiến đi từ cặp' }) plannedOutKg: number;
+  @ApiProperty({ description: 'Trần khi nhà máy này là bên cho, kg nguyên (BR-72)' }) capKg: number;
+  @ApiProperty({ description: 'Số kg chuyển được mà không phải xác nhận, kg nguyên (BR-60, BR-73)' }) surplusKg: number;
+  @ApiProperty({ description: 'Mức giữ = số ngày Cảnh báo hiệu lực × tiêu hao/ngày (BR-73)' }) warningReserveKg: number;
+}
+
+/** Dữ liệu cho hộp thoại Chuyển hàng, tính ở ngày chốt mới nhất (Q-122). */
+export class ManualTransferOptionsView {
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày chốt mới nhất đã dùng để tính' }) snapshotDate: string;
+  @ApiProperty() factoryId: number;
+  @ApiProperty() materialId: number;
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày cần mặc định = hôm nay + TransferLeadDays (BR-64)' }) needByDate: string;
+  @ApiProperty({ type: ManualTransferFactoryView, description: 'Nhà máy đang xem: là bên cho ở chiều OUT' }) viewed: ManualTransferFactoryView;
+  @ApiProperty({ type: [ManualTransferFactoryView], description: 'Nhà máy còn dùng đang theo dõi nguyên liệu, khác nhà máy đang xem: là bên cho ở chiều IN' }) partners: ManualTransferFactoryView[];
 }
 
 /** Một dòng TO gợi ý khớp (BR-65). */
