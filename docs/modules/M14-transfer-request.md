@@ -1,6 +1,6 @@
 # M14 — `transfer-request` (F09 Đề nghị điều chuyển)
 
-Gói module v1.2 (19/11/2026: thêm "Chuyển hàng", US-SUP-15, **chủ dự án duyệt 19/11/2026**; SP xong (PR #180), API xong (bước 3), giao diện chưa làm). Bản v1.1 (18/11/2026: thêm "Đồng ý tạo TO", US-SUP-14, **chủ dự án duyệt 18/11/2026**; phần còn lại giữ nguyên bản v1.0 ngày 16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện xong (TR-UI, 17/11/2026; còn kiểm trên production sau deploy).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
+Gói module v1.2 (19/11/2026: thêm "Chuyển hàng", US-SUP-15, **chủ dự án duyệt 19/11/2026**; SP xong (PR #180), API xong (PR #181), giao diện xong (bước 4), chờ kiểm trên production). Bản v1.1 (18/11/2026: thêm "Đồng ý tạo TO", US-SUP-14, **chủ dự án duyệt 18/11/2026**; phần còn lại giữ nguyên bản v1.0 ngày 16/11/2026). **Chủ dự án duyệt nội dung nghiệp vụ ngày 16/11/2026** (chọn trực tiếp bốn điểm: nhà máy cho giữ trên Cảnh báo; thời gian vận chuyển một số chung; PLANNER tạo; đề nghị đang gửi trừ vào gợi ý mua). **Trạng thái (17/11/2026): CSDL xong và đã chạy (TR-DB, #149); API xong (TR-API: module `server/src/modules/transfer-request/`, sáu đường dẫn mục 3, BR-62 ở `position/domain/suggestPurchaseQty.ts`, cấu hình `transferLeadDays`); giao diện xong (TR-UI, 17/11/2026; còn kiểm trên production sau deploy).** Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 5.10). Kế hoạch và thiết kế chi tiết: `docs/plans/TASK-TR-plan.md`.
 
 ## 1. Story và AC
 SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25a của M08).
@@ -72,6 +72,8 @@ Hai mục ở chi tiết cặp đóng mặc định sau nút đếm số "Nguồ
 **Kết quả T4 (giao diện, 18/11/2026):** nhãn nút ở mục nguồn đổi thành "Tạo TO", không thêm hàng. Số TO và ngày xuất dự kiến chung một cột hai dòng, sắp xếp được theo từng trường. Khớp TO, Hết hạn ở menu phụ của dòng (Q-113). Hộp Đồng ý **không hiện ngày nhận dự kiến cụ thể** vì API chưa trả trường này và giao diện không được tính `ngày xuất + TransferLeadDays` (G3); hộp chỉ ghi chú ngày nhận do server tính khi gửi ERP.
 
 **Bổ sung bản 1.2:** không thêm danh sách mới. Đề nghị tạo bằng "Chuyển hàng" hiện ở tab "Đề nghị điều chuyển" như đề nghị khác. Nút đặt trên hàng đã có của chi tiết cặp để không tăng chiều cao khung (AC-SUP-15.23).
+
+**Kết quả bước 4 (giao diện, 19/11/2026):** nút ở cuối hàng nút điều chuyển; không có hàng đó thì nút nằm trong dòng chữ mục rỗng. Dưới 640 px hàng đã kín chỗ nên nhãn nút xuống hai dòng, nhãn "Phiếu nhận (n)" rút thành "Phiếu (n)" khi có nút, dòng chữ mục rỗng dùng nhãn ngắn; tên đầy đủ vẫn là nhãn cho trình đọc màn hình. Hộp thoại ba bước: nhập, xem lại, cảnh báo. Bước cảnh báo chỉ mở khi server trả 400 có `confirmBelowWarning`; số liệu đọc từ `details`, giao diện không tính (G3).
 
 ## 7. Audit
 Tạo đề nghị, đổi trạng thái (giá trị cũ và mới), sửa `TransferLeadDays`. Xem và xuất: không.

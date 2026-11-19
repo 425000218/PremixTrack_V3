@@ -1,6 +1,7 @@
 // Gọi API Đề nghị điều chuyển (F09, M14): GET /transfer-requests/suggestions, GET /transfer-requests, POST /transfer-requests,
 // GET /transfer-requests/:id/match-candidates, PUT /transfer-requests/:id/status, POST /transfer-requests/export,
-// POST /transfer-requests/:id/approve, GET /transfer-requests/:id/timeline (US-SUP-14).
+// POST /transfer-requests/:id/approve, GET /transfer-requests/:id/timeline (US-SUP-14),
+// GET /transfer-requests/manual-options, POST /transfer-requests/manual (US-SUP-15).
 // Kiểu dữ liệu khớp DTO ở server (server/src/modules/transfer-request/dto). Số kg dư, kg đề xuất, ngày cần mặc định, ứng viên TO khớp
 // đều do server tính (G3, BR-60 → BR-65): giao diện chỉ hiện và gửi lại số người dùng nhập, không tự tính.
 import { apiDownload, apiGet, apiRequest, type ApiSuccess, type PageMeta } from '../api/client';
@@ -129,6 +130,51 @@ export interface NewTransferRequest {
   materialId: number;
   requestedQtyKg: number;
   needByDate: string | null;
+}
+
+export type ManualDirection = 'OUT' | 'IN';
+
+/** Bộ số của một nhà máy ở hộp Chuyển hàng (ManualTransferFactoryView); server tính sẵn (G3, AC-SUP-15.24). */
+export interface ManualTransferFactory {
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  level: AlertLevel;
+  hasStock: boolean;
+  availableKg: number;
+  sentOutKg: number;
+  plannedOutKg: number;
+  capKg: number;
+  surplusKg: number;
+  warningReserveKg: number;
+}
+
+export interface ManualTransferOptions {
+  snapshotDate: string;
+  factoryId: number;
+  materialId: number;
+  needByDate: string;
+  viewed: ManualTransferFactory;
+  partners: ManualTransferFactory[];
+}
+
+export interface NewManualTransferRequest {
+  factoryId: number;
+  partnerFactoryId: number;
+  direction: ManualDirection;
+  materialId: number;
+  requestedQtyKg: number;
+  needByDate: string | null;
+  confirmBelowWarning?: true;
+}
+
+export async function getManualTransferOptions(params: { factoryId: number; materialId: number }, signal?: AbortSignal): Promise<ManualTransferOptions> {
+  const q = new URLSearchParams({ factoryId: String(params.factoryId), materialId: String(params.materialId) });
+  return (await apiGet<ManualTransferOptions>(`/transfer-requests/manual-options?${q.toString()}`, signal)).data;
+}
+
+export async function createManualTransferRequest(body: NewManualTransferRequest): Promise<TransferRequest> {
+  return (await apiRequest<TransferRequest>('POST', '/transfer-requests/manual', { body })).data;
 }
 
 /** `factoryId` là nhà máy NHẬN (cặp đang thiếu). */

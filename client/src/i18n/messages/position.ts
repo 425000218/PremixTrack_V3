@@ -217,6 +217,8 @@ export const vi = {
     receipts: {
       title: (n: number) => `Phiếu nhận sau ngày chốt (${n})`,
       short: (n: number) => `Phiếu nhận (${n})`,
+      /** Nhãn gọn dưới 640 px khi hàng có thêm nút Chuyển hàng (AC-SUP-15.23). */
+      tiny: (n: number) => `Phiếu (${n})`,
       number: 'Số phiếu',
       poNumber: 'Số PO',
       date: 'Ngày nhận',
@@ -532,6 +534,7 @@ export const en: typeof vi = {
     receipts: {
       title: (n: number) => `Receipts after the snapshot date (${n})`,
       short: (n: number) => `Receipts (${n})`,
+      tiny: (n: number) => `Receipts (${n})`,
       number: 'Receipt number',
       poNumber: 'PO number',
       date: 'Received',

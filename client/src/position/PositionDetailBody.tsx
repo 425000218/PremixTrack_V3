@@ -15,10 +15,11 @@ import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
 import { deliveryPlanPath, transfersSearchPath } from './pairLinks';
+import { ManualTransferDialog } from '../transfers/ManualTransferDialog';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests, pairCreatedPath } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
-import { type FoldItem, SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
+import { type FoldItem, ManualTransferButton, ManualTransferInline, SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -146,6 +147,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [transitFrom, setTransitFrom] = useState('');
   // Đề nghị điều chuyển (F09): dòng nguồn đang mở hộp tạo; tạo xong chuyển sang tab đề nghị (AC-SUP-14.1).
   const [createSource, setCreateSource] = useState<TransferSource | null>(null);
+  // Chuyển hàng (US-SUP-15): hộp thoại mở từ hàng nút điều chuyển, ở mọi mức.
+  const [manualOpen, setManualOpen] = useState(false);
   // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9).
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
@@ -160,6 +163,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     setTransitFrom('');
     setNotice(null);
     setBlockDialog(null);
+    setManualOpen(false);
     setCreateSource(null);
     setSourcesOpen(false);
     setRequestsOpen(false);
@@ -221,6 +225,10 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     ...(sources.state === 'ready' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty] : sources.state === 'error' ? [t.transferRequests.pair.sourcesLoadError] : []),
     ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsEmpty] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
   ];
+  const transferEmptyShort = hasTransferSection ? [] : [
+    ...(sources.state === 'ready' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesShort('0')] : sources.state === 'error' ? [t.transferRequests.pair.sourcesLoadError] : []),
+    ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsShort('0')] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
+  ];
   const jumpLabel = (key: JumpKey) => (key === 'transfer' ? t.transferRequests.pair.jump : d.jump[key]);
   // Nút lịch giao (AC-SUP-06.10, .14): chỉ ẩn / hiện; quyền và phạm vi nhà máy do server kiểm khi mở Kế hoạch giao (G5).
   const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
@@ -274,12 +282,30 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const foldItems: FoldItem[] = drawer
     ? [
         ...(transitEmpty ? [] : [{ open: transitOpen, panelId: transitPanelId, short: d.transit.short(transitRows.length), full: d.transit.title(transitRows.length), onToggle: () => setTransitOpen((o) => !o) }]),
-        ...(receiptsEmpty ? [] : [{ open: receiptsOpen, panelId: receiptsPanelId, short: d.receipts.short(receiptsAll.length), full: d.receipts.title(receiptsAll.length), onToggle: () => setReceiptsOpen((o) => !o) }]),
+        ...(receiptsEmpty ? [] : [{ open: receiptsOpen, panelId: receiptsPanelId, short: canSources ? d.receipts.tiny(receiptsAll.length) : d.receipts.short(receiptsAll.length), full: d.receipts.title(receiptsAll.length), onToggle: () => setReceiptsOpen((o) => !o) }]),
       ]
     : [];
   const showToggleRow = hasTransferSection || foldItems.length > 0;
   const jumpKeys = jumpKeysFor(showToggleRow);
-  const emptyLine = (text: string) => <p className="text-sm text-fg-muted">{text}</p>;
+  // Chuyển hàng (AC-SUP-15.23): đặt trên hàng nút điều chuyển; không có hàng đó thì nằm trong dòng chữ "mục rỗng" đã có, nên không thêm hàng mới.
+  const manualLabel = t.transferRequests.manual.trigger;
+  const manualAria = p ? t.transferRequests.manual.triggerAria(p.factoryCode, p.materialCode) : manualLabel;
+  const manualInline = canSources && !showToggleRow ? <ManualTransferInline label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : null;
+  // Dòng chữ chứa nút: dòng gộp khi TO và Phiếu nhận đều rỗng, ngược lại là dòng của mục điều chuyển. Dưới 640 px dùng nhãn ngắn để nút không làm dòng dài thêm (AC-SUP-15.23).
+  const manualHostParts = transitEmpty && receiptsEmpty ? [d.transit.title(0), d.receipts.title(0)] : [];
+  const manualHostText = [...manualHostParts, ...transferEmptyParts].join(' · ');
+  const manualHostShort = [...manualHostParts, ...transferEmptyShort].join(' · ');
+  const emptyLine = (text: string) =>
+    manualInline && text === manualHostText ? (
+      <p className="text-sm text-fg-muted">
+        <span className="sm:hidden">{manualHostShort}</span>
+        <span className="max-sm:hidden">{text}</span>
+        {text ? ' · ' : ''}
+        {manualInline}
+      </p>
+    ) : (
+      <p className="text-sm text-fg-muted">{text}</p>
+    );
   const transitSection = !transitEmpty && (
     <Section title={d.transit.title(transitRows.length)}>
       <Field label={d.transit.filterFactory} className="max-w-xs">
@@ -592,12 +618,13 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             {!drawer && receiptsSection}
 
             {/* AC-SUP-13.9: hai mục điều chuyển đóng mặc định sau nút "tên (n)" (aria-expanded) để giữ AC-POS-01.29, .33; không dữ liệu thì chữ chung dòng ở trên hoặc dưới đây. */}
-            {!(transitEmpty && receiptsEmpty) && !showToggleRow && transferEmptyParts.length > 0 && emptyLine(transferEmptyParts.join(' · '))}
+            {!(transitEmpty && receiptsEmpty) && !showToggleRow && (transferEmptyParts.length > 0 || manualInline) && emptyLine(transferEmptyParts.join(' · '))}
             {showToggleRow && (
               <JumpTarget id="transfer">
                 <div className={`flex flex-col ${drawer ? 'gap-2' : 'gap-3'}`}>
                   <TransferToggleRow
                     leading={foldItems}
+                    action={canSources ? <ManualTransferButton label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : undefined}
                     sources={sources}
                     requests={requests}
                     sourcesOpen={sourcesOpen}
@@ -701,6 +728,16 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               onCreated={(r) => {
                 setCreateSource(null);
                 navigate(pairCreatedPath(p.factoryId, p.materialId, r.transferRequestId)); // AC-SUP-14.1: sang tab đề nghị đã lọc theo cặp, làm nổi dòng vừa tạo
+              }}
+            />
+          )}
+          {manualOpen && lockPair && (
+            <ManualTransferDialog
+              pair={lockPair}
+              onClose={() => setManualOpen(false)}
+              onCreated={(r) => {
+                setManualOpen(false);
+                navigate(pairCreatedPath(p.factoryId, p.materialId, r.transferRequestId)); // AC-SUP-15.1: như luồng Tạo TO, sang tab đề nghị và làm nổi dòng vừa tạo
               }}
             />
           )}
