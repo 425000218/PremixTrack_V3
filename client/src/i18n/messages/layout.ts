@@ -6,7 +6,7 @@ export const vi = {
   closeMenu: 'Đóng menu',
   breadcrumb: 'Vị trí hiện tại',
   sidebar: { toRail: 'Thu gọn thanh bên thành biểu tượng', hide: 'Ẩn thanh bên', show: 'Hiện thanh bên' },
-  groups: { monitor: 'Theo dõi', planning: 'Kế hoạch', data: 'Dữ liệu', admin: 'Quản trị', personal: 'Cá nhân' },
+  groups: { monitor: 'Theo dõi', planning: 'Kế hoạch', reports: 'Báo cáo', data: 'Dữ liệu', admin: 'Quản trị', personal: 'Cá nhân' },
   logoAlt: 'Logo Trường Đại học Lạc Hồng',
   menu: {
     dashboard: 'Bảng điều khiển',
@@ -17,6 +17,7 @@ export const vi = {
     catalog: 'Danh mục',
     imports: 'Nạp dữ liệu',
     transfers: 'Điều chuyển',
+    reports: 'Báo cáo',
     users: 'Tài khoản',
     roles: 'Phân quyền',
     audit: 'Nhật ký',
@@ -59,7 +60,7 @@ export const en: typeof vi = {
   closeMenu: 'Close menu',
   breadcrumb: 'Current location',
   sidebar: { toRail: 'Collapse sidebar to icons', hide: 'Hide sidebar', show: 'Show sidebar' },
-  groups: { monitor: 'Monitoring', planning: 'Planning', data: 'Data', admin: 'Administration', personal: 'Personal' },
+  groups: { monitor: 'Monitoring', planning: 'Planning', reports: 'Reports', data: 'Data', admin: 'Administration', personal: 'Personal' },
   logoAlt: 'Lac Hong University logo',
   menu: {
     dashboard: 'Dashboard',
@@ -70,6 +71,7 @@ export const en: typeof vi = {
     catalog: 'Catalog',
     imports: 'Data import',
     transfers: 'Transfers',
+    reports: 'Reports',
     users: 'Accounts',
     roles: 'Permissions',
     audit: 'Audit log',

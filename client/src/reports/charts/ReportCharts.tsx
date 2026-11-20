@@ -1,0 +1,82 @@
+// Hai biểu đồ dùng chung của trang Báo cáo (Gói M15 bước B1): cột chồng (R1, R2, R3) và đường (R4, R5 xu hướng).
+// Chỉ vẽ khối `chart` của API: kỳ, chuỗi, điểm đã tính sẵn ở server (AC-RPT-00.10). Màu từ biến vai trò (chartColors.ts),
+// chú giải ghi tên từng chuỗi, chú thích khi rê chuột ghi tên chuỗi và "kỳ không trọn" (không phân biệt chỉ bằng màu, AC-RPT-00.9);
+// `accessibilityLayer` cho phép Tab tới biểu đồ và đọc chú thích bằng phím mũi tên.
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useI18n } from '../../i18n';
+import { CHART_AXIS, CHART_GRID, CHART_LINE, CHART_SURFACE, CHART_TEXT, seriesColor } from './chartColors';
+import { seriesDataKey, toChartRows, type ChartRow } from './chartData';
+import { ChartFrame, type ChartFrameProps } from './ChartFrame';
+
+type ChartProps = Omit<ChartFrameProps, 'kind' | 'children'>;
+
+const AXIS_TICK = { fill: CHART_AXIS, fontSize: 12 };
+const TOOLTIP_STYLE = { backgroundColor: CHART_SURFACE, border: `1px solid ${CHART_LINE}`, borderRadius: 8, color: CHART_TEXT, fontSize: 12 };
+const LEGEND_STYLE = { fontSize: 12, color: CHART_AXIS };
+/** Chữ chú giải màu trục (đủ tương phản cả hai chủ đề), không lấy màu chuỗi; thứ tự giữ theo API (itemSorter null), "Khác" ở cuối. */
+const legendText = (value: string) => <span style={{ color: CHART_AXIS }}>{value}</span>;
+
+/** Nhãn kỳ của chú thích: nhãn từ API, thêm chữ "kỳ không trọn" khi khoảng cắt ngang kỳ (BR-74). */
+function usePeriodLabel() {
+  const { t } = useI18n();
+  return (_: unknown, payload: readonly { payload?: ChartRow }[]) => {
+    const row = payload[0]?.payload;
+    if (!row) return '';
+    return row.partial ? `${row.label} (${t.reports.chart.partialPeriod})` : row.label;
+  };
+}
+
+export function StackedBarChart(props: ChartProps) {
+  const { fmt } = useI18n();
+  const format = props.formatValue ?? fmt.kg;
+  const rows = toChartRows(props.chart);
+  const periodLabel = usePeriodLabel();
+  return (
+    <ChartFrame {...props} kind="stackedBar">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} accessibilityLayer margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid stroke={CHART_GRID} vertical={false} />
+          <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART_GRID} interval="preserveStartEnd" minTickGap={12} />
+          <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} cursor={{ fill: CHART_GRID }} />
+          <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
+          {props.chart.series.map((s, i) => (
+            <Bar key={s.key} dataKey={seriesDataKey(i)} name={s.label} stackId="stack" fill={seriesColor(i, s.key)} isAnimationActive={false} />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartFrame>
+  );
+}
+
+export function TrendLineChart(props: ChartProps) {
+  const { fmt } = useI18n();
+  const format = props.formatValue ?? fmt.kg;
+  const rows = toChartRows(props.chart);
+  const periodLabel = usePeriodLabel();
+  return (
+    <ChartFrame {...props} kind="line">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={rows} accessibilityLayer margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid stroke={CHART_GRID} vertical={false} />
+          <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART_GRID} interval="preserveStartEnd" minTickGap={12} />
+          <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} />
+          <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
+          {props.chart.series.map((s, i) => (
+            <Line
+              key={s.key}
+              dataKey={seriesDataKey(i)}
+              name={s.label}
+              stroke={seriesColor(i, s.key)}
+              strokeWidth={2}
+              dot={{ r: 3, fill: seriesColor(i, s.key) }}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </ChartFrame>
+  );
+}

@@ -59,6 +59,21 @@
   --level-overstock-border: var(--primary);
   --level-none: var(--surface-muted);
   --level-none-fg: var(--fg-muted);
+
+  /* Chuỗi biểu đồ của trang Báo cáo (Q-126, Gói M15; AC-RPT-00.8): 9 màu dựng từ ba màu thương hiệu, các sắc độ của chúng và xám,
+     mỗi màu ≥ 3:1 với nền surface (brandTokens.test.ts đo). Thứ tự xen kẽ xanh, đỏ, vàng để hai chuỗi liền nhau khác sắc;
+     --chart-9 xám dành cho chuỗi "Khác" (BR-77). Chuỗi còn phân biệt bằng chú giải và thứ tự, không chỉ bằng màu (AC-RPT-00.9). */
+  --chart-1: var(--brand-blue);
+  --chart-2: var(--brand-red);
+  --chart-3: color-mix(in srgb, var(--brand-yellow) 60%, var(--ink)); /* vàng thuần trên nền trắng chỉ 1,98:1 → pha tối */
+  --chart-4: color-mix(in srgb, var(--brand-blue) 65%, var(--paper));
+  --chart-5: color-mix(in srgb, var(--brand-red) 60%, var(--paper));
+  --chart-6: color-mix(in srgb, var(--brand-yellow) 35%, var(--ink));
+  --chart-7: color-mix(in srgb, var(--brand-blue) 50%, var(--ink));
+  --chart-8: color-mix(in srgb, var(--brand-red) 55%, var(--ink));
+  --chart-9: color-mix(in srgb, var(--ink) 55%, var(--paper));
+  --chart-grid: var(--line); /* lưới, trục phụ */
+  --chart-axis: var(--fg-muted); /* chữ trục, chú giải */
 }
 
 :root.dark {
@@ -81,6 +96,16 @@
   --overlay: color-mix(in srgb, var(--paper-dark) 70%, transparent);
   --utility-bar: color-mix(in srgb, var(--brand-blue-dark) 35%, var(--paper-dark)); /* xanh sẫm suy từ primary tối, không phải xanh nhạt */
   --utility-bar-fg: var(--ink-dark);
+
+  --chart-1: var(--brand-blue-dark);
+  --chart-2: var(--brand-red-dark);
+  --chart-3: var(--brand-yellow-dark);
+  --chart-4: color-mix(in srgb, var(--brand-blue-dark) 55%, var(--ink-dark));
+  --chart-5: color-mix(in srgb, var(--brand-red-dark) 55%, var(--ink-dark));
+  --chart-6: color-mix(in srgb, var(--brand-yellow-dark) 50%, var(--ink-dark));
+  --chart-7: color-mix(in srgb, var(--brand-blue-dark) 65%, var(--paper-dark));
+  --chart-8: color-mix(in srgb, var(--brand-red-dark) 70%, var(--paper-dark));
+  --chart-9: color-mix(in srgb, var(--ink-dark) 55%, var(--paper-dark));
 }
 
 /* === NGỮ NGHĨA === */
@@ -160,6 +185,17 @@
   --color-level-overstock-border: var(--level-overstock-border);
   --color-level-none: var(--level-none);
   --color-level-none-fg: var(--level-none-fg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --color-danger: var(--danger);
   --color-danger-fg: var(--danger-fg);
   --color-danger-hover: var(--danger-hover);

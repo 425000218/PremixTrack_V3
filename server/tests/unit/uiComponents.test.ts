@@ -835,7 +835,9 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     }
     expect(picker, 'thư viện kéo-thả không được thêm').not.toMatch(/from '(react-dnd|@dnd-kit|react-beautiful-dnd|sortablejs)/);
     const deps = JSON.parse(readFileSync(path.resolve(clientSrc, '../package.json'), 'utf8')).dependencies as Record<string, string>;
-    expect(Object.keys(deps).sort()).toEqual(['lucide-react', 'react', 'react-dom', 'react-router-dom', 'xlsx']) // xlsx: bản đã duyệt, chỉ nạp khi xuất Excel (US-DEL-01, PR xuất Excel 14/11/2026);
+    // xlsx: bản đã duyệt, chỉ nạp khi xuất Excel (US-DEL-01, PR xuất Excel 14/11/2026); recharts + react-is: danh sách công nghệ dòng 23 (F10, M15 bước B1), chỉ ở trang Báo cáo.
+    expect(Object.keys(deps).sort()).toEqual(['lucide-react', 'react', 'react-dom', 'react-is', 'react-router-dom', 'recharts', 'xlsx']);
+    expect(deps.recharts).toBe('3.10.1'); // ghim đúng bản đã xin duyệt
   });
 
   it('AC-POS-01.12: vùng nội dung chính giãn hết bề ngang cạnh thanh bên, bảng không bị bọc giới hạn; trang chữ giữ giới hạn đọc cục bộ', () => {
