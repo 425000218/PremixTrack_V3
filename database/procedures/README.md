@@ -114,3 +114,4 @@ Cùng thư mục `report/`, SP chỉ đọc, dữ liệu thô; đặt ngày dự
 | Module | Procedure | Việc |
 |---|---|---|
 | report | `usp_Report_InboundSchedule` | 6 tập: (1) ngày chốt C; (2) kế hoạch giao theo (ngày, nhà máy, NCC); (3) phiếu nhận ngày ≤ C theo (ngày, nhà máy, NCC); (4) dòng TO liên quan kèm `PlannedShipDate` của đề nghị MATCHED; (5) đề nghị SENT; (6) tổng PO còn lại bản C theo nhà máy. Lọc nhà máy, NL, NCC, loại nguồn; tìm (thoát `% _ [`); phạm vi `@OnlyUserID`; khoảng sai hoặc loại nguồn lạ → 50400 |
+| report | `usp_Report_MaterialConsumption` | 4 tập: (1) ngày chốt C; (2) Movement `WipIssueQtyKg` (MTD) trong khoảng, cộng dòng ngày chốt liền trước `@From` cùng tháng của từng cặp (nhà máy, NL); (3) mọi phiên bản dự báo các tháng trong khoảng; (4) `cfg_Forecast_Selection` các tháng đó. Lọc nhà máy, NL, Category, Nhóm; tìm mã/tên NL (thoát `% _ [`); phạm vi `@OnlyUserID`; khoảng sai → 50400 |
