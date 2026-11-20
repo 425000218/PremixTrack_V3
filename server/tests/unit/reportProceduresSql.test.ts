@@ -12,7 +12,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.sql'));
 describe('SP báo cáo (database/procedures/report/)', () => {
   it('có ít nhất một SP, tên file dạng usp_Report_<HànhĐộng>', () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql', 'usp_Report_PoTracking.sql']));
+    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql', 'usp_Report_PoTracking.sql', 'usp_Report_ForecastMonths.sql', 'usp_Report_ForecastChanges.sql']));
     for (const f of files) expect(f).toMatch(/^usp_Report_[A-Za-z0-9]+\.sql$/);
   });
 
@@ -165,5 +165,59 @@ describe('usp_Report_PoTracking (R5, AC-RPT-05)', () => {
 
   it('không tính tuổi PO, trễ hay phần chưa có lịch trong SQL (G3)', () => {
     expect(text).not.toMatch(/RemainingQtyKg\s*-\s*|PlannedQtyKg\s*-\s*/i);
+  });
+});
+
+describe('usp_Report_ForecastMonths (R4, AC-RPT-04.5)', () => {
+  const raw = readFileSync(path.join(dir, 'usp_Report_ForecastMonths.sql'), 'utf8');
+  const text = code(raw);
+
+  it('chỉ có tham số @OnlyUserID theo M15 mục 4, phạm vi theo mẫu usp_Transfer_List', () => {
+    expect(text).toMatch(/@OnlyUserID\s+INT/);
+    expect(text).not.toMatch(/@(?:From|To|PeriodMonth|FactoryID|MaterialID|Search)\b/);
+    expect(text).toMatch(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = d\.FactoryID/);
+  });
+
+  it('đếm số VersionDate khác nhau theo tháng, tháng mới nhất trước, đọc fact_Demand_Forecast', () => {
+    expect(text).toMatch(/FROM dbo\.fact_Demand_Forecast/);
+    expect(text).toMatch(/COUNT\(DISTINCT d\.VersionDate\)/);
+    expect(text).toMatch(/GROUP BY d\.PeriodMonth/);
+  });
+
+  it('trả đúng 1 tập kết quả (1 chú thích tập)', () => {
+    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(1);
+  });
+});
+
+describe('usp_Report_ForecastChanges (R4, AC-RPT-04)', () => {
+  const raw = readFileSync(path.join(dir, 'usp_Report_ForecastChanges.sql'), 'utf8');
+  const text = code(raw);
+
+  it('đủ tham số theo M15 mục 4', () => {
+    for (const p of ['@PeriodMonth', '@FactoryID', '@MaterialID', '@Search', '@OnlyUserID']) expect(text).toContain(p);
+  });
+
+  it('tháng thiếu hoặc không phải ngày 1 → THROW 50400 (lớp phòng thủ)', () => {
+    expect(text).toMatch(/@PeriodMonth IS NULL OR DAY\(@PeriodMonth\) <> 1\s+THROW 50400/);
+  });
+
+  it('chỉ lấy đúng một tháng, không DATEADD (tháng so bằng, không khoảng)', () => {
+    expect(text.match(/d\.PeriodMonth = @PeriodMonth/g)).toHaveLength(2);
+    expect(text).toMatch(/s\.PeriodMonth = @PeriodMonth/);
+  });
+
+  it('ngày chốt C chỉ lấy từ bộ 5 file (không MASTER, không ERP_API)', () => {
+    expect(text).toMatch(/BatchType IN \(N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER'\)/);
+  });
+
+  it('phạm vi nhà máy theo @OnlyUserID và tìm kiếm thoát \\ % _ [ dùng ESCAPE', () => {
+    expect(text).toMatch(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = f\.FactoryID/);
+    expect(text).toContain("REPLACE(REPLACE(REPLACE(REPLACE(@Search, N'\\', N'\\\\'), N'%', N'\\%'), N'_', N'\\_'), N'[', N'\\[')");
+    expect(text).toMatch(/LIKE @Pattern ESCAPE N'\\'/);
+  });
+
+  it('trả đúng 4 tập kết quả, không tính chênh, % hay chọn phiên bản trong SQL (G3)', () => {
+    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(4);
+    expect(text).not.toMatch(/\bSUM\s*\(|\bLAG\s*\(|\bLEAD\s*\(|ForecastQtyKg\s*-\s*|\bMAX\s*\(\s*\w+\.VersionDate/i);
   });
 });

@@ -234,7 +234,7 @@ describe('AC-SUP-14.24 (Q-118): lần ghi ERP_API không lộ ra nơi đọc l�
     const files = procedureFiles(path.join(root, 'database/procedures'));
     const readers = files.map((f) => ({ f, code: noComments(readFileSync(f, 'utf8')) })).filter(({ code }) => /MAX\(b\.SnapshotDate\)[\s\S]{0,80}FROM dbo\.sys_Import_Batch/i.test(code));
     expect(readers.map(({ f }) => path.basename(f, '.sql')).sort()).toEqual([
-      'usp_DataFreshness_Get', 'usp_Import_GetLatest', 'usp_Report_InboundSchedule', 'usp_Report_MaterialConsumption', 'usp_Transfer_GetByNumber', 'usp_Transfer_List',
+      'usp_DataFreshness_Get', 'usp_Import_GetLatest', 'usp_Report_ForecastChanges', 'usp_Report_InboundSchedule', 'usp_Report_MaterialConsumption', 'usp_Transfer_GetByNumber', 'usp_Transfer_List',
     ]);
     for (const { f, code } of readers) {
       expect(code, f).toMatch(/b\.BatchType IN \(N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER'/);
