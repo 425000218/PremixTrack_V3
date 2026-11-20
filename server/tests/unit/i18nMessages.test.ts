@@ -51,7 +51,7 @@ describe('từ điển VI/EN theo module', () => {
     expect(files).toEqual(
       [
         'audit', 'auth', 'blocks', 'catalog', 'common', 'dashboard', 'dataFreshness', 'deliveryPlans', 'health', 'home',
-        'imports', 'layout', 'position', 'purchaseRequests', 'reports', 'reportsInbound', 'reportsSupplier', 'roles', 'transferRequests', 'transfers', 'users',
+        'imports', 'layout', 'position', 'purchaseRequests', 'reports', 'reportsConsumption', 'reportsInbound', 'reportsSupplier', 'roles', 'transferRequests', 'transfers', 'users',
       ].map((m) => `${m}.ts`),
     );
     for (const [file, mod] of modules) {

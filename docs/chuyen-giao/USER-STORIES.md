@@ -735,7 +735,7 @@ Số liệu R2: phiếu nhận nhà máy BD, nguyên liệu X: NCC A 03/11 4.000
 - **AC-RPT-02.6 (Edge, rỗng):** Given khoảng không có phiếu nhận; When tải; Then trạng thái rỗng "Không có phiếu nhận trong khoảng này"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-74, BR-75, BR-77; BR-18a.
 
-#### US-RPT-03: Theo dõi tiêu hao nguyên liệu sản xuất (R3, BR-78) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
+#### US-RPT-03: Theo dõi tiêu hao nguyên liệu sản xuất (R3, BR-78) · `ĐÃ CÓ` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng hoặc điều phối viên nhà máy, **I want to** xem lượng nguyên liệu sản xuất đã dùng theo ngày, tuần, tháng và so với dự báo tháng, **So that** tôi thấy sớm nhà máy nào dùng nhanh hay chậm hơn dự báo.
 
 Số liệu R3: cặp BD · X, Wip Issue MTD theo ngày chốt: 19/10 82.274 (ngày chốt đầu tiên có trong dữ liệu), 20/10 91.656, 21/10 102.079, 31/10 300.500 (thiếu file 22/10 → 30/10), 01/11 3.000, 02/11 9.000. Dự báo BR-55: tháng 10/2026 300.000 kg, tháng 11/2026 280.000 kg.

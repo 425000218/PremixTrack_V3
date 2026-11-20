@@ -17,6 +17,8 @@ export interface ChartPeriod {
 export interface ChartSeries {
   key: string;
   label: string;
+  /** Vẽ nét đứt (đường dự báo tháng của R3); do API đặt. */
+  dashed?: boolean;
 }
 
 export interface ChartPoint {
