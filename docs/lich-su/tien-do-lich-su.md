@@ -1119,6 +1119,7 @@ Dòng bảng `DONE` chuyển từ `docs/tien-do.md` để giữ file dưới 20 
 - Sự cố máy dev: lệnh `test:db` mẫu (chép rồi xóa `server\.env` bằng đường dẫn tương đối) chạy lại ở thư mục chính đã xóa mất `server/.env` gốc; dựng lại từ `.env.example` + biến `SQLCMD*`, chủ dự án điền login ứng dụng `premixtrack_v3_app`. Lộ ra `.env.example` sai `TRUST_PROXY=0` (server dừng), thiếu `DB_TEST_*`; `COOKIE_SECURE=true` chép từ production làm 3 ca `auth.e2e` hỏng → sửa ở PR tiến độ này. Mẫu lệnh mới dùng đường dẫn tuyệt đối, có chặn.
 - Force-push PR #193 cần chủ dự án tự cho phép trong phiên con (lời chuyển qua điều phối không được chấp nhận); từ đó dặn phiên con merge `dev` vào nhánh thay rebase.
 - Deploy `de4630b` run 44719913787 (chủ dự án cho phép): health UP, CSDL UP, giao diện có. Không cần chạy SQL thêm (migration 011, 7 SP đã ở CSDL dùng chung).
+- Gỡ lần nạp Forecast nhầm #10062 (`Week 50 2026 … 11122026.xlsx`, gán tháng 11/2026, version 11/12/2026): chủ dự án xác nhận nạp nhầm và duyệt; sao lưu `PremixTrack_V3_truoc_go_tuan50.bak`, script bảo trì một lần (một transaction, kiểm đúng lần nạp, 65 dòng, không có lựa chọn file chốt hay lỗi chất lượng trỏ tới; chưa có SP gỡ lần nạp nên không đi qua SP) xóa 65 dòng `fact_Demand_Forecast` và lần nạp, nhật ký #68790 `import.forecast.revert`. Tháng 11 còn 1 phiên bản (06/11); production dùng chung CSDL nên sạch ngay.
 
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (20/11/2026, giữ nguyên văn):
 
