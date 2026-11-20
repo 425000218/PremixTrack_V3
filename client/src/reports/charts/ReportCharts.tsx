@@ -70,7 +70,8 @@ export function TrendLineChart(props: ChartProps) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={rows} accessibilityLayer margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid stroke={CHART_GRID} vertical={false} />
-          <XAxis dataKey="short" stroke={CHART_GRID} {...periodAxis(rows.length)} />
+          {/* padding: điểm đầu, cuối không dính mép khung nên nhãn kỳ ngoài cùng không bị cắt (ít kỳ như 2 ngày chốt). */}
+          <XAxis dataKey="short" stroke={CHART_GRID} padding={{ left: 24, right: 24 }} {...periodAxis(rows.length)} />
           <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} />
           <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
