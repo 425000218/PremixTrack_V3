@@ -106,3 +106,11 @@ Thư mục `report/`, SP chỉ đọc (không transaction), dữ liệu thô, go
 | Module | Procedure | Việc |
 |---|---|---|
 | report | `usp_Report_SupplierReceipts` | 1 tập: từng dòng phiếu nhận `fact_PO_Receipt` trong `[@From, @To]`; lọc nhà máy, NL, NCC; tìm mã/tên NCC và NL (thoát `% _ [`); phạm vi `@OnlyUserID`; khoảng sai → 50400 |
+
+## F10 Báo cáo (M15, bước B2 — R1 Lịch nhập)
+
+Cùng thư mục `report/`, SP chỉ đọc, dữ liệu thô; đặt ngày dự kiến (max(ngày xuất + L, C+1)…), gom kỳ, chênh, tổng ở `server/src/modules/reports/domain/inboundSchedule.ts` (G3). Không migration, không đổi schema.
+
+| Module | Procedure | Việc |
+|---|---|---|
+| report | `usp_Report_InboundSchedule` | 6 tập: (1) ngày chốt C; (2) kế hoạch giao theo (ngày, nhà máy, NCC); (3) phiếu nhận ngày ≤ C theo (ngày, nhà máy, NCC); (4) dòng TO liên quan kèm `PlannedShipDate` của đề nghị MATCHED; (5) đề nghị SENT; (6) tổng PO còn lại bản C theo nhà máy. Lọc nhà máy, NL, NCC, loại nguồn; tìm (thoát `% _ [`); phạm vi `@OnlyUserID`; khoảng sai hoặc loại nguồn lạ → 50400 |

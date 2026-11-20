@@ -76,8 +76,8 @@ describe('AC-RPT-00.7: tham số chung của báo cáo', () => {
   });
 });
 
-describe('M15 bước B1: khung module chưa có đường dẫn báo cáo nào', () => {
-  it('ReportsModule chưa đăng ký controller (B2 → B6 thêm từng báo cáo; không để API trả 501)', () => {
-    expect(REPORT_CONTROLLERS).toEqual([]);
+describe('M15: controller đã đăng ký (mỗi báo cáo B2 → B6 thêm một)', () => {
+  it('mọi controller đăng ký nằm dưới /reports; báo cáo bị cắt thì không đăng ký, không để API trả 501', () => {
+    for (const controller of REPORT_CONTROLLERS) expect(Reflect.getMetadata('path', controller)).toBe('reports');
   });
 });
