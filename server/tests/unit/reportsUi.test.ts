@@ -58,6 +58,7 @@ describe('AC-RPT-00.1: tab của trang Báo cáo', () => {
     expect(page).toMatch(/REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, \(ctx: TabContext\) => ReactNode>> = \{/);
     expect(page).toMatch(/inbound: \(ctx\) => <InboundScheduleTab/);
     expect(page).toMatch(/receipts: \(\) => <SupplierReceiptsTab/);
+    expect(page).toMatch(/consumption: \(\) => <MaterialConsumptionTab/);
     expect(page).toContain('t.reports.page.emptyTitle');
   });
 });

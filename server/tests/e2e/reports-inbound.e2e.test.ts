@@ -18,10 +18,12 @@ import { JwtTokenService } from '../../src/modules/auth/infrastructure/jwt-token
 import { AUTH_USER_REPOSITORY, LOGIN_ATTEMPT_STORE, PASSWORD_HASHER, REFRESH_TOKEN_REPOSITORY, TOKEN_REVOCATION_STORE, TOKEN_SERVICE } from '../../src/modules/auth/ports.js';
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { PO_TRACKING_REPOSITORY } from '../../src/modules/reports/po-tracking.ports.js';
+import { MATERIAL_CONSUMPTION_REPOSITORY } from '../../src/modules/reports/material-consumption.ports.js';
 import { INBOUND_SCHEDULE_REPOSITORY } from '../../src/modules/reports/ports.js';
 import { REPORT_CONTROLLERS, REPORT_SERVICES } from '../../src/modules/reports/reports.module.js';
 import { SUPPLIER_RECEIPTS_REPOSITORY } from '../../src/modules/reports/supplier-receipts.ports.js';
 import { FakeAuthUserRepository, fakeUser, FakeRefreshTokenRepository, RecordingAuditWriter } from '../support/authFakes.js';
+import { FakeMaterialConsumptionRepository } from '../support/materialConsumptionFakes.js';
 import { FakeInboundScheduleRepository, manyDaysInboundData, sampleInboundData } from '../support/reportInboundFakes.js';
 import { FakePoTrackingRepository } from '../support/poTrackingFakes.js';
 import { FakeSupplierReceiptsRepository } from '../support/supplierReceiptsFakes.js';
@@ -67,6 +69,7 @@ beforeAll(async () => {
       { provide: INBOUND_SCHEDULE_REPOSITORY, useValue: repo },
       { provide: SUPPLIER_RECEIPTS_REPOSITORY, useValue: new FakeSupplierReceiptsRepository() }, // REPORT_SERVICES gồm cả R2
       { provide: PO_TRACKING_REPOSITORY, useValue: new FakePoTrackingRepository() }, // REPORT_SERVICES gồm cả R5
+      { provide: MATERIAL_CONSUMPTION_REPOSITORY, useValue: new FakeMaterialConsumptionRepository() }, // REPORT_SERVICES gồm cả R3
       { provide: AUDIT_WRITER, useValue: new RecordingAuditWriter() },
       { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },

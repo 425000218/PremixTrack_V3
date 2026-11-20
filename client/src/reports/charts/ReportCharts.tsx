@@ -21,9 +21,11 @@ const legendText = (value: string) => <span style={{ color: CHART_AXIS }}>{value
  * (13 kỳ ở 375 px); nhãn đầy đủ vẫn ở chú thích khi rê chuột và văn bản thay thế (ChartFrame).
  */
 const TILT_FROM = 7;
+/** Quá `THIN_FROM` kỳ thì hiện cách một nhãn, quá gấp đôi thì cách ba nhãn (kỳ ngày của khoảng dài), để không đè nhau ở 375 px; điểm dữ liệu vẫn đủ. */
+const THIN_FROM = 14;
 function periodAxis(count: number) {
   return count >= TILT_FROM
-    ? { tick: AXIS_TICK, interval: 0, angle: -45, textAnchor: 'end' as const, height: 48, tickMargin: 4 }
+    ? { tick: AXIS_TICK, interval: count > 2 * THIN_FROM ? 3 : count > THIN_FROM ? 1 : 0, angle: -45, textAnchor: 'end' as const, height: 48, tickMargin: 4 }
     : { tick: AXIS_TICK, interval: 0, height: 30 };
 }
 
@@ -60,6 +62,16 @@ export function StackedBarChart(props: ChartProps) {
   );
 }
 
+/**
+ * Màu của chuỗi thứ i: chuỗi nét đứt (đường dự báo, khóa "<khóa chuỗi gốc>:forecast") dùng MÀU của chuỗi gốc để nhìn ra cặp thật và dự báo
+ * của cùng một nhà máy (AC-RPT-03.3); không phân biệt chỉ bằng màu vì nét đứt và chú giải đã ghi tên.
+ */
+function colorOfSeries(series: ChartProps['chart']['series'], i: number): string {
+  const s = series[i];
+  const base = s.dashed ? series.findIndex((o) => o.key === s.key.split(':')[0]) : -1;
+  return seriesColor(base >= 0 ? base : i, s.key);
+}
+
 export function TrendLineChart(props: ChartProps) {
   const { fmt } = useI18n();
   const format = props.formatValue ?? fmt.kg;
@@ -80,9 +92,10 @@ export function TrendLineChart(props: ChartProps) {
               key={s.key}
               dataKey={seriesDataKey(i)}
               name={s.label}
-              stroke={seriesColor(i, s.key)}
+              stroke={colorOfSeries(props.chart.series, i)}
               strokeWidth={2}
-              dot={{ r: 3, fill: seriesColor(i, s.key) }}
+              strokeDasharray={s.dashed ? '6 4' : undefined}
+              dot={s.dashed ? false : { r: 3, fill: colorOfSeries(props.chart.series, i) }}
               connectNulls={false}
               isAnimationActive={false}
             />

@@ -47,11 +47,11 @@ for (const file of files) {
 }
 
 describe('từ điển VI/EN theo module', () => {
-  it('AC-ALL-04.6: có đủ 20 file module (common và 19 module màn hình; reports từ F10, AC-RPT-00.8; mỗi báo cáo một file reports<Tên>.ts, B2 thêm reportsInbound, B3 thêm reportsSupplier), file nào cũng xuất vi và en', () => {
+  it('AC-ALL-04.6: có đủ 20 file module (common và 19 module màn hình; reports từ F10, AC-RPT-00.8; mỗi báo cáo một file reports<Tên>.ts, B2 thêm reportsInbound, B3 thêm reportsSupplier, B4 thêm reportsPo), file nào cũng xuất vi và en', () => {
     expect(files).toEqual(
       [
         'audit', 'auth', 'blocks', 'catalog', 'common', 'dashboard', 'dataFreshness', 'deliveryPlans', 'health', 'home',
-        'imports', 'layout', 'position', 'purchaseRequests', 'reports', 'reportsInbound', 'reportsSupplier', 'roles', 'transferRequests', 'transfers', 'users',
+        'imports', 'layout', 'position', 'purchaseRequests', 'reports', 'reportsConsumption', 'reportsInbound', 'reportsPo', 'reportsSupplier', 'roles', 'transferRequests', 'transfers', 'users',
       ].map((m) => `${m}.ts`),
     );
     for (const [file, mod] of modules) {
