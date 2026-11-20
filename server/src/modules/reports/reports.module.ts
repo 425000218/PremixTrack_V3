@@ -5,21 +5,27 @@
 import { Module, type Provider } from '@nestjs/common';
 import { ReportsInboundController } from './controllers/reports-inbound.controller.js';
 import { SupplierReceiptsController } from './controllers/supplier-receipts.controller.js';
+import { PoTrackingController } from './controllers/po-tracking.controller.js';
+import { PO_TRACKING_REPOSITORY } from './po-tracking.ports.js';
 import { INBOUND_SCHEDULE_REPOSITORY } from './ports.js';
 import { SqlInboundScheduleRepository } from './repositories/sql-inbound-schedule.repository.js';
+import { SqlPoTrackingRepository } from './repositories/sql-po-tracking.repository.js';
 import { SqlSupplierReceiptsRepository } from './repositories/sql-supplier-receipts.repository.js';
+import { GetPoTrackingService } from './services/get-po-tracking.service.js';
 import { GetSupplierReceiptsService } from './services/get-supplier-receipts.service.js';
 import { ListInboundScheduleService } from './services/list-inbound-schedule.service.js';
+import { ListPoSuppliersService } from './services/list-po-suppliers.service.js';
 import { SUPPLIER_RECEIPTS_REPOSITORY } from './supplier-receipts.ports.js';
 
-export const REPORT_SERVICES: Provider[] = [ListInboundScheduleService, GetSupplierReceiptsService];
-export const REPORT_CONTROLLERS = [ReportsInboundController, SupplierReceiptsController];
+export const REPORT_SERVICES: Provider[] = [ListInboundScheduleService, GetSupplierReceiptsService, GetPoTrackingService, ListPoSuppliersService];
+export const REPORT_CONTROLLERS = [ReportsInboundController, SupplierReceiptsController, PoTrackingController];
 
 @Module({
   controllers: REPORT_CONTROLLERS,
   providers: [
     { provide: INBOUND_SCHEDULE_REPOSITORY, useClass: SqlInboundScheduleRepository },
     { provide: SUPPLIER_RECEIPTS_REPOSITORY, useClass: SqlSupplierReceiptsRepository },
+    { provide: PO_TRACKING_REPOSITORY, useClass: SqlPoTrackingRepository },
     ...REPORT_SERVICES,
   ],
 })
