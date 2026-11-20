@@ -7,10 +7,19 @@ import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
 import { TabPanel, Tabs } from '../ui/Tabs';
+import { InboundScheduleTab } from './inbound/InboundScheduleTab';
 import { availableTabs, resolveReportTab, type ReportTabKey } from './reportTabs';
 
-/** Nội dung từng tab đã có. Bước B1: chưa có báo cáo nào. */
-const REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, () => ReactNode>> = {};
+/** Ngữ cảnh trang cho nội dung tab: tab đã có (để liên kết chéo không cụt) và hàm mở một tab. */
+interface TabContext {
+  available: readonly ReportTabKey[];
+  openTab(key: ReportTabKey): void;
+}
+
+/** Nội dung từng tab đã có (B2: Lịch nhập). */
+const REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, (ctx: TabContext) => ReactNode>> = {
+  inbound: (ctx) => <InboundScheduleTab onOpenPoTab={ctx.available.includes('po') ? () => ctx.openTab('po') : undefined} />,
+};
 
 export default function ReportsPage() {
   const { t } = useI18n();
@@ -30,7 +39,7 @@ export default function ReportsPage() {
           <Tabs label={t.reports.page.tabsLabel} idPrefix="reports" active={tab} onChange={(key) => setParams({ tab: key })} tabs={tabs.map((key) => ({ id: key, label: t.reports.page.tab[key] }))} />
           <TabPanel idPrefix="reports" id={tab}>
             {/* key: đổi tab thì bộ lọc, bảng của tab mới bắt đầu lại từ đầu. */}
-            <div key={tab}>{REPORT_TAB_CONTENT[tab]?.()}</div>
+            <div key={tab}>{REPORT_TAB_CONTENT[tab]?.({ available: tabs, openTab: (key) => setParams({ tab: key }) })}</div>
           </TabPanel>
         </>
       )}

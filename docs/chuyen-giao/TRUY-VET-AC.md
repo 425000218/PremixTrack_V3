@@ -606,3 +606,21 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | RPT-00.11 | Danh sách công nghệ dòng 23 | `unit/reportsUi.test.ts` "AC-RPT-00.11" (`React.lazy`, Recharts chỉ trong `reports/charts/`); `unit/uiComponents.test.ts` (phụ thuộc client gồm `recharts` ghim 3.10.1, `react-is`); build: `ReportsPage-*.js` tách riêng | PASS. Ở B1 chưa tab nào dùng biểu đồ nên Recharts bị lược khỏi bản build; đo lại kích thước khi B2 có biểu đồ |
 | RPT-02.3 | BR-77 | `unit/reportsDomain.test.ts` "AC-RPT-02.3" (10 NCC → S01 → S08 + "Khác" 4.000, S08 = S09 giữ S08; ≤ 8 không có "Khác") | PASS domain. Biểu đồ R2: B3 |
 | RPT-01.6, 02.2 (phần kỳ) | BR-74 | `unit/reportsDomain.test.ts` "AC-RPT-01.1, .6", "AC-RPT-02.2" (tuần Thứ 2 → CN, nhãn, kỳ không trọn, tháng, vắt năm, năm nhuận) | PASS phần gom kỳ. Số liệu R1, R2: B2, B3 |
+
+## 20/11/2026: Báo cáo F10, bước B2 R1 "Lịch nhập" (US-RPT-01; Gói module M15; nhánh `feat/b31-bao-cao-lich-nhap-api`)
+
+**Đã code (20/11/2026): SP (PR #192), domain, API `GET /reports/inbound-schedule`, tab "Lịch nhập".** BR: BR-74, BR-75, BR-76; Q-124, Q-128. SP: `usp_Report_InboundSchedule`.
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| RPT-01.1 | BR-76 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.2" (chart bốn phần, PO còn lại 10.000, ngày chốt 18/11); `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.1" (6 tập, đúng cột); trình duyệt 375/768/1536 px, VI/EN, sáng/tối: ô PO còn lại, dòng chú thích ngày chốt, `role="img"` + `aria-label` | PASS. Liên kết "Theo dõi PO" chỉ hiện khi tab đó có (B4) |
+| RPT-01.2 | BR-76, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.2" (T1: 11.500, 10.000, +1.500, 8.000, 19.500, nội bộ 3.000 + 1.500, tổng 24.000, xuất 1.000; T2: 12.000 + 2.500 = 14.500) | PASS |
+| RPT-01.3 | BR-76, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.3" (TO xuất 10/11 và đề nghị 15/11 → 19/11; TO Created P = 24/11 → nhận 26/11, xuất 24/11; SENT 25/11 cùng ngày) | PASS |
+| RPT-01.4 | BR-19a | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.4"; `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.3, AC-RPT-01.4" (SP chỉ trả đề nghị SENT; MATCHED, CANCELLED không vào) | PASS |
+| RPT-01.5 | BR-76, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.5" (A: −500, 500 không dời; B: +2.000) | PASS |
+| RPT-01.6 | BR-74, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.6" (T1 kỳ không trọn, tổng 14.500) | PASS |
+| RPT-01.7 | GV-08 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-00.5, AC-RPT-01.7" (all / 50 / 20 / 10, sắp xếp, chart không đổi khi đổi trang); `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.7"; trình duyệt: cột, lọc, tìm | PASS |
+| RPT-01.8 | Q-128 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.8" (mặc định 16/11 – 13/12, kỳ tuần); trình duyệt: liên kết `/delivery-plans?factoryId=&weekStart=` của dòng NCC kỳ tuần khi có `delivery-plan.view`, không có nút sửa | PASS (liên kết kiểm bằng mã nguồn; chưa bấm thử với tài khoản không có `delivery-plan.view`) |
+| RPT-01.9 | BR-75, G5 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.9" (403 nhà máy ngoài phạm vi, 403 không có nhà máy, `@OnlyUserID` truyền xuống, chỉ dòng BD); `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.9" | PASS |
+| RPT-01.10 | — | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.10"; `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.10" (rỗng: không dòng, không điểm; PO còn lại vẫn có) | PASS |
+| RPT-00.2, .3, .5, .7 (phần API R1) | BR-75, BR-74 | `e2e/reports-inbound.e2e.test.ts` (401, 403 thiếu `report.view`, 400 khoảng sai: from > to, ngày quá 92 / 366, kiểu kỳ lạ, ngày không có thật, pageSize, sort, sourceType, tham số lạ) | PASS cho R1 |

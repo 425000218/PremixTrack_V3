@@ -53,9 +53,10 @@ describe('AC-RPT-00.1: tab của trang Báo cáo', () => {
     expect(tabs.resolveReportTab('inbound', [])).toBeNull();
   });
 
-  it('M15 bước B1: trang chưa đăng ký báo cáo nào nên hiện trạng thái rỗng, không có tab rỗng', () => {
+  it('M15: trang chỉ đăng ký tab của báo cáo đã có (B2: Lịch nhập); chưa có tab nào thì hiện trạng thái rỗng, không có tab rỗng', () => {
     const page = noComments(read('reports/ReportsPage.tsx'));
-    expect(page).toMatch(/REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, \(\) => ReactNode>> = \{\};/);
+    expect(page).toMatch(/REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, \(ctx: TabContext\) => ReactNode>> = \{/);
+    expect(page).toMatch(/inbound: \(ctx\) => <InboundScheduleTab/);
     expect(page).toContain('t.reports.page.emptyTitle');
   });
 });
