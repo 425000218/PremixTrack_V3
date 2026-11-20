@@ -22,11 +22,6 @@ export interface SupplierReceiptRecord {
   ReceivedQtyKg: number | string;
 }
 
-/** Ngày SQL (DATE) → 'YYYY-MM-DD'. */
-function dateOnly(value: Date | string): string {
-  return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
-}
-
 export function toSupplierReceipt(row: SupplierReceiptRecord): SupplierReceipt {
   return {
     receiptNumber: row.ReceiptNumber,
