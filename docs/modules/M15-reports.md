@@ -1,6 +1,6 @@
 # M15 — `reports` (F10 Báo cáo)
 
-Gói module v1.0 (20/11/2026) · **Trạng thái: `PROPOSED`, chờ chủ dự án duyệt PR đặc tả**; chưa có code, SP, migration. Chủ dự án yêu cầu và chốt hướng ngày 20/11/2026: nhóm "Báo cáo" trên thanh bên, một trang `/reports` có tab cho từng báo cáo; mã quyền mới `report.view` (ADMIN, PLANNER, VIEWER, FACTORY; phạm vi `ASSIGNED` áp ở server); biểu đồ Recharts; làm đủ 5 báo cáo trước đóng băng code 27/11/2026, xếp ưu tiên để cắt được nếu trễ; không xuất Excel, không gửi email, không lịch tự động, không JRP, không gom chuyến (G6). Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 10, ghi chú 20/11/2026).
+Gói module v1.0 (20/11/2026) · **Trạng thái: `CONFIRMED`, chủ dự án duyệt 20/11/2026 ("Duyệt theo đề xuất", qua phiên điều phối)**, gồm US-RPT-00 → 05, BR-74 → BR-80, Q-124 → Q-129 theo đề xuất; chưa có code, SP, migration. Chủ dự án yêu cầu và chốt hướng ngày 20/11/2026: nhóm "Báo cáo" trên thanh bên, một trang `/reports` có tab cho từng báo cáo; mã quyền mới `report.view` (ADMIN, PLANNER, VIEWER, FACTORY; phạm vi `ASSIGNED` áp ở server); biểu đồ Recharts; làm đủ 5 báo cáo trước đóng băng code 27/11/2026, xếp ưu tiên để cắt được nếu trễ; không xuất Excel, không gửi email, không lịch tự động, không JRP, không gom chuyến (G6). Chức năng bổ sung ngoài đặc tả 1.3 (đặc tả mục 10, ghi chú 20/11/2026).
 
 Năm báo cáo (tab), theo thứ tự hiện trên trang:
 
@@ -81,11 +81,11 @@ Bảy đường dẫn `GET` ở mục 3, có Bearer, `x-permission: report.view`
 ## 10. Phụ thuộc
 `auth` (Guard, phạm vi), `position` (export `dailyMovement`, `forecastSelection`, `poAge` từ `domain/`; chỉ import `domain/`, đúng quy tắc README mục 3), `master-data` (`usp_Config_Get`: `TransferLeadDays`, `PoLateMonths`, `PoAgeReference`). Phụ thuộc dữ liệu (qua SP, không import mã): `import`, `delivery-plan`, `transfer`, `transfer-request`. Không module nào import `reports`, giữ DAG không vòng.
 
-**Sẵn sàng code: CHƯA ĐẠT** — chờ chủ dự án duyệt US-RPT-00 → 05, BR-74 → BR-80 và gói này, trả lời Q-124 → Q-129 (đều có đề xuất mặc định; Q-125 chỉ chặn R4), giảng viên duyệt dòng Recharts nếu cần (`DANH-SACH-CONG-NGHE-XIN-DUYET.md` dòng 23), chủ dự án chạy migration 011 trước bước API của B1.
+**Sẵn sàng code: ĐẠT về tài liệu** (chủ dự án duyệt US-RPT-00 → 05, BR-74 → BR-80, gói này và Q-124 → Q-129 ngày 20/11/2026, "Duyệt theo đề xuất"; không còn câu hỏi chặn, kể cả R4 vì Q-125 đã chốt ngoại lệ). Còn lại: giảng viên duyệt dòng Recharts (`DANH-SACH-CONG-NGHE-XIN-DUYET.md` dòng 23, không chặn: có rollback); chủ dự án chạy migration 011 trước khi merge bước B1 (mã quyền phải có trong CSDL), và chạy từng SP `usp_Report_*` trước PR API của báo cáo đó.
 
 ### 10.1. Thứ tự làm, chia bước giao phiên con
 
-Ưu tiên cắt khi trễ (cắt từ cuối): **R1 → R2 → R5 → R3 → R4**. Lý do: R1 là yêu cầu chính của chủ dự án; R2 đơn giản, dùng chung khung gom kỳ; R5 dùng lại gần hết domain BR-19c; R3 phức tạp hơn vì tách MTD và chọn dự báo; R4 còn câu hỏi non-goal (Q-125).
+Ưu tiên cắt khi trễ (cắt từ cuối): **R1 → R2 → R5 → R3 → R4**. Lý do: R1 là yêu cầu chính của chủ dự án; R2 đơn giản, dùng chung khung gom kỳ; R5 dùng lại gần hết domain BR-19c; R3 phức tạp hơn vì tách MTD và chọn dự báo; R4 là ngoại lệ non-goal (Q-125, đã chốt) nên đứng cuối.
 
 | Bước | Nội dung | Phụ thuộc | PR | Ước lượng |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Bảy đường dẫn `GET` ở mục 3, có Bearer, `x-permission: report.view`
 | B3 | R2: `usp_Report_SupplierReceipts` → API → tab "Nhập theo NCC" | B1 | 2 PR | 0,5 ngày |
 | B4 | R5: `usp_Report_PoTracking` → hai API → tab "Theo dõi PO" | B1 | 2 PR | 0,75 ngày |
 | B5 | R3: `usp_Report_MaterialConsumption` → API → tab "Tiêu hao" | B1 | 2 PR | 1 ngày |
-| B6 | R4: `usp_Report_ForecastMonths`, `usp_Report_ForecastChanges` → API → tab "Biến động dự báo" | B1, Q-125 | 2 PR | 0,5 ngày |
+| B6 | R4: `usp_Report_ForecastMonths`, `usp_Report_ForecastChanges` → API → tab "Biến động dự báo" | B1 (Q-125 đã chốt) | 2 PR | 0,5 ngày |
 
 Tổng khoảng 4,25 ngày công trên 7 ngày lịch (21/11 → 27/11/2026). B2 → B6 độc lập sau B1 (file riêng: SP, domain, controller, service, thành phần tab, file chữ `client/src/i18n/messages/reports<Tên>.ts`); chỗ chung chỉ là một dòng đăng ký ở `reports.module.ts` và danh sách tab, nên chạy **hai luồng song song** (B2 → B4 → B6 và B3 → B5), merge lần lượt. Một báo cáo bị cắt thì không merge PR của nó, tab không hiện; không để tab rỗng hay API trả 501.
 
@@ -105,7 +105,7 @@ Tổng khoảng 4,25 ngày công trên 7 ngày lịch (21/11 → 27/11/2026). B2
 | Chủ dự án phải duyệt và chạy SQL cho 6 SP, 1 migration | Chờ, dồn việc cuối tuần | Gom SP của hai báo cáo cùng luồng vào một lần chạy; SP chỉ đọc, `test:db` không ghi |
 | Recharts chưa được giảng viên duyệt | Phải gỡ biểu đồ | Thành phần bọc một chỗ; bảng là nguồn chính (rollback ở danh sách công nghệ dòng 23) |
 | Kích thước gói tăng | Trang đầu tải chậm | `React.lazy` cho trang Báo cáo, đo ở AC-RPT-00.11 |
-| Bảng màu biểu đồ đụng quy tắc ba màu thương hiệu (Q-060) | Phải đổi màu cuối giờ | Chốt Q-126 ở PR này; màu chỉ ở `brand.css`, đổi một chỗ |
+| Bảng màu biểu đồ đụng quy tắc ba màu thương hiệu (Q-060) | Phải đổi màu cuối giờ | Q-126 đã chốt; màu chỉ ở `brand.css`, chủ dự án duyệt ảnh ở B1 |
 | R3 tách MTD sai ở biên tháng, ngày đầu khoảng | Số tiêu hao sai | Dùng lại `dailyMovement` đã có test; AC-RPT-03.2 → .4 có đáp án |
-| R4 vướng non-goal | R4 bị bỏ | Xếp cuối thứ tự ưu tiên; chờ Q-125 |
+| R4 là ngoại lệ non-goal | Giảng viên có thể hỏi | Q-125 đã chốt, ghi chú ở đặc tả 2.3; R4 xếp cuối nên cắt được |
 | Dữ liệu demo ngắn (Movement, phiếu nhận, PO 19/10 → 18/11/2026; kế hoạch giao 09/11/2026 → 02/01/2027; Forecast 4 tháng, 12 phiên bản; 69 TO; chỉ 5 đề nghị điều chuyển, không có SENT) | Biểu đồ demo thưa, R1 không có dòng đề nghị SENT | Mặc định khoảng vừa với dữ liệu demo; test domain dùng số liệu mẫu trong AC, không dựa dữ liệu demo |

@@ -438,7 +438,7 @@ Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`). Bước kiể
 
 ## 15. UF-20 Xem báo cáo (US-RPT-00 → US-RPT-05; BR-74 → BR-80)
 
-Đề xuất 20/11/2026, chờ chủ dự án duyệt (Gói module M15). Luồng chỉ đọc, không có bước ghi; năm tab dùng chung một luồng, chỉ khác bộ lọc riêng.
+Chủ dự án duyệt 20/11/2026 (Gói module M15), chưa code. Luồng chỉ đọc, không có bước ghi; năm tab dùng chung một luồng, chỉ khác bộ lọc riêng.
 
 ```mermaid
 flowchart TD

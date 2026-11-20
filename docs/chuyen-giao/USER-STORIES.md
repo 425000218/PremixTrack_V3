@@ -1,6 +1,6 @@
 # User Stories và Acceptance Criteria — PremixTrack V3 (bước 3 của quy trình 6 bước)
 
-Phiên bản: 1.8 (20/11/2026: thêm phân hệ 5 Báo cáo, US-RPT-00 → US-RPT-05, `PROPOSED`, chờ chủ dự án duyệt) · 1.7 (20/11/2026: thêm AC-LAY-02.7 → .10, sửa AC-LAY-02.6, chủ dự án duyệt 20/11/2026) · 1.6 (19/11/2026: thêm US-SUP-15, chủ dự án duyệt 19/11/2026) · 1.5 (18/11/2026: thêm US-SUP-14, chủ dự án duyệt 18/11/2026) · 1.4 (03/11/2026: thêm US-ALL-06, US-ALL-07, Q-060) · 1.3 (01/11/2026: thêm US-ALL-04, US-ALL-05, Q-059) · 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
+Phiên bản: 1.8 (20/11/2026: thêm phân hệ 5 Báo cáo, US-RPT-00 → US-RPT-05, `CONFIRMED`, chủ dự án duyệt 20/11/2026 "Duyệt theo đề xuất") · 1.7 (20/11/2026: thêm AC-LAY-02.7 → .10, sửa AC-LAY-02.6, chủ dự án duyệt 20/11/2026) · 1.6 (19/11/2026: thêm US-SUP-15, chủ dự án duyệt 19/11/2026) · 1.5 (18/11/2026: thêm US-SUP-14, chủ dự án duyệt 18/11/2026) · 1.4 (03/11/2026: thêm US-ALL-06, US-ALL-07, Q-060) · 1.3 (01/11/2026: thêm US-ALL-04, US-ALL-05, Q-059) · 1.2 (26/10/2026: WP3, thêm bảng truy vết `TRUY-VET-AC.md`, chốt Q-017 → Q-019 và mặc định BR-49 → BR-51) · 1.1 (25/10/2026) · Chủ dự án chốt Q1 → Q16 ngày 25/10/2026 (mục VI).
 Nguồn: bản nháp 1.0 của chủ dự án (`docs/MOCK_DT/USER-STORIES.md`, 15 story) đã rà theo đặc tả, `docs/domain/business-rules.md`, ma trận quyền và schema hiện có; thêm story còn thiếu; đổi mã AC.
 Đây là **nguồn chính thức cho bước 3** (User Story, AC). Quy tắc nghiệp vụ vẫn ở `docs/domain/business-rules.md` (mã `BR-xx`) và đặc tả `DAC-TA-NGHIEP-VU-PREMIXTRACK.md`; file này không chép lại quy tắc, chỉ dẫn mã.
 
@@ -687,11 +687,11 @@ Nguồn: đặc tả 5.5; AC-05.01 → AC-05.04. Bỏ khỏi bản nháp: "tiế
 
 ### PHÂN HỆ 5: BÁO CÁO (mọi vai trò có `report.view`; F10, Gói module M15)
 
-Chủ dự án yêu cầu và chốt hướng ngày 20/11/2026: nhóm "Báo cáo" trên thanh bên, trang `/reports` năm tab, mã quyền mới `report.view` (ADMIN, PLANNER, FACTORY, VIEWER), biểu đồ Recharts. Toàn bộ story dưới đây `CHƯA LÀM` · `PROPOSED` (chờ chủ dự án duyệt PR đặc tả). Quy tắc: BR-74 → BR-80. Câu hỏi: Q-124 → Q-129. Không xuất Excel, không gửi email, không lịch tự động (G6).
+Chủ dự án yêu cầu và chốt hướng ngày 20/11/2026: nhóm "Báo cáo" trên thanh bên, trang `/reports` năm tab, mã quyền mới `report.view` (ADMIN, PLANNER, FACTORY, VIEWER), biểu đồ Recharts. Toàn bộ story dưới đây `CHƯA LÀM` · `CONFIRMED` (**chủ dự án duyệt 20/11/2026**: "Duyệt theo đề xuất", gồm Q-124 → Q-129 theo đề xuất). Quy tắc: BR-74 → BR-80. Câu hỏi: Q-124 → Q-129. Không xuất Excel, không gửi email, không lịch tự động (G6).
 
 Số liệu mẫu dùng chung (đáp án tính tay cho test domain, G4): ngày chốt mới nhất C = 18/11/2026 (Thứ 4), hôm nay = 19/11/2026, `TransferLeadDays` L = 2, `PoLateMonths` = 3, `PoAgeReference` = `SNAPSHOT`. Nhà máy BD, DN, LA; nguyên liệu X, Y; NCC A, B. Tuần 16/11 – 22/11 gọi là T1, tuần 23/11 – 29/11 là T2. Số trong AC viết kiểu văn bản (4.500 = bốn nghìn năm trăm kg); màn hình hiện theo bộ định dạng chung `fmt` (đặc tả mục 9).
 
-#### US-RPT-00: Trang Báo cáo, quyền và phần dùng chung (F10, bước B1) · `CHƯA LÀM` · `PROPOSED`
+#### US-RPT-00: Trang Báo cáo, quyền và phần dùng chung (F10, bước B1) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người dùng có quyền xem báo cáo, **I want to** mở một trang Báo cáo có các tab theo từng chủ đề, **So that** tôi xem số liệu tổng hợp ở một chỗ mà không phải ghép tay từ nhiều màn hình.
 - **AC-RPT-00.1 (Happy, BR-75):** Given người có `report.view`; When đăng nhập; Then thanh bên có nhóm "Báo cáo" (EN "Reports") với mục "Báo cáo" mở `/reports`, Ctrl K tìm được; trang có năm tab theo thứ tự "Lịch nhập", "Nhập theo NCC", "Tiêu hao", "Biến động dự báo", "Theo dõi PO"; tab đang chọn ghi vào URL (`?tab=inbound|receipts|consumption|forecast|po`, như trang Danh mục), tab lạ hoặc thiếu thì mở "Lịch nhập".
 - **AC-RPT-00.2 (Security, BR-75, G5):** Given người không có `report.view`; When xem thanh bên, mở thẳng `/reports` hoặc gọi `GET /api/v1/reports/*`; Then không có nhóm "Báo cáo", trang hiện "không có quyền" và không gọi API dữ liệu, API trả 403; chưa đăng nhập → 401.
@@ -705,7 +705,7 @@ Số liệu mẫu dùng chung (đáp án tính tay cho test domain, G4): ngày c
 - **AC-RPT-00.10 (Rule, G3):** Given mã giao diện của trang Báo cáo; When quét mã nguồn; Then giao diện không cộng, trừ, chia số liệu: tổng, chênh, %, nhãn kỳ, chuỗi "Khác", tóm tắt đều đến từ API; SP `usp_Report_*` không có công thức nghiệp vụ (test SQL tĩnh như các SP khác).
 - **AC-RPT-00.11 (Happy, tải chậm):** Given trang khác ngoài Báo cáo; When build giao diện; Then Recharts nằm trong phần tải riêng của trang Báo cáo (`React.lazy`), gói của trang đăng nhập và Tổng quan không chứa Recharts.
 
-#### US-RPT-01: Lịch nhập tổng thể của nhà máy (R1, BR-76) · `CHƯA LÀM` · `PROPOSED`
+#### US-RPT-01: Lịch nhập tổng thể của nhà máy (R1, BR-76) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng hoặc điều phối viên nhà máy, **I want to** xem trong một bảng lượng hàng sẽ về và đã về của từng nhà máy theo ngày, tuần hoặc tháng, gồm cả hàng từ NCC và hàng điều chuyển nội bộ, **So that** tôi biết tuần nào nhà máy nhận nhiều, tuần nào trống để sắp kho và nhân lực.
 
 Số liệu R1 (thêm vào số liệu mẫu chung): nhà máy BD. Kế hoạch giao NCC A: 17/11 10.000, 20/11 8.000, 24/11 12.000. Phiếu nhận: NCC A 17/11 9.500; NCC B 18/11 2.000 (không có kế hoạch). TO DN → BD đã nhận 18/11 3.000; TO DN → BD đã xuất 18/11 1.500, chưa nhận. TO BD → LA đã xuất 17/11 1.000. Đề nghị điều chuyển SENT DN → BD 2.500, ngày cần 25/11. PO Pending bản 18/11 của BD còn lại tổng 10.000.
@@ -722,7 +722,7 @@ Số liệu R1 (thêm vào số liệu mẫu chung): nhà máy BD. Kế hoạch 
 - **AC-RPT-01.10 (Edge, rỗng):** Given khoảng không có kế hoạch, phiếu, TO hay đề nghị nào; When tải; Then trạng thái rỗng "Không có lịch nhập trong khoảng này", ô PO còn lại vẫn hiện; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-74 → BR-76; BR-19a, BR-20, BR-69; Q-124, Q-128, Q-129.
 
-#### US-RPT-02: Theo dõi nhập nguyên liệu theo nhà cung cấp (R2, BR-77) · `CHƯA LÀM` · `PROPOSED`
+#### US-RPT-02: Theo dõi nhập nguyên liệu theo nhà cung cấp (R2, BR-77) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng, **I want to** xem lượng nguyên liệu đã nhận từ từng NCC theo tuần hoặc tháng, **So that** tôi đánh giá NCC nào giao nhiều, giao đều hay giao dồn.
 
 Số liệu R2: phiếu nhận nhà máy BD, nguyên liệu X: NCC A 03/11 4.000 (phiếu R1); NCC A 17/11 5.000 (R2) và 4.500 (R3); NCC B 18/11 2.000 (R4).
@@ -735,7 +735,7 @@ Số liệu R2: phiếu nhận nhà máy BD, nguyên liệu X: NCC A 03/11 4.000
 - **AC-RPT-02.6 (Edge, rỗng):** Given khoảng không có phiếu nhận; When tải; Then trạng thái rỗng "Không có phiếu nhận trong khoảng này"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-74, BR-75, BR-77; BR-18a.
 
-#### US-RPT-03: Theo dõi tiêu hao nguyên liệu sản xuất (R3, BR-78) · `CHƯA LÀM` · `PROPOSED`
+#### US-RPT-03: Theo dõi tiêu hao nguyên liệu sản xuất (R3, BR-78) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng hoặc điều phối viên nhà máy, **I want to** xem lượng nguyên liệu sản xuất đã dùng theo ngày, tuần, tháng và so với dự báo tháng, **So that** tôi thấy sớm nhà máy nào dùng nhanh hay chậm hơn dự báo.
 
 Số liệu R3: cặp BD · X, Wip Issue MTD theo ngày chốt: 19/10 82.274 (ngày chốt đầu tiên có trong dữ liệu), 20/10 91.656, 21/10 102.079, 31/10 300.500 (thiếu file 22/10 → 30/10), 01/11 3.000, 02/11 9.000. Dự báo BR-55: tháng 10/2026 300.000 kg, tháng 11/2026 280.000 kg.
@@ -750,7 +750,7 @@ Số liệu R3: cặp BD · X, Wip Issue MTD theo ngày chốt: 19/10 82.274 (ng
 - **AC-RPT-03.8 (Edge, rỗng):** Given khoảng không có dòng Movement; Then trạng thái rỗng "Chưa có số tiêu hao trong khoảng này, hãy nạp file Movement"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-06, BR-15a, BR-37, BR-55, BR-74, BR-75, BR-78; Q-017, Q-127.
 
-#### US-RPT-04: Theo dõi biến động dự báo qua các phiên bản (R4, BR-79) · `CHƯA LÀM` · `PROPOSED` (ngoại lệ non-goal chờ chủ dự án xác nhận, Q-125)
+#### US-RPT-04: Theo dõi biến động dự báo qua các phiên bản (R4, BR-79) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026) (ngoại lệ non-goal đã duyệt, Q-125)
 **As a** người điều phối cung ứng hoặc cấp quản lý, **I want to** xem dự báo của một tháng thay đổi thế nào qua các lần lập file, **So that** tôi biết dự báo tháng đó ổn định hay bị sửa nhiều để cân nhắc khi đặt hàng.
 
 Số liệu R4: tháng 11/2026 có ba phiên bản 01/10 (mọi nhà máy), 15/10 (file riêng BD, BR-56), 01/11 (mọi nhà máy). BD · X: 1.000, 1.200, 900. LA · X: 01/10 500, 01/11 600. BD · Y: 01/10 400, 15/10 400, 01/11 không có dòng. Không có lựa chọn file chốt.
@@ -764,7 +764,7 @@ Số liệu R4: tháng 11/2026 có ba phiên bản 01/10 (mọi nhà máy), 15/1
 - **AC-RPT-04.7 (Edge, rỗng):** Given tháng không có dự báo hoặc chưa nạp Forecast; Then trạng thái rỗng "Chưa có dự báo cho tháng này, hãy nạp file Forecast"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-55, BR-56, BR-74, BR-75, BR-79; US-SUP-11; Q-125.
 
-#### US-RPT-05: Theo dõi PO còn lại, tuổi PO và PO trễ (R5, BR-80) · `CHƯA LÀM` · `PROPOSED`
+#### US-RPT-05: Theo dõi PO còn lại, tuổi PO và PO trễ (R5, BR-80) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng, **I want to** xem PO còn lại theo NCC, PO nào đã quá lâu chưa giao xong và phần còn lại nào chưa có lịch giao, **So that** tôi đôn đốc đúng NCC và lên lịch cho phần còn thiếu.
 
 Số liệu R5 (bản PO Pending ngày chốt S = 18/11/2026): P1 NCC A, BD · X, ngày tạo 10/08/2026, còn lại 5.000, kế hoạch giao sau S 2.000. P2 NCC A, BD · Y, ngày tạo 18/08/2026, còn lại 1.000, không có kế hoạch. P3 NCC B, LA · X, ngày tạo 19/08/2026, còn lại 4.000, kế hoạch sau S 6.000. P4 NCC B, còn lại 0. Kế hoạch 18/11 (không sau S) của P1: 3.000. Tổng còn lại các bản: 16/11 12.000, 18/11 10.000 (thiếu file PO 17/11).
@@ -811,7 +811,7 @@ Truy vết từng AC → BR → test: `TRUY-VET-AC.md` (WP3).
 | LOC-04, VIE-03 (TO) | TO | `transfer.view` | Đã có (PR #8) |
 | VIE-01 | F05 Bảng điều khiển | `dashboard.view` | 7 |
 | VIE-02, VIE-03 | F04, F06, F07 chỉ đọc | `position.view`, `block.view`, `delivery-plan.view` | 6, 8, 10 |
-| RPT-00 → RPT-05 (đề xuất 20/11/2026) | F10 Báo cáo (Gói module M15) | `report.view` (mã mới, ADMIN, PLANNER, FACTORY, VIEWER) | M15 bước B1 → B6, trước đóng băng code 27/11/2026 |
+| RPT-00 → RPT-05 (duyệt 20/11/2026) | F10 Báo cáo (Gói module M15) | `report.view` (mã mới, ADMIN, PLANNER, FACTORY, VIEWER) | M15 bước B1 → B6, trước đóng băng code 27/11/2026 |
 
 ## V. Kiểm tra theo chuẩn của PDF "6 bước"
 
