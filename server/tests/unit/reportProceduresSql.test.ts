@@ -12,7 +12,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.sql'));
 describe('SP báo cáo (database/procedures/report/)', () => {
   it('có ít nhất một SP, tên file dạng usp_Report_<HànhĐộng>', () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql']));
+    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql']));
     for (const f of files) expect(f).toMatch(/^usp_Report_[A-Za-z0-9]+\.sql$/);
   });
 
@@ -98,5 +98,34 @@ describe('usp_Report_SupplierReceipts (R2, AC-RPT-02)', () => {
 
   it('không GROUP BY, không SUM: một dòng mỗi phiếu nhận (gom kỳ ở domain)', () => {
     expect(text).not.toMatch(/\bGROUP\s+BY\b|\bSUM\s*\(/i);
+  });
+});
+
+describe('usp_Report_MaterialConsumption (R3, AC-RPT-03)', () => {
+  const raw = readFileSync(path.join(dir, 'usp_Report_MaterialConsumption.sql'), 'utf8');
+  const text = code(raw);
+
+  it('đủ tham số theo M15 mục 4', () => {
+    for (const p of ['@From', '@To', '@FactoryID', '@MaterialID', '@Category', '@MaterialGroup', '@Search', '@OnlyUserID']) expect(text).toContain(p);
+  });
+
+  it('AC-RPT-03.4: lấy thêm dòng Movement ngày chốt liền trước @From cùng tháng, riêng từng cặp (nhà máy, nguyên liệu)', () => {
+    expect(text).toMatch(/MAX\(p\.SnapshotDate\)[\s\S]*p\.FactoryID = v\.FactoryID AND p\.MaterialID = v\.MaterialID[\s\S]*p\.SnapshotDate < @From/);
+    expect(text).toMatch(/YEAR\(p\.SnapshotDate\) = YEAR\(@From\) AND MONTH\(p\.SnapshotDate\) = MONTH\(@From\)/);
+  });
+
+  it('phạm vi nhà máy theo @OnlyUserID (mẫu usp_Transfer_List) và tìm kiếm thoát \\ % _ [', () => {
+    expect(text).toMatch(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = f\.FactoryID/);
+    expect(text).toContain("REPLACE(REPLACE(REPLACE(REPLACE(@Search, N'\\', N'\\\\'), N'%', N'\\%'), N'_', N'\\_'), N'[', N'\\[')");
+    expect(text).toMatch(/LIKE @Pattern ESCAPE N'\\'/);
+  });
+
+  it('ngày chốt C chỉ lấy từ bộ 5 file (không MASTER, không ERP_API)', () => {
+    expect(text).toMatch(/BatchType IN \(N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER'\)/);
+  });
+
+  it('trả đúng 4 tập kết quả, không tính tiêu hao hay % trong SQL (G3)', () => {
+    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(4);
+    expect(text).not.toMatch(/\bSUM\s*\(|\bGROUP\s+BY\b|\bLAG\s*\(|\bLEAD\s*\(/i);
   });
 });
