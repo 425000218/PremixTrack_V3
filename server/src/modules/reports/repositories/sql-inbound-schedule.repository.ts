@@ -15,6 +15,14 @@ export function dateOnly(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   return typeof value === 'string' ? value.slice(0, 10) : (value as Date).toISOString().slice(0, 10);
 }
+/**
+ * Ngày chốt mới nhất C của bộ 5 file (`usp_DataFreshness_Get`, cột `LatestSnapshotDate`): cùng nguồn với ngày "Dữ liệu đến" ở thanh trên cùng.
+ * Dùng chung R1, R2 (và các báo cáo sau) để mọi tab có cùng một C; null = chưa nạp gì.
+ */
+export async function readLatestSnapshotDate(procedures: ProcedureService): Promise<string | null> {
+  const rows = await procedures.query<Record<string, unknown>>('usp_DataFreshness_Get');
+  return dateOnly(rows[0]?.LatestSnapshotDate);
+}
 const dateRequired = (v: unknown) => dateOnly(v) ?? '';
 
 const factory = (r: Raw, prefix = ''): FactoryRef => ({
@@ -79,9 +87,8 @@ export class SqlInboundScheduleRepository implements InboundScheduleRepository {
     };
   }
 
-  async latestSnapshotDate(): Promise<string | null> {
-    const rows = await this.procedures.query<Raw>('usp_DataFreshness_Get');
-    return dateOnly(rows[0]?.LatestSnapshotDate);
+  latestSnapshotDate(): Promise<string | null> {
+    return readLatestSnapshotDate(this.procedures);
   }
 
   async transferLeadDays(): Promise<number> {

@@ -7,6 +7,8 @@ export type ReportGranularity = 'day' | 'week' | 'month';
 export interface ChartPeriod {
   key: string;
   label: string;
+  /** Nhãn ngắn của trục (tuần: ngày đầu kỳ, tháng: MM/yyyy) do API tính; nhãn đầy đủ `label` ở chú thích và văn bản thay thế. */
+  shortLabel: string;
   start: string;
   end: string;
   partial: boolean;
@@ -37,7 +39,7 @@ export interface ReportChartData {
 }
 
 /** Một hàng của Recharts: một kỳ, mỗi chuỗi một cột `s<i>` (khóa an toàn, không phụ thuộc mã NCC có ký tự lạ). */
-export type ChartRow = { period: string; label: string; partial: boolean } & Record<string, number | string | boolean | undefined>;
+export type ChartRow = { period: string; label: string; short: string; partial: boolean } & Record<string, number | string | boolean | undefined>;
 
 /** Khóa dữ liệu của chuỗi thứ `index` trong hàng Recharts. */
 export const seriesDataKey = (index: number) => `s${index}`;
@@ -48,7 +50,7 @@ export const seriesDataKey = (index: number) => `s${index}`;
  */
 export function toChartRows(chart: Pick<ReportChartData, 'periods' | 'series' | 'points'>): ChartRow[] {
   const index = new Map(chart.series.map((s, i) => [s.key, i]));
-  const rows = new Map<string, ChartRow>(chart.periods.map((p) => [p.key, { period: p.key, label: p.label, partial: p.partial }]));
+  const rows = new Map<string, ChartRow>(chart.periods.map((p) => [p.key, { period: p.key, label: p.label, short: p.shortLabel, partial: p.partial }]));
   for (const point of chart.points) {
     const row = rows.get(point.period);
     const i = index.get(point.series);

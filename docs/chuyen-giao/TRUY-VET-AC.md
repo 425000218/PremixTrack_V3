@@ -624,3 +624,13 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | RPT-01.9 | BR-75, G5 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.9" (403 nhà máy ngoài phạm vi, 403 không có nhà máy, `@OnlyUserID` truyền xuống, chỉ dòng BD); `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.9" | PASS |
 | RPT-01.10 | — | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.10"; `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.10" (rỗng: không dòng, không điểm; PO còn lại vẫn có) | PASS |
 | RPT-00.2, .3, .5, .7 (phần API R1) | BR-75, BR-74 | `e2e/reports-inbound.e2e.test.ts` (401, 403 thiếu `report.view`, 400 khoảng sai: from > to, ngày quá 92 / 366, kiểu kỳ lạ, ngày không có thật, pageSize, sort, sourceType, tham số lạ) | PASS cho R1 |
+
+## 20/11/2026: Báo cáo F10, bước B3 R2 "Nhập theo NCC" (US-RPT-02; nhánh `feat/b32-bao-cao-nhap-ncc-api`)
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| RPT-02.1, 02.2 | BR-74, BR-77 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.2" (tuần 02/11 A 4.000 kg 1 phiếu; tuần 16/11 A 9.500 kg 2 phiếu, B 2.000 kg 1 phiếu; tháng 11: A 13.500 kg 3 phiếu); `e2e/report-supplier-receipts.e2e.test.ts` "AC-RPT-02.1", "AC-RPT-02.2"; `db/reportSupplierReceipts.db.test.ts` "AC-RPT-02.1", ".2" (SP trả từng phiếu, khoảng hai đầu) | PASS (domain, e2e, test:db chủ dự án chạy 354 PASS). Trình duyệt 375, 768, 1536 px × VI, EN × sáng, tối: không cuộn ngang, biểu đồ có `role="img"` |
+| RPT-02.3 (biểu đồ) | BR-77 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.3" (9 chuỗi, "Khác" 4.000, bảng đủ 10 NCC) | PASS |
+| RPT-02.4 | GV-08, Q-124, Q-128 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.4" (mặc định 28/09 – 18/11 khi C = 18/11; sắp xếp); `e2e/report-supplier-receipts.e2e.test.ts` "AC-RPT-02.4", "AC-RPT-00.5" (lọc, tìm, sắp xếp, all / 50 / 20 / 10, chart không đổi khi đổi trang), "AC-RPT-00.7" (400); `db/…` "AC-RPT-02.4" (thoát % _ [) | PASS |
+| RPT-02.5 | BR-75, G5 | `e2e/report-supplier-receipts.e2e.test.ts` "AC-RPT-02.5" (FACTORY BD chỉ thấy BD, DN → 403, không gán nhà máy → 403); `db/…` "AC-RPT-02.5" (`@OnlyUserID`) | PASS |
+| RPT-02.6 | AC-RPT-00.6 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.6"; `e2e/…` "AC-RPT-02.6"; `db/…` "AC-RPT-02.6"; giao diện: không vẽ khung biểu đồ khi `hasChartData` sai, bảng "Không có phiếu nhận trong khoảng này" | PASS |

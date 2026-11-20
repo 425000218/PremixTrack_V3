@@ -16,6 +16,17 @@ const LEGEND_STYLE = { fontSize: 12, color: CHART_AXIS };
 /** Chữ chú giải màu trục (đủ tương phản cả hai chủ đề), không lấy màu chuỗi; thứ tự giữ theo API (itemSorter null), "Khác" ở cuối. */
 const legendText = (value: string) => <span style={{ color: CHART_AXIS }}>{value}</span>;
 
+/**
+ * Trục ngang: nhãn NGẮN của từng kỳ (`short` do API tính), hiện đủ mọi kỳ (interval 0). Từ `TILT_FROM` kỳ trở lên nghiêng nhãn 45° để không đè nhau ở khung hẹp
+ * (13 kỳ ở 375 px); nhãn đầy đủ vẫn ở chú thích khi rê chuột và văn bản thay thế (ChartFrame).
+ */
+const TILT_FROM = 7;
+function periodAxis(count: number) {
+  return count >= TILT_FROM
+    ? { tick: AXIS_TICK, interval: 0, angle: -45, textAnchor: 'end' as const, height: 48, tickMargin: 4 }
+    : { tick: AXIS_TICK, interval: 0, height: 30 };
+}
+
 /** Nhãn kỳ của chú thích: nhãn từ API, thêm chữ "kỳ không trọn" khi khoảng cắt ngang kỳ (BR-74). */
 function usePeriodLabel() {
   const { t } = useI18n();
@@ -36,7 +47,7 @@ export function StackedBarChart(props: ChartProps) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} accessibilityLayer margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid stroke={CHART_GRID} vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART_GRID} interval="preserveStartEnd" minTickGap={12} />
+          <XAxis dataKey="short" stroke={CHART_GRID} {...periodAxis(rows.length)} />
           <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} cursor={{ fill: CHART_GRID }} />
           <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
@@ -59,7 +70,7 @@ export function TrendLineChart(props: ChartProps) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={rows} accessibilityLayer margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid stroke={CHART_GRID} vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_TICK} stroke={CHART_GRID} interval="preserveStartEnd" minTickGap={12} />
+          <XAxis dataKey="short" stroke={CHART_GRID} {...periodAxis(rows.length)} />
           <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} />
           <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />

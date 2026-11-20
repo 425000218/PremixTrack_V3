@@ -9,6 +9,7 @@ import {
   inRange,
   periodKeyOf,
   periodLabel,
+  periodShortLabel,
   previousMonth,
   validateReportRange,
   weekStartOf,
@@ -68,7 +69,7 @@ describe('reportPeriod: kỳ ngày, tuần (Thứ 2 → CN), tháng (BR-74)', ()
 
   it('AC-RPT-02.2: kỳ tháng 01/11 – 18/11 → một kỳ 11/2026 không trọn; 01/11 – 30/11 → trọn; vắt năm có tháng 12 và 01', () => {
     expect(buildPeriods({ from: '2026-11-01', to: '2026-11-18', granularity: 'month' })).toEqual([
-      { key: '2026-11', label: '11/2026', start: '2026-11-01', end: '2026-11-30', partial: true },
+      { key: '2026-11', label: '11/2026', shortLabel: '11/2026', start: '2026-11-01', end: '2026-11-30', partial: true },
     ]);
     expect(buildPeriods({ from: '2026-11-01', to: '2026-11-30', granularity: 'month' })[0].partial).toBe(false);
     expect(buildPeriods({ from: '2026-12-15', to: '2027-01-10', granularity: 'month' }).map((p) => p.key)).toEqual(['2026-12', '2027-01']);
@@ -84,6 +85,14 @@ describe('reportPeriod: kỳ ngày, tuần (Thứ 2 → CN), tháng (BR-74)', ()
     ]);
     expect(daysInclusive('2026-11-16', '2026-11-16')).toBe(1);
     expect(daysInclusive('2026-11-01', '2026-11-30')).toBe(30);
+  });
+
+  it('AC-RPT-00.8: nhãn ngắn của trục: tuần lấy ngày đầu kỳ "16/11", ngày "18/11", tháng "11/2026"; buildPeriods đặt sẵn shortLabel', () => {
+    expect(periodShortLabel('2026-11-16', 'week')).toBe('16/11');
+    expect(periodShortLabel('2026-11-18', 'day')).toBe('18/11');
+    expect(periodShortLabel('2026-11-01', 'month')).toBe('11/2026');
+    expect(buildPeriods({ from: '2026-11-01', to: '2026-11-18', granularity: 'week' }).map((p) => p.shortLabel)).toEqual(['26/10', '02/11', '09/11', '16/11']);
+    expect(buildPeriods({ from: '2026-12-15', to: '2027-01-10', granularity: 'month' }).map((p) => p.shortLabel)).toEqual(['12/2026', '01/2027']);
   });
 
   it('Q-128: mặc định R3 bắt đầu từ ngày 1 tháng trước (tháng 1 → tháng 12 năm trước)', () => {
