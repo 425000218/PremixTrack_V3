@@ -5,6 +5,8 @@ import type { ReportPeriod } from './reportPeriod.js';
 export interface ReportSeries {
   key: string;
   label: string;
+  /** Vẽ nét đứt (đường dự báo tháng của R3, AC-RPT-03.3); bỏ trống = nét liền. */
+  dashed?: boolean;
 }
 
 export interface ReportPoint {

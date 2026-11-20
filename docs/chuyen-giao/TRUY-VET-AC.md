@@ -634,3 +634,16 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | RPT-02.4 | GV-08, Q-124, Q-128 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.4" (mặc định 28/09 – 18/11 khi C = 18/11; sắp xếp); `e2e/report-supplier-receipts.e2e.test.ts` "AC-RPT-02.4", "AC-RPT-00.5" (lọc, tìm, sắp xếp, all / 50 / 20 / 10, chart không đổi khi đổi trang), "AC-RPT-00.7" (400); `db/…` "AC-RPT-02.4" (thoát % _ [) | PASS |
 | RPT-02.5 | BR-75, G5 | `e2e/report-supplier-receipts.e2e.test.ts` "AC-RPT-02.5" (FACTORY BD chỉ thấy BD, DN → 403, không gán nhà máy → 403); `db/…` "AC-RPT-02.5" (`@OnlyUserID`) | PASS |
 | RPT-02.6 | AC-RPT-00.6 | `unit/supplierReceiptsDomain.test.ts` "AC-RPT-02.6"; `e2e/…` "AC-RPT-02.6"; `db/…` "AC-RPT-02.6"; giao diện: không vẽ khung biểu đồ khi `hasChartData` sai, bảng "Không có phiếu nhận trong khoảng này" | PASS |
+
+## 20/11/2026: Báo cáo F10, bước B5 R3 "Tiêu hao" (US-RPT-03; nhánh `feat/b34-bao-cao-tieu-hao-api`)
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| RPT-03.1 | BR-78 | `e2e/report-material-consumption.e2e.test.ts` "AC-RPT-03.1" (snapshotDate, range, chart bốn phần, meta); `db/reportMaterialConsumption.db.test.ts` "AC-RPT-03.1" (4 tập, đúng cột); giao diện: biểu đồ đường mỗi nhà máy một đường, bảng đủ cột và cờ "Gộp từ" (đo trình duyệt 375, 768, 1536 px) | PASS; `db/…` chủ dự án đã chạy `test:db` ở PR SP |
+| RPT-03.2 | BR-15a, BR-78 | `unit/reportsMaterialConsumption.test.ts` "AC-RPT-03.2" (19/10 82.274 gộp; 20/10 9.382; 21/10 10.423; 31/10 198.421 không cờ; 01/11 3.000; 02/11 6.000; ba tuần 102.079 / 201.421 / 6.000, 3 / 2 / 1 ngày, % 34,0 / 1,1 / 3,2); `e2e/…` "AC-RPT-03.2" | PASS |
+| RPT-03.3 | BR-78 | `unit/…` "AC-RPT-03.3" (tháng 10: 300.500 kg, 100,2%; tháng 11: 9.000 kg, 3,2%; thêm đường nét đứt "Dự báo tháng"); `e2e/…` "AC-RPT-03.3"; `db/…` "AC-RPT-03.3" (đầu khoảng ở đầu tháng không lấy ngày chốt tháng trước) | PASS |
+| RPT-03.4 | BR-78 | `unit/…` "AC-RPT-03.4" (từ 20/10: 20/10 = 9.382, không hiện 19/10); `e2e/…` "AC-RPT-03.4"; `db/…` "AC-RPT-03.4" (ngày chốt liền trước, riêng từng cặp) | PASS |
+| RPT-03.5 | Q-127 | `unit/…` "AC-RPT-03.5" (không có dự báo hoặc 0 → null, vẫn có tiêu hao; không lấy dự báo của NL khác); `e2e/…` "AC-RPT-03.5" | PASS |
+| RPT-03.6 | GV-08, Q-124, Q-128 | `unit/…` "AC-RPT-03.6" (mặc định 01/10 – C, kỳ tuần; sắp xếp, dòng không dự báo xếp cuối); `e2e/…` "AC-RPT-03.6", "AC-RPT-00.5" (lọc nhà máy, NL, Category, Nhóm; tìm; sắp xếp; all / 50 / 20 / 10; chart không đổi theo trang); `db/…` "AC-RPT-03.6" | PASS |
+| RPT-03.7 | BR-75, G5 | `e2e/…` "AC-RPT-03.7" (FACTORY BD chỉ thấy BD, DN → 403, không gán nhà máy → 403); `db/…` "AC-RPT-03.7" (`@OnlyUserID`) | PASS |
+| RPT-03.8 | AC-RPT-00.6 | `unit/…` "AC-RPT-03.8"; `e2e/…` "AC-RPT-03.8"; `db/…` "AC-RPT-03.8"; giao diện: không vẽ khung biểu đồ khi `hasChartData` sai, bảng "Chưa có số tiêu hao trong khoảng này, hãy nạp file Movement" | PASS |
