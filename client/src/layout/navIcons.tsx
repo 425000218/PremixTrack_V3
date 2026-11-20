@@ -2,6 +2,7 @@
 // Mỗi tên nghiệp vụ (NavIconName) ánh xạ về MỘT biểu tượng ở bảng bên dưới: đổi hình chỉ sửa bảng này. Luôn aria-hidden: tên truy cập do nút hoặc liên kết chứa nó cung cấp.
 import {
   BookOpen,
+  ChartColumn,
   ChevronDown,
   Code,
   KeyRound,
@@ -35,6 +36,7 @@ const ICONS: Record<UiIconName, LucideIcon> = {
   catalog: BookOpen,
   imports: Upload,
   transfers: ArrowLeftRight,
+  reports: ChartColumn,
   users: Users,
   roles: KeyRound,
   audit: ScrollText,

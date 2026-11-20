@@ -126,7 +126,7 @@ describe.skipIf(!dbConfigured)('stored procedure vai trò F01c trên PremixTrack
     });
   });
 
-  it('AC-ADM-04.1: danh mục đủ 35 mã quyền vẫn nằm trong 1000 ký tự của Detail', async () => {
+  it('AC-ADM-04.1: danh mục đủ 36 mã quyền vẫn nằm trong 1000 ký tự của Detail', async () => {
     await withRollback(pool, async (tx) => {
       const adminId = await insertUser(tx, 'zz_admin', 'ADMIN');
       await createRole(tx, adminId, { permissions: [...PERMISSIONS] });

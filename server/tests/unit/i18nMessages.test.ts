@@ -47,11 +47,11 @@ for (const file of files) {
 }
 
 describe('từ điển VI/EN theo module', () => {
-  it('AC-ALL-04.6: có đủ 18 file module (common và 17 module màn hình), file nào cũng xuất vi và en', () => {
+  it('AC-ALL-04.6: có đủ 19 file module (common và 18 module màn hình; reports từ F10, AC-RPT-00.8), file nào cũng xuất vi và en', () => {
     expect(files).toEqual(
       [
         'audit', 'auth', 'blocks', 'catalog', 'common', 'dashboard', 'dataFreshness', 'deliveryPlans', 'health', 'home',
-        'imports', 'layout', 'position', 'purchaseRequests', 'roles', 'transferRequests', 'transfers', 'users',
+        'imports', 'layout', 'position', 'purchaseRequests', 'reports', 'roles', 'transferRequests', 'transfers', 'users',
       ].map((m) => `${m}.ts`),
     );
     for (const [file, mod] of modules) {

@@ -1,0 +1,39 @@
+// Trang "Báo cáo" (F10, Gói module M15; US-RPT-00): khung tab chung cho năm báo cáo chỉ đọc. Tải riêng bằng React.lazy (App.tsx)
+// để Recharts chỉ nằm trong phần tải của trang này (AC-RPT-00.11). Quyền `report.view` kiểm ở RouteGuard và ở server (BR-75).
+// Mỗi báo cáo (bước B2 → B6) thêm MỘT dòng vào REPORT_TAB_CONTENT; tab chưa có thì không hiện. Chưa có tab nào → trạng thái rỗng.
+import type { ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useI18n } from '../i18n';
+import { PageHeader } from '../layout/PageHeader';
+import { Card } from '../ui/Card';
+import { TabPanel, Tabs } from '../ui/Tabs';
+import { availableTabs, resolveReportTab, type ReportTabKey } from './reportTabs';
+
+/** Nội dung từng tab đã có. Bước B1: chưa có báo cáo nào. */
+const REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, () => ReactNode>> = {};
+
+export default function ReportsPage() {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const tabs = availableTabs(Object.keys(REPORT_TAB_CONTENT));
+  const tab = resolveReportTab(params.get('tab'), tabs);
+
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <PageHeader title={t.reports.page.title} subtitle={t.reports.page.subtitle} />
+      {tab === null ? (
+        <Card title={t.reports.page.emptyTitle} band bodyClassName="p-5">
+          <p className="text-sm text-fg-muted">{t.reports.page.emptyText}</p>
+        </Card>
+      ) : (
+        <>
+          <Tabs label={t.reports.page.tabsLabel} idPrefix="reports" active={tab} onChange={(key) => setParams({ tab: key })} tabs={tabs.map((key) => ({ id: key, label: t.reports.page.tab[key] }))} />
+          <TabPanel idPrefix="reports" id={tab}>
+            {/* key: đổi tab thì bộ lọc, bảng của tab mới bắt đầu lại từ đầu. */}
+            <div key={tab}>{REPORT_TAB_CONTENT[tab]?.()}</div>
+          </TabPanel>
+        </>
+      )}
+    </section>
+  );
+}

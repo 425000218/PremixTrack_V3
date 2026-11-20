@@ -16,6 +16,7 @@ export const PERMISSION_GROUPS = [
   'purchase-request',
   'purchase-need',
   'transfer-request',
+  'report',
   'user',
   'system',
 ] as const;
@@ -49,6 +50,7 @@ export const PERMISSIONS = [
   'transfer-request.create', //  xem đề xuất nguồn, tạo đề nghị điều chuyển (BR-60, BR-61, BR-63)
   'transfer-request.status', //  đổi trạng thái, xác nhận khớp TO (BR-63, BR-65)
   'transfer-request.export', //  xuất Excel đề nghị điều chuyển
+  'report.view', //              trang Báo cáo /reports, mọi GET /reports/* (F10, BR-75; chỉ đọc)
   'user.view', //                màn hình Tài khoản, danh sách
   'user.create', //              tạo tài khoản
   'user.update', //              sửa tài khoản, gán vai trò, nhà máy, khóa, đặt lại mật khẩu

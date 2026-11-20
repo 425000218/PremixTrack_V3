@@ -444,6 +444,9 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
       [`${n}`, 'surface', 3, `biểu tượng/viền ${n}`],
     ]),
     ['danger-fg', 'danger-hover', 4.5, 'nút xóa khi rê chuột'],
+    // AC-RPT-00.8, Q-126: 9 màu chuỗi biểu đồ Báo cáo ≥ 3:1 với nền thẻ (thành phần đồ họa), cả hai chủ đề.
+    ...Array.from({ length: 9 }, (_, i): Pair => [`chart-${i + 1}`, 'surface', 3, `chuỗi biểu đồ ${i + 1}`]),
+    ['chart-axis', 'surface', 4.5, 'chữ trục, chú giải biểu đồ'],
   ];
 
   for (const theme of ['light', 'dark'] as const) {

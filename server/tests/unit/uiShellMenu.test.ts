@@ -41,18 +41,19 @@ const ALL_VIEW = [
   'role.view',
   'audit.view',
   'api-docs.view',
+  'report.view',
 ];
 // Mã `*.view` của từng vai trò theo ma trận (bỏ các mã ghi dữ liệu; menu chỉ dùng `.view`).
 const ROLES: Record<string, string[]> = {
   ADMIN: ALL_VIEW,
-  PLANNER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'purchase-request.view', 'catalog.view', 'import.view', 'transfer.view'],
-  FACTORY: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view'],
-  VIEWER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view'],
+  PLANNER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'purchase-request.view', 'catalog.view', 'import.view', 'transfer.view', 'report.view'],
+  FACTORY: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view', 'report.view'],
+  VIEWER: ['dashboard.view', 'position.view', 'block.view', 'delivery-plan.view', 'catalog.view', 'transfer.view', 'report.view'],
 };
 const menuFor = (role: string) => visibleMenu(MENU, (p) => ROLES[role].includes(p)).map((m) => m.label);
 
 describe('menu điều hướng (AC-ALL-07.1)', () => {
-  it('AC-ALL-07.1 (cập nhật AC-LAY-02.6): MENU còn 12 mục, "Tài liệu API" đã chuyển sang menu người dùng; thứ tự cũ, chỉ "Điều chuyển" nằm liền sau "Đề nghị mua" (nhóm Kế hoạch)', () => {
+  it('AC-ALL-07.1 (cập nhật AC-LAY-02.6, AC-RPT-00.1): MENU có 13 mục, "Tài liệu API" ở menu người dùng; thứ tự cũ, "Điều chuyển" liền sau "Đề nghị mua", "Báo cáo" liền sau nhóm Kế hoạch', () => {
     expect(MENU.map((m) => m.label)).toEqual([
       'dashboard',
       'position',
@@ -60,6 +61,7 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       'deliveryPlans',
       'purchaseRequests',
       'transfers',
+      'reports',
       'catalog',
       'imports',
       'users',
@@ -74,6 +76,7 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       '/delivery-plans',
       '/purchase-requests',
       '/transfers',
+      '/reports',
       '/catalog',
       '/imports',
       '/users',
@@ -83,16 +86,16 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
     ]);
   });
 
-  it('AC-ALL-07.1: số mục mỗi vai trò = 12 / 9 / 7 / 7 (ADMIN / PLANNER / FACTORY / VIEWER)', () => {
-    expect(menuFor('ADMIN')).toHaveLength(12);
-    expect(menuFor('PLANNER')).toHaveLength(9);
-    expect(menuFor('FACTORY')).toHaveLength(7);
-    expect(menuFor('VIEWER')).toHaveLength(7);
+  it('AC-ALL-07.1, AC-RPT-00.1: số mục mỗi vai trò = 13 / 10 / 8 / 8 (ADMIN / PLANNER / FACTORY / VIEWER; mỗi vai trò thêm "Báo cáo")', () => {
+    expect(menuFor('ADMIN')).toHaveLength(13);
+    expect(menuFor('PLANNER')).toHaveLength(10);
+    expect(menuFor('FACTORY')).toHaveLength(8);
+    expect(menuFor('VIEWER')).toHaveLength(8);
   });
 
   it('AC-ALL-07.1: vai trò hạn chế không thấy mục quản trị, vẫn có "Tài khoản của tôi" ở cuối MENU (hiện ở menu người dùng, AC-LAY-02.7), thứ tự giữ nguyên', () => {
-    expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'transfers', 'catalog', 'home']);
-    expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'transfers', 'catalog', 'imports', 'home']);
+    expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'transfers', 'reports', 'catalog', 'home']);
+    expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'transfers', 'reports', 'catalog', 'imports', 'home']);
     for (const role of ['PLANNER', 'FACTORY', 'VIEWER']) {
       for (const hidden of ['users', 'roles', 'audit']) expect(menuFor(role), `${role} không được thấy ${hidden}`).not.toContain(hidden);
     }
@@ -118,16 +121,24 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
       expect(side.map((m) => m.label), role).not.toContain('home');
       expect(groupMenu(side).map((s) => s.group), role).not.toContain('personal');
     }
-    expect(sidebarMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)))).toHaveLength(11);
+    expect(sidebarMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)))).toHaveLength(12);
   });
 
   it('AC-ALL-07.1: nhóm gom các mục liền nhau, nhóm rỗng tự ẩn, tổng mục không đổi', () => {
     const admin = groupMenu(sidebarMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p))));
-    expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'admin']);
-    expect(admin.flatMap((s) => s.items)).toHaveLength(11);
+    expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'reports', 'data', 'admin']);
+    expect(admin.flatMap((s) => s.items)).toHaveLength(12);
     const viewer = groupMenu(sidebarMenu(visibleMenu(MENU, (p) => ROLES.VIEWER.includes(p))));
-    expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'data']); // không còn nhóm quản trị và Cá nhân
+    expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'reports', 'data']); // không còn nhóm quản trị và Cá nhân
     expect(groupMenu([])).toEqual([]);
+  });
+
+  it('AC-RPT-00.1, .2: nhóm "Báo cáo" có đúng một mục /reports cần report.view; không có quyền thì nhóm biến mất', () => {
+    const item = MENU.find((m) => m.to === '/reports');
+    expect(item).toMatchObject({ label: 'reports', permission: 'report.view', group: 'reports', icon: 'reports' });
+    expect(MENU.filter((m) => m.group === 'reports')).toHaveLength(1);
+    const noReport = groupMenu(sidebarMenu(visibleMenu(MENU, (p) => p !== 'report.view')));
+    expect(noReport.map((s) => s.group)).not.toContain('reports');
   });
 
   it('AC-ALL-07.7: isActivePath chọn đúng mục (trang chủ chỉ khớp "/", mục khác khớp cả đường dẫn con, không khớp tiền tố giả)', () => {

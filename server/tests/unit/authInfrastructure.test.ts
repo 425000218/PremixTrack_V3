@@ -105,7 +105,7 @@ describe('đáp án 4 vai trò khởi tạo khớp database/seed/02_sys_Role.sql
     expect(seed).toMatch(new RegExp(`N'${role}',[^\\n]*N'${SEED_SCOPE[role]}'`));
   });
 
-  it('tổng 77 dòng quyền (35 + 24 + 11 + 7)', () => {
-    expect(pairs).toHaveLength(77);
+  it('tổng 81 dòng quyền (36 + 25 + 12 + 8)', () => {
+    expect(pairs).toHaveLength(81);
   });
 });

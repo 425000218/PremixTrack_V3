@@ -697,3 +697,27 @@ cmd /c "git show d6d3ed1:database/procedures/transfer-request/usp_TransferReques
 ```powershell
 sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "$env:TEMP\usp_TransferRequest_Create_d6d3ed1.sql"
 ```
+
+## 27. F10 Báo cáo bước B1 (migration 011): mã quyền `report.view` — chờ chủ dự án sao lưu, duyệt và chạy
+
+Gói module M15 (chủ dự án duyệt 20/11/2026), BR-75, `AC-RPT-00.4`. Migration chỉ THÊM 4 dòng `sys_Role_Permission` (`report.view` cho ADMIN, PLANNER, FACTORY, VIEWER; ma trận 77 → 81 dòng); không thêm bảng, cột, ràng buộc, chỉ mục, không đổi SP. Vai trò tự tạo không được gán (ADMIN tick ở màn Phân quyền nếu cần). Chạy lại được (`NOT EXISTS`). Mã server cũ vẫn chạy được sau migration (mã quyền lạ bị `resolvePermissions` bỏ qua); mã server mới cần migration để PLANNER, FACTORY, VIEWER thấy trang Báo cáo (ADMIN có ngay, BR-58). Kết nối lấy từ biến môi trường `SQLCMDSERVER`, `SQLCMDUSER`, `SQLCMDPASSWORD`.
+
+```powershell
+sqlcmd -C -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'<đường dẫn sao lưu>\PremixTrack_V3_truoc_011.bak' WITH COPY_ONLY, INIT, CHECKSUM"
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/011_report_permission.sql
+```
+
+Kiểm tra sau khi chạy (chỉ đọc; ADMIN 36, PLANNER 25, FACTORY 12, VIEWER 8):
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT RoleCode, COUNT(*) AS Quyen FROM dbo.sys_Role_Permission WHERE RoleCode IN (N'ADMIN', N'PLANNER', N'FACTORY', N'VIEWER') GROUP BY RoleCode"
+```
+
+Hoàn tác:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DELETE FROM dbo.sys_Role_Permission WHERE PermissionCode = N'report.view'"
+```

@@ -62,7 +62,7 @@ describe('danh mục quyền cho ma trận (A1, A4)', () => {
 
   it('adminFixed: ADMIN cố định = toàn bộ danh mục (BR-58)', () => {
     expect(catalog.permissions.filter((p) => p.adminFixed).map((p) => p.code)).toEqual(PERMISSIONS.filter((p) => ADMIN_PERMISSIONS.includes(p)));
-    expect(catalog.permissions.filter((p) => p.adminFixed)).toHaveLength(35);
+    expect(catalog.permissions.filter((p) => p.adminFixed)).toHaveLength(36);
   });
 
   it('Detail đổi quyền (BR-53) của vai trò có đủ mọi mã vẫn ≤ 1000 ký tự', () => {

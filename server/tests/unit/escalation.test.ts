@@ -19,19 +19,19 @@ describe('AC-ADM-04.8: excessPermissions (quyền gán ⊆ quyền người thao
     expect(excessPermissions([], ['x', 'x', 'y'])).toEqual(['x', 'y']);
   });
 
-  it('ADMIN (đủ 35 mã, BR-58) không bao giờ vượt, kể cả khi gán toàn bộ danh mục', () => {
-    expect(PERMISSIONS).toHaveLength(35);
+  it('ADMIN (đủ 36 mã, BR-58) không bao giờ vượt, kể cả khi gán toàn bộ danh mục', () => {
+    expect(PERMISSIONS).toHaveLength(36);
     expect(excessPermissions(ADMIN_PERMISSIONS, PERMISSIONS)).toEqual([]);
   });
 
-  it('PLANNER (24 quyền khởi tạo) thêm role.manage: gán trong 24 quyền + role.manage được; gán thêm user.update → vượt đúng 1 mã', () => {
+  it('PLANNER (25 quyền khởi tạo) thêm role.manage: gán trong 25 quyền + role.manage được; gán thêm user.update → vượt đúng 1 mã', () => {
     const planner = [...seedPermissions('PLANNER'), 'role.manage'];
-    expect(seedPermissions('PLANNER')).toHaveLength(24);
+    expect(seedPermissions('PLANNER')).toHaveLength(25);
     expect(excessPermissions(planner, seedPermissions('VIEWER'))).toEqual([]);
     expect(excessPermissions(planner, ['position.view', 'role.manage'])).toEqual([]);
     expect(excessPermissions(planner, ['position.view', 'user.update'])).toEqual(['user.update']);
-    // ADMIN có 35 mã, PLANNER + role.manage có 25 → 10 mã còn lại là phần vượt khi PLANNER định gán toàn bộ.
-    expect(excessPermissions(planner, PERMISSIONS)).toHaveLength(35 - 25);
+    // ADMIN có 36 mã, PLANNER + role.manage có 26 → 10 mã còn lại là phần vượt khi PLANNER định gán toàn bộ.
+    expect(excessPermissions(planner, PERMISSIONS)).toHaveLength(36 - 26);
   });
 
   it('SEED_ROLE_CODES: mỗi vai trò khởi tạo đều ⊆ ADMIN', () => {

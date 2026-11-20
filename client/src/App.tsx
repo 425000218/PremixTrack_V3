@@ -1,6 +1,7 @@
 // Khung giao diện: chưa đăng nhập → trang đăng nhập (ở mọi đường dẫn); đã đăng nhập → khung có menu theo quyền và các màn hình.
 // Access token chỉ trong bộ nhớ; F5 thì khôi phục phiên bằng cookie refresh HttpOnly (Q-012) nên không phải đăng nhập lại.
 // Sau khi đăng nhập hoặc khôi phục, router hiện đúng đường dẫn đang mở.
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { can } from './auth/authApi';
@@ -23,10 +24,23 @@ import { UsersPage } from './users/UsersPage';
 import { AuditPage } from './audit/AuditPage';
 import { RolesPage } from './roles/RolesPage';
 
+// Trang Báo cáo tải riêng (AC-RPT-00.11): Recharts chỉ nằm trong phần tải của trang này, không vào gói đăng nhập, Tổng quan.
+const ReportsPage = lazy(() => import('./reports/ReportsPage'));
+
 /** Trang chủ: Bảng điều khiển cho người có dashboard.view; không có thì trang thông tin tài khoản. */
 function IndexPage() {
   const { user } = useAuth();
   return can(user, 'dashboard.view') ? <DashboardPage /> : <HomePage />;
+}
+
+/** Khung chờ khi đang tải phần riêng của trang Báo cáo. */
+function ReportsLoading() {
+  const { t } = useI18n();
+  return (
+    <div role="status" aria-live="polite" className="text-sm text-fg-muted">
+      {t.reports.page.loading}
+    </div>
+  );
 }
 
 function Shell() {
@@ -139,6 +153,16 @@ function Shell() {
           element={
             <RequirePermission permission="transfer.view">
               <TransferDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <RequirePermission permission="report.view">
+              <Suspense fallback={<ReportsLoading />}>
+                <ReportsPage />
+              </Suspense>
             </RequirePermission>
           }
         />

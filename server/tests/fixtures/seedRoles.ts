@@ -1,4 +1,5 @@
-// Đáp án dữ liệu khởi tạo 4 vai trò (ADMIN 35 = đủ mọi mã từ 08/11/2026 BR-58, trước đó 21; PLANNER 24, FACTORY 11, VIEWER 7 = 77 dòng, sau F09 / migration 009).
+// Đáp án dữ liệu khởi tạo 4 vai trò (ADMIN 36 = đủ mọi mã từ 08/11/2026 BR-58, trước đó 21; PLANNER 25, FACTORY 12, VIEWER 8 = 81 dòng,
+// sau F10 / migration 011; 77 dòng sau F09 / migration 009).
 // Đổi dữ liệu khởi tạo phải sửa cả docs/domain/roles-permissions.md, database/seed/02_sys_Role.sql, migration và đáp án này
 // (test permissionMatrix.test.ts so cả ba).
 import type { FactoryScope } from '../../src/modules/auth/domain/AuthUser.js';
@@ -42,6 +43,7 @@ export const SEED_MATRIX: Record<Permission, SeedRole[]> = {
   'transfer-request.create': ['ADMIN', 'PLANNER'],
   'transfer-request.status': ['ADMIN', 'PLANNER'],
   'transfer-request.export': ['ADMIN', 'PLANNER'],
+  'report.view': ['ADMIN', 'PLANNER', 'FACTORY', 'VIEWER'],
   'api-docs.view': ['ADMIN'],
   'audit.view': ['ADMIN'],
 };
