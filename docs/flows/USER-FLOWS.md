@@ -435,3 +435,29 @@ flowchart TD
 ```
 
 Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`). Bước kiểm tổng SENT theo Q-120.
+
+## 15. UF-20 Xem báo cáo (US-RPT-00 → US-RPT-05; BR-74 → BR-80)
+
+Đề xuất 20/11/2026, chờ chủ dự án duyệt (Gói module M15). Luồng chỉ đọc, không có bước ghi; năm tab dùng chung một luồng, chỉ khác bộ lọc riêng.
+
+```mermaid
+flowchart TD
+  A(["Bấm mục Báo cáo trên thanh bên hoặc mở /reports"]) --> B{"Có report.view?"}
+  B -- "Không" --> C["Trang không có quyền, không gọi API dữ liệu; API 403"] --> Z1(["Kết thúc"])
+  B -- "Có" --> D["Mở tab theo ?tab= (mặc định Lịch nhập), điền bộ lọc mặc định của tab"]
+  D --> E{"Khoảng ngày, kiểu kỳ hợp lệ?"}
+  E -- "Không" --> F["Báo lỗi dưới ô lọc, không gọi API"] --> D
+  E -- "Có" --> G["GET /api/v1/reports/... kèm bộ lọc, trang, sắp xếp"]
+  G --> H{"Server: nhà máy trong phạm vi?"}
+  H -- "Không" --> I["403, hiện thông báo"] --> D
+  H -- "Có" --> J["SP lọc theo phạm vi, trả dòng thô theo ngày; domain gom kỳ, tính số; service sắp xếp, cắt trang"]
+  J --> K{"Có dòng nào?"}
+  K -- "Không" --> L["Trạng thái rỗng kèm lời nhắc của tab"] --> Z2(["Kết thúc"])
+  K -- "Có" --> M["Vẽ biểu đồ từ khối chart (toàn bộ dòng sau lọc) và bảng của trang đang xem"]
+  M --> N{"Đổi trang, sắp xếp, tìm, lọc?"}
+  N -- "Đổi bộ lọc hoặc tìm" --> G
+  N -- "Đổi trang hoặc sắp xếp" --> G
+  N -- "Bấm dòng NCC của Lịch nhập (có delivery-plan.view)" --> O["Mở Kế hoạch giao đúng nhà máy và tuần"] --> Z2
+```
+
+Mermaid của mục này chưa chạy `mermaid.parse` (`NOT_RUN`).
