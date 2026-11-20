@@ -12,7 +12,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.sql'));
 describe('SP báo cáo (database/procedures/report/)', () => {
   it('có ít nhất một SP, tên file dạng usp_Report_<HànhĐộng>', () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql']));
+    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql', 'usp_Report_PoTracking.sql']));
     for (const f of files) expect(f).toMatch(/^usp_Report_[A-Za-z0-9]+\.sql$/);
   });
 
@@ -127,5 +127,43 @@ describe('usp_Report_MaterialConsumption (R3, AC-RPT-03)', () => {
   it('trả đúng 4 tập kết quả, không tính tiêu hao hay % trong SQL (G3)', () => {
     expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(4);
     expect(text).not.toMatch(/\bSUM\s*\(|\bGROUP\s+BY\b|\bLAG\s*\(|\bLEAD\s*\(/i);
+  });
+});
+
+describe('usp_Report_PoTracking (R5, AC-RPT-05)', () => {
+  const raw = readFileSync(path.join(dir, 'usp_Report_PoTracking.sql'), 'utf8');
+  const text = code(raw);
+
+  it('đủ tham số theo M15 mục 4', () => {
+    for (const p of ['@SnapshotDate', '@TrendFrom', '@TrendTo', '@FactoryID', '@SupplierID', '@MaterialID', '@Search', '@OnlyUserID']) expect(text).toContain(p);
+  });
+
+  it('AC-RPT-05.5: ngày S không có bản PO Pending → THROW 50404; khoảng xu hướng sai → THROW 50400', () => {
+    expect(text).toMatch(/THROW 50404/);
+    expect(text).toMatch(/THROW 50400/);
+  });
+
+  it('ngày S mặc định lấy từ fact_PO_Pending (không đọc sys_Import_Batch, không ERP_API)', () => {
+    expect(text).toMatch(/MAX\(pp\.SnapshotDate\) FROM dbo\.fact_PO_Pending/);
+    expect(text).not.toContain('sys_Import_Batch');
+  });
+
+  it('kế hoạch giao chỉ lấy PlanDate > S và dòng có số PO (BR-80)', () => {
+    expect(text).toMatch(/p\.PONumber IS NOT NULL/);
+    expect(text).toMatch(/p\.PlanDate > @S\b/);
+  });
+
+  it('phạm vi nhà máy theo @OnlyUserID cho cả dòng PO lẫn xu hướng; tìm có thoát ký tự đại diện và dùng ESCAPE', () => {
+    expect(text.match(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = pp\.FactoryID/g)).toHaveLength(2);
+    expect(text).toContain("REPLACE(REPLACE(REPLACE(REPLACE(@Search, N'\\', N'\\\\'), N'%', N'\\%'), N'_', N'\\_'), N'[', N'\\[')");
+    expect(text).toMatch(/LIKE @Pattern ESCAPE N'\\'/);
+  });
+
+  it('trả đúng 4 tập kết quả (4 chú thích tập)', () => {
+    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(4);
+  });
+
+  it('không tính tuổi PO, trễ hay phần chưa có lịch trong SQL (G3)', () => {
+    expect(text).not.toMatch(/RemainingQtyKg\s*-\s*|PlannedQtyKg\s*-\s*/i);
   });
 });
