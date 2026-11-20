@@ -40,6 +40,11 @@ describe('AC-LAY-07.3: chỉ liệt kê màn có quyền, cùng nguồn visibleM
     expect(to).not.toContain('/roles');
     expect(to).toContain('/home'); // mục không cần quyền
   });
+  it('AC-LAY-02.9: "tai khoan" và "account" vẫn ra Tài khoản của tôi dù mục đã rời thanh bên', () => {
+    expect(names('tai khoan')).toContain('/home'); // cũng ra /users ("Tài khoản")
+    expect(names('account')).toContain('/home');
+    expect(names('my account')).toEqual(['/home']);
+  });
   it('không có mục Tài liệu API (trang ngoài, không thuộc MENU)', () => {
     expect(qs.filterQuickEntries(all, '').some((e) => e.to.startsWith('/api'))).toBe(false);
   });

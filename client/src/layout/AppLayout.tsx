@@ -12,7 +12,7 @@ import { useI18n } from '../i18n';
 import { ALERT_OK } from '../ui/styles';
 import { Breadcrumb } from './Breadcrumb';
 import { BrandLogo } from './BrandLogo';
-import { API_DOCS_LINK, MENU, visibleMenu } from './menu';
+import { API_DOCS_LINK, MENU, sidebarMenu, visibleMenu } from './menu';
 import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
@@ -50,6 +50,7 @@ export function AppLayout() {
   if (!user) return null;
 
   const items = visibleMenu(MENU, (permission) => can(user, permission));
+  const navItems = sidebarMenu(items); // thanh bên/ngăn kéo; QuickSearch giữ `items` để vẫn tìm ra "Tài khoản của tôi" (AC-LAY-02.9)
   const sidebarMode = sidebarOverride ?? defaultSidebarMode(isLg);
   const cycleSidebar = () => {
     const next = nextSidebarMode(sidebarMode);
@@ -59,7 +60,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen">
-      {isMd && <Sidebar items={items} mode={sidebarMode} />}
+      {isMd && <Sidebar items={navItems} mode={sidebarMode} />}
       <div className="flex min-w-0 flex-1 flex-col bg-page-glow">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
@@ -111,7 +112,7 @@ export function AppLayout() {
         </main>
       </div>
 
-      {!isMd && drawerOpen && <NavDrawer items={items} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
+      {!isMd && drawerOpen && <NavDrawer items={navItems} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
 
       {dialog && (
         <ChangePasswordDialog

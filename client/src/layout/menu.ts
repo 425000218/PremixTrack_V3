@@ -29,6 +29,8 @@ export interface MenuItem {
   permission: string | null;
   group: MenuGroupKey;
   icon: NavIconName;
+  /** false = không vẽ ở thanh bên/ngăn kéo (mục nằm ở menu người dùng, AC-LAY-02.7) nhưng vẫn ở MENU cho Ctrl K và breadcrumb. Mặc định true. */
+  sidebar?: false;
 }
 
 /**
@@ -49,12 +51,17 @@ export const MENU: MenuItem[] = [
   { to: '/users', label: 'users', permission: 'user.view', group: 'admin', icon: 'users' },
   { to: '/roles', label: 'roles', permission: 'role.view', group: 'admin', icon: 'roles' },
   { to: '/audit', label: 'audit', permission: 'audit.view', group: 'admin', icon: 'audit' },
-  { to: '/home', label: 'home', permission: null, group: 'personal', icon: 'home' },
+  { to: '/home', label: 'home', permission: null, group: 'personal', icon: 'home', sidebar: false },
 ];
 
 /** Các mục người dùng được thấy, giữ nguyên thứ tự của `items`. `can` nhận mã quyền (vd. 'user.view'). */
 export function visibleMenu(items: readonly MenuItem[], can: (permission: string) => boolean): MenuItem[] {
   return items.filter((m) => m.permission === null || can(m.permission));
+}
+
+/** Mục vẽ ở thanh bên và ngăn kéo (AC-LAY-02.7): bỏ mục `sidebar: false`. QuickSearch và breadcrumb dùng danh sách chưa lọc. */
+export function sidebarMenu(items: readonly MenuItem[]): MenuItem[] {
+  return items.filter((m) => m.sidebar !== false);
 }
 
 export interface MenuSection {
