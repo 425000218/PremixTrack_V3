@@ -764,7 +764,7 @@ Số liệu R4: tháng 11/2026 có ba phiên bản 01/10 (mọi nhà máy), 15/1
 - **AC-RPT-04.7 (Edge, rỗng):** Given tháng không có dự báo hoặc chưa nạp Forecast; Then trạng thái rỗng "Chưa có dự báo cho tháng này, hãy nạp file Forecast"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-55, BR-56, BR-74, BR-75, BR-79; US-SUP-11; Q-125.
 
-#### US-RPT-05: Theo dõi PO còn lại, tuổi PO và PO trễ (R5, BR-80) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
+#### US-RPT-05: Theo dõi PO còn lại, tuổi PO và PO trễ (R5, BR-80) · `ĐÃ CÓ` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng, **I want to** xem PO còn lại theo NCC, PO nào đã quá lâu chưa giao xong và phần còn lại nào chưa có lịch giao, **So that** tôi đôn đốc đúng NCC và lên lịch cho phần còn thiếu.
 
 Số liệu R5 (bản PO Pending ngày chốt S = 18/11/2026): P1 NCC A, BD · X, ngày tạo 10/08/2026, còn lại 5.000, kế hoạch giao sau S 2.000. P2 NCC A, BD · Y, ngày tạo 18/08/2026, còn lại 1.000, không có kế hoạch. P3 NCC B, LA · X, ngày tạo 19/08/2026, còn lại 4.000, kế hoạch sau S 6.000. P4 NCC B, còn lại 0. Kế hoạch 18/11 (không sau S) của P1: 3.000. Tổng còn lại các bản: 16/11 12.000, 18/11 10.000 (thiếu file PO 17/11).

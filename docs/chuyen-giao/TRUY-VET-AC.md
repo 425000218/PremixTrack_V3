@@ -613,7 +613,7 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 
 | AC | Nguồn | Kiểm chứng | Trạng thái |
 |---|---|---|---|
-| RPT-01.1 | BR-76 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.2" (chart bốn phần, PO còn lại 10.000, ngày chốt 18/11); `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.1" (6 tập, đúng cột); trình duyệt 375/768/1536 px, VI/EN, sáng/tối: ô PO còn lại, dòng chú thích ngày chốt, `role="img"` + `aria-label` | PASS. Liên kết "Theo dõi PO" chỉ hiện khi tab đó có (B4) |
+| RPT-01.1 | BR-76 | `e2e/reports-inbound.e2e.test.ts` "AC-RPT-01.2" (chart bốn phần, PO còn lại 10.000, ngày chốt 18/11); `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.1" (6 tập, đúng cột); trình duyệt 375/768/1536 px, VI/EN, sáng/tối: ô PO còn lại, dòng chú thích ngày chốt, `role="img"` + `aria-label` | PASS. Liên kết "Theo dõi PO" hiện khi tab đó có (B4 đã có tab) |
 | RPT-01.2 | BR-76, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.2" (T1: 11.500, 10.000, +1.500, 8.000, 19.500, nội bộ 3.000 + 1.500, tổng 24.000, xuất 1.000; T2: 12.000 + 2.500 = 14.500) | PASS |
 | RPT-01.3 | BR-76, G4 | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.3" (TO xuất 10/11 và đề nghị 15/11 → 19/11; TO Created P = 24/11 → nhận 26/11, xuất 24/11; SENT 25/11 cùng ngày) | PASS |
 | RPT-01.4 | BR-19a | `unit/reportsInboundSchedule.test.ts` "AC-RPT-01.4"; `db/reportInboundSchedule.db.test.ts` "AC-RPT-01.3, AC-RPT-01.4" (SP chỉ trả đề nghị SENT; MATCHED, CANCELLED không vào) | PASS |
@@ -647,3 +647,18 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | RPT-03.6 | GV-08, Q-124, Q-128 | `unit/…` "AC-RPT-03.6" (mặc định 01/10 – C, kỳ tuần; sắp xếp, dòng không dự báo xếp cuối); `e2e/…` "AC-RPT-03.6", "AC-RPT-00.5" (lọc nhà máy, NL, Category, Nhóm; tìm; sắp xếp; all / 50 / 20 / 10; chart không đổi theo trang); `db/…` "AC-RPT-03.6" | PASS |
 | RPT-03.7 | BR-75, G5 | `e2e/…` "AC-RPT-03.7" (FACTORY BD chỉ thấy BD, DN → 403, không gán nhà máy → 403); `db/…` "AC-RPT-03.7" (`@OnlyUserID`) | PASS |
 | RPT-03.8 | AC-RPT-00.6 | `unit/…` "AC-RPT-03.8"; `e2e/…` "AC-RPT-03.8"; `db/…` "AC-RPT-03.8"; giao diện: không vẽ khung biểu đồ khi `hasChartData` sai, bảng "Chưa có số tiêu hao trong khoảng này, hãy nạp file Movement" | PASS |
+
+## 20/11/2026: Báo cáo F10, bước B4 R5 "Theo dõi PO" (US-RPT-05; nhánh `feat/b33-bao-cao-theo-doi-po-api`; SP: PR #196)
+
+**Đã code (20/11/2026): domain `poTracking.ts`, API `GET /reports/po-tracking` và `/reports/po-tracking/suppliers`, tab "Theo dõi PO".** BR: BR-19c (dùng lại `poAge`), BR-74, BR-75, BR-77, BR-80. Ngày chốt mặc định lấy từ `readLatestSnapshotDate` rồi truyền vào `@SnapshotDate`.
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| RPT-05.1 | BR-80 | `e2e/report-po-tracking.e2e.test.ts` "AC-RPT-05.1" (snapshotDate, refDate, trendRange, chart, rows, meta); `db/reportPoTracking.db.test.ts` "AC-RPT-05.1" (4 tập, đúng cột); trình duyệt 375 / 768 / 1536 px, VI / EN, sáng / tối: ba khối, cờ trễ có chữ và biểu tượng | PASS (`db`: do chủ dự án chạy, kết quả ở PR #196) |
+| RPT-05.2 | BR-19c, BR-80, G4 | `unit/reportsPoTracking.test.ts` "AC-RPT-05.2" (P1 3 tháng 8 ngày, trễ, 3.000; P2 3 tháng 0 ngày, 1.000; P3 2 tháng 30 ngày, 0, vượt PO; P4 không hiện; NCC A 2 PO, 6.000, 4.000, 2, 3 tháng 8 ngày; NCC B 1, 4.000, 0, 0, —); `e2e/…` "AC-RPT-05.2"; `db/…` "AC-RPT-05.2" | PASS |
+| RPT-05.3 | BR-19c, G9 | `unit/…` "AC-RPT-05.3" (P3 3 tháng 0 ngày, trễ; không ngày tạo hoặc sau mốc → không tuổi); `e2e/…` "AC-RPT-05.3" ("hôm nay" 19/11 qua `AppClock` giả) | PASS |
+| RPT-05.4 | BR-77 | `unit/…` "AC-RPT-05.4" (16/11 = 12.000, 18/11 = 10.000, không kỳ 17/11; 10 NCC → "Khác"); `e2e/…` "AC-RPT-05.4" (khoảng mặc định 19/10 – 18/11, khoảng sai → 400 theo `trendFrom`, `trendTo`); `db/…` "AC-RPT-05.4" | PASS |
+| RPT-05.5 | BR-19c | `unit/…` "AC-RPT-05.5" (S = 16/11: kế hoạch P1 5.000, tuổi 3 tháng 6 ngày); `e2e/…` "AC-RPT-05.5" (cả 404 khi ngày không có bản, 400 khi sai dạng); `db/…` "AC-RPT-05.5" (`THROW 50404`) | PASS |
+| RPT-05.6 | GV-08, Q-124 | `unit/…` "AC-RPT-05.6" (lọc trễ, chưa có lịch; sắp xếp theo tuổi = ngày tạo); `e2e/…` "AC-RPT-05.6", "AC-RPT-00.5" (lọc nhà máy, NCC, NL, tìm, sắp xếp, all / 50 / 20 / 10, chart không đổi theo trang); `db/…` "AC-RPT-05.6" (tìm, thoát `%`, `_`, `[`) | PASS |
+| RPT-05.7 | BR-75, G5 | `e2e/…` "AC-RPT-05.7" (FACTORY BD chỉ P1, P2; tóm tắt chỉ NCC A; xu hướng không lộ NCC khác; LA → 403; không gán nhà máy → 403 và không gọi repository); `db/…` "AC-RPT-05.7" (`@OnlyUserID` cả 4 tập) | PASS |
+| RPT-05.8 | AC-RPT-00.6 | `e2e/…` "AC-RPT-05.8" (chưa nạp PO Pending → 200 rỗng; bản S chỉ còn dòng 0 → rỗng); giao diện: bảng "Không có PO còn lại ở ngày chốt này", không vẽ khung biểu đồ khi không có điểm; `db/…` "AC-RPT-05.8" | PASS (chưa bấm thử trạng thái 404 trên giao diện: chỉ kiểm bằng e2e và mã nguồn) |
