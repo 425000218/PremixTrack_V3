@@ -7,6 +7,7 @@ import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
 import { TabPanel, Tabs } from '../ui/Tabs';
+import { ForecastChangesTab } from './ForecastChangesTab';
 import { MaterialConsumptionTab } from './MaterialConsumptionTab';
 import { InboundScheduleTab } from './inbound/InboundScheduleTab';
 import { availableTabs, resolveReportTab, type ReportTabKey } from './reportTabs';
@@ -19,12 +20,13 @@ interface TabContext {
   openTab(key: ReportTabKey): void;
 }
 
-/** Nội dung từng tab đã có (B2: Lịch nhập, B3: Nhập theo NCC, B4: Theo dõi PO, B5: Tiêu hao). */
+/** Nội dung từng tab đã có (B2: Lịch nhập, B3: Nhập theo NCC, B4: Theo dõi PO, B5: Tiêu hao, B6: Biến động dự báo). */
 const REPORT_TAB_CONTENT: Partial<Record<ReportTabKey, (ctx: TabContext) => ReactNode>> = {
   inbound: (ctx) => <InboundScheduleTab onOpenPoTab={ctx.available.includes('po') ? () => ctx.openTab('po') : undefined} />,
   receipts: () => <SupplierReceiptsTab />,
   consumption: () => <MaterialConsumptionTab />,
   po: () => <PoTrackingTab />,
+  forecast: () => <ForecastChangesTab />,
 };
 
 export default function ReportsPage() {

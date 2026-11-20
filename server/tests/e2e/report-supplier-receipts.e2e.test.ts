@@ -24,12 +24,14 @@ import {
   TOKEN_SERVICE,
 } from '../../src/modules/auth/ports.js';
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { FORECAST_CHANGES_REPOSITORY } from '../../src/modules/reports/forecast-changes.ports.js';
 import { PO_TRACKING_REPOSITORY } from '../../src/modules/reports/po-tracking.ports.js';
 import { MATERIAL_CONSUMPTION_REPOSITORY } from '../../src/modules/reports/material-consumption.ports.js';
 import { INBOUND_SCHEDULE_REPOSITORY } from '../../src/modules/reports/ports.js';
 import { REPORT_CONTROLLERS, REPORT_SERVICES } from '../../src/modules/reports/reports.module.js';
 import { SUPPLIER_RECEIPTS_REPOSITORY } from '../../src/modules/reports/supplier-receipts.ports.js';
 import { FakeAuthUserRepository, FakeRefreshTokenRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
+import { FakeForecastChangesRepository } from '../support/forecastChangesFakes.js';
 import { FakePoTrackingRepository } from '../support/poTrackingFakes.js';
 import { FakeMaterialConsumptionRepository } from '../support/materialConsumptionFakes.js';
 import { FakeInboundScheduleRepository } from '../support/reportInboundFakes.js';
@@ -89,6 +91,7 @@ beforeAll(async () => {
       { provide: INBOUND_SCHEDULE_REPOSITORY, useValue: new FakeInboundScheduleRepository() }, // REPORT_SERVICES gồm cả R1
       { provide: PO_TRACKING_REPOSITORY, useValue: new FakePoTrackingRepository() }, // REPORT_SERVICES gồm cả R5
       { provide: MATERIAL_CONSUMPTION_REPOSITORY, useValue: new FakeMaterialConsumptionRepository() }, // REPORT_SERVICES gồm cả R3
+      { provide: FORECAST_CHANGES_REPOSITORY, useValue: new FakeForecastChangesRepository() }, // REPORT_SERVICES gồm cả R4
       { provide: AUDIT_WRITER, useValue: new RecordingAuditWriter() },
       { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
       { provide: TOKEN_SERVICE, useClass: JwtTokenService },
