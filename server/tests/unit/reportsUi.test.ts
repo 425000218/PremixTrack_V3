@@ -94,8 +94,8 @@ describe('AC-RPT-00.8 → .10: biểu đồ dùng chung', () => {
   it('AC-RPT-00.10: toChartRows chỉ đổi dạng: mỗi kỳ một hàng theo thứ tự API, ô thiếu để trống (không nội suy), điểm lạ bị bỏ', () => {
     const rows = chartData.toChartRows({
       periods: [
-        { key: '2026-11-16', label: '16/11 – 22/11/2026', partial: true },
-        { key: '2026-11-23', label: '23/11 – 29/11/2026', partial: false },
+        { key: '2026-11-16', label: '16/11 – 22/11/2026', shortLabel: '16/11', partial: true },
+        { key: '2026-11-23', label: '23/11 – 29/11/2026', shortLabel: '23/11', partial: false },
       ],
       series: [{ key: 'S01' }, { key: '__other__' }],
       points: [
@@ -106,8 +106,8 @@ describe('AC-RPT-00.8 → .10: biểu đồ dùng chung', () => {
       ],
     });
     expect(rows).toEqual([
-      { period: '2026-11-16', label: '16/11 – 22/11/2026', partial: true, s0: 9_500 },
-      { period: '2026-11-23', label: '23/11 – 29/11/2026', partial: false, s1: 4_000 },
+      { period: '2026-11-16', label: '16/11 – 22/11/2026', short: '16/11', partial: true, s0: 9_500 },
+      { period: '2026-11-23', label: '23/11 – 29/11/2026', short: '23/11', partial: false, s1: 4_000 },
     ]);
     expect(chartData.hasChartData({ points: [] })).toBe(false); // AC-RPT-00.6: không vẽ khung biểu đồ trống
     expect(chartData.hasChartData(null)).toBe(false);

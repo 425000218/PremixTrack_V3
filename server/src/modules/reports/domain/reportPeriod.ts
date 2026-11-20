@@ -19,6 +19,8 @@ export interface ReportRange {
 export interface ReportPeriod {
   key: string;
   label: string;
+  /** Nhãn ngắn cho trục biểu đồ hẹp: ngày và tuần `dd/MM` (ngày đầu kỳ), tháng `MM/yyyy`. Nhãn đầy đủ `label` ở chú thích và văn bản thay thế. */
+  shortLabel: string;
   start: string;
   end: string;
   partial: boolean;
@@ -71,6 +73,11 @@ export function periodLabel(start: string, end: string, granularity: ReportGranu
   return `${start.slice(5, 7)}/${start.slice(0, 4)}`;
 }
 
+/** Nhãn ngắn của kỳ (trục biểu đồ): ngày, tuần lấy ngày đầu kỳ `dd/MM`; tháng `MM/yyyy`. */
+export function periodShortLabel(start: string, granularity: ReportGranularity): string {
+  return granularity === 'month' ? `${start.slice(5, 7)}/${start.slice(0, 4)}` : ddmm(start);
+}
+
 /**
  * Kiểm khoảng ngày và kiểu kỳ (BR-74, Q-128): ngày đúng dạng và có thật, kiểu kỳ trong danh sách, `from ≤ to`,
  * số ngày không vượt MAX_RANGE_DAYS. Sai → ValidationError (400) kèm trường lỗi (AC-RPT-00.7).
@@ -102,6 +109,7 @@ export function buildPeriods(range: ReportRange): ReportPeriod[] {
     periods.push({
       key: periodKeyOf(day, range.granularity),
       label: periodLabel(start, end, range.granularity),
+      shortLabel: periodShortLabel(start, range.granularity),
       start,
       end,
       partial: start < range.from || end > range.to,
