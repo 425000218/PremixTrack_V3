@@ -92,7 +92,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 
 - Dữ liệu giá, tiền tệ, giá trị tồn.
 - Kết nối trực tiếp D365 (chỉ nạp file). Làm rõ 18/11/2026 (Q-107): chức năng Đồng ý tạo TO ghi sang ERP, nhưng đích ghi là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật.
-- Điều xe, tối ưu tải trọng; trợ lý AI; BOM công thức; dự báo nhiều phiên bản có so sánh; ánh xạ cột Excel tự học.
+- Điều xe, tối ưu tải trọng; trợ lý AI; BOM công thức; dự báo nhiều phiên bản có so sánh; ánh xạ cột Excel tự học. Làm rõ 20/11/2026 (Q-125, chủ dự án duyệt): non-goal này là không làm chức năng lập, chỉnh dự báo nhiều phiên bản; báo cáo R4 "Biến động dự báo" (mục 10, BR-79) chỉ đọc số Forecast đã nạp, không đổi cách chọn dự báo, là ngoại lệ được duyệt.
 - Nạp các file theo dõi tay `I_M_R...`, `Pre_W...` (chỉ tham khảo).
 - Tự đăng ký tài khoản, quên mật khẩu qua email, SSO.
 - Gom các NL cùng NCC về chung một ngày giao, ghép theo tải xe (Q-051 chốt 12/10/2026: không làm; mỗi cặp đề xuất độc lập).
@@ -774,6 +774,7 @@ Bốn tham số *(mới)* chưa có trong schema cũ (Phụ lục A, mục 11); 
 | Phân quyền (danh sách vai trò × ma trận quyền) | F01 | `role.view`; sửa `role.manage` |
 | Đổi mật khẩu (hộp thoại trong menu người dùng) | F01 | Mọi người |
 | Tài liệu API | Hệ thống | `api-docs.view` (mã giữ trong ma trận, không chặn trang `/api/docs`; Q-005) |
+| Báo cáo (nhóm "Báo cáo" trên thanh bên, trang `/reports`, năm tab; bổ sung, chủ dự án duyệt 20/11/2026) | F10 | `report.view` (mục 10, Gói module M15) |
 
 Vai trò không có `dashboard.view` → trang chủ là màn hình đầu tiên người đó được xem. Mở thẳng đường dẫn một màn hình không có quyền → trang "không có quyền" (không gọi API dữ liệu).
 
@@ -817,6 +818,18 @@ Quy ước:
 - Xuất Excel đề nghị mua: mã, NM, NL, NCC, kg, ngày cần (đọc lại đúng số dòng, số kg).
 - Không gửi thông báo trong bản đầu (đã chừa hàm "hôm nay" theo múi giờ cho lịch gửi cảnh báo sau này).
 - Không kết nối D365; dữ liệu vào chỉ qua file Excel. Mã đề nghị mua ghi vào ghi chú PO trên D365 để khớp tay. Làm rõ 18/11/2026 (Q-107): đích ghi là ERP giả lập MOCK_SV phục vụ demo, không phải D365 thật.
+
+**Bổ sung 20/11/2026 (chủ dự án yêu cầu và duyệt 20/11/2026, "Duyệt theo đề xuất"; chưa code): F10 Báo cáo.** Nhóm "Báo cáo" trên thanh bên, một trang `/reports` năm tab chỉ đọc, mỗi tab có biểu đồ (Recharts, danh sách công nghệ dòng 23) và bảng đủ phân trang, sắp xếp, lọc, tìm (GV-08):
+
+| Mã | Tab | Nội dung | Quy tắc |
+|---|---|---|---|
+| R1 | Lịch nhập | Theo ngày, tuần, tháng, từng nhà máy: hàng từ NCC (đã nhận, kế hoạch) và nội bộ (TO đã nhận, TO đang đi đường, TO Created có ngày xuất dự kiến, đề nghị điều chuyển SENT), xuất nội bộ, kèm tổng PO còn lại. Khác màn Kế hoạch giao: gộp nguồn NCC và nội bộ, tính mọi phiếu nhận, nhiều tuần hoặc tháng, kg, chỉ đọc | BR-74 → BR-76 |
+| R2 | Nhập theo NCC | Kg đã nhận theo NCC theo kỳ; cột chồng, 8 NCC lớn nhất và "Khác" | BR-77 |
+| R3 | Tiêu hao | Wip Issue tách từ MTD về ngày ở domain, gom kỳ, so dự báo tháng (BR-55) | BR-78 |
+| R4 | Biến động dự báo | Một tháng qua các phiên bản, chênh giữa phiên bản (ngoại lệ non-goal "dự báo nhiều phiên bản có so sánh", chủ dự án duyệt 20/11/2026, Q-125) | BR-79 |
+| R5 | Theo dõi PO | PO còn lại theo NCC, tuổi và PO trễ theo BR-19c, phần chưa có lịch, xu hướng qua các ngày chốt | BR-80 |
+
+Quyền `report.view` (ADMIN, PLANNER, FACTORY, VIEWER), phạm vi `ASSIGNED` áp ở server (BR-75). Công thức ở `domain/`, SP `usp_Report_*` chỉ trả dữ liệu thô (G3). Không xuất Excel báo cáo, không gửi email, không lịch tự động, không JRP, không gom chuyến (mục 2.3, G6). Chi tiết: US-RPT-00 → 05, UF-20, Gói module M15, câu hỏi Q-124 → Q-129.
 
 ## 11. Bảo mật và vận hành
 

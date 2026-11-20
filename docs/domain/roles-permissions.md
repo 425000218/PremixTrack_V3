@@ -83,3 +83,11 @@ Chưa có API: tải lại file gốc của lần nạp (khi làm sẽ thêm mã
 - Spec OpenAPI: `access: '<mã>'` (`x-permission`, `x-access`); test so mã quyền của route với spec.
 - `/auth/login`, `/auth/me` trả `role`, `roleName`, `factoryScope`, `permissions`; giao diện kiểm `can(user, '<mã>')`, menu và trang theo `TAB_PERMISSION` (`src/features/auth/permissions.ts`).
 - Thêm mã quyền mới: thêm vào danh mục server và giao diện (test so hai danh mục), dòng ở bảng mục 2, đáp án `server/tests/fixtures/seedRoles.ts`; vai trò nào có mã mới thì tick ở màn hình Phân quyền (ADMIN có mã mới ngay, không cần tick; thêm dòng ADMIN vào seed `02_sys_Role.sql` và một migration để dữ liệu khớp) (hoặc script dữ liệu nếu cần cho dữ liệu khởi tạo).
+
+## 5. Mã quyền đã chốt, chờ code (chưa có trong danh mục `PERMISSIONS`)
+
+Bảng mục 2 phải khớp từng mã với code, seed và đáp án (`server/tests/unit/permissionMatrix.test.ts`), nên mã chưa code ghi ở đây. Bước code đầu tiên của module chuyển dòng này lên bảng mục 2 cùng lúc với: thêm mã vào `PERMISSIONS` (server) và danh mục giao diện, nhóm mới trong `PERMISSION_GROUPS`, đáp án `server/tests/fixtures/seedRoles.ts`, dòng ở seed `02_sys_Role.sql` và một migration cho DB đã dựng (chủ dự án duyệt và chạy). Sau đó danh mục có 36 mã, 13 nhóm; ADMIN 36, PLANNER 25, FACTORY 12, VIEWER 8 (81 dòng).
+
+| Nhóm | Mã | Việc / API | ADMIN | PLANNER | FACTORY | VIEWER | Nguồn |
+|---|---|---|:-:|:-:|:-:|:-:|---|
+| Báo cáo | `report.view` | Nhóm "Báo cáo" trên thanh bên, trang `/reports` (năm tab R1 → R5), mọi `GET /reports/*` (BR-74 → BR-80). Chỉ đọc, không có mã ghi hay xuất riêng | ✓ (BR-58) | ✓ | ✓ (NM gán, BR-75) | ✓ | Chủ dự án chốt 20/11/2026; Gói module M15 bước B1 |
