@@ -1,9 +1,12 @@
-// Menu người dùng ở thanh trên (AC-LAY-02.4, .5): avatar tròn chữ cái đầu (+ tên, vai trò khi đủ rộng) mở popover có "Đổi mật khẩu" → "Tài liệu API" (chỉ khi có quyền, AC-LAY-02.6) → "Đăng xuất" (chữ đỏ, kẻ ngăn phía trên).
+// Menu người dùng ở thanh trên (AC-LAY-02.4, .5): avatar tròn chữ cái đầu (+ tên, vai trò khi đủ rộng) mở popover có "Tài khoản của tôi" (AC-LAY-02.8) → "Đổi mật khẩu" → "Tài liệu API" (chỉ khi có quyền, AC-LAY-02.6) → "Đăng xuất" (chữ đỏ, kẻ ngăn phía trên).
 // Dưới 1024px cụm VI/EN + sáng/tối không đủ chỗ ở thanh trên nên nằm trong popover (`extra`). Đóng bằng Esc (trả tiêu điểm về nút) hoặc bấm ra ngoài.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { Icon } from './navIcons';
 
+/** Trang "Tài khoản của tôi": cùng đường dẫn với mục `home` trong MENU (không đổi route). */
+const ACCOUNT_PATH = '/home';
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 
 export interface UserMenuProps {
@@ -77,6 +80,11 @@ export function UserMenu({ fullName, roleName, showText, onChangePassword, onLog
         <div id={menuId} className="absolute right-0 top-full z-40 mt-1 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 rounded-card border border-line-strong bg-surface p-2">
           <p className="break-words border-b border-line px-3 pb-2 pt-1 text-sm text-fg-muted">{who}</p>
           {extra && <div className="flex flex-wrap items-center gap-2 px-1 py-1">{extra}</div>}
+          {/* NavLink tự đặt aria-current="page" khi đang ở /home (AC-LAY-02.8). */}
+          <NavLink to={ACCOUNT_PATH} end onClick={() => setOpen(false)} className={`${item} gap-3`}>
+            <Icon name="home" />
+            {t.layout.menu.home}
+          </NavLink>
           <button
             type="button"
             onClick={() => {

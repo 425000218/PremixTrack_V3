@@ -41,6 +41,11 @@ describe('AC-LAY-02.1: breadcrumb dựng từ MENU', () => {
   it('đường dẫn con khớp mục cha; "/" chỉ khớp trang chủ; /blocks-old không khớp /blocks', () => {
     expect(buildBreadcrumb('/position/abc')[1]).toMatchObject({ label: 'position' });
     expect(buildBreadcrumb('/')[1]).toMatchObject({ label: 'dashboard' });
+    // AC-LAY-02.9: /home rời thanh bên nhưng breadcrumb vẫn "Cá nhân › Tài khoản của tôi"
+    expect(buildBreadcrumb('/home')).toEqual([
+      { kind: 'group', group: 'personal' },
+      { kind: 'page', label: 'home', to: '/home', current: true },
+    ]);
     expect(buildBreadcrumb('/blocks-old')).toEqual([]);
   });
   it('trang không có trong MENU (404) và trang ngoài (Swagger) → rỗng; mục khớp dài nhất thắng', () => {
@@ -100,6 +105,9 @@ describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
     expect(logo).toContain('BRAND.logo[variant]'); // đường dẫn ảnh nằm ở theme/brand.config.ts (AC-ALL-06.28)
     expect(read('theme/brand.config.ts').match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
     expect(layout).toContain('visibleMenu(MENU,');
+    expect(layout).toContain('<Sidebar items={navItems}'); // AC-LAY-02.7: thanh bên và ngăn kéo dùng danh sách đã lọc
+    expect(layout).toContain('<NavDrawer items={navItems}');
+    expect(layout).toContain('<QuickSearch items={items}'); // AC-LAY-02.9: Ctrl K vẫn tìm ra Tài khoản của tôi
     expect(read('layout/menu.ts')).not.toContain("label: 'apiDocs'");
     expect(sidebar).not.toMatch(/api\/docs|apiDocs|_blank|external/);
   });
@@ -124,6 +132,20 @@ describe('AC-LAY-02.4, .5: menu người dùng', () => {
     expect(layout).toContain('can(user, API_DOCS_LINK.permission) ? API_DOCS_LINK.to : undefined');
     expect(API_DOCS_LINK).toEqual({ to: '/api/docs', permission: 'api-docs.view' });
     expect(MENU.some((m) => m.to === '/api/docs')).toBe(false);
+  });
+  it('AC-LAY-02.8: dòng đầu popover là "Tài khoản của tôi" (liên kết router /home, icon người, đóng popover khi chọn) trước Đổi mật khẩu; thứ tự → Đổi mật khẩu → Tài liệu API → Đăng xuất', () => {
+    const iHome = menu.indexOf('<NavLink to={ACCOUNT_PATH}');
+    expect(iHome).toBeGreaterThan(-1);
+    expect(iHome).toBeLessThan(menu.indexOf('t.layout.changePassword'));
+    expect(menu).toContain("const ACCOUNT_PATH = '/home'");
+    expect(menu).toContain('t.layout.menu.home');
+    expect(menu).toContain('<Icon name="home" />'); // home = UserRound (navIcons)
+    expect(read('layout/navIcons.tsx')).toMatch(/home: UserRound/);
+    expect(menu).toContain('<NavLink to={ACCOUNT_PATH} end onClick={() => setOpen(false)}'); // NavLink tự đặt aria-current="page" ở /home
+    expect(MENU.find((m) => m.label === 'home')?.to).toBe('/home'); // cùng route, không đổi
+    const vi = read('i18n/messages/layout.ts');
+    expect(vi).toContain("home: 'Tài khoản của tôi'");
+    expect(vi).toContain("home: 'My account'");
   });
   it('avatar tròn chữ cái đầu + tên + vai trò; popover có Đổi mật khẩu, Tài liệu API (điều kiện) và Đăng xuất', () => {
     expect(menu).toContain('rounded-[50%]'); // tròn theo mẫu đã duyệt; không dùng rounded-full vì AC-ALL-06.21 cấm

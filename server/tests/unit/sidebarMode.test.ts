@@ -111,7 +111,7 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
   });
   it('AC-LAY-01.4: main giữ min-w-0 để co theo; dưới 768px vẫn là ngăn kéo, không đổi menu/quyền', () => {
     expect(layout).toContain('<main className="flex w-full min-w-0 flex-1');
-    expect(layout).toContain('{isMd && <Sidebar items={items} mode={sidebarMode} />}');
+    expect(layout).toContain('{isMd && <Sidebar items={navItems} mode={sidebarMode} />}');
     expect(layout).toContain('{!isMd && drawerOpen && <NavDrawer');
     expect(layout).toContain('visibleMenu(MENU,');
   });

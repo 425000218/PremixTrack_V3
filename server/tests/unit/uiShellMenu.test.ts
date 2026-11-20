@@ -12,6 +12,7 @@ interface Item {
   permission: string | null;
   group: string;
   icon: string;
+  sidebar?: false;
 }
 interface Section {
   group: string;
@@ -21,10 +22,11 @@ interface MenuModule {
   MENU: Item[];
   visibleMenu(items: readonly Item[], can: (permission: string) => boolean): Item[];
   groupMenu(items: readonly Item[]): Section[];
+  sidebarMenu(items: readonly Item[]): Item[];
   isActivePath(itemTo: string, pathname: string): boolean;
 }
 const modulePath = path.resolve(__dirname, '../../../client/src/layout/menu.ts');
-const { MENU, visibleMenu, groupMenu, isActivePath } = (await import(/* @vite-ignore */ pathToFileURL(modulePath).href)) as MenuModule;
+const { MENU, visibleMenu, groupMenu, sidebarMenu, isActivePath } = (await import(/* @vite-ignore */ pathToFileURL(modulePath).href)) as MenuModule;
 
 const ALL_VIEW = [
   'dashboard.view',
@@ -88,7 +90,7 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
     expect(menuFor('VIEWER')).toHaveLength(7);
   });
 
-  it('AC-ALL-07.1: vai trò hạn chế không thấy mục quản trị, vẫn thấy "Tài khoản của tôi" ở cuối, thứ tự giữ nguyên', () => {
+  it('AC-ALL-07.1: vai trò hạn chế không thấy mục quản trị, vẫn có "Tài khoản của tôi" ở cuối MENU (hiện ở menu người dùng, AC-LAY-02.7), thứ tự giữ nguyên', () => {
     expect(menuFor('VIEWER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'transfers', 'catalog', 'home']);
     expect(menuFor('PLANNER')).toEqual(['dashboard', 'position', 'blocks', 'deliveryPlans', 'purchaseRequests', 'transfers', 'catalog', 'imports', 'home']);
     for (const role of ['PLANNER', 'FACTORY', 'VIEWER']) {
@@ -96,18 +98,35 @@ describe('menu điều hướng (AC-ALL-07.1)', () => {
     }
   });
 
-  it('AC-ALL-07.9: không có quyền nào thì chỉ còn mục không cần quyền (home); không thêm mã quyền ngoài mã `*.view` đã có', () => {
-    expect(visibleMenu(MENU, () => false).map((m) => m.label)).toEqual(['home']);
+  it('AC-LAY-02.10: không có quyền nào thì thanh bên không còn mục, không nhóm rỗng, không lỗi; MENU vẫn giữ "home" cho Ctrl K và breadcrumb (AC-ALL-07.9)', () => {
+    expect(visibleMenu(MENU, () => false).map((m) => m.label)).toEqual(['home']); // QuickSearch và breadcrumb vẫn thấy
+    expect(sidebarMenu(visibleMenu(MENU, () => false))).toEqual([]);
+    expect(groupMenu(sidebarMenu(visibleMenu(MENU, () => false)))).toEqual([]);
+  });
+
+  it('AC-ALL-07.9: không thêm mã quyền ngoài mã `*.view` đã có', () => {
     const codes = MENU.map((m) => m.permission).filter((p): p is string => p !== null);
     expect(codes.sort()).toEqual(ALL_VIEW.filter((p) => p !== 'api-docs.view').sort()); // api-docs.view chỉ dùng ở menu người dùng (AC-LAY-02.6)
   });
 
+  it('AC-LAY-02.7: thanh bên/ngăn kéo (sidebarMenu) không còn "Tài khoản của tôi" và nhóm "Cá nhân"; MENU vẫn giữ /home', () => {
+    const home = MENU.find((m) => m.to === '/home');
+    expect(home?.sidebar).toBe(false);
+    expect(MENU.filter((m) => m.sidebar === false).map((m) => m.to)).toEqual(['/home']); // chỉ một mục được ẩn khỏi thanh bên
+    for (const role of Object.keys(ROLES)) {
+      const side = sidebarMenu(visibleMenu(MENU, (p) => ROLES[role].includes(p)));
+      expect(side.map((m) => m.label), role).not.toContain('home');
+      expect(groupMenu(side).map((s) => s.group), role).not.toContain('personal');
+    }
+    expect(sidebarMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)))).toHaveLength(11);
+  });
+
   it('AC-ALL-07.1: nhóm gom các mục liền nhau, nhóm rỗng tự ẩn, tổng mục không đổi', () => {
-    const admin = groupMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p)));
-    expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'admin', 'personal']);
-    expect(admin.flatMap((s) => s.items)).toHaveLength(12);
-    const viewer = groupMenu(visibleMenu(MENU, (p) => ROLES.VIEWER.includes(p)));
-    expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'personal']); // không còn nhóm quản trị
+    const admin = groupMenu(sidebarMenu(visibleMenu(MENU, (p) => ROLES.ADMIN.includes(p))));
+    expect(admin.map((s) => s.group)).toEqual(['monitor', 'planning', 'data', 'admin']);
+    expect(admin.flatMap((s) => s.items)).toHaveLength(11);
+    const viewer = groupMenu(sidebarMenu(visibleMenu(MENU, (p) => ROLES.VIEWER.includes(p))));
+    expect(viewer.map((s) => s.group)).toEqual(['monitor', 'planning', 'data']); // không còn nhóm quản trị và Cá nhân
     expect(groupMenu([])).toEqual([]);
   });
 
