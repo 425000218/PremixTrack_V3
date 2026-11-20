@@ -17,6 +17,7 @@ import * as position from './messages/position';
 import * as purchaseRequests from './messages/purchaseRequests';
 import * as reports from './messages/reports';
 import * as reportsInbound from './messages/reportsInbound';
+import * as reportsSupplier from './messages/reportsSupplier';
 import * as roles from './messages/roles';
 import * as transferRequests from './messages/transferRequests';
 import * as transfers from './messages/transfers';
@@ -39,6 +40,7 @@ export const MESSAGES = {
     transferRequests: transferRequests.vi,
     reports: reports.vi,
     reportsInbound: reportsInbound.vi,
+    reportsSupplier: reportsSupplier.vi,
     users: users.vi,
     roles: roles.vi,
     audit: audit.vi,
@@ -61,6 +63,7 @@ export const MESSAGES = {
     transferRequests: transferRequests.en,
     reports: reports.en,
     reportsInbound: reportsInbound.en,
+    reportsSupplier: reportsSupplier.en,
     users: users.en,
     roles: roles.en,
     audit: audit.en,

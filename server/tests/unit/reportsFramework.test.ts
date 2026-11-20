@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ForbiddenError, ValidationError } from '../../src/common/errors.js';
 import type { AuthUser } from '../../src/modules/auth/domain/AuthUser.js';
 import { ReportRangeQueryDto } from '../../src/modules/reports/dto/report-query.dto.js';
+import { SupplierReceiptsController } from '../../src/modules/reports/controllers/supplier-receipts.controller.js';
 import { REPORT_CONTROLLERS } from '../../src/modules/reports/reports.module.js';
 import { resolveReportRange, toReportPageRequest } from '../../src/modules/reports/services/report-query.js';
 import { REPORT_FACTORY_OUT_OF_SCOPE, REPORT_NO_FACTORY, resolveReportScope } from '../../src/modules/reports/services/report-scope.js';

@@ -722,7 +722,7 @@ Số liệu R1 (thêm vào số liệu mẫu chung): nhà máy BD. Kế hoạch 
 - **AC-RPT-01.10 (Edge, rỗng):** Given khoảng không có kế hoạch, phiếu, TO hay đề nghị nào; When tải; Then trạng thái rỗng "Không có lịch nhập trong khoảng này", ô PO còn lại vẫn hiện; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-74 → BR-76; BR-19a, BR-20, BR-69; Q-124, Q-128, Q-129.
 
-#### US-RPT-02: Theo dõi nhập nguyên liệu theo nhà cung cấp (R2, BR-77) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
+#### US-RPT-02: Theo dõi nhập nguyên liệu theo nhà cung cấp (R2, BR-77) · `ĐÃ CÓ` · `CONFIRMED` (chủ dự án duyệt 20/11/2026)
 **As a** người điều phối cung ứng, **I want to** xem lượng nguyên liệu đã nhận từ từng NCC theo tuần hoặc tháng, **So that** tôi đánh giá NCC nào giao nhiều, giao đều hay giao dồn.
 
 Số liệu R2: phiếu nhận nhà máy BD, nguyên liệu X: NCC A 03/11 4.000 (phiếu R1); NCC A 17/11 5.000 (R2) và 4.500 (R3); NCC B 18/11 2.000 (R4).
