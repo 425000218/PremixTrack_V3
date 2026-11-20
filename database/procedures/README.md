@@ -98,3 +98,11 @@ Thứ tự chạy: `run-sql.ps1 -Step procedures` chạy `_types/` trước, sau
 | transfer-request | `usp_TransferRequest_GetTimeline` | 3 tập thô: đề nghị, nhật ký, dòng TO đã gắn |
 
 4 SP đã sửa, **chỉ THÊM** nên API hiện tại vẫn chạy: `usp_TransferRequest_List` (cột cuối `PlannedShipDate`), `usp_Position_LoadSnapshot` (tập 17 `PlannedTransfers`, BR-69), `usp_Import_ListBatches` và `usp_Import_ListIssues` (ẩn lần ghi `ERP_API`, Q-118). Chạy migration 010 trước, rồi các SP: `docs/operations/local-development.md` mục 25.
+
+## F10 Báo cáo (M15, bước B3 — R2 Nhập theo NCC)
+
+Thư mục `report/`, SP chỉ đọc (không transaction), dữ liệu thô, gom kỳ ở `domain/` của server (G3). Không migration, không đổi schema.
+
+| Module | Procedure | Việc |
+|---|---|---|
+| report | `usp_Report_SupplierReceipts` | 1 tập: từng dòng phiếu nhận `fact_PO_Receipt` trong `[@From, @To]`; lọc nhà máy, NL, NCC; tìm mã/tên NCC và NL (thoát `% _ [`); phạm vi `@OnlyUserID`; khoảng sai → 50400 |
