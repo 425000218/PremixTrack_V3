@@ -1,5 +1,5 @@
 // E2E báo cáo R5 "Theo dõi PO" (M15 bước B4, US-RPT-05) qua HTTP thật: Controller, DTO, Guard toàn cục (report.view), Service, domain, JWT,
-// Exception Filter thật; repository R5 là bản giả trong bộ nhớ (kể cả repository của R1, R2 vì REPORT_SERVICES gồm cả ba). Không cần CSDL;
+// Exception Filter thật; repository R5 là bản giả trong bộ nhớ (kể cả repository của R1, R2, R3 vì REPORT_SERVICES gồm cả bốn). Không cần CSDL;
 // SP kiểm ở tests/db/reportPoTracking.db.test.ts. "Hôm nay" cố định 19/11/2026 qua AppClock giả để kiểm mốc TODAY (G9).
 import 'reflect-metadata';
 import { Module, type INestApplication } from '@nestjs/common';
@@ -26,11 +26,13 @@ import {
   TOKEN_SERVICE,
 } from '../../src/modules/auth/ports.js';
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
+import { MATERIAL_CONSUMPTION_REPOSITORY } from '../../src/modules/reports/material-consumption.ports.js';
 import { PO_TRACKING_REPOSITORY } from '../../src/modules/reports/po-tracking.ports.js';
 import { INBOUND_SCHEDULE_REPOSITORY } from '../../src/modules/reports/ports.js';
 import { REPORT_CONTROLLERS, REPORT_SERVICES } from '../../src/modules/reports/reports.module.js';
 import { SUPPLIER_RECEIPTS_REPOSITORY } from '../../src/modules/reports/supplier-receipts.ports.js';
 import { FakeAuthUserRepository, FakeRefreshTokenRepository, fakeUser, RecordingAuditWriter } from '../support/authFakes.js';
+import { FakeMaterialConsumptionRepository } from '../support/materialConsumptionFakes.js';
 import { FakePoTrackingRepository } from '../support/poTrackingFakes.js';
 import { FakeInboundScheduleRepository } from '../support/reportInboundFakes.js';
 import { FakeSupplierReceiptsRepository } from '../support/supplierReceiptsFakes.js';
@@ -92,6 +94,7 @@ beforeAll(async () => {
       { provide: PO_TRACKING_REPOSITORY, useValue: repo },
       { provide: INBOUND_SCHEDULE_REPOSITORY, useValue: new FakeInboundScheduleRepository() }, // REPORT_SERVICES gồm cả R1
       { provide: SUPPLIER_RECEIPTS_REPOSITORY, useValue: new FakeSupplierReceiptsRepository() }, // REPORT_SERVICES gồm cả R2
+      { provide: MATERIAL_CONSUMPTION_REPOSITORY, useValue: new FakeMaterialConsumptionRepository() }, // REPORT_SERVICES gồm cả R3
       { provide: AppClock, useValue: clock },
       { provide: AUDIT_WRITER, useValue: new RecordingAuditWriter() },
       { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
