@@ -201,7 +201,7 @@ export function ForecastChangesTab() {
         </div>
       )}
 
-      {data && chartRange && hasChartData(data.chart) && <TrendLineChart title={m.chartTitle} chart={data.chart} range={chartRange} />}
+      {data && chartRange && hasChartData(data.chart) && <TrendLineChart title={m.chartTitle} chart={data.chart} range={chartRange} connectNulls />}
 
       <DataTable
         toolbarCard

@@ -72,7 +72,11 @@ function colorOfSeries(series: ChartProps['chart']['series'], i: number): string
   return seriesColor(base >= 0 ? base : i, s.key);
 }
 
-export function TrendLineChart(props: ChartProps) {
+/**
+ * `connectNulls`: nối qua kỳ không có điểm của chuỗi (R4: nhà máy không có file ở một phiên bản thì đường vẫn nối hai phiên bản của chính nó);
+ * mặc định false (R5 không nội suy ngày chốt thiếu, AC-RPT-05.4).
+ */
+export function TrendLineChart(props: ChartProps & { connectNulls?: boolean }) {
   const { fmt } = useI18n();
   const format = props.formatValue ?? fmt.kg;
   const rows = toChartRows(props.chart);
@@ -96,7 +100,7 @@ export function TrendLineChart(props: ChartProps) {
               strokeWidth={2}
               strokeDasharray={s.dashed ? '6 4' : undefined}
               dot={s.dashed ? false : { r: 3, fill: colorOfSeries(props.chart.series, i) }}
-              connectNulls={false}
+              connectNulls={props.connectNulls ?? false}
               isAnimationActive={false}
             />
           ))}

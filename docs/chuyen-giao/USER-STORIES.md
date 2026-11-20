@@ -750,7 +750,7 @@ Số liệu R3: cặp BD · X, Wip Issue MTD theo ngày chốt: 19/10 82.274 (ng
 - **AC-RPT-03.8 (Edge, rỗng):** Given khoảng không có dòng Movement; Then trạng thái rỗng "Chưa có số tiêu hao trong khoảng này, hãy nạp file Movement"; đạt AC-RPT-00.6, .8, .9.
 Nguồn: BR-06, BR-15a, BR-37, BR-55, BR-74, BR-75, BR-78; Q-017, Q-127.
 
-#### US-RPT-04: Theo dõi biến động dự báo qua các phiên bản (R4, BR-79) · `CHƯA LÀM` · `CONFIRMED` (chủ dự án duyệt 20/11/2026) (ngoại lệ non-goal đã duyệt, Q-125)
+#### US-RPT-04: Theo dõi biến động dự báo qua các phiên bản (R4, BR-79) · `ĐÃ CÓ` · `CONFIRMED` (chủ dự án duyệt 20/11/2026) (ngoại lệ non-goal đã duyệt, Q-125)
 **As a** người điều phối cung ứng hoặc cấp quản lý, **I want to** xem dự báo của một tháng thay đổi thế nào qua các lần lập file, **So that** tôi biết dự báo tháng đó ổn định hay bị sửa nhiều để cân nhắc khi đặt hàng.
 
 Số liệu R4: tháng 11/2026 có ba phiên bản 01/10 (mọi nhà máy), 15/10 (file riêng BD, BR-56), 01/11 (mọi nhà máy). BD · X: 1.000, 1.200, 900. LA · X: 01/10 500, 01/11 600. BD · Y: 01/10 400, 15/10 400, 01/11 không có dòng. Không có lựa chọn file chốt.
