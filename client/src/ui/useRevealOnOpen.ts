@@ -3,16 +3,7 @@
 // Không đụng tới Dialog/Drawer: hai thành phần đó đã tự quản focus (ui/Dialog.tsx, ui/Drawer.tsx).
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
-/** Cuộn tới `el` rồi focus vào nó. Giảm chuyển động (`prefers-reduced-motion`) → nhảy thẳng, không cuộn mượt. */
-export function revealElement(el: HTMLElement | null, reduceMotion: boolean): void {
-  if (!el) return;
-  el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-  el.focus({ preventScroll: true }); // đã cuộn ở trên; không để focus ngắt cuộn mượt
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+import { prefersReducedMotion, revealElement } from './revealLogic';
 
 export interface RevealOnOpen<T extends HTMLElement> {
   /** Gắn vào tiêu đề của khung (phải có `tabIndex={-1}`). */

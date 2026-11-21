@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { revealElement } from '../../../client/src/ui/useRevealOnOpen.js';
+import { revealElement } from '../../../client/src/ui/revealLogic.js'; // file thuần: CI server không có thư viện của client (react)
 
 const client = path.resolve(__dirname, '../../../client/src');
 const src = (file: string) => readFileSync(path.join(client, file), 'utf8');
@@ -49,7 +49,8 @@ describe('AC-SUP-08.4: nối vào HistoryTab (quét mã nguồn)', () => {
 
   it('AC-SUP-08.4: bấm lại khi khung đang mở vẫn cuộn (bộ đếm tick); hook đọc prefers-reduced-motion', () => {
     expect(hook).toMatch(/setTick\(\(n\) => n \+ 1\)/);
-    expect(hook).toContain('(prefers-reduced-motion: reduce)');
+    expect(hook).toMatch(/revealElement\(targetRef\.current, prefersReducedMotion\(\)\)/);
+    expect(src('ui/revealLogic.ts')).toContain('(prefers-reduced-motion: reduce)');
   });
 
   it('AC-SUP-08.4: "Xem nội dung" là Dialog (tự quản focus) nên không dùng hook', () => {
