@@ -19,6 +19,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | ALL-01.2 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "sai mật khẩu, tên không tồn tại, tài khoản khóa → cùng 401" | |
 | ALL-01.3 | đặc tả 5.1 (5 lần / 15 phút / IP) | Test thật: `e2e/auth.e2e.test.ts` "Rate limit đăng nhập"; Domain: `unit/loginThrottle.test.ts` | |
 | ALL-01.4 | đặc tả 5.1, 3.3 (A6) | Test thật: cùng ca "tài khoản khóa" ở ALL-01.2; `e2e/auth.e2e.test.ts` "A6: khóa tài khoản…" | |
+| ALL-01.5 | đặc tả 6.2, Danh sách công nghệ duyệt #18 (`lucide-react`), G6 | Test thật: `unit/loginIcons.test.ts` AC-ALL-01.5 (quét mã nguồn: `User`/`Lock`/`LogIn` từ `lucide-react`, `Field` có `leadingIcon`/`trailing` + `aria-hidden` + màu token, không mã màu cứng, không "Đăng ký") | Đo trình duyệt (server dev, API giả) 1536px/375px × Sáng/Tối × VI/EN: xem mô tả PR `feat/ui-icon-dang-nhap` |
+| ALL-01.6 | đặc tả 6.2, `AC-ALL-07.6` (vùng chạm 40px) | Test thật: `unit/loginIcons.test.ts` AC-ALL-01.6 (nút `type="button"`, `aria-label` theo trạng thái, `aria-pressed`, `FOCUS_RING`, `max-md:min-h-10` + `w-10`, `type` đổi password/text, chữ VI/EN trong từ điển) | Trình duyệt: bấm mắt đổi `type`, focus giữ ở ô, Enter gửi form; xem mô tả PR |
 | ALL-02.1 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "đúng → 200 + token mới…" | |
 | ALL-02.2 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "mật khẩu hiện tại sai → 400…" | |
 | ALL-02.3 | đặc tả 5.1 | Test thật: `e2e/auth.e2e.test.ts` "đăng xuất → token đó gọi API bị 401" (AC-01.07) | |

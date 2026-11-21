@@ -59,6 +59,8 @@ Kết quả: ADMIN 20 mã, PLANNER 18, FACTORY 10, VIEWER 6 (tổng 54 dòng, 29
 - **AC-ALL-01.2 (Error):** Given tên đăng nhập hoặc mật khẩu sai; When bấm "Đăng nhập"; Then hệ thống báo **một thông báo chung**, không nói sai phần nào.
 - **AC-ALL-01.3 (Security):** Given một IP đã sai quá 5 lần trong 15 phút; When thử tiếp; Then bị chặn tạm.
 - **AC-ALL-01.4 (Security):** Given tài khoản đã khóa (`IsActive = 0`); When đăng nhập đúng mật khẩu; Then không vào được (cùng thông báo chung).
+- **AC-ALL-01.5 (Happy):** Given màn Đăng nhập; When xem ở 1536px và 375px, Sáng và Tối, VI và EN; Then ô "Tên đăng nhập" có biểu tượng người, ô "Mật khẩu" có biểu tượng ổ khóa ở đầu ô, nút "Đăng nhập" có biểu tượng đăng nhập trước chữ (như màn đăng nhập bản FE); biểu tượng lấy từ `lucide-react`, `aria-hidden`, màu theo token `brand.css` (không mã màu cứng); chữ gõ không đè lên biểu tượng. Biểu tượng đặt bằng thuộc tính `leadingIcon`/`trailing` của `ui/Field.tsx` dùng chung. Không thêm "Đăng ký" (ngoài đặc tả, G6). *Yêu cầu chủ dự án 21/11/2026.*
+- **AC-ALL-01.6 (Happy):** Given ô "Mật khẩu"; When bấm nút mắt ở cuối ô; Then ô đổi giữa `type="password"` và `type="text"`, biểu tượng đổi `Eye` ↔ `EyeOff`; nút là `<button type="button">` (không gửi form), có `aria-label` đổi theo trạng thái (VI "Hiện mật khẩu"/"Ẩn mật khẩu", EN "Show password"/"Hide password", lấy từ từ điển), có `aria-pressed`, vòng focus như nút khác, vùng bấm ≥ 40px ở màn < 768px; bấm chuột không lấy focus khỏi ô mật khẩu (gõ tiếp được), Enter trong ô vẫn gửi form. Không đổi API hay logic đăng nhập. *Yêu cầu chủ dự án 21/11/2026.*
 Nguồn: đặc tả 5.1, 6.2; AC-01.01, AC-01.02.
 
 #### US-ALL-02: Đổi mật khẩu của mình và đăng xuất (F01a) · `ĐÃ CÓ`

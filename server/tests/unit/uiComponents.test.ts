@@ -196,7 +196,7 @@ describe('Dialog (AC-ALL-06.14)', () => {
     const login = read('auth/LoginPage.tsx');
     expect(rawCount(login)).toBe(0);
     for (const c of ['<Card', '<Field', '<Input', '<Button']) expect(login).toContain(c);
-    expect(login).toContain('<Field label={t.auth.login.password} error={error} noteId={LOGIN_ERROR_ID}>');
+    expect(login).toMatch(/<Field\s+label=\{t\.auth\.login\.password\}\s+error=\{error\}\s+noteId=\{LOGIN_ERROR_ID\}\s/);
     expect(withoutShadowTokens(login)).not.toMatch(/shadow|bg-white|text-white/);
   });
 
@@ -380,7 +380,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     const login = read('auth/LoginPage.tsx');
     expect(login).toContain('missingUsername');
     expect(login).toMatch(/aria-describedby=\{missingUsername \? LOGIN_ERROR_ID : undefined\}/);
-    expect(login).toMatch(/<Field label=\{t\.auth\.login\.password\} error=\{error\} noteId=\{LOGIN_ERROR_ID\}>/);
+    expect(login).toMatch(/<Field\s+label=\{t\.auth\.login\.password\}\s+error=\{error\}\s+noteId=\{LOGIN_ERROR_ID\}\s/); // \s: thêm leadingIcon/trailing xuống dòng (AC-ALL-01.5)
     expect(read('ui/Field.tsx')).toContain('fixedNoteId ?? `${id}-note`');
     expect(login).toMatch(/aria-invalid=\{missingUsername \? true : undefined\}/);
   });

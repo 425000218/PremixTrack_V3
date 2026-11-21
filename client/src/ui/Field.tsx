@@ -9,16 +9,33 @@ export interface FieldControlProps {
   'aria-invalid'?: true;
 }
 
-export function Field({ label, error, hint, className = '', noteId: fixedNoteId, children }: { label: string; error?: string | null; hint?: string; className?: string; /** id cố định của dòng lỗi/gợi ý, để ô khác (vd. tên đăng nhập) cũng trỏ aria-describedby tới. */ noteId?: string; children(control: FieldControlProps): ReactNode }) {
+/**
+ * Ô có biểu tượng (AC-ALL-01.5): `leadingIcon` nằm trong ô bên trái (chỉ trang trí, không bấm được), `trailing` là nút nằm trong ô bên phải
+ * (vd. nút mắt hiện/ẩn mật khẩu, cao bằng ô, rộng 40px). Lề trong của ô nhập tự nới để chữ không đè lên biểu tượng.
+ */
+export function Field({ label, error, hint, className = '', noteId: fixedNoteId, leadingIcon, trailing, children }: { label: string; error?: string | null; hint?: string; className?: string; /** id cố định của dòng lỗi/gợi ý, để ô khác (vd. tên đăng nhập) cũng trỏ aria-describedby tới. */ noteId?: string; /** Biểu tượng lucide-react đặt đầu ô; Field tự gắn aria-hidden. */ leadingIcon?: ReactNode; /** Nút đặt cuối ô (một `<button type="button">` có aria-label). */ trailing?: ReactNode; children(control: FieldControlProps): ReactNode }) {
   const id = useId();
   const noteId = fixedNoteId ?? `${id}-note`;
   const note = error || hint;
+  const control = children({ id, 'aria-describedby': note ? noteId : undefined, 'aria-invalid': error ? true : undefined });
   return (
     <div className={`flex flex-col gap-1 text-sm ${className}`}>
       <label htmlFor={id} className="font-medium">
         {label}
       </label>
-      {children({ id, 'aria-describedby': note ? noteId : undefined, 'aria-invalid': error ? true : undefined })}
+      {leadingIcon || trailing ? (
+        <div className={`relative ${leadingIcon ? '[&>input]:pl-9' : ''} ${trailing ? '[&>input]:pr-11' : ''}`}>
+          {leadingIcon && (
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-fg-muted [&>svg]:size-4">
+              {leadingIcon}
+            </span>
+          )}
+          {control}
+          {trailing && <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>}
+        </div>
+      ) : (
+        control
+      )}
       {note && (
         <p id={noteId} role={error ? 'alert' : undefined} className={error ? 'text-danger-soft-fg' : 'text-xs text-fg-muted'}>
           {note}
