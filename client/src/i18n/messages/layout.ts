@@ -45,6 +45,10 @@ export const vi = {
     enter: 'Toàn màn hình',
     exit: 'Thoát toàn màn hình (Esc)',
   },
+  scrollJump: {
+    top: 'Về đầu trang',
+    bottom: 'Về cuối trang',
+  },
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',
   backHome: 'Về trang chủ',
@@ -103,6 +107,10 @@ export const en: typeof vi = {
   fullscreen: {
     enter: 'Full screen',
     exit: 'Exit full screen (Esc)',
+  },
+  scrollJump: {
+    top: 'Back to top',
+    bottom: 'Jump to bottom',
   },
   changePassword: 'Change password',
   logout: 'Sign out',

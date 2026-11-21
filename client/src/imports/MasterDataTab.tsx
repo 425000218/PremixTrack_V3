@@ -1,5 +1,6 @@
 // Tab "Master Data" (F03a, plan TASK-B04): chọn file → Xem trước (không ghi) → Ghi (gửi lại file, server kiểm lại).
 // Nút Ghi chỉ bật khi bản xem trước của ĐÚNG file đang chọn không có lỗi. Màn hình không tính gì: chỉ hiện số server trả.
+import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
@@ -119,7 +120,7 @@ export function MasterDataTab() {
       {result && (
         <Card title={t.imports.common.resultTitle} band bodyClassName="flex flex-col gap-3 p-4">
           <p className={ALERT_OK}>{m.done(String(result.batchId), date(result.importDate), num(result.totalRows))}</p>
-          <div className="overflow-x-auto rounded-card border border-line">
+          <StickyTableFrame className="rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
@@ -146,7 +147,7 @@ export function MasterDataTab() {
                 })}
               </tbody>
             </table>
-          </div>
+          </StickyTableFrame>
           <p className="text-xs text-fg-muted">{m.resultNote}</p>
         </Card>
       )}

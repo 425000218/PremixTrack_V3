@@ -17,6 +17,7 @@ import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { QuickSearch } from './QuickSearch';
+import { ScrollJumpButtons } from './ScrollJumpButtons';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -61,6 +62,18 @@ export function AppLayout() {
     return () => window.removeEventListener('keydown', onKey);
   }, [fullscreen]);
 
+  // --sticky-top đặt ở <html> (không phải ở một thẻ con) vì scroll-padding-top của html cũng đọc nó. Bật/tắt toàn màn hình làm phần tử dính đổi chỗ mà không có
+  // cuộn hay đổi cỡ, nên phát một sự kiện resize để tiêu đề bảng (StickyTableFrame) tính lại ngay.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--sticky-top', fullscreen ? '0px' : 'var(--topbar-h)');
+    const raf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => {
+      cancelAnimationFrame(raf);
+      root.style.removeProperty('--sticky-top');
+    };
+  }, [fullscreen]);
+
   if (!user) return null;
 
   const items = visibleMenu(MENU, (permission) => can(user, permission));
@@ -92,7 +105,7 @@ export function AppLayout() {
           </div>
         )}
         {!fullscreen && (
-        <header className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
+        <header data-app-topbar className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
           {!isMd && (
             <button
               ref={menuButtonRef}
@@ -148,6 +161,8 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      <ScrollJumpButtons />
 
       {!isMd && drawerOpen && <NavDrawer items={navItems} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
 

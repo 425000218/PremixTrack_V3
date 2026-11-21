@@ -1,6 +1,7 @@
 // Màn hình "Phân quyền" (F01c, US-ADM-04, UF-12): danh sách vai trò (phân trang, sắp xếp, lọc phạm vi, tìm), ma trận quyền
 // vai trò × quyền (chỉ xem), tạo / sửa / xóa vai trò. Nút ẩn theo quyền chỉ để gọn giao diện; server kiểm lại mọi thao tác
 // (role.manage, ADMIN khóa A4, mã quyền A1). Đổi quyền có hiệu lực ở request kế tiếp của người dùng thuộc vai trò (A6).
+import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
@@ -27,11 +28,11 @@ type Tab = 'roles' | 'matrix';
 function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: RoleView[] }) {
   const { t } = useI18n();
   return (
-    <div className="relative overflow-x-auto rounded-card border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
+    <StickyTableFrame className="relative rounded-card border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
       <table className="w-full min-w-max text-left text-sm">
         <thead className="bg-primary-tint text-primary">
           <tr>
-            <th scope="col" className="sticky left-0 z-10 bg-primary-tint px-3 py-2 font-semibold">
+            <th scope="col" className="sticky left-0 z-20 bg-primary-tint px-3 py-2 font-semibold">
               {t.roles.matrix.permission}
             </th>
             {roles.map((r) => (
@@ -47,7 +48,7 @@ function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: Role
           ))}
         </tbody>
       </table>
-    </div>
+    </StickyTableFrame>
   );
 }
 

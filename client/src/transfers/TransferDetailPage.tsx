@@ -1,5 +1,6 @@
 // Màn hình chi tiết một TO (plan TASK-TO, US-TO-03): đầu trang (kho đi, kho đến, trạng thái tổng hợp) và các dòng
 // nguyên liệu. Chỉ đọc. 404 và 403 báo rõ; 403 là TO ngoài phạm vi nhà máy được gán (BR-45).
+import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError , localizeApiMessage } from '../api/client';
@@ -86,7 +87,8 @@ export function TransferDetailPage() {
             </dl>
           </div>
 
-          <Card title={t.transfers.detail.lines} band bodyClassName="overflow-x-auto p-0">
+          <Card title={t.transfers.detail.lines} band bodyClassName="p-0">
+            <StickyTableFrame>
             <table className="w-full text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
@@ -118,6 +120,7 @@ export function TransferDetailPage() {
                 ))}
               </tbody>
             </table>
+          </StickyTableFrame>
           </Card>
         </>
       )}

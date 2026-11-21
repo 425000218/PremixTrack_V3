@@ -80,7 +80,7 @@ describe('AC-ALL-07.17: thang z-index, hộp thoại và panel nằm trên phầ
   });
 
   it('AC-ALL-07.17.6: thanh lọc dính của Kế hoạch giao giữ z-30 (không hạ để nhường hộp thoại)', () => {
-    const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /z-30 md:sticky md:top-\(--topbar-h\)/.test(l));
+    const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /z-30 md:sticky md:top-\(--sticky-top\)/.test(l));
     expect(filter).toBeDefined();
   });
 });
@@ -105,12 +105,14 @@ describe('AC-LAY-05: thanh trên đứng yên khi cuộn', () => {
   it('AC-LAY-05.2: chiều cao thanh trên khai báo MỘT lần ở index.css (52px) kèm scroll-padding-top của html', () => {
     const css = read('index.css');
     expect(css.match(/--topbar-h:\s*52px/g)).toHaveLength(1);
-    expect(css).toMatch(/html\s*\{[^}]*scroll-padding-top:\s*var\(--topbar-h\)/);
+    // scroll-padding-top của html đọc --sticky-top (mặc định = --topbar-h, 0 khi toàn màn hình): trình duyệt tính scroll-padding vào vị trí sticky.
+    expect(css).toMatch(/--sticky-top:\s*var\(--topbar-h\)/);
+    expect(css).toMatch(/html\s*\{[^}]*scroll-padding-top:\s*var\(--sticky-top\)/);
   });
 
   it('AC-LAY-05.3: phần tử dính cấp trang (không nằm trong khung cuộn riêng) có top đọc biến chung, không top-0 cứng', () => {
     const filter = codeLines(read('delivery-plans/DeliveryPlanPage.tsx')).find((l) => /md:sticky/.test(l) && /md:top-/.test(l));
-    expect(filter).toMatch(/md:top-\(--topbar-h\)/);
+    expect(filter).toMatch(/md:top-\(--sticky-top\)/); // --sticky-top = --topbar-h, và 0 khi toàn màn hình (không có thanh trên)
     // Mọi `top-0` dính còn lại phải nằm trong khung cuộn riêng (bảng, lưới, hộp thoại) hoặc chính thanh trên / thanh bên.
     const topZero = stickyLines.filter((s) => /(?<![\w-])(?:md:)?top-0\b/.test(s.line)).map((s) => s.file);
     const allowed = new Set([
