@@ -32,6 +32,15 @@ describe('AC-VIE-01.10: thẻ "Cặp cần xử lý ngay"', () => {
     expect(card).toContain('urgent.total');
   });
 
+  it('nhiều cờ không đè chữ: dòng là lưới 4 cột, cờ nằm hàng dưới cột mã + tên NL, chip cờ cắt bằng truncate kèm title đầy đủ, hàng không ép bề rộng cố định', () => {
+    expect(card).toContain('grid-cols-[2rem_auto_minmax(0,1fr)_auto]');
+    expect(card).toContain('col-start-3 col-end-5');
+    expect(card).toMatch(/title=\{flagLabel\(t, f\)\}[^>]*max-w-full truncate/s);
+    expect(card).not.toMatch(/whitespace-nowrap rounded-chip px-1\.5 text-xs \$\{flagChipClass/); // chip cờ không được nowrap (đè chữ ở bản EN dài)
+    expect(card).not.toMatch(/sm:flex-nowrap|max-sm:order-last/);
+    expect(read('dashboard/DeliveryScheduleCard.tsx')).toContain('flex flex-wrap items-center gap-1'); // nút đổi ngày xuống dòng khi cột hẹp, không đè thẻ bên cạnh
+  });
+
   it('thẻ nhận dữ liệu từ summary.urgentPairs, không tự suy từ ma trận', () => {
     const page = read('dashboard/DashboardPage.tsx');
     expect(page).toContain('<UrgentPairsCard urgent={data.urgentPairs}');

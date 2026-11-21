@@ -61,7 +61,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
         // Từ lg: thẻ cao bằng hàng ba cột của Bảng điều khiển và cuộn trong thẻ; màn hẹp xếp chồng, giới hạn chiều cao để không kéo dài trang.
         bodyClassName="min-h-0 flex-1 overflow-y-auto p-4 max-lg:max-h-[26rem]"
         actions={
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Button aria-label={s.prevDay} onClick={() => setDay(addDays(day, -1))}>
               ‹
             </Button>
