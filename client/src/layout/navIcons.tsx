@@ -8,7 +8,9 @@ import {
   KeyRound,
   LayoutDashboard,
   Lock,
+  Maximize2,
   Menu,
+  Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
@@ -25,7 +27,7 @@ import {
 } from 'lucide-react';
 import type { NavIconName } from './menu';
 
-export type UiIconName = NavIconName | 'menu' | 'close' | 'panelLeftClose' | 'panelLeftOpen' | 'chevronDown' | 'key' | 'search';
+export type UiIconName = NavIconName | 'menu' | 'close' | 'panelLeftClose' | 'panelLeftOpen' | 'chevronDown' | 'key' | 'search' | 'maximize' | 'minimize';
 
 const ICONS: Record<UiIconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -49,6 +51,8 @@ const ICONS: Record<UiIconName, LucideIcon> = {
   chevronDown: ChevronDown,
   search: Search,
   key: KeyRound,
+  maximize: Maximize2,
+  minimize: Minimize2,
 };
 
 export function Icon({ name, className = 'size-5' }: { name: UiIconName; className?: string }) {

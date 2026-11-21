@@ -1,12 +1,13 @@
-// Cụm nút tiện ích: VI/EN và Theo máy/Sáng/Tối gom một chỗ (AC-ALL-04.2, AC-ALL-05.6). Dùng ở chân thanh bên (đầy đủ: nằm ngang; dải biểu tượng: xếp dọc) và góc trang Đăng nhập.
+// Cụm nút tiện ích: nút chủ đề và nút ngôn ngữ gọn như bản FE (AC-ALL-04.2, AC-ALL-05.2, AC-LAY-06.1). Dùng ở chân thanh bên (đầy đủ: hai nút nằm ngang, có chữ;
+// dải biểu tượng `vertical`: xếp dọc, chỉ biểu tượng) và góc trang Đăng nhập.
 import { LanguageSwitch } from '../i18n';
 import { ThemeToggle } from '../theme';
 
-export function UtilityCluster({ onBar = false, vertical = false }: { onBar?: boolean; vertical?: boolean }) {
+export function UtilityCluster({ vertical = false }: { vertical?: boolean }) {
   return (
     <div className={`inline-flex items-center gap-1.5 ${vertical ? 'flex-col' : ''}`}>
-      <LanguageSwitch onBar={onBar} vertical={vertical} />
-      <ThemeToggle onBar={onBar} vertical={vertical} />
+      <ThemeToggle compact={vertical} />
+      <LanguageSwitch compact={vertical} />
     </div>
   );
 }

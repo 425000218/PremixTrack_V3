@@ -15,6 +15,7 @@ export const vi = {
     group: 'Ngôn ngữ',
     vi: 'Tiếng Việt',
     en: 'Tiếng Anh',
+    switchTo: (current: string, next: string) => `Ngôn ngữ: ${current}. Bấm để chuyển sang ${next}`,
   },
   table: {
     search: 'Tìm kiếm',
@@ -68,6 +69,7 @@ export const en: typeof vi = {
     group: 'Language',
     vi: 'Vietnamese',
     en: 'English',
+    switchTo: (current: string, next: string) => `Language: ${current}. Click to switch to ${next}`,
   },
   table: {
     search: 'Search',

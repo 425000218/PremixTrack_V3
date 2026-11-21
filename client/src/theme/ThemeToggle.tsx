@@ -1,42 +1,28 @@
-// Nút ba trạng thái Theo máy / Sáng / Tối (AC-ALL-05.2), đặt cạnh nút VI/EN ở chân thanh bên/ngăn kéo (AC-LAY-06.1); `vertical` xếp dọc cho dải biểu tượng 80px. aria-pressed cho biết nút đang chọn; tên truy cập theo ngôn ngữ đang chọn.
+// Nút chủ đề gọn như bản FE: một nút hiện biểu tượng + tên chế độ đang chọn, bấm vòng Theo máy → Sáng → Tối → Theo máy (AC-ALL-05.2, AC-LAY-06.1).
+// Vẫn đủ ba chế độ như trước (không bỏ "Theo máy"); tên truy cập nói rõ chế độ hiện tại và chế độ kế tiếp. `compact` (dải biểu tượng 80px) chỉ còn biểu tượng.
+import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useTheme } from './ThemeProvider';
 import { THEME_CHOICES, type ThemeChoice } from './themeStorage';
 
-const ICONS: Record<ThemeChoice, string> = { system: '◐', light: '☀', dark: '☾' };
+const ICONS: Record<ThemeChoice, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };
 
-export function ThemeToggle({ onBar = false, vertical = false }: { onBar?: boolean; vertical?: boolean }) {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { choice, setChoice } = useTheme();
   const { t } = useI18n();
+  const next = THEME_CHOICES[(THEME_CHOICES.indexOf(choice) + 1) % THEME_CHOICES.length];
+  const label = t.layout.theme.switchTo(t.layout.theme[choice], t.layout.theme[next]);
+  const Glyph = ICONS[choice];
   return (
-    <div
-      role="group"
-      aria-label={t.layout.theme.group}
-      className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${vertical ? 'flex-col' : ''} ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => setChoice(next)}
+      className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 text-xs font-semibold text-fg hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:min-h-9"
     >
-      {THEME_CHOICES.map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-label={t.layout.theme[c]}
-          title={t.layout.theme[c]}
-          aria-pressed={choice === c}
-          onClick={() => setChoice(c)}
-          className={`px-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 max-md:min-h-10 max-md:min-w-10 ${
-            onBar ? 'focus-visible:outline-utility-bar-fg' : 'focus-visible:outline-primary'
-          } ${
-            onBar
-              ? choice === c
-                ? 'bg-utility-bar-fg text-utility-bar'
-                : 'text-utility-bar-fg hover:underline'
-              : choice === c
-                ? 'bg-primary text-primary-fg'
-                : 'text-fg hover:bg-primary-tint'
-          }`}
-        >
-          <span aria-hidden="true">{ICONS[c]}</span>
-        </button>
-      ))}
-    </div>
+      <Glyph aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-4 shrink-0" />
+      {!compact && <span>{t.layout.theme[choice]}</span>}
+    </button>
   );
 }

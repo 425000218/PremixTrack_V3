@@ -1,38 +1,26 @@
-// Nút VI/EN nhỏ gọn, đặt ở chân thanh bên/ngăn kéo (qua UtilityCluster, AC-LAY-06.1) và góc trên màn Đăng nhập (AC-ALL-04.2). `vertical` xếp dọc cho dải biểu tượng 80px. Hai nút bấm đổi, aria-pressed cho biết nút đang bật.
+// Nút ngôn ngữ gọn như bản FE: quả địa cầu + "VI (Tiếng Việt)" / "EN (English)", bấm đổi sang ngôn ngữ còn lại (AC-ALL-04.2, AC-LAY-06.1).
+// Đặt ở chân thanh bên/ngăn kéo (qua UtilityCluster) và góc trên màn Đăng nhập. `compact` (dải biểu tượng 80px) chỉ còn biểu tượng và mã VI/EN.
+// Tên ngôn ngữ trong nhãn luôn viết bằng chính ngôn ngữ đó (không dịch), tên truy cập (`aria-label`) theo ngôn ngữ đang chọn.
+import { Globe } from 'lucide-react';
 import { useI18n } from './I18nProvider';
 import { LANGUAGES, type Language } from './storage';
 
-export function LanguageSwitch({ onBar = false, vertical = false }: { onBar?: boolean; vertical?: boolean }) {
+const NATIVE_NAME: Record<Language, string> = { vi: 'Tiếng Việt', en: 'English' };
+
+export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage, t } = useI18n();
+  const next = LANGUAGES[(LANGUAGES.indexOf(language) + 1) % LANGUAGES.length];
+  const label = t.common.language.switchTo(t.common.language[language], t.common.language[next]);
   return (
-    <div
-      role="group"
-      aria-label={t.common.language.group}
-      className={`inline-flex overflow-hidden rounded border text-xs font-semibold ${vertical ? 'flex-col' : ''} ${onBar ? 'border-utility-bar-fg' : 'border-line-strong'}`}
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => setLanguage(next)}
+      className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 text-xs font-semibold text-fg hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:min-h-9"
     >
-      {LANGUAGES.map((l: Language) => (
-        <button
-          key={l}
-          type="button"
-          lang={l}
-          aria-label={t.common.language[l]}
-          aria-pressed={language === l}
-          onClick={() => setLanguage(l)}
-          className={`px-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 max-md:min-h-10 max-md:min-w-10 ${
-            onBar ? 'focus-visible:outline-utility-bar-fg' : 'focus-visible:outline-primary'
-          } ${
-            onBar
-              ? language === l
-                ? 'bg-utility-bar-fg text-utility-bar'
-                : 'text-utility-bar-fg hover:underline'
-              : language === l
-                ? 'bg-primary text-primary-fg'
-                : 'text-fg hover:bg-primary-tint'
-          }`}
-        >
-          {l.toUpperCase()}
-        </button>
-      ))}
-    </div>
+      <Globe aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-4 shrink-0" />
+      <span>{compact ? language.toUpperCase() : `${language.toUpperCase()} (${NATIVE_NAME[language]})`}</span>
+    </button>
   );
 }
