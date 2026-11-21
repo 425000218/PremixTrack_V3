@@ -173,6 +173,46 @@ describe('GET /dashboard/summary (US-VIE-01)', () => {
     }
   });
 
+  it('AC-VIE-01.10, .11: cặp cần xử lý ngay (5 = 4 nguy cấp + 1 cảnh báo, đúng thứ tự, mức và DOI như bảng vị thế) và cơ cấu 40/10/20/20/10 %', async () => {
+    const d = (await http().get('/api/v1/dashboard/summary').set(bearer(tok.admin)).expect(200)).body.data as Summary & {
+      urgentPairs: { items: { factoryId: number; materialId: number; level: string; doi: number | null }[]; total: number; byLevel: Record<string, number> };
+      levelShares: { level: string; count: number; percent: number }[];
+    };
+    expect(d.urgentPairs.total).toBe(5);
+    expect(d.urgentPairs.byLevel).toEqual({ CRITICAL: 4, WARNING: 1 });
+    expect(d.urgentPairs.items).toHaveLength(5);
+    expect(d.urgentPairs.items.map((p) => p.level)).toEqual(['CRITICAL', 'CRITICAL', 'CRITICAL', 'CRITICAL', 'WARNING']);
+    const critical = d.urgentPairs.items.slice(0, 4).map((p) => p.doi);
+    const known = critical.filter((x): x is number => x !== null);
+    expect(known).toEqual([...known].sort((a, b) => a - b));
+    expect(critical.indexOf(null) === -1 || critical.indexOf(null) >= known.length).toBe(true);
+
+    const pos = (await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200)).body.data as {
+      factoryId: number;
+      materialId: number;
+      level: string;
+      doi: number | null;
+    }[];
+    for (const p of d.urgentPairs.items) {
+      const r = pos.find((x) => x.factoryId === p.factoryId && x.materialId === p.materialId)!;
+      expect({ level: p.level, doi: p.doi }).toEqual({ level: r.level, doi: r.doi });
+    }
+    expect(d.levelShares.map((s) => [s.level, s.count, s.percent])).toEqual([
+      ['CRITICAL', 4, 40],
+      ['WARNING', 1, 10],
+      ['BALANCED', 2, 20],
+      ['OVERSTOCK', 2, 20],
+      ['NO_DEMAND', 1, 10],
+    ]);
+  });
+
+  it('AC-VIE-01.10, G5: FACTORY (HG) chỉ thấy cặp cần xử lý của nhà máy mình', async () => {
+    const d = (await http().get('/api/v1/dashboard/summary').set(bearer(tok.factory)).expect(200)).body.data as {
+      urgentPairs: { items: { factoryId: number }[] };
+    };
+    expect(d.urgentPairs.items.every((p) => p.factoryId === FAKE_FACTORY_IDS.HG)).toBe(true);
+  });
+
   it('AC-VIE-01.2: cờ dữ liệu (không đếm cờ thông tin) và tồn bị khóa (số cặp, tổng kg; không có tỷ lệ)', async () => {
     const d = (await http().get('/api/v1/dashboard/summary').set(bearer(tok.admin)).expect(200)).body.data as Summary;
     // Fixture: 6 cặp có cờ. Cờ dữ liệu của FE: FEW_ACTIVE_DAYS 1, MISSING_SOH 2, MISSING_FORECAST 2, MISSING_MOVEMENT 1, PREV_MONTH_USAGE 1 (4 cặp).

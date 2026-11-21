@@ -5,6 +5,7 @@ import type { AuthUser } from '../../auth/domain/AuthUser.js';
 import { LoadPositionRowsService } from '../../position/services/load-position-rows.service.js';
 import { filterRows } from '../../position/services/position-query.js';
 import { buildMatrix, summarizeByLevel, type DashboardMatrix, type LevelSummary } from '../domain/summarizeByLevel.js';
+import { buildUrgentPairs, levelShares, type LevelShare, type UrgentPairs } from '../domain/urgentPairs.js';
 import { DASHBOARD_REPOSITORY, LATEST_IMPORT_TYPES, type DashboardRepository, type LatestImportType } from '../ports.js';
 
 export interface DashboardSummaryInput {
@@ -28,7 +29,12 @@ export interface DashboardSummary {
   hasData: boolean;
   snapshotDate: string | null;
   summary: LevelSummary;
+  /** Giữ để tương thích: ma trận vẫn là tab "Ma trận" của Bảng điều khiển (chưa có ở Vị thế). */
   matrix: DashboardMatrix;
+  /** "Cặp cần xử lý ngay" (AC-VIE-01.10): Nguy cấp + Cảnh báo, DOI tăng dần, cắt ở URGENT_PAIRS_LIMIT. */
+  urgentPairs: UrgentPairs;
+  /** "Cơ cấu mức cặp" (AC-VIE-01.11): số cặp và % từng mức, tổng % = 100. */
+  levelShares: LevelShare[];
   latestImports: LatestImportView[];
 }
 
@@ -48,11 +54,14 @@ export class GetDashboardSummaryService {
     });
 
     const rows = loaded === null ? [] : filterRows(loaded.rows, { category: input.category, materialGroup: input.materialGroup });
+    const summary = summarizeByLevel(rows);
     return {
       hasData: loaded !== null,
       snapshotDate: loaded?.snapshotDate ?? null,
-      summary: summarizeByLevel(rows),
+      summary,
       matrix: buildMatrix(rows),
+      urgentPairs: buildUrgentPairs(rows),
+      levelShares: levelShares(summary.byLevel),
       latestImports,
     };
   }

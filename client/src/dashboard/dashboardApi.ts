@@ -29,6 +29,31 @@ export interface MatrixCell {
   dataWarnings: PositionFlag[];
 }
 
+/** Cặp Nguy cấp / Cảnh báo cần xử lý ngay; danh sách đã lọc, xếp và cắt ở server (AC-VIE-01.10). */
+export interface UrgentPair {
+  factoryId: number;
+  factoryCode: string;
+  materialId: number;
+  materialCode: string;
+  materialName: string;
+  level: 'CRITICAL' | 'WARNING';
+  doi: number | null;
+  dataWarnings: PositionFlag[];
+}
+
+export interface UrgentPairs {
+  items: UrgentPair[];
+  total: number;
+  byLevel: { CRITICAL: number; WARNING: number };
+}
+
+/** Số cặp và % mỗi mức, đủ 5 mức nặng → nhẹ, tổng % = 100 (AC-VIE-01.11). */
+export interface LevelShare {
+  level: AlertLevel;
+  count: number;
+  percent: number;
+}
+
 export interface DashboardSummary {
   hasData: boolean;
   snapshotDate: string | null;
@@ -40,6 +65,8 @@ export interface DashboardSummary {
     blocked: { pairs: number; kg: number };
   };
   matrix: { factories: MatrixFactory[]; materials: MatrixMaterial[]; cells: MatrixCell[] };
+  urgentPairs: UrgentPairs;
+  levelShares: LevelShare[];
   latestImports: { batchType: ImportType; latestSnapshotDate: string | null; lastImportedAt: string | null }[];
 }
 

@@ -70,7 +70,7 @@ describe('AC-VIE-01.6: hai tab "Tổng quan" và "Ma trận", giữ trên URL', 
     const page = read('dashboard/DashboardPage.tsx');
     const tabs = page.indexOf('<Tabs');
     expect(page.indexOf('{filterBar}')).toBeGreaterThan(-1);
-    expect(page.indexOf('{filterBar}')).toBeLessThan(tabs);
+    expect(page.indexOf('{filterBar}')).toBeLessThan(page.indexOf("tab === 'overview'")); // Tab nằm ở đầu trang (PageHeader), bộ lọc ngay dưới
     const overview = page.indexOf("tab === 'overview'");
     const matrix = page.indexOf("tab === 'matrix'");
     expect(tabs).toBeLessThan(overview);
