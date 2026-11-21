@@ -42,38 +42,41 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
               const hidden = problems.slice(MAX_FLAG_CHIPS);
               return (
                 <li key={`${p.factoryId}-${p.materialId}`}>
+                  {/* Lưới 4 cột: biểu tượng | nhà máy | mã + tên NL | DOI. Cờ nằm HÀNG DƯỚI, dưới cột mã + tên, nên không bao giờ đè lên chữ ở bất kỳ bề rộng nào. */}
                   <Link
                     to={positionOpenPath(snapshotDate, p.factoryId, p.materialId)}
                     data-level={p.level}
                     aria-label={u.rowAria(p.materialCode, p.factoryCode, levelLabel(t, p.level), doi(p.doi))}
-                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-2 text-sm sm:flex-nowrap hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
+                    className={`grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-2 text-sm hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
                   >
                     <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-control ${LEVEL_CLASS[p.level]}`} title={levelLabel(t, p.level)}>
                       <LevelIcon level={p.level} className="size-4" />
                     </span>
                     <span className="rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 text-xs">{p.factoryCode}</span>
-                    <span className="min-w-0 flex-1 basis-32">
+                    <span className="min-w-0">
                       <span className="font-medium">{p.materialCode}</span>
                       <span className="block truncate text-xs text-fg-muted" title={p.materialName}>
                         {p.materialName}
                       </span>
                     </span>
-                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-1 max-sm:order-last max-sm:basis-full max-sm:justify-start">
-                      {shown.map((f) => (
-                        <span key={f} className={`whitespace-nowrap rounded-chip px-1.5 text-xs ${flagChipClass(f)}`}>
-                          {flagLabel(t, f)}
-                        </span>
-                      ))}
-                      {hidden.length > 0 && (
-                        <span title={hidden.map((f) => flagLabel(t, f)).join(', ')} className="whitespace-nowrap rounded-chip border border-line-strong px-1.5 text-xs text-fg-muted">
-                          +{hidden.length}
-                        </span>
-                      )}
-                    </span>
-                    <span className="w-16 shrink-0 text-right font-semibold tabular-nums">
+                    <span className="text-right font-semibold tabular-nums">
                       <span className="text-xs font-normal text-fg-muted">{u.doi} </span>
                       {doi(p.doi)}
                     </span>
+                    {shown.length > 0 && (
+                      <span className="col-start-3 col-end-5 flex min-w-0 flex-wrap items-center gap-1">
+                        {shown.map((f) => (
+                          <span key={f} title={flagLabel(t, f)} className={`max-w-full truncate rounded-chip px-1.5 text-xs ${flagChipClass(f)}`}>
+                            {flagLabel(t, f)}
+                          </span>
+                        ))}
+                        {hidden.length > 0 && (
+                          <span title={hidden.map((f) => flagLabel(t, f)).join(', ')} className="whitespace-nowrap rounded-chip border border-line-strong px-1.5 text-xs text-fg-muted">
+                            +{hidden.length}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );
