@@ -11,7 +11,8 @@ import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
-import { useI18n } from '../i18n';
+import { useI18n, type Messages } from '../i18n';
+import { useNotify, useToast } from '../notifications/NotificationProvider';
 import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
@@ -20,7 +21,6 @@ import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath, 
 import { AddLineDialog, type AddLinePrefill, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
-import { OverPoBanner } from './OverPoBanner';
 import { exportPlanXlsx, planExportFileName } from './planExport';
 import { tripsFromDraft, type Trip } from './planTrips';
 import { SnapshotDialog } from './SnapshotDialog';
@@ -70,10 +70,17 @@ const COL2 = 'max-xl:hidden xl:sticky xl:left-48 xl:w-28 xl:min-w-28 xl:max-w-28
 // Cột hành động (Xóa) chỉ dính phải từ xl: dưới 1280px nó nằm cuối hàng và cuộn cùng, vì dính phải sẽ đè ô ngày (đo 375, 768, 1024px).
 const ACT = 'xl:sticky xl:right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
 
+const RESULT_KEY = 'delivery-plan:result';
+const SAVE_ERROR_KEY = 'delivery-plan:save-error';
+const OVER_PO_KEY = 'delivery-plan:over-po';
+const UNSAVED_KEY = 'delivery-plan:unsaved';
+
 export function DeliveryPlanPage() {
   const { user } = useAuth();
   const { t, fmt } = useI18n();
   const dp = t.deliveryPlans;
+  const toast = useToast();
+  const notify = useNotify();
   const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có
   const tons = (v: number) => fmt.dec(v, 3);
   const canEdit = can(user, 'delivery-plan.edit');
@@ -99,8 +106,6 @@ export function DeliveryPlanPage() {
   const [saveErrors, setSaveErrors] = useState<Held[]>([]);
   const [cellErrors, setCellErrors] = useState<Set<string>>(new Set());
   const [conflict, setConflict] = useState(false);
-  const [notice, setNotice] = useState<Held | null>(null);
-  const [warnings, setWarnings] = useState<OrderedWarnings>({ items: [], editedCount: 0 });
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -241,6 +246,18 @@ export function DeliveryPlanPage() {
 
   const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
   const dirty = changed > 0;
+  // "Kế hoạch giao có thay đổi chưa lưu" là việc chưa xong trong chuông: tự mất khi đã lưu, bỏ thay đổi hoặc rời màn (AC-LAY-06.19).
+  useEffect(() => {
+    if (changed > 0) {
+      notify.upsert({
+        key: UNSAVED_KEY,
+        level: 'todo',
+        signature: 'unsaved', // đổi số ô không biến mục thành "chưa xem" lần nữa
+        payload: { title: (m) => m.deliveryPlans.notify.unsaved(fmt.int(changed)), source: (m) => m.layout.menu.deliveryPlans, link: { label: (m) => m.deliveryPlans.notify.open, to: '/delivery-plans' } },
+      });
+    } else notify.remove(UNSAVED_KEY);
+  }, [changed, notify, fmt]);
+  useEffect(() => () => notify.remove(UNSAVED_KEY), [notify]);
   const filter = useMemo(() => ({ supplierId, search }), [supplierId, search]);
   const filtering = isFiltering(filter);
   const view = useMemo(() => visibleLines(draft, filter), [draft, filter]);
@@ -270,7 +287,6 @@ export function DeliveryPlanPage() {
     }
     setDraft(r.rows);
     setMoves((m) => [...m, r.record]);
-    setNotice(null);
     setMoveInfo({ tons: tons(r.record.tons), day: `${dp.weekdaysLong[to]} ${dm(week?.days[to] ?? '')}`, received: r.record.received > 0 ? tons(r.record.received) : null });
   }
 
@@ -311,10 +327,35 @@ export function DeliveryPlanPage() {
     });
   }
 
+  /** Cảnh báo "vượt PO còn lại" sau Lưu: thông báo nổi warn (nút "Xem danh sách" mở chuông) + một mục trong chuông; không còn cảnh báo thì gỡ cả hai. */
+  function announceOverPo(result: OrderedWarnings) {
+    const { items, editedCount } = result;
+    if (items.length === 0) {
+      notify.remove(OVER_PO_KEY);
+      toast.dismiss(OVER_PO_KEY);
+      return;
+    }
+    const count = fmt.int(items.length);
+    const edited = fmt.int(editedCount);
+    const details = items.map(({ warning: w, edited: isEdited }) => {
+      const args = { factory: w.factoryCode, material: w.materialCode, po: w.poNumber, date: fmt.date(w.snapshotDate, timeZone), planned: tons(w.plannedAfter), remaining: tons(w.remaining) };
+      return { badge: isEdited ? (m: Messages) => m.deliveryPlans.overPo.edited : undefined, text: (m: Messages) => m.deliveryPlans.overPo.item(args) };
+    });
+    notify.upsert({
+      key: OVER_PO_KEY,
+      level: 'warn',
+      payload: {
+        title: (m) => (editedCount > 0 ? `${m.deliveryPlans.overPo.summary(count)}. ${m.deliveryPlans.overPo.editedNote(edited)}` : m.deliveryPlans.overPo.summary(count)),
+        source: (m) => m.layout.menu.deliveryPlans,
+        details,
+      },
+      signature: String(Date.now()), // mỗi lần Lưu là một cảnh báo mới (chưa xem)
+    });
+    toast.warn((m) => m.deliveryPlans.overPo.summary(count), { key: OVER_PO_KEY, action: { label: (m) => m.deliveryPlans.overPo.show, onClick: () => notify.requestOpen(OVER_PO_KEY) } });
+  }
+
   async function save() {
     if (!week) return;
-    setNotice(null);
-    setWarnings({ items: [], editedCount: 0 });
     setSaveErrors([]);
     setConflict(false);
     // Gửi TOÀN BỘ nháp, kể cả dòng đang bị lọc ẩn (Q-062).
@@ -336,11 +377,16 @@ export function DeliveryPlanPage() {
         lastUpdatedAt: week.lastUpdatedAt,
       });
       const n = result.changedCells;
-      setNotice(n > 0 ? held((m) => m.deliveryPlans.saved(fmt.int(n))) : held((m) => m.deliveryPlans.nothingToSave));
-      setWarnings(orderWarnings(result.warnings, edited));
+      // Kết quả lưu là thông báo nổi tự tắt (AC-LAY-06.22); cảnh báo vượt PO (BR-26c, chỉ cảnh báo) ở lại tới khi đóng và có mục trong chuông.
+      if (n > 0) toast.success((m) => m.deliveryPlans.saved(fmt.int(n)), { key: RESULT_KEY });
+      else toast.info((m) => m.deliveryPlans.nothingToSave, { key: RESULT_KEY });
+      announceOverPo(orderWarnings(result.warnings, edited));
       setReloadKey((k) => k + 1);
     } catch (err) {
-      if (!(err instanceof ApiError)) return setSaveErrors([held((m) => m.deliveryPlans.saveError)]);
+      if (!(err instanceof ApiError)) {
+        toast.error((m) => m.deliveryPlans.saveError, { key: SAVE_ERROR_KEY });
+        return setSaveErrors([held((m) => m.deliveryPlans.saveError)]);
+      }
       if (err.status === 401) return;
       if (err.status === 409 && err.details.length === 0) setConflict(true);
       const cells = new Set<string>();
@@ -355,6 +401,7 @@ export function DeliveryPlanPage() {
       }
       setCellErrors(cells);
       const serverMessage = err.message;
+      toast.error(localizeApiMessage(serverMessage), { key: SAVE_ERROR_KEY }); // lưu thất bại: ở lại tới khi đóng; chi tiết từng ô vẫn nằm tại chỗ
       setSaveErrors([held(() => localizeApiMessage(serverMessage)), ...messages.filter((x) => x !== serverMessage).map((x) => held(() => localizeApiMessage(x)))]);
     } finally {
       setSaving(false);
@@ -365,7 +412,6 @@ export function DeliveryPlanPage() {
   async function suggest() {
     if (!week) return;
     setSuggesting(true);
-    setNotice(null);
     setSaveErrors([]);
     try {
       const sug = await getSuggestions({ weekStart: week.weekStart, factoryId: factoryId || undefined, materialId: materialId || undefined });
@@ -403,7 +449,6 @@ export function DeliveryPlanPage() {
   async function exportExcel() {
     if (!week || exportTrips.length === 0) return;
     setExporting(true);
-    setNotice(null);
     setSaveErrors([]);
     try {
       await exportPlanXlsx(exportTrips, week.days, week.weekStart, {
@@ -415,7 +460,7 @@ export function DeliveryPlanPage() {
       });
       const file = planExportFileName(week.weekStart);
       const count = exportTrips.length;
-      setNotice(held((m) => m.deliveryPlans.xlsx.done(fmt.int(count), file)));
+      toast.success((m) => m.deliveryPlans.xlsx.done(fmt.int(count), file), { key: RESULT_KEY });
     } catch {
       setSaveErrors([held((m) => m.deliveryPlans.xlsx.failed)]);
     } finally {
@@ -445,7 +490,7 @@ export function DeliveryPlanPage() {
       const action = decideDeliveryPlanLinkAction({ canEdit, link, poOptions, lines: draft, factoryId: factory, materialId: material });
       if (action.kind === 'highlight') {
         setHighlightKey(action.lineKey);
-        setNotice(held((m) => m.deliveryPlans.fromPosition.existing(link.po)));
+        toast.info((m) => m.deliveryPlans.fromPosition.existing(link.po), { key: RESULT_KEY });
       } else if (action.kind === 'dialog') {
         setPrefill({ factoryId: link.factoryId, materialId: link.materialId, poNumber: action.poNumber, supplierId: action.supplierId, missingPo: action.missingPo });
         setAdding(true);
@@ -642,12 +687,6 @@ export function DeliveryPlanPage() {
           <Button onClick={clearFilter}>{dp.filter.clear}</Button>
         </div>
       )}
-      {notice && (
-        <div role="status" className={ALERT_OK}>
-          {notice.msg(t)}
-        </div>
-      )}
-      <OverPoBanner result={warnings} timeZone={timeZone} />
       {suggestNotes.length > 0 && (
         <div role="status" className={suggestion?.status === 'OK' ? ALERT_OK : ALERT_WARN}>
           <ul className="list-disc pl-5">

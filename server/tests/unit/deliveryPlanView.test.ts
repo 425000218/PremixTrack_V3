@@ -275,17 +275,16 @@ describe('AC-SUP-06.6: banner "Vượt PO còn lại" gọn, ưu tiên cảnh b�
     expect(r.editedCount).toBe(0);
   });
 
-  it('banner thu gọn mặc định, có nút mở/đóng, danh sách cuộn trong khung giới hạn; trang không còn liệt kê cảnh báo trực tiếp (VI + EN)', () => {
-    const banner = fs.readFileSync(path.join(clientDir, 'OverPoBanner.tsx'), 'utf8');
+  it('AC-LAY-06.19/.20 (thay banner cũ): cảnh báo vượt PO thành thông báo nổi warn + mục chuông có danh sách, cảnh báo dòng vừa sửa xếp trước; chữ VI + EN', () => {
     const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
     const messages = fs.readFileSync(path.resolve(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
-    expect(banner).toContain('useState(false)');
-    expect(banner).toContain('aria-expanded');
-    expect(banner).toMatch(/max-h-[0-9]+ [^"]*overflow-y-auto/);
-    expect(banner).toContain('scroll-mt-');
-    expect(page).toContain('<OverPoBanner');
+    expect(fs.existsSync(path.join(clientDir, 'OverPoBanner.tsx'))).toBe(false); // khối ngang trong trang đã bỏ
+    expect(page).not.toContain('<OverPoBanner');
     expect(page).not.toContain('dp.overPo.item');
     expect(page).toContain('editedWarningKeys(draft, baseline)');
+    expect(page).toContain('notify.upsert');
+    expect(page).toContain('toast.warn(');
+    expect(page).toContain('notify.requestOpen(OVER_PO_KEY)');
     expect(messages).toContain('cảnh báo vượt PO còn lại');
     expect(messages).toContain('exceeds the remaining PO');
   });

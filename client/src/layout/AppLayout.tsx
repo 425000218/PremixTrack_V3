@@ -17,6 +17,8 @@ import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { QuickSearch } from './QuickSearch';
+import { NotificationBell } from '../notifications/NotificationBell';
+import { NotificationProvider, useNotifyState } from '../notifications/NotificationProvider';
 import { ScrollJumpButtons } from './ScrollJumpButtons';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
@@ -24,7 +26,16 @@ import { useMediaQuery } from './useMediaQuery';
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 const ICON_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded border border-line-strong text-fg hover:bg-surface-muted ${FOCUS_RING}`;
 
+/** Thông báo nổi và chuông dùng chung (AC-LAY-06.13 → .22): provider gắn MỘT lần ở đây, mọi màn sau đăng nhập dùng useToast()/useNotify(). */
 export function AppLayout() {
+  return (
+    <NotificationProvider>
+      <AppFrame />
+    </NotificationProvider>
+  );
+}
+
+function AppFrame() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -61,6 +72,12 @@ export function AppLayout() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [fullscreen]);
+
+  // Nút "Xem danh sách" của thông báo nổi cần chuông, mà chuông nằm trên thanh trên (ẩn khi toàn màn hình): thoát toàn màn hình để chuông hiện (AC-LAY-06.21).
+  const { openRequest } = useNotifyState();
+  useEffect(() => {
+    if (openRequest) setFullscreen(false);
+  }, [openRequest]);
 
   // --sticky-top đặt ở <html> (không phải ở một thẻ con) vì scroll-padding-top của html cũng đọc nó. Bật/tắt toàn màn hình làm phần tử dính đổi chỗ mà không có
   // cuộn hay đổi cỡ, nên phát một sự kiện resize để tiêu đề bảng (StickyTableFrame) tính lại ngay.
@@ -128,6 +145,7 @@ export function AppLayout() {
           <QuickSearch items={items} wide={isLg} blocked={drawerOpen} />
 
           <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell />
             <button
               type="button"
               onClick={() => setFullscreen(true)}

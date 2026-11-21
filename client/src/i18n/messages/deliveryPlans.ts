@@ -37,6 +37,10 @@ export const vi = {
   reloadGrid: 'Tải lại lưới',
   emptyFiltered: (canAdd: boolean) => `Không có dòng kế hoạch nào khớp bộ lọc${canAdd ? '. Bấm "Thêm dòng" để lập kế hoạch.' : '.'}`,
   emptyWeek: (canAdd: boolean) => `Tuần này chưa có kế hoạch giao${canAdd ? '. Bấm "Thêm dòng" để lập kế hoạch.' : '.'}`,
+  notify: {
+    unsaved: (n: string) => `Kế hoạch giao có ${n} ô thay đổi chưa lưu`,
+    open: 'Mở Kế hoạch giao',
+  },
   overPo: {
     title: 'Vượt PO còn lại (đã lưu, chỉ cảnh báo):',
     summary: (n: string) => `${n} cảnh báo vượt PO còn lại (đã lưu, chỉ cảnh báo)`,
@@ -286,6 +290,10 @@ export const en: typeof vi = {
   reloadGrid: 'Reload grid',
   emptyFiltered: (canAdd: boolean) => `No plan rows match the filters${canAdd ? '. Click "Add row" to make a plan.' : '.'}`,
   emptyWeek: (canAdd: boolean) => `No delivery plan for this week yet${canAdd ? '. Click "Add row" to make a plan.' : '.'}`,
+  notify: {
+    unsaved: (n: string) => `Delivery plan has ${n} unsaved ${n === '1' ? 'cell' : 'cells'}`,
+    open: 'Open Delivery plan',
+  },
   overPo: {
     title: 'Exceeds the remaining PO (saved, warning only):',
     summary: (n: string) => `${n} ${n === '1' ? 'warning' : 'warnings'}: exceeds the remaining PO (saved, warning only)`,
