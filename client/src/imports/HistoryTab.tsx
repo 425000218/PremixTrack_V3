@@ -2,7 +2,7 @@
 // phân trang Tất cả / 50 / 20 / 10) và cảnh báo chất lượng của lần nạp được chọn (cũng phân trang, sắp xếp, lọc, tìm).
 // Lọc, cắt trang đều do API xử lý (DataTable chỉ hiển thị).
 // Mỗi dòng có "Xem nội dung" và "Tải file gốc" (US-SUP-12): file không còn trên máy chủ → báo rõ, không lỗi trang.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type Ref } from 'react';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useI18n } from '../i18n';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
@@ -11,6 +11,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { SectionTitle } from '../layout/SectionTitle';
 import { Card } from '../ui/Card';
 import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { useRevealOnOpen } from '../ui/useRevealOnOpen';
 import { RULE_CODES, useImportFormat } from './importUi';
 import { ImportFileViewer } from './ImportFileViewer';
 import { BATCH_TYPES, downloadImportFile, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
@@ -58,7 +59,7 @@ export function useServerList<T>(load: (signal: AbortSignal) => Promise<{ data: 
   return { rows, meta, loading, error, reload: () => setReloadKey((k) => k + 1) };
 }
 
-function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }) {
+function IssuesPanel({ batch, onClose, headingRef }: { batch: ImportBatch; onClose(): void; headingRef: Ref<HTMLHeadingElement> }) {
   const { t } = useI18n();
   const h = t.imports.history;
   const { num, date, dateTime, batchType, rule } = useImportFormat();
@@ -90,7 +91,7 @@ function IssuesPanel({ batch, onClose }: { batch: ImportBatch; onClose(): void }
     <section className={`${CARD} flex flex-col gap-3 p-4`} aria-label={h.issuesAria}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <SectionTitle>{h.issuesTitle(String(batch.batchId), batchType(batch.batchType), date(shown.snapshotDate))}</SectionTitle>
+          <SectionTitle headingRef={headingRef} tabIndex={-1}>{h.issuesTitle(String(batch.batchId), batchType(batch.batchType), date(shown.snapshotDate))}</SectionTitle>
           <p className="text-sm text-fg-muted">
             {h.issuesSummary(
               shown.fileName,
@@ -165,6 +166,13 @@ export function HistoryTab() {
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const queryString = useMemo(() => toQueryString(query, { ...filters }), [query, filters]);
+  // Khung cảnh báo nằm cuối trang, sau tới 50 dòng: mở thì cuộn tới + focus tiêu đề, đóng thì trả focus về nút đã bấm (AC-SUP-08.4).
+  // "Xem nội dung" mở Dialog (tự quản focus) nên không cần.
+  const reveal = useRevealOnOpen<HTMLHeadingElement>();
+  const openIssues = (r: ImportBatch, opener: HTMLElement) => {
+    setSelected(r);
+    reveal.request(opener);
+  };
 
   const { rows, meta, loading, error, reload } = useServerList<ImportBatch>((signal) => listImportBatches(queryString, signal), [queryString]);
 
@@ -202,7 +210,7 @@ export function HistoryTab() {
       className: 'text-right',
       render: (r) =>
         r.issueCount > 0 ? (
-          <button type="button" className={`inline-flex items-center rounded font-medium text-primary underline max-md:min-h-10 max-md:min-w-10 ${FOCUS_RING}`} onClick={() => setSelected(r)}>
+          <button type="button" className={`inline-flex items-center rounded font-medium text-primary underline max-md:min-h-10 max-md:min-w-10 ${FOCUS_RING}`} onClick={(e) => openIssues(r, e.currentTarget)}>
             {num(r.issueCount)}
           </button>
         ) : (
@@ -217,7 +225,7 @@ export function HistoryTab() {
       label: '',
       render: (r) => (
         <span className="flex flex-nowrap gap-1">
-          <Button size="sm" onClick={() => setSelected(r)}>
+          <Button size="sm" onClick={(e) => openIssues(r, e.currentTarget)}>
             {h.detail}
           </Button>
           <Button size="sm" onClick={() => setViewing(r)} aria-label={h.file.viewAria(String(r.batchId))}>
@@ -306,7 +314,17 @@ export function HistoryTab() {
           }
         />
       </Card>
-      {selected && <IssuesPanel key={selected.batchId} batch={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <IssuesPanel
+          key={selected.batchId}
+          batch={selected}
+          headingRef={reveal.targetRef}
+          onClose={() => {
+            setSelected(null);
+            reveal.restore();
+          }}
+        />
+      )}
       {viewing && <ImportFileViewer key={viewing.batchId} batch={viewing} onClose={() => setViewing(null)} />}
     </div>
   );

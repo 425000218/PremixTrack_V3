@@ -495,7 +495,8 @@ Nguồn: đặc tả 5.8, 6.4; AC-08.01 → AC-08.05.
 - **AC-SUP-08.1 (Happy):** Given đã có lần nạp; When mở "Lịch sử nạp"; Then thấy loại, ngày chốt, người nạp, thời điểm, số dòng đọc, hợp lệ, lỗi; lọc, tìm, sắp xếp, phân trang.
 - **AC-SUP-08.2 (Happy):** Given một lần nạp có cảnh báo; When mở chi tiết; Then thấy từng cảnh báo.
 - **AC-SUP-08.3 (Security):** Given người thiếu `import.view`; When gọi; Then 403.
-Nguồn: đặc tả 5.3.
+- **AC-SUP-08.4 (Happy, sửa lỗi theo báo của chủ dự án 21/11/2026, chỉ giao diện):** Given danh sách lịch sử dài (đến 50 dòng) nên khung cảnh báo của lần nạp nằm dưới khung nhìn; When bấm "Chi tiết" (hoặc số cảnh báo) của một dòng, kể cả dòng khác khi khung đang mở; Then trang tự cuộn để khung nằm trong khung nhìn (nhảy thẳng, không cuộn mượt, khi người dùng bật giảm chuyển động) và focus chuyển vào tiêu đề khung; When bấm "Đóng"; Then khung biến mất và focus về đúng nút vừa bấm.
+Nguồn: đặc tả 5.3; báo lỗi của chủ dự án 21/11/2026 ("Chi tiết" trông như không bấm được); không đổi API, SP, nghiệp vụ.
 
 #### US-SUP-09: Ghi đè ngưỡng theo cặp (F02b) · `ĐÃ CÓ` (bước 9, 26/10/2026)
 **As a** PLANNER, **I want to** ghi đè ngưỡng cảnh báo, số ngày an toàn, định mức một chuyến cho từng cặp, **So that** mức cảnh báo phản ánh đặc thù của cặp.
