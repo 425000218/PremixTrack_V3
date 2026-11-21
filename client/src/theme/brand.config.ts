@@ -25,7 +25,7 @@ export const BRAND: BrandConfig = {
     },
     vertical: {
       light: { src: '/brand/logo-lhu-doc.png', width: 180, height: 146 },
-      dark: { src: '/brand/logo-lhu-doc-trang.png', width: 180, height: 115 },
+      dark: { src: '/brand/logo-lhu-doc-trang.png', width: 180, height: 146 },
     },
   },
 };

@@ -173,6 +173,16 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     }
     for (const f of ['logo-lhu-ngang.webp', 'logo-lhu-doc.webp']) expect(existsSync(path.join(brandDir, f)), f + ' đã bị thay bằng PNG').toBe(false);
   });
+  it('AC-ALL-06.32: hai ảnh logo dọc cùng 1020×826 và brand.config khai báo cùng 180×146, nên đổi chủ đề không đổi bố cục', () => {
+    const brandDir = path.resolve(__dirname, '../../../client/public/brand');
+    const size = (f: string) => { const b = readFileSync(path.join(brandDir, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }; // IHDR: rộng ở byte 16, cao ở byte 20
+    expect(size('logo-lhu-doc-trang.png')).toEqual(size('logo-lhu-doc.png'));
+    expect(size('logo-lhu-doc.png')).toEqual([1020, 826]);
+    const cfg = readFileSync(path.resolve(__dirname, '../../../client/src/theme/brand.config.ts'), 'utf8');
+    expect(cfg).toContain("light: { src: '/brand/logo-lhu-doc.png', width: 180, height: 146 }");
+    expect(cfg).toContain("dark: { src: '/brand/logo-lhu-doc-trang.png', width: 180, height: 146 }");
+  });
+
 
   it('AC-ALL-07.8: biểu tượng luôn aria-hidden; nút menu có aria-expanded và aria-controls', () => {
     expect(sources[4]).toContain('aria-hidden="true"');
