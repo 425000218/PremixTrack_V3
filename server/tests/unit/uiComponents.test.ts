@@ -33,7 +33,7 @@ const RAW = new RegExp(
 const rawCount = (text: string) => (strip(text).match(RAW) ?? []).length;
 
 // Sửa 18/11/2026 (chủ dự án duyệt áp giao diện bản mẫu, AC-ALL-06.27): hai bóng nhẹ theo token `shadow-card` và `shadow-lift` được phép; tên thuộc tính `box-shadow` trong danh sách chuyển động (TRANSITION) cũng được bỏ qua; mọi bóng khác (shadow, shadow-md…) vẫn cấm.
-const withoutShadowTokens = (text: string) => text.replace(/shadow-(?:card|lift)(?![w-])|box-shadow/g, '');
+const withoutShadowTokens = (text: string) => text.replace(/shadow-(?:card|lift|stuck)(?![w-])|box-shadow/g, '');
 
 describe('lớp màu thô (AC-ALL-06.4)', () => {
   it('AC-ALL-06.4: tự kiểm bộ lọc, bắt lớp thô (kể cả tiền tố biến thể, độ trong) và bỏ qua tên vai trò', () => {
@@ -124,7 +124,8 @@ describe('Button, Input, Card, thông báo (AC-ALL-06.10, .15)', () => {
 describe('DataTable (AC-ALL-06.15)', () => {
   const table = read('ui/DataTable.tsx');
   it('AC-ALL-06.15: header nền xanh nhạt chữ xanh, hàng chẵn nền nhạt, hàng rê chuột rõ; viền line', () => {
-    expect(table).toContain('bg-primary-tint text-primary');
+    expect(table).toContain('bg-primary-tint');
+    expect(table).toContain('text-primary');
     expect(table).toContain('even:bg-primary-soft');
     expect(table).toContain('hover:bg-primary-tint');
     expect(table).toContain('border-line');
@@ -369,7 +370,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelShareCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
     for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
     expect(read('transfers/TransferListPage.tsx')).toContain('max-md:min-h-10');
-    expect(read('ui/DataTable.tsx')).toContain('overflow-x-auto');
+    expect(read('ui/DataTable.tsx') + read('ui/StickyTableFrame.tsx')).toContain('overflow-x-auto');
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('overflow-x-auto');
     for (const f of ['position/PositionDetailPage.tsx', 'transfers/TransferDetailPage.tsx']) expect(read(f), f).toMatch(/max-md:min-h-10/);
     // liên kết trong ô bảng: vùng chạm 40px bằng min-h-10 + lề âm để hàng bảng vẫn gọn
@@ -705,7 +706,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     }
     const table = read('ui/DataTable.tsx');
     expect(table).toContain("props.wrap ? '' : 'min-w-max'");
-    expect(table, 'khung bảng cuộn ngang').toContain('overflow-x-auto');
+    expect(table + read('ui/StickyTableFrame.tsx'), 'khung bảng cuộn ngang').toContain('overflow-x-auto');
     expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
     // AC-ALL-06.15 (lỗi production e85e91b): ô cố định cắt tại vạch cột, gắn title khi bị cắt; cột Số TO đủ rộng cho HQ/TO/00091246 (113 px + 24 px đệm = 137 px)
     expect(table).toMatch(/scrollWidth > el\.clientWidth/);
@@ -849,7 +850,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(main, 'không còn khối căn giữa giới hạn bề ngang').not.toMatch(/max-w-|mx-auto/);
     expect(read('layout/RouteGuards.tsx')).toContain('flex max-w-3xl flex-col gap-4');
     expect(read('home/HomePage.tsx')).toContain('flex max-w-xl flex-col gap-4');
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<StickyTableFrame regionRef={regionRef} className="rounded-card border border-line bg-surface shadow-card">');
   });
 
   it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); Vị thế và Đề nghị mua bật, bảng khác giữ hàng trần', () => {
@@ -969,7 +970,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(needs).not.toContain("key: 'materialName'");
     const msg = read('i18n/messages/purchaseRequests.ts');
     expect(msg.split('coverCell: (days: number)').length - 1, 'coverCell có vi và en').toBe(2);
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<StickyTableFrame regionRef={regionRef} className="rounded-card border border-line bg-surface shadow-card">');
   });
 });
 

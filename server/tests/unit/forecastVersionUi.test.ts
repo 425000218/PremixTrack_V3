@@ -180,7 +180,7 @@ describe('AC-SUP-11.2 và AC-SUP-11.3: hộp xác nhận và lỗi API (mã ngu�
 
   it('bảng cuộn ngang trong khung (DataTable) và dùng token màu của dự án, không mã màu cố định', () => {
     for (const f of ['imports/ForecastVersionsPanel.tsx', 'imports/ForecastSelectionLog.tsx', 'imports/forecastVersionLogic.ts']) expect(read(f)).not.toMatch(/#[0-9a-fA-F]{3,6}\b|rgb\(/);
-    expect(read('ui/DataTable.tsx')).toMatch(/overflow-x-auto/);
+    expect(read('ui/StickyTableFrame.tsx')).toMatch(/overflow-x-auto/);
   });
 });
 

@@ -11,6 +11,8 @@
     color-scheme: light;
     /* Chiều cao thanh trên (AppLayout) — MỘT nguồn: thanh trên, phần tử dính cấp trang (top) và cuộn tới neo đều đọc biến này (AC-LAY-05). */
     --topbar-h: 52px;
+    /* Mép trên của phần tử dính cấp trang (StickyHeaderRegion): dưới thanh trên; AppLayout ghi đè 0 khi toàn màn hình (không có thanh trên). */
+    --sticky-top: var(--topbar-h);
   }
 
   /* Neo, scrollIntoView, Tab tới ô ngoài khung nhìn không bị thanh trên dính che. */
@@ -63,4 +65,9 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Tiêu đề cột đang dính (StickyTableFrame đặt data-stuck): bóng nhẹ phía dưới để dòng trượt qua không dính liền vào tiêu đề. */
+thead[data-stuck] > tr > th {
+  box-shadow: var(--shadow-stuck);
 }

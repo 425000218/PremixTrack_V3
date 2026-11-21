@@ -242,6 +242,7 @@
   --shadow-2xl: 0 0 #0000;
   --shadow-card: 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent), 0 1px 3px color-mix(in srgb, var(--ink) 5%, transparent);
   --shadow-lift: 0 6px 16px -4px color-mix(in srgb, var(--ink) 18%, transparent), 0 2px 4px color-mix(in srgb, var(--ink) 7%, transparent);
+  --shadow-stuck: 0 6px 6px -6px color-mix(in srgb, var(--ink) 35%, transparent); /* phần đầu / tiêu đề bảng đang cố định khi cuộn (StickyHeaderRegion) */
   --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -249,6 +250,7 @@
 :root.dark {
   --shadow-card: 0 1px 2px color-mix(in srgb, var(--paper-dark) 70%, transparent);
   --shadow-lift: 0 8px 20px -6px color-mix(in srgb, var(--paper-dark) 85%, transparent);
+  --shadow-stuck: 0 6px 6px -6px color-mix(in srgb, var(--paper-dark) 80%, transparent);
 }
 
 /* Quầng sáng nền: NGOẠI LỆ DUY NHẤT của quy tắc "không gradient" (AC-ALL-06.27; test brandTokens kiểm đúng một chỗ này).

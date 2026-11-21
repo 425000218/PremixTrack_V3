@@ -3,7 +3,7 @@
 // Menu chỉ hiện mục người dùng có quyền (đặc tả 3.4: giao diện ẩn, server vẫn kiểm; mở thẳng đường dẫn cấm thì RouteGuards chặn).
 // Điểm gãy: ≥1024px thanh bên đầy đủ (mặc định), tên người dùng trên thanh trên; 768–1023px dải biểu tượng (mặc định);
 // <768px không có thanh bên cố định, nút menu mở ngăn kéo (AC-ALL-05.6, AC-ALL-07.3, .6).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -17,6 +17,7 @@ import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { QuickSearch } from './QuickSearch';
+import { ScrollJumpButtons } from './ScrollJumpButtons';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -75,7 +76,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen">
       {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} />}
-      <div className="flex min-w-0 flex-1 flex-col bg-page-glow">
+      <div className="flex min-w-0 flex-1 flex-col bg-page-glow" style={{ '--sticky-top': fullscreen ? '0px' : 'var(--topbar-h)' } as CSSProperties}>
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
@@ -92,7 +93,7 @@ export function AppLayout() {
           </div>
         )}
         {!fullscreen && (
-        <header className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
+        <header data-app-topbar className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
           {!isMd && (
             <button
               ref={menuButtonRef}
@@ -148,6 +149,8 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      <ScrollJumpButtons />
 
       {!isMd && drawerOpen && <NavDrawer items={navItems} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
 
