@@ -56,6 +56,19 @@
   animation: page-in 260ms ease-out both;
 }
 
+/* Thông báo nổi: hiện dần (chỉ đổi độ mờ, không dùng phép biến đổi như hiệu ứng đổi màn); chỉ chạy khi người dùng không chọn giảm chuyển động (AC-LAY-06.15). */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-in {
+    animation: toast-in 200ms ease-out both;
+  }
+}
+
 /* Người dùng chọn giảm chuyển động: tắt mọi hiệu ứng chuyển, hiện dần và thanh bên trượt (AC-ALL-06.31). 0,01ms thay vì `none` để sự kiện `transitionend`/`animationend` vẫn chạy. */
 @media (prefers-reduced-motion: reduce) {
   *,
