@@ -26,7 +26,25 @@ export const vi = {
     title: 'Tồn bị khóa',
     pairs: (_n: number) => 'cặp',
     kg: 'kg',
+    hint: (kg: string) => `${kg} kg đang khóa`,
   },
+  urgent: {
+    title: 'Cặp cần xử lý ngay',
+    empty: 'Không có cặp Nguy cấp hay Cảnh báo.',
+    doi: 'DOI',
+    rowAria: (material: string, factory: string, level: string, doi: string) => `Mở chi tiết ${material} tại ${factory}: ${level}, DOI ${doi}`,
+    showing: (shown: number, total: number) => `Hiện ${shown} / ${total} cặp, DOI thấp nhất trước`,
+    total: (n: number) => `${n} cặp, DOI thấp nhất trước`,
+    viewAll: 'Xem tất cả ở Vị thế →',
+  },
+  share: {
+    title: 'Cơ cấu mức cặp',
+    subtitle: 'Tỉ lệ số cặp theo mức trên tổng số cặp',
+    pairs: 'cặp',
+    legend: 'Chú giải cơ cấu mức',
+    aria: (total: string, parts: string) => `Cơ cấu mức cặp, tổng ${total} cặp: ${parts}`,
+  },
+  latestImport: 'Lần nạp gần nhất: ',
   flags: {
     title: 'Cờ dữ liệu',
     none: 'Không có cặp nào có cờ dữ liệu.',
@@ -35,6 +53,7 @@ export const vi = {
   imports: {
     title: 'Lần nạp gần nhất',
     never: 'Chưa nạp',
+    toggle: 'Chi tiết các loại file',
   },
   matrix: {
     title: 'Ma trận nguyên liệu × nhà máy',
@@ -97,7 +116,25 @@ export const en: typeof vi = {
     title: 'Blocked stock',
     pairs: (n: number) => (n === 1 ? 'pair' : 'pairs'),
     kg: 'kg',
+    hint: (kg: string) => `${kg} kg blocked`,
   },
+  urgent: {
+    title: 'Pairs needing action now',
+    empty: 'No Critical or Warning pairs.',
+    doi: 'DOI',
+    rowAria: (material: string, factory: string, level: string, doi: string) => `Open details of ${material} at ${factory}: ${level}, DOI ${doi}`,
+    showing: (shown: number, total: number) => `Showing ${shown} of ${total} pairs, lowest DOI first`,
+    total: (n: number) => `${n} ${n === 1 ? 'pair' : 'pairs'}, lowest DOI first`,
+    viewAll: 'View all in Position →',
+  },
+  share: {
+    title: 'Level mix',
+    subtitle: 'Share of pairs by level out of all pairs',
+    pairs: 'pairs',
+    legend: 'Level mix legend',
+    aria: (total: string, parts: string) => `Level mix, ${total} pairs in total: ${parts}`,
+  },
+  latestImport: 'Latest import: ',
   flags: {
     title: 'Data flags',
     none: 'No pair has a data flag.',
@@ -106,6 +143,7 @@ export const en: typeof vi = {
   imports: {
     title: 'Latest imports',
     never: 'Not imported',
+    toggle: 'Details by file type',
   },
   matrix: {
     title: 'Material × factory matrix',

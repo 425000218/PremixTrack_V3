@@ -6,6 +6,7 @@
 // Hai tab (AC-VIE-01.6): "Tổng quan" (mặc định; có thẻ "Lịch NCC giao" khi có delivery-plan.view, AC-VIE-01.7 → .9) và "Ma trận"; bộ lọc dùng chung.
 // Giao diện thương hiệu (M4a, US-ALL-06): ô tổng quan, ô bản đồ nhiệt và chú giải đều có biểu tượng riêng của mức (cùng bộ với LevelBadge) bên cạnh màu và số.
 import { useEffect, useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { todayIn } from '../delivery-plans/planView';
 import { positionOpenPath } from '../position/pairLinks';
@@ -25,6 +26,8 @@ import { TabPanel, Tabs } from '../ui/Tabs';
 import { ALERT_ERROR, CARD, CARD_INTERACTIVE, FOCUS_RING } from '../ui/styles';
 import { DASHBOARD_TABS, parseDashboardTab, withDashboardTab } from './dashboardTab';
 import { DeliveryScheduleCard } from './DeliveryScheduleCard';
+import { LevelShareCard } from './LevelShareCard';
+import { UrgentPairsCard } from './UrgentPairsCard';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
 
 interface Filters {
@@ -66,7 +69,7 @@ function positionQuery(filters: Filters, snapshotDate: string | null, extra: Rec
 /** Ô tổng quan theo mức (bản mẫu 18/11/2026): thẻ trắng bấm được, ô biểu tượng tô màu của mức (cùng bảng mapping badge) + nhãn + số lớn; mức = biểu tượng + chữ + màu, không chỉ màu (AC-ALL-06.10, .17). */
 function Tile({ level, label, value, hint }: { level: AlertLevel; label: string; value: string; hint?: string }) {
   return (
-    <div data-level={level} className={`h-full ${CARD} ${CARD_INTERACTIVE} px-4 py-3`}>
+    <div data-level={level} className={`h-full ${CARD} ${CARD_INTERACTIVE} px-4 py-2.5`}>
       <div className="flex items-center gap-2 text-sm font-semibold text-fg-muted">
         <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-control ${LEVEL_CLASS[level]}`}>
           <LevelIcon level={level} className="size-4" />
@@ -79,6 +82,22 @@ function Tile({ level, label, value, hint }: { level: AlertLevel; label: string;
   );
 }
 
+/** Ô "Tồn bị khóa": cùng khuôn với ô mức nhưng không phải mức, nên dùng ô biểu tượng vai primary (không có LevelIcon). */
+function BlockedTile({ label, value, hint, interactive = false }: { label: string; value: string; hint: string; interactive?: boolean }) {
+  return (
+    <div className={`h-full ${CARD} ${interactive ? CARD_INTERACTIVE : ''} px-4 py-2.5`}>
+      <div className="flex items-center gap-2 text-sm font-semibold text-fg-muted">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-line bg-primary-soft text-primary">
+          <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-4" />
+        </span>
+        <span className="min-w-0">{label}</span>
+      </div>
+      <div className="mt-2 text-2xl font-bold tabular-nums text-fg">{value}</div>
+      <div className="text-xs text-fg-muted">{hint}</div>
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const { t, fmt, kg, doi, date, dateTime } = useDisplay();
@@ -87,6 +106,7 @@ export function DashboardPage() {
   const tab = parseDashboardTab(searchParams); // AC-VIE-01.6: tab giữ trên URL như trang Danh mục
   // AC-VIE-01.9: thiếu quyền thì không gắn thẻ lịch, nên không có lời gọi API kế hoạch giao nào; phạm vi nhà máy do server lọc.
   const canViewSchedule = can(user, 'delivery-plan.view');
+  const canViewBlocks = can(user, 'block.view');
   const todayIso = todayIn(user?.timeZone ?? 'UTC');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [dates, setDates] = useState<string[]>([]);
@@ -135,10 +155,12 @@ export function DashboardPage() {
     return map;
   }, [data]);
 
+  // Lần nạp gần nhất = mới nhất trong các loại file (chuỗi ISO so sánh được theo thứ tự chữ); chi tiết từng loại ở khung "Lần nạp gần nhất".
+  const lastImportAt = (data?.latestImports ?? []).reduce<string | null>((m, l) => (l.lastImportedAt && (!m || l.lastImportedAt > m) ? l.lastImportedAt : m), null);
   const all = t.common.table.all;
   const snapshotDate = data?.snapshotDate ?? null;
   const filterBar = (
-    <div className={`${CARD} grid grid-cols-1 gap-3 border-l-4 border-l-primary p-3 sm:grid-cols-2 lg:grid-cols-4`}>
+    <div className={`${CARD} grid grid-cols-1 gap-3 border-l-4 border-l-primary px-3 py-2 sm:grid-cols-2 lg:grid-cols-4`}>
       <Field label={d.filter.snapshotDate}>
         {(c) => (
           <Select {...c} value={filters.snapshotDate} onChange={(e) => setFilter('snapshotDate', e.target.value)}>
@@ -191,8 +213,32 @@ export function DashboardPage() {
   );
 
   return (
-    <section className="flex flex-col gap-4">
-      <PageHeader title={d.title} subtitle={d.subtitle} />
+    <section className="flex flex-col gap-3">
+      <PageHeader
+        title={d.title}
+        subtitle={
+          data?.hasData ? (
+            <span data-testid="dashboard-snapshot">
+              {d.snapshot}
+              <strong>{date(snapshotDate)}</strong> · {d.totalPairs}
+              <strong>{fmt.int(data.summary.total)}</strong>
+            </span>
+          ) : (
+            d.subtitle
+          )
+        }
+        actions={
+          data?.hasData && (
+            <Tabs
+              label={d.tabs.label}
+              idPrefix="dashboard"
+              active={tab}
+              onChange={(next) => setSearchParams(withDashboardTab(searchParams, next), { replace: true })}
+              tabs={DASHBOARD_TABS.map((key) => ({ id: key, label: d.tabs[key] }))}
+            />
+          )
+        }
+      />
 
       <StaleDataBanner />
 
@@ -232,29 +278,12 @@ export function DashboardPage() {
       {data?.hasData && (
         <>
           {filterBar}
-          <Tabs
-            label={d.tabs.label}
-            idPrefix="dashboard"
-            active={tab}
-            onChange={(next) => setSearchParams(withDashboardTab(searchParams, next), { replace: true })}
-            tabs={DASHBOARD_TABS.map((key) => ({ id: key, label: d.tabs[key] }))}
-          />
           <div aria-busy={loading} className={`flex flex-col gap-4 ${loading ? 'opacity-60' : ''}`}>
             <TabPanel idPrefix="dashboard" id={tab}>
             {tab === 'overview' && (
-            <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-card border border-line bg-primary-soft px-4 py-2 text-sm" data-testid="dashboard-snapshot">
-              <span>
-                {d.snapshot}
-                <strong>{date(snapshotDate)}</strong>
-              </span>
-              <span>
-                {d.totalPairs}
-                <strong>{fmt.int(data.summary.total)}</strong>
-              </span>
-            </div>
-
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-label={d.byLevelLabel}>
+            <div className="flex flex-col gap-3">
+            {/* Hàng 6 ô số liệu: 5 mức (bấm → Vị thế lọc đúng mức) + tồn bị khóa (số cặp, kg). */}
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label={d.byLevelLabel}>
               {LEVEL_ORDER.map((level) => (
                 <li key={level}>
                   <Link
@@ -266,51 +295,57 @@ export function DashboardPage() {
                   </Link>
                 </li>
               ))}
+              <li data-testid="dashboard-blocked">
+                {canViewBlocks ? (
+                  <Link to="/blocks" className={`block h-full rounded-card ${FOCUS_RING}`}>
+                    <BlockedTile label={d.blocked.title} value={fmt.int(data.summary.blocked.pairs)} hint={d.blocked.hint(kg(data.summary.blocked.kg))} interactive />
+                  </Link>
+                ) : (
+                  <BlockedTile label={d.blocked.title} value={fmt.int(data.summary.blocked.pairs)} hint={d.blocked.hint(kg(data.summary.blocked.kg))} />
+                )}
+              </li>
             </ul>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div data-testid="dashboard-blocked">
-                <Card title={d.blocked.title} band className="h-full" bodyClassName="p-4">
-                  <p className="text-sm">
-                    <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs(data.summary.blocked.pairs)} ·{' '}
-                    <strong className="tabular-nums">{kg(data.summary.blocked.kg)}</strong> {d.blocked.kg}
-                  </p>
-                </Card>
-              </div>
-              <div data-testid="dashboard-flags">
-                <Card title={d.flags.title} band className="h-full" bodyClassName="p-4">
-                  {data.summary.pairsWithWarnings === 0 ? (
-                    <p className="text-sm text-fg-muted">{d.flags.none}</p>
-                  ) : (
-                    <>
-                      <p className="text-sm">
-                        <strong className="tabular-nums">{fmt.int(data.summary.pairsWithWarnings)}</strong> {d.flags.count(data.summary.pairsWithWarnings)}
-                      </p>
-                      <ul className="mt-2 flex flex-wrap gap-1">
-                        {(Object.entries(data.summary.byWarning) as [PositionFlag, number][])
-                          .filter(([flag]) => !INFO_FLAGS.includes(flag))
-                          .map(([flag, count]) => (
-                            <li key={flag}>
-                              <Link
-                                className={`inline-flex items-center rounded-chip px-1.5 py-0.5 text-xs hover:underline max-md:min-h-10 max-md:px-3 ${flagChipClass(flag)} ${FOCUS_RING}`}
-                                to={`/position?${positionQuery(filters, snapshotDate, { flag })}`}
-                              >
-                                {flagLabel(t, flag)}: {fmt.int(count)}
-                              </Link>
-                            </li>
-                          ))}
-                      </ul>
-                    </>
-                  )}
-                </Card>
-              </div>
+            {/* Ba cột (AC-VIE-01.10, .11): chiều cao theo màn hình, mỗi thẻ cuộn bên trong; dưới lg xếp chồng một cột. */}
+            <div className={`grid grid-cols-1 gap-3 lg:h-[clamp(22rem,calc(100vh-29rem),44rem)] lg:grid-rows-[minmax(0,1fr)] ${canViewSchedule ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'}`}>
+              {canViewSchedule && <DeliveryScheduleCard factoryId={filters.factoryId} todayIso={todayIso} />}
+              <UrgentPairsCard urgent={data.urgentPairs} snapshotDate={snapshotDate} viewAllTo={`/position?${positionQuery(filters, snapshotDate)}`} />
+              <LevelShareCard shares={data.levelShares} total={data.summary.total} levelTo={(level) => `/position?${positionQuery(filters, snapshotDate, { level })}`} />
             </div>
 
-            {canViewSchedule && <DeliveryScheduleCard factoryId={filters.factoryId} todayIso={todayIso} />}
-
-            <div data-testid="dashboard-imports">
-              <Card title={d.imports.title} band bodyClassName="p-4">
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {/* Dòng cuối: cờ dữ liệu và lần nạp gần nhất (gom từ hai thẻ riêng trước đây, không mất thông tin). */}
+            <div className={`${CARD} flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 text-sm`}>
+              <div data-testid="dashboard-flags" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold">{d.flags.title}:</span>
+                {data.summary.pairsWithWarnings === 0 ? (
+                  <span className="text-fg-muted">{d.flags.none}</span>
+                ) : (
+                  <>
+                    <span>
+                      <strong className="tabular-nums">{fmt.int(data.summary.pairsWithWarnings)}</strong> {d.flags.count(data.summary.pairsWithWarnings)}
+                    </span>
+                    <ul className="flex flex-wrap gap-1">
+                      {(Object.entries(data.summary.byWarning) as [PositionFlag, number][])
+                        .filter(([flag]) => !INFO_FLAGS.includes(flag))
+                        .map(([flag, count]) => (
+                          <li key={flag}>
+                            <Link
+                              className={`inline-flex items-center rounded-chip px-1.5 py-0.5 text-xs hover:underline max-md:min-h-10 max-md:px-3 ${flagChipClass(flag)} ${FOCUS_RING}`}
+                              to={`/position?${positionQuery(filters, snapshotDate, { flag })}`}
+                            >
+                              {flagLabel(t, flag)}: {fmt.int(count)}
+                            </Link>
+                          </li>
+                        ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+              <details data-testid="dashboard-imports" className="relative">
+                <summary className={`cursor-pointer rounded-control text-fg-muted hover:text-fg max-md:min-h-10 max-md:content-center ${FOCUS_RING}`}>
+                  <span className="font-semibold text-fg">{d.imports.title}:</span> {lastImportAt ? dateTime(lastImportAt) : d.imports.never}
+                </summary>
+                <dl aria-label={d.imports.toggle} className={`${CARD} absolute right-0 bottom-full z-20 mb-2 grid w-max max-w-[calc(100vw-2rem)] grid-cols-1 gap-x-6 gap-y-1 p-4 text-sm sm:grid-cols-2`}>
                   {data.latestImports.map((l) => (
                     <div key={l.batchType} className="flex flex-wrap justify-between gap-x-3">
                       <dt className="text-fg-muted">{IMPORT_LABEL[l.batchType]}</dt>
@@ -321,7 +356,7 @@ export function DashboardPage() {
                     </div>
                   ))}
                 </dl>
-              </Card>
+              </details>
             </div>
             </div>
             )}

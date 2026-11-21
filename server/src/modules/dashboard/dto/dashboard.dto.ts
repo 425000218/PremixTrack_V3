@@ -85,6 +85,34 @@ export class DashboardMatrixView {
   @ApiProperty({ type: [MatrixCellView], description: 'Một ô cho mỗi cặp đang theo dõi; cặp không có ô = không theo dõi' }) cells: MatrixCellView[];
 }
 
+export class UrgentPairView {
+  @ApiProperty() factoryId: number;
+  @ApiProperty() factoryCode: string;
+  @ApiProperty() materialId: number;
+  @ApiProperty() materialCode: string;
+  @ApiProperty() materialName: string;
+  @ApiProperty({ enum: ['CRITICAL', 'WARNING'] }) level: string;
+  @ApiProperty({ type: Number, nullable: true, description: 'Lấy nguyên từ bảng vị thế' }) doi: number | null;
+  @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
+}
+
+export class UrgentLevelCountsView {
+  @ApiProperty() CRITICAL: number;
+  @ApiProperty() WARNING: number;
+}
+
+export class UrgentPairsView {
+  @ApiProperty({ type: [UrgentPairView], description: 'Nguy cấp trước Cảnh báo; trong mỗi mức DOI tăng dần (null cuối); tối đa 30 cặp' }) items: UrgentPairView[];
+  @ApiProperty({ description: 'Tổng số cặp Nguy cấp + Cảnh báo trước khi cắt' }) total: number;
+  @ApiProperty({ type: UrgentLevelCountsView }) byLevel: UrgentLevelCountsView;
+}
+
+export class LevelShareView {
+  @ApiProperty({ enum: ALERT_LEVELS }) level: string;
+  @ApiProperty() count: number;
+  @ApiProperty({ description: 'Số nguyên 0 → 100; tổng các mức = 100 khi có cặp (phần dư lớn nhất), 0 khi không có cặp' }) percent: number;
+}
+
 export class LatestImportItemView {
   @ApiProperty({ enum: LATEST_IMPORT_TYPES }) batchType: string;
   @ApiProperty({ type: String, format: 'date', nullable: true, description: 'FORECAST: ngày lập version mới nhất' }) latestSnapshotDate: string | null;
@@ -96,5 +124,7 @@ export class DashboardSummaryView {
   @ApiProperty({ type: String, format: 'date', nullable: true }) snapshotDate: string | null;
   @ApiProperty({ type: LevelSummaryView }) summary: LevelSummaryView;
   @ApiProperty({ type: DashboardMatrixView }) matrix: DashboardMatrixView;
+  @ApiProperty({ type: UrgentPairsView }) urgentPairs: UrgentPairsView;
+  @ApiProperty({ type: [LevelShareView], description: 'Đủ 5 mức theo thứ tự nặng → nhẹ' }) levelShares: LevelShareView[];
   @ApiProperty({ type: [LatestImportItemView], description: 'Đủ 6 loại file; loại chưa nạp có hai trường null' }) latestImports: LatestImportItemView[];
 }

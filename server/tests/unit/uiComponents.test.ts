@@ -365,7 +365,8 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   it('AC-ALL-07.15: tab, chip, ô bản đồ nhiệt, hộp chọn dòng đạt vùng chạm ≥ 40px ở màn dưới 768px; bảng cuộn ngang trong khung', () => {
     expect(read('ui/Tabs.tsx')).toMatch(/role="tab"[^]*max-md:min-h-10/); // tab của Đề nghị mua dùng ui/Tabs từ M4b
     const dash = read('dashboard/DashboardPage.tsx');
-    expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + ô bản đồ nhiệt').toBe(2);
+    expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt').toBe(3);
+    for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelShareCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
     for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
     expect(read('transfers/TransferListPage.tsx')).toContain('max-md:min-h-10');
     expect(read('ui/DataTable.tsx')).toContain('overflow-x-auto');
