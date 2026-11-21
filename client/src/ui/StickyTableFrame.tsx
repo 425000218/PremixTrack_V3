@@ -2,13 +2,13 @@
 // nhưng `position: sticky` của <thead> KHÔNG ăn theo cửa sổ trong khung có overflow (khung thành vùng cuộn), nên tiêu đề được dịch bằng `translateY`
 // theo vị trí bảng so với đường dính (mép dưới phần đầu cố định hoặc thanh trên). Cuộn ngang: tiêu đề nằm trong bảng nên đi cùng dữ liệu; ô giao
 // tiêu đề × cột ghim giữ z cao nhất (DataTable: z-20). Chỉ một thanh cuộn dọc (của trang), không có vùng cuộn dọc lồng.
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { headOffset } from './stickyLogic';
+import { useEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { headOffset, stickyLine } from './stickyLogic';
 
-/** Mép dưới thanh trên (0 khi toàn màn hình: thanh trên không có). */
+/** Chiều cao thanh trên (0 khi toàn màn hình: thanh trên không có). Thanh trên dính ở top-0 nên đây cũng là mép dưới của nó. */
 function topbarBottom(): number {
-  const bar = document.querySelector('[data-app-topbar]');
-  return bar ? bar.getBoundingClientRect().bottom : 0;
+  const bar = document.querySelector<HTMLElement>('[data-app-topbar]');
+  return bar ? bar.offsetHeight : 0;
 }
 
 export function useStickyTableHead(frame: RefObject<HTMLElement | null>, region?: RefObject<HTMLElement | null>) {
@@ -24,7 +24,7 @@ export function useStickyTableHead(frame: RefObject<HTMLElement | null>, region?
       const reg = region?.current;
       const pinned = !!reg && reg.dataset.pinned === 'true';
       const bar = topbarBottom();
-      const line = Math.max(bar, pinned ? reg.getBoundingClientRect().bottom : 0);
+      const line = stickyLine(bar, pinned ? reg.offsetHeight : 0, pinned);
       const offset = headOffset(table.getBoundingClientRect().top, line, table.offsetHeight, head.offsetHeight);
       // Dịch từng ô tiêu đề (<th>): Chrome không áp transform lên <thead>.
       const shift = offset > 0 ? `translateY(${offset}px)` : '';
@@ -58,11 +58,11 @@ export function useStickyTableHead(frame: RefObject<HTMLElement | null>, region?
   }, [frame, region]);
 }
 
-export function StickyTableFrame({ children, className = '', regionRef }: { children: ReactNode; className?: string; regionRef?: RefObject<HTMLElement | null> }) {
+export function StickyTableFrame({ children, className = '', regionRef, ...rest }: { children: ReactNode; className?: string; regionRef?: RefObject<HTMLElement | null> } & Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
   const frame = useRef<HTMLDivElement>(null);
   useStickyTableHead(frame, regionRef);
   return (
-    <div ref={frame} className={`overflow-x-auto ${className}`}>
+    <div ref={frame} className={`overflow-x-auto ${className}`} {...rest}>
       {children}
     </div>
   );

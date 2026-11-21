@@ -17,7 +17,8 @@
 
   /* Neo, scrollIntoView, Tab tới ô ngoài khung nhìn không bị thanh trên dính che. */
   html {
-    scroll-padding-top: var(--topbar-h);
+    /* Trình duyệt tính cả scroll-padding vào vị trí dính (sticky): phải bằng --sticky-top, nếu không phần tử dính vẫn dừng ở 52px khi toàn màn hình (không có thanh trên). */
+    scroll-padding-top: var(--sticky-top);
   }
 
   :root.dark {
@@ -67,7 +68,17 @@
   }
 }
 
-/* Tiêu đề cột đang dính (StickyTableFrame đặt data-stuck): bóng nhẹ phía dưới để dòng trượt qua không dính liền vào tiêu đề. */
+/* Tiêu đề cột đang dính (StickyTableFrame đặt data-stuck): bóng nhẹ phía dưới để dòng trượt qua không dính liền vào tiêu đề.
+   Bảng viết tay có nền ở <thead>: ô dịch xuống phải mang nền đó (inherit) và nằm trên dòng dữ liệu (z-20). Đặt trong @layer base để lớp nền/ z riêng của ô (utility) và ô ghim (sticky) vẫn thắng. */
+@layer base {
+  thead[data-stuck] > tr > th {
+    background-color: inherit;
+  }
+  thead[data-stuck] > tr > th:not(.sticky) {
+    position: relative;
+    z-index: 20;
+  }
+}
 thead[data-stuck] > tr > th {
   box-shadow: var(--shadow-stuck);
 }

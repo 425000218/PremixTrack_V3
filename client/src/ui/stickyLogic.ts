@@ -21,6 +21,15 @@ export function headOffset(tableTop: number, line: number, tableHeight: number, 
   return Math.round(Math.min(wanted, max));
 }
 
+/**
+ * Đường dính của tiêu đề bảng (px từ mép trên khung nhìn) = mép dưới thanh trên (0 ở toàn màn hình) + chiều cao phần đầu nếu nó đang dính.
+ * Tính từ KÍCH THƯỚC (không đọc vị trí đã vẽ): vị trí sticky chỉ được áp ở lần vẽ kế, nên đọc getBoundingClientRect() ngay lúc bật/tắt toàn màn hình
+ * cho số cũ và để hở một dải giữa phần đầu và tiêu đề. Phần đầu dính ngay dưới thanh trên (cùng --sticky-top) nên khoảng hở luôn bằng 0.
+ */
+export function stickyLine(barHeight: number, regionHeight: number, regionPinned: boolean): number {
+  return barHeight + (regionPinned ? regionHeight : 0);
+}
+
 /** Nút nổi về đầu/cuối: thông số cuộn của vùng cuộn → nút nào cần hiện. */
 export interface JumpState {
   scrollable: boolean;

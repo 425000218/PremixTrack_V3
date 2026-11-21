@@ -1,6 +1,7 @@
 // Tab "Bộ ngày chốt" (F03b, US-SUP-04, User Flow 2): chọn 5 file → Xem trước (không ghi) → Ghi (gửi lại 5 file, server kiểm lại).
 // Nút Ghi chỉ bật khi bản xem trước của ĐÚNG bộ file đang chọn đủ 5 file, không lỗi; nạp bù (BR-38) phải tick xác nhận.
 // Màn hình không tính gì: chỉ hiện số server trả.
+import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
@@ -283,7 +284,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-card border border-line">
+          <StickyTableFrame className="rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
@@ -313,7 +314,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </StickyTableFrame>
           <p className="text-xs text-fg-muted">{d.previewNote}</p>
 
           {preview.canCommit && !backfillBlocked && <p className={ALERT_OK}>{d.ready}</p>}
@@ -332,7 +333,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
             {d.done(date(result.snapshotDate))}
             {result.backfill ? d.doneBackfill : ''}.
           </p>
-          <div className="overflow-x-auto rounded-card border border-line">
+          <StickyTableFrame className="rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
               <thead className="bg-primary-tint text-primary">
                 <tr>
@@ -358,7 +359,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </StickyTableFrame>
           <ul className="list-disc pl-5 text-sm text-fg-muted">
             {result.newSuppliers > 0 && <li>{d.newSuppliers(num(result.newSuppliers))}</li>}
             {result.transferKeptNewerRows > 0 && <li>{d.keptNewer(num(result.transferKeptNewerRows))}</li>}

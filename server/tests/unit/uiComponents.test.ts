@@ -505,7 +505,9 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(text).toContain('t.roles.matrix.granted');
     expect(text).toContain('t.roles.matrix.notGranted');
     expect(text).toMatch(/M5 12\.5l4\.5 4\.5L19 7\.5/); // dấu tích
-    expect(text).toMatch(/overflow-x-auto[^"]*"[^>]*tabIndex=\{0\}[^>]*role="region"/);
+    // Khung cuộn ngang nay là StickyTableFrame (có overflow-x-auto bên trong), vẫn focus được và có vai trò vùng.
+    expect(text).toMatch(/<StickyTableFrame[^>]*tabIndex=\{0\}[^>]*role="region"/);
+    expect(read('ui/StickyTableFrame.tsx')).toContain('overflow-x-auto');
     expect(text).toContain('text-success-soft-fg');
   });
 
@@ -939,7 +941,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(card, 'nút hành động nằm ngoài khối gập, luôn hiện').toContain('{actions && <div className="flex flex-wrap items-end gap-2 sm:ml-auto">{actions}</div>}');
     const page = read('delivery-plans/DeliveryPlanPage.tsx');
     expect(page).toContain('<FilterCard');
-    expect(page).toContain('className="z-30 md:sticky md:top-(--topbar-h)"');
+    expect(page).toContain('className="z-30 md:sticky md:top-(--sticky-top)"');
     expect(page, 'đếm lọc gồm nhà máy, NL, NCC, tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, search })');
     expect(page, 'tên NL hai dòng, tooltip mã + tên').toContain('line-clamp-2');
     expect(page).toContain('title={`${line.materialCode} — ${line.materialName}`}');
