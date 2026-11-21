@@ -39,6 +39,11 @@ export const vi = {
     system: 'Theo máy',
     light: 'Sáng',
     dark: 'Tối',
+    switchTo: (current: string, next: string) => `Chế độ sáng/tối: ${current}. Bấm để chuyển sang ${next}`,
+  },
+  fullscreen: {
+    enter: 'Toàn màn hình',
+    exit: 'Thoát toàn màn hình (Esc)',
   },
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',
@@ -93,6 +98,11 @@ export const en: typeof vi = {
     system: 'Follow system',
     light: 'Light',
     dark: 'Dark',
+    switchTo: (current: string, next: string) => `Light/dark mode: ${current}. Click to switch to ${next}`,
+  },
+  fullscreen: {
+    enter: 'Full screen',
+    exit: 'Exit full screen (Esc)',
   },
   changePassword: 'Change password',
   logout: 'Sign out',

@@ -83,11 +83,11 @@ describe('AC-LAY-02.2: Breadcrumb a11y và thu gọn dưới 900px', () => {
 describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
   const layout = strip(read('layout/AppLayout.tsx'));
   const sidebar = strip(read('layout/Sidebar.tsx'));
-  it('một thanh trên 52px; thanh xanh tiện ích và nút Đổi mật khẩu/Đăng xuất rời cũ không còn; không ô tìm nhanh, toàn màn hình, Xuất Excel (G6)', () => {
+  it('một thanh trên 52px; thanh xanh tiện ích và nút Đổi mật khẩu/Đăng xuất rời cũ không còn; không ô tìm nhanh, Fullscreen API, Xuất Excel (G6)', () => {
     expect(layout.match(/<header\b/g)?.length).toBe(1);
     expect(layout).toContain('h-(--topbar-h)');
     expect(layout).not.toMatch(/utility-bar|h-9\b|h-14\b/);
-    expect(layout).not.toMatch(/Ctrl|fullscreen|requestFullscreen|Excel/i);
+    expect(layout).not.toMatch(/Ctrl|requestFullscreen|Excel/i); // toàn màn hình dạng bố cục được duyệt 21/11/2026 (AC-LAY-06.4); Fullscreen API vẫn cấm
     expect(layout).toContain('<Breadcrumb />');
     expect(layout).toContain('<SidebarToggle'); // giữ ba trạng thái (AC-LAY-01.1)
   });
@@ -167,14 +167,12 @@ describe('AC-LAY-02.4, .5: menu người dùng', () => {
     expect(layout).not.toContain('UtilityCluster');
     expect(layout).toContain('showText={isLg}');
   });
-  it('AC-LAY-06.1: chân thanh bên có cụm (xếp dọc khi không đầy đủ) và chân ngăn kéo có cụm; mỗi nút giữ aria-pressed', () => {
+  it('AC-LAY-06.1: chân thanh bên có cụm (xếp dọc khi không đầy đủ) và chân ngăn kéo có cụm (hình nút: AC-LAY-06.2 ở layoutNutGon.test.ts)', () => {
     const sidebar = read('layout/Sidebar.tsx');
     expect(sidebar).toContain("import { UtilityCluster } from './UtilityCluster'");
     expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} />");
     expect(sidebar.match(/<UtilityCluster\b/g)?.length).toBe(2); // Sidebar + NavDrawer
     expect(read('layout/UtilityCluster.tsx')).toContain('vertical');
-    expect(read('i18n/LanguageSwitch.tsx')).toContain('aria-pressed');
-    expect(read('theme/ThemeToggle.tsx')).toContain('aria-pressed');
   });
   it('không mã màu thô trong các file mới', () => {
     for (const f of ['layout/UserMenu.tsx', 'layout/Breadcrumb.tsx', 'layout/AppLayout.tsx', 'layout/Sidebar.tsx']) {

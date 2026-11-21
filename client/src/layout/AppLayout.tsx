@@ -47,6 +47,20 @@ export function AppLayout() {
     setSidebarOverride(readSidebarMode(sidebarStore(), userId));
   }, [userId]);
 
+  // Toàn màn hình (AC-LAY-07.x), làm như bản FE: chế độ bố cục trong trang, không dùng Fullscreen API (nên không có chuyện trình duyệt không hỗ trợ
+  // hay người dùng thoát bằng phím riêng của trình duyệt mà trạng thái lệch). Ẩn thanh bên và thanh trên; Esc hoặc nút nhỏ góc phải trên để thoát.
+  // Đổi màn thì tự thoát. Esc nhường cho hộp thoại đang mở (hộp thoại tự xử lý Esc trước).
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => setFullscreen(false), [pathname]);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
+
   if (!user) return null;
 
   const items = visibleMenu(MENU, (permission) => can(user, permission));
@@ -60,11 +74,24 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen">
-      {isMd && <Sidebar items={navItems} mode={sidebarMode} />}
+      {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} />}
       <div className="flex min-w-0 flex-1 flex-col bg-page-glow">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
+        {fullscreen && (
+          <div className="flex justify-end px-4 pt-3 lg:px-6">
+            <button
+              type="button"
+              onClick={() => setFullscreen(false)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded border border-line-strong bg-surface px-3 text-xs font-semibold text-fg hover:bg-surface-muted ${FOCUS_RING}`}
+            >
+              <Icon name="minimize" className="size-4" />
+              {t.layout.fullscreen.exit}
+            </button>
+          </div>
+        )}
+        {!fullscreen && (
         <header className="sticky top-0 z-40 flex h-(--topbar-h) shrink-0 items-center gap-2 border-b border-line bg-surface px-3 text-fg md:px-4">
           {!isMd && (
             <button
@@ -88,6 +115,15 @@ export function AppLayout() {
           <QuickSearch items={items} wide={isLg} blocked={drawerOpen} />
 
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFullscreen(true)}
+              aria-label={t.layout.fullscreen.enter}
+              title={t.layout.fullscreen.enter}
+              className={ICON_BUTTON}
+            >
+              <Icon name="maximize" />
+            </button>
             <UserMenu
               fullName={user.fullName}
               roleName={user.roleName}
@@ -98,6 +134,7 @@ export function AppLayout() {
             />
           </div>
         </header>
+        )}
 
         <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 lg:px-6">
           {notice && (
