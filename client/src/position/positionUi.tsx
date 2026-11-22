@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
 import { LevelBadge } from '../ui/LevelBadge';
 import { LEVEL_SURFACE } from '../ui/levelStyle';
+import { boldDailySource } from './positionColumns';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
 
 /** Màu khối theo mức (ô tổng quan, bản đồ nhiệt, chú giải): dùng chung bảng màu ba màu thương hiệu + xám của ui/levelStyle (AC-ALL-06.10). */
@@ -176,6 +177,81 @@ export function ForecastCell({ kg, source, versionDate }: { kg: string; source: 
     <div className="flex flex-col items-end leading-tight" title={text}>
       <span>{kg}</span>
       {source === 'SELECTED' && <span className="text-xs text-fg-muted">{t.position.page.col.forecastSelectedTag}</span>}
+    </div>
+  );
+}
+
+/** Ô nhỏ hai dòng, canh phải: số chính ở trên, dòng phụ chữ nhỏ ở dưới (cột gộp của bảng Vị thế, AC-POS-01.41 → 01.43). */
+function TwoLine({ main, sub, title }: { main: ReactNode; sub: ReactNode; title?: string }) {
+  return (
+    <div className="flex flex-col items-end leading-tight" title={title}>
+      <span>{main}</span>
+      <span className="text-xs text-fg-muted">{sub}</span>
+    </div>
+  );
+}
+
+/** Tiêu hao MTD + dòng phụ "n ngày chạy máy" (AC-POS-01.41). Cả hai số lấy nguyên từ API. */
+export function MtdCell({ mtdKg, activeDays }: { mtdKg: number | null; activeDays: number }) {
+  const { t, fmt, kg } = useDisplay();
+  return <TwoLine main={kg(mtdKg)} sub={t.position.page.col.activeDaysLine(fmt.int(activeDays))} />;
+}
+
+/**
+ * Tiêu hao/ngày (AC-POS-01.43): số chính là `dailyKg`; dòng phụ "Thực tế … · Kế hoạch …" in đậm số đang được dùng (số bằng `dailyKg`,
+ * không tự so sánh để chọn: `boldDailySource`). Tooltip nhắc quy tắc BR-08.
+ */
+export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg }: { dailyKg: number; actualDailyKg: number; stdDailyKg: number | null }) {
+  const { t, kg } = useDisplay();
+  const c = t.position.page.col;
+  const bold = boldDailySource(dailyKg, actualDailyKg, stdDailyKg);
+  const num = (text: string, on: boolean) => (on ? <strong className="font-semibold text-fg">{text}</strong> : <>{text}</>);
+  return (
+    <TwoLine
+      main={kg(dailyKg)}
+      title={c.dailyHint}
+      sub={
+        <>
+          {c.dailyActual} {num(kg(actualDailyKg), bold === 'actual')} · {c.dailyPlan} {num(kg(stdDailyKg), bold === 'plan')}
+        </>
+      }
+    />
+  );
+}
+
+/** DOI (đậm) + ngày hết hàng ở dòng phụ (AC-POS-01.42). Không thêm số "còn n ngày" tự tính (G3). */
+export function DoiCell({ doiDays, stockoutDate }: { doiDays: number | null; stockoutDate: string | null }) {
+  const { doi, date } = useDisplay();
+  return <TwoLine main={<strong className="font-semibold">{doi(doiDays)}</strong>} sub={date(stockoutDate)} />;
+}
+
+/**
+ * Chip cờ thu gọn "⚠ n" (AC-POS-01.44): chữ thấy được là số cờ, `title` liệt kê cờ cho chuột, và danh sách đầy đủ nằm trong chữ `sr-only`
+ * để trình đọc màn hình vẫn đọc đủ (không chỉ dựa vào title). Không có cờ thì không hiện gì.
+ */
+export function FlagSummary({ flags, poLateAge, usageDeviation }: { flags: PositionFlag[]; poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null }) {
+  const { t, fmt } = useI18n();
+  if (flags.length === 0) return null;
+  const list = flags.map((f) => flagText(t, fmt, f, { poLateAge, usageDeviation })).join(', ');
+  const c = t.position.page.col;
+  return (
+    <span
+      data-testid="flag-summary"
+      title={c.flagsTitle(list)}
+      className={`relative inline-flex w-fit items-center whitespace-nowrap rounded-chip px-1.5 text-xs ${flagChipClass(flags.find((f) => !INFO_FLAGS.includes(f)) ?? flags[0])}`}
+    >
+      <span aria-hidden="true">{c.flagsCount(fmt.int(flags.length))}</span>
+      <span className="sr-only">{c.flagsTitle(list)}</span>
+    </span>
+  );
+}
+
+/** Cột cuối "Mức · Cờ dữ liệu" (AC-POS-01.44): nhãn mức rồi chip cờ thu gọn bên dưới. */
+export function LevelFlagsCell({ level, flags, poLateAge, usageDeviation }: { level: AlertLevel; flags: PositionFlag[]; poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null }) {
+  return (
+    <div className="flex flex-col items-start gap-0.5 leading-tight">
+      <LevelBadge level={level} />
+      <FlagSummary flags={flags} poLateAge={poLateAge} usageDeviation={usageDeviation} />
     </div>
   );
 }

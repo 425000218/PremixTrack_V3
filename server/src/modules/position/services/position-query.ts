@@ -20,6 +20,9 @@ export const POSITION_SORT_COLUMNS = [
   'delivery7dKg',
   'forecastMonthKg',
   'dailyKg',
+  'actualDailyKg', // AC-POS-01.43: khóa phụ của cột gộp "Tiêu hao/ngày"
+  'stdDailyKg',
+  'activeDays', // AC-POS-01.41: khóa phụ của cột gộp "Tiêu hao MTD"
   'doi',
   'coverDoi',
   'stockoutDate',

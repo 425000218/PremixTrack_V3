@@ -65,6 +65,8 @@ interface DataTableProps<T> {
   wrap?: boolean;
   /** Có thì bật nút "Cột" (chọn hiện/ẩn, đổi thứ tự, nhớ theo người dùng + bảng ở localStorage); giá trị là mã bảng, duy nhất trong ứng dụng. Không có: bảng giữ nguyên mọi cột như khai báo. */
   columnsId?: string;
+  /** Lớp thêm cho từng dòng (vd. vạch màu mép trái theo mức cảnh báo, AC-POS-01.40). */
+  rowClassName?(row: T): string;
   /** Dòng đang chọn (khớp `rowKey`): tô nổi, aria-selected. */
   selectedKey?: string | number | null;
   /** Bật: thanh tìm + lọc nằm trong thẻ riêng (FilterCard) thay vì một hàng trần, nút chọn cột chuyển xuống thanh dưới bảng (cạnh số dòng, panel mở lên); bảng không cần khung bọc ngoài. Mặc định tắt. */
@@ -244,7 +246,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                           }
                         : undefined
                     }
-                    className={`border-t border-line ${TRANSITION} ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
+                    className={`border-t border-line ${props.rowClassName?.(row) ?? ''} ${TRANSITION} ${onRowClick ? `cursor-pointer -outline-offset-2 ${FOCUS_RING}` : ''} ${
                       selected ? 'bg-primary-tint outline-2 outline-primary' : `${pinTotal > 0 ? 'odd:bg-surface ' : ''}even:bg-primary-soft hover:bg-primary-tint`
                     }`}
                   >

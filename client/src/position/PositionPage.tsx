@@ -25,7 +25,8 @@ import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
 import { exportColumnsOf, exportPosition, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
-import { FlagChips, FLAG_OPTIONS, flagLabel, levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, SohCell, ForecastCell, useDisplay } from './positionUi';
+import { snapshotMonths, levelStripeClass } from './positionColumns';
+import { DailyCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, SohCell, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -196,10 +197,12 @@ export function PositionPage() {
   }
   const canExport = hasData && !loading && !error && !exporting && (meta?.totalItems ?? 0) > 0;
   const right = 'text-right whitespace-nowrap';
+  const mo = snapshotMonths(effectiveDate);
   const columns: Column<PositionRow>[] = [
+    // Thứ tự 16 cột theo FE (AC-POS-01.39). Cột gộp vẫn sắp xếp được: cột chính + khóa phụ (altSorts).
     {
       key: 'materialCode',
-      label: p.col.materialCode,
+      label: p.col.nameCol,
       sortKey: 'materialCode',
       altSorts: [
         { sortKey: 'materialName', label: p.col.materialNameShort },
@@ -219,19 +222,6 @@ export function PositionPage() {
         />
       ),
     },
-    { key: 'level', label: p.col.level, sortKey: 'level', render: (r) => <LevelBadge level={r.level} />, locked: true, className: 'whitespace-nowrap' },
-    { key: 'doi', label: p.col.doi, sortKey: 'doi', render: (r) => doi(r.doi), className: right },
-    { key: 'stockoutDate', label: p.col.stockoutDate, sortKey: 'stockoutDate', render: (r) => date(r.stockoutDate), className: right },
-    { key: 'coverDoi', label: p.col.cover, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), className: right, minor: true },
-    { key: 'needByDate', label: p.col.needBy, sortKey: 'needByDate', render: (r) => date(r.needByDate), className: right, minor: true },
-    {
-      key: 'orderByDate',
-      label: p.col.orderBy,
-      sortKey: 'orderByDate',
-      render: (r) => <span title={r.orderByMissing ? t.position.projection.missing[r.orderByMissing] : undefined}>{date(r.orderByDate)}</span>,
-      className: right,
-      minor: true,
-    },
     {
       key: 'sohKg',
       label: p.col.soh,
@@ -242,16 +232,67 @@ export function PositionPage() {
       minor: true,
     },
     { key: 'availableKg', label: p.col.available, sortKey: 'availableKg', render: (r) => kg(r.availableKg), className: right },
-    { key: 'dailyKg', label: p.col.daily, sortKey: 'dailyKg', render: (r) => kg(r.dailyKg), className: right },
-    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right, minor: true },
-    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right, minor: true },
-    // Cột tham khảo, tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
+    // Số liệu tham khảo: tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
+    { key: 'prevMonthUsageKg', label: mo ? p.col.prevMonthAt(mo.prevMonth, mo.prevYear) : p.col.prevMonth, sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
+    {
+      key: 'mtdUsageKg',
+      label: mo ? p.col.mtdAt(mo.month, mo.day) : p.col.mtd,
+      sortKey: 'mtdUsageKg',
+      altSorts: [{ sortKey: 'activeDays', label: p.col.activeDaysShort }],
+      render: (r) => <MtdCell mtdKg={r.mtdUsageKg} activeDays={r.activeDays} />,
+      className: right,
+      defaultHidden: true,
+    },
+    {
+      key: 'forecastMonthKg',
+      label: mo ? p.col.forecastAt(mo.month) : p.col.forecast,
+      sortKey: 'forecastMonthKg',
+      render: (r) => <ForecastCell kg={kg(r.forecastMonthKg)} source={r.forecastSource} versionDate={r.forecastVersionDate} />,
+      className: right,
+      defaultHidden: true,
+    },
     { key: 'usageProgressPct', label: p.col.progress, sortKey: 'usageProgressPct', render: (r) => (r.usageProgressPct === null ? t.position.dash : `${doi(r.usageProgressPct)}%`), className: right, defaultHidden: true },
-    { key: 'delivery7dKg', label: p.col.delivery7d, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), className: right, defaultHidden: true },
-    { key: 'prevMonthUsageKg', label: p.col.prevMonth, sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
-    { key: 'mtdUsageKg', label: p.col.mtd, sortKey: 'mtdUsageKg', render: (r) => kg(r.mtdUsageKg), className: right, defaultHidden: true },
-    { key: 'forecastMonthKg', label: p.col.forecast, sortKey: 'forecastMonthKg', render: (r) => <ForecastCell kg={kg(r.forecastMonthKg)} source={r.forecastSource} versionDate={r.forecastVersionDate} />, className: right, defaultHidden: true },
-    { key: 'dataWarnings', label: p.col.flags, render: (r) => <FlagChips flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />, className: 'min-w-60' },
+    {
+      key: 'dailyKg',
+      label: p.col.daily,
+      sortKey: 'dailyKg',
+      altSorts: [
+        { sortKey: 'actualDailyKg', label: p.col.dailyActual },
+        { sortKey: 'stdDailyKg', label: p.col.dailyPlan },
+      ],
+      render: (r) => <DailyCell dailyKg={r.dailyKg} actualDailyKg={r.actualDailyKg} stdDailyKg={r.stdDailyKg} />,
+      className: right,
+    },
+    {
+      key: 'doi',
+      label: p.col.doiStockout,
+      sortKey: 'doi',
+      altSorts: [{ sortKey: 'stockoutDate', label: p.col.stockoutDate }],
+      render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} />,
+      className: right,
+    },
+    { key: 'inTransitKg', label: p.col.inTransit, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right },
+    { key: 'delivery7dKg', label: p.col.delivery7d, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), className: right },
+    { key: 'poPendingKg', label: p.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right },
+    { key: 'coverDoi', label: p.col.cover, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), className: right },
+    { key: 'needByDate', label: p.col.needBy, sortKey: 'needByDate', render: (r) => date(r.needByDate), className: right, minor: true },
+    {
+      key: 'orderByDate',
+      label: p.col.orderBy,
+      sortKey: 'orderByDate',
+      render: (r) => <span title={r.orderByMissing ? t.position.projection.missing[r.orderByMissing] : undefined}>{date(r.orderByDate)}</span>,
+      className: right,
+      minor: true,
+    },
+    // Cuối bảng, khóa (không ẩn được): nhãn mức + chip cờ thu gọn.
+    {
+      key: 'level',
+      label: p.col.levelFlags,
+      sortKey: 'level',
+      render: (r) => <LevelFlagsCell level={r.level} flags={r.dataWarnings} poLateAge={r.poLateAge} usageDeviation={r.usageDeviation} />,
+      locked: true,
+      className: 'whitespace-nowrap',
+    },
   ];
 
   const all = t.common.table.all;
@@ -416,6 +457,7 @@ export function PositionPage() {
                 />
               }
               columns={columns}
+              rowClassName={(r) => levelStripeClass(r.level)}
               rows={rows}
               rowKey={(r) => `${r.factoryId}-${r.materialId}`}
               meta={meta}

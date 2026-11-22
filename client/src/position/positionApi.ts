@@ -185,6 +185,9 @@ export interface Projection {
 const EXPORT_KEYS_OF_COLUMN: Record<string, string[]> = {
   materialCode: ['factoryCode', 'materialCode', 'materialName'],
   sohKg: ['sohKg', 'blockedKg'],
+  // AC-POS-01.45: cột gộp xuất từng trường riêng mà file Excel có (server chưa xuất actualDailyKg, stdDailyKg, activeDays: không thêm ở bước này).
+  doi: ['doi', 'stockoutDate'],
+  level: ['level', 'dataWarnings'],
 };
 
 /** Các cột đang hiện của bảng (theo thứ tự) → danh sách khóa cột gửi cho API xuất; cột không có dữ liệu để xuất thì bỏ. */
