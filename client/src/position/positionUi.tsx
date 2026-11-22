@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
+import { Lock, PackageCheck } from 'lucide-react';
 import { LevelBadge } from '../ui/LevelBadge';
 import { LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
@@ -132,23 +133,36 @@ export function BlockedKg({ value }: { value: number | null }) {
   return value !== null && value > 0 ? <strong className="font-bold text-danger">{text}</strong> : <>{text}</>;
 }
 
+/** Chip nhỏ của ô SOH (AC-POS-01.57): cao một dòng chữ (không đệm dọc), màu theo token theme (sáng, tối); nhãn đầy đủ ở `title` và chữ `sr-only`. */
+const SOH_CHIP = 'relative inline-flex items-center gap-0.5 whitespace-nowrap rounded-chip border px-1 text-xs leading-[14px]';
+
 /**
- * Ô SOH gộp Khóa và Khả dụng (AC-POS-01.48): SOH ở trên; dòng phụ "Khóa x · Khả dụng y" (y đậm), "Khóa x" chỉ hiện khi khóa > 0 (đậm màu
- * cảnh báo như BlockedKg). Cả ba số lấy nguyên từ API (G3). Ô cao tối đa 2 dòng (AC-POS-01.11).
+ * Ô SOH (AC-POS-01.57): khóa = 0 chỉ hiện số SOH một dòng. Khóa > 0: dòng 2 có hai chip canh phải, chip khóa (ổ khóa, màu hổ phách) và
+ * chip khả dụng (hộp dấu tích, màu xanh lá). Cả ba số lấy nguyên từ API (G3); điều kiện hiện chip chỉ là `blockedKg > 0`, ô không tự trừ.
  */
-export function SohCell({ soh, blocked, available, blockedLabel, availableLabel }: { soh: number | null; blocked: number | null; available: number | null; blockedLabel: string; availableLabel: string }) {
-  const { fmt } = useI18n();
+export function SohCell({ soh, blocked, available }: { soh: number | null; blocked: number | null; available: number | null }) {
+  const { t, fmt } = useDisplay();
+  const c = t.position.page.col;
+  const showChips = blocked !== null && blocked > 0;
+  const blockedText = c.blockedKgLabel(kgText(fmt, blocked));
+  const availableText = c.availableKgLabel(kgText(fmt, available));
   return (
     <div className="flex flex-col items-end leading-tight">
       <span>{kgText(fmt, soh)}</span>
-      <span className="text-xs text-fg-muted">
-        {blocked !== null && blocked > 0 && (
-          <>
-            {blockedLabel} <BlockedKg value={blocked} /> ·{' '}
-          </>
-        )}
-        {availableLabel} <strong className="font-semibold text-fg">{kgText(fmt, available)}</strong>
-      </span>
+      {showChips && (
+        <span className="mt-0.5 flex items-center gap-1">
+          <span data-testid="soh-blocked" title={blockedText} className={`${SOH_CHIP} border-warning/40 bg-warning-soft text-warning-soft-fg`}>
+            <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
+            <span aria-hidden="true">{kgText(fmt, blocked)}</span>
+            <span className="sr-only">{blockedText}</span>
+          </span>
+          <span data-testid="soh-available" title={availableText} className={`${SOH_CHIP} border-success/40 bg-success-soft text-success-soft-fg`}>
+            <PackageCheck aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
+            <span aria-hidden="true">{kgText(fmt, available)}</span>
+            <span className="sr-only">{availableText}</span>
+          </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -251,7 +265,7 @@ export function FlagSummary({ flags, poLateAge, usageDeviation }: { flags: Posit
     <span
       data-testid="flag-summary"
       title={c.flagsTitle(list)}
-      className={`relative inline-flex w-fit items-center whitespace-nowrap rounded-chip px-1.5 text-xs ${flagChipClass(flags.find((f) => !INFO_FLAGS.includes(f)) ?? flags[0])}`}
+      className={`relative inline-flex w-fit items-center whitespace-nowrap rounded-chip px-1.5 text-xs leading-[14px] ${flagChipClass(flags.find((f) => !INFO_FLAGS.includes(f)) ?? flags[0])}`}
     >
       <span aria-hidden="true">{c.flagsCount(fmt.int(flags.length))}</span>
       <span className="sr-only">{c.flagsTitle(list)}</span>
@@ -263,7 +277,7 @@ export function FlagSummary({ flags, poLateAge, usageDeviation }: { flags: Posit
 export function LevelFlagsCell({ level, flags, poLateAge, usageDeviation }: { level: AlertLevel; flags: PositionFlag[]; poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null }) {
   return (
     <div className="flex flex-col items-start gap-0.5 leading-tight">
-      <LevelBadge level={level} />
+      <LevelBadge level={level} compact />
       <FlagSummary flags={flags} poLateAge={poLateAge} usageDeviation={usageDeviation} />
     </div>
   );

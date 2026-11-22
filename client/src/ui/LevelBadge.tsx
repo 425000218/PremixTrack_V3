@@ -10,10 +10,11 @@ export function LevelIcon({ level, className = 'size-3.5' }: { level: Level; cla
   return <Glyph aria-hidden="true" focusable="false" strokeWidth={2.2} className={`${className} shrink-0`} />;
 }
 
-export function LevelBadge({ level }: { level: Level }) {
+/** `compact`: thấp hơn (không đệm dọc, chữ 14 px, biểu tượng 12 px) để ô của bảng vẫn vừa hai dòng chữ (AC-POS-01.60). */
+export function LevelBadge({ level, compact = false }: { level: Level; compact?: boolean }) {
   const { t } = useI18n();
   return (
-    <span data-level={level} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-chip border px-2 py-0.5 text-xs font-semibold ${LEVEL_STYLE[level]}`}>
+    <span data-level={level} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-chip border ${compact ? 'px-1.5 py-0 leading-[14px] [&_svg]:size-3' : 'px-2 py-0.5'} text-xs font-semibold ${LEVEL_STYLE[level]}`}>
       <LevelIcon level={level} />
       {t.position.level[level]}
     </span>

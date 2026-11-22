@@ -790,7 +790,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     // AC-POS-01.39: thứ tự của FE; Mức · Cờ chuyển xuống cuối.
     expect(keys).toEqual(['materialCode', 'sohKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dailyKg', 'doi', 'inTransitKg', 'delivery7dKg', 'poPendingKg', 'coverDoi', 'orderByDate', 'level']);
     const ui = read('position/positionUi.tsx');
-    expect(ui).toContain('blocked !== null && blocked > 0 && (');
+    expect(ui).toContain('const showChips = blocked !== null && blocked > 0;');
     expect(ui).toContain('value > 0 ? <strong className="font-bold text-danger">');
     const detail = read('position/PositionDetailBody.tsx');
     expect(detail).toContain('<BlockedKg value={p.blockedKg} />');

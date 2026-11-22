@@ -234,7 +234,7 @@ export function PositionPage() {
         { sortKey: 'blockedKg', label: p.col.blockedShort },
         { sortKey: 'availableKg', label: p.col.availableShort },
       ],
-      render: (r) => <SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg} blockedLabel={p.col.blockedShort} availableLabel={p.col.availableShort} />,
+      render: (r) => <SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg} />,
       className: right,
     },
     // Ba cột tiêu hao, dự báo: tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).

@@ -228,6 +228,11 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.54 | US-POS-03 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.45, AC-POS-01.54 (`EXPORT_KEYS_OF_COLUMN`) | Tải file Excel thật: `NOT_RUN` (không có server + SQL ở máy này) |
 | POS-01.55 | AC-POS-01.46, AC-POS-01.47 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.55 (Gọn ẩn đúng 3 cột, lựa chọn đã lưu giữ nguyên, VERSION 2) | Chụp màn Gọn: ở mô tả PR |
 | POS-01.56 | BR-08 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.43, AC-POS-01.56 (TT / KH, `abbr`, tooltip) | Chụp màn: ở mô tả PR |
+| POS-01.57 | BR-20 (số do API), G3 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.57 (chip chỉ khi `blockedKg` > 0, không tự trừ, ổ khóa / hộp dấu tích, màu token) | Chụp màn dòng có khóa / không khóa, sáng / tối, 375 px: ở mô tả PR |
+| POS-01.58 | AC-ALL-04.* (không chỉ dựa vào màu) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.58 (`title`, `sr-only`, nhãn VI/EN, chip `relative`) | Đọc bằng trình đọc màn hình thật: `NOT_RUN` |
+| POS-01.59 | AC-POS-01.8 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.59 (chip leading 14 px, không đệm dọc) | Đo `<tr>` (API giả): 53 / 59 px → 52.4 px (1536 px); 55 / 59 → 55 px (375 px) |
+| POS-01.60 | AC-ALL-06.10 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.60 (`LevelBadge compact`, chip cờ leading 14 px); `unit/uiComponents.test.ts` AC-ALL-06.10 | Chụp màn: ở mô tả PR |
+| POS-01.61 | AC-POS-01.50, .54, .55 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.61 (thứ tự cột, ▾, xuất Excel, `BlockedKg` ở chi tiết cặp) | — |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có các mã ghi); `e2e/demandOverride.e2e.test.ts` AC-VIE-02.2 (VIEWER `POST /demand-overrides` → 403, không có dòng mới); giao diện Playwright MCP `kq-suatay-viewer.png` (không có nút sửa) | API ghi khóa, kế hoạch giao: 403 kiểm ở `blocks.e2e` (bước 8) và bước 10 |
 | VIE-03.1 (phần khóa) | `block.view` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.1 (VIEWER thấy mọi nhà máy, trạng thái suy ra từ EndDate, chỉ đọc) | |

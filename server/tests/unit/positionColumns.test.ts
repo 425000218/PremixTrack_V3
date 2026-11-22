@@ -145,15 +145,65 @@ describe('AC-POS-01.44: Mức · Cờ dữ liệu, chip cờ thu gọn "⚠ n" �
   });
 });
 
-describe('AC-POS-01.48: SOH gộp "Khóa x · Khả dụng y"; không còn cột Khả dụng riêng', () => {
-  it('dòng phụ: Khóa chỉ khi > 0 (màu cảnh báo, BlockedKg), Khả dụng đậm; sắp xếp phụ blockedKg, availableKg', () => {
-    const cell = ui.slice(ui.indexOf('export function SohCell'), ui.indexOf('export function OrderByCell'));
-    expect(cell).toContain('blocked !== null && blocked > 0');
-    expect(cell).toContain('<BlockedKg value={blocked} />');
-    expect(cell).toMatch(/\{availableLabel\} <strong className="font-semibold text-fg">\{kgText\(fmt, available\)\}<\/strong>/);
-    expect(page).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg}');
+describe('AC-POS-01.48, AC-POS-01.57, AC-POS-01.58: ô SOH: một dòng khi không khóa; hai chip khóa / khả dụng khi khóa > 0', () => {
+  const cell = ui.slice(ui.indexOf('export function SohCell'), ui.indexOf('export function OrderByCell'));
+  it('chip chỉ hiện khi blockedKg > 0 (không tự trừ, G3); không còn dòng chữ "Khả dụng" khi không khóa; sắp xếp phụ blockedKg, availableKg; không còn cột Khả dụng riêng', () => {
+    expect(cell).toContain('const showChips = blocked !== null && blocked > 0;');
+    expect(cell).toContain('{showChips && (');
+    expect(cell).not.toMatch(/(soh|available|blocked) - (blocked|available)/); // giao diện không tự trừ
+    expect(cell).not.toContain('availableLabel'); // bản cũ: dòng "Khả dụng y" luôn hiện
+    expect(page).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg} />');
     expect(page).toMatch(/key: 'sohKg',[\s\S]{0,300}sortKey: 'blockedKg'[\s\S]{0,120}sortKey: 'availableKg'/);
     expect(page).not.toMatch(/key: 'availableKg'/);
+  });
+  it('chip khóa: ổ khóa, màu hổ phách; chip khả dụng: hộp dấu tích, màu xanh lá; màu theo token theme (không màu cứng)', () => {
+    expect(ui).toContain("import { Lock, PackageCheck } from 'lucide-react';");
+    expect(cell).toContain('<Lock aria-hidden="true"');
+    expect(cell).toContain('<PackageCheck aria-hidden="true"');
+    expect(cell).toContain('border-warning/40 bg-warning-soft text-warning-soft-fg');
+    expect(cell).toContain('border-success/40 bg-success-soft text-success-soft-fg');
+    expect(cell).not.toMatch(/#[0-9a-fA-F]{3,6}|rgb\(|amber-|emerald-|green-/);
+  });
+  it('mỗi chip có title và chữ sr-only đầy đủ ("Khóa … kg", "Khả dụng … kg"; EN "Blocked … kg", "Available … kg"), số hiện thấy aria-hidden', () => {
+    expect(cell.match(/title=\{(blockedText|availableText)\}/g)).toHaveLength(2);
+    expect(cell.match(/<span className="sr-only">\{(blockedText|availableText)\}<\/span>/g)).toHaveLength(2);
+    expect(msg).toContain('blockedKgLabel: (v: string) => `Khóa ${v} kg`');
+    expect(msg).toContain('availableKgLabel: (v: string) => `Khả dụng ${v} kg`');
+    expect(msg).toContain('blockedKgLabel: (v: string) => `Blocked ${v} kg`');
+    expect(msg).toContain('availableKgLabel: (v: string) => `Available ${v} kg`');
+    // sr-only định vị tuyệt đối: chip phải `relative` để không tràn ra ngoài khung cuộn (bài học AC-POS-01.44).
+    expect(ui).toContain("const SOH_CHIP = 'relative inline-flex");
+  });
+  it('chip cao không quá một dòng chữ (không đệm dọc, leading 14 px, biểu tượng 12 px)', () => {
+    expect(ui).toMatch(/const SOH_CHIP = '[^']*leading-\[14px\]'/);
+    expect(ui).not.toMatch(/const SOH_CHIP = '[^']*\bpy-/);
+  });
+});
+
+describe('AC-POS-01.59, AC-POS-01.60: mỗi dòng cao đúng hai dòng chữ; nhãn mức và chip cờ thu nhỏ trong bảng Vị thế', () => {
+  it('LevelBadge có chế độ compact (không đệm dọc, chữ 14 px, biểu tượng 12 px), bản thường giữ nguyên; bảng Vị thế dùng compact', () => {
+    const badge = read('ui/LevelBadge.tsx');
+    expect(badge).toContain('compact = false');
+    expect(badge).toContain("compact ? 'px-1.5 py-0 leading-[14px] [&_svg]:size-3' : 'px-2 py-0.5'");
+    expect(ui).toContain('<LevelBadge level={level} compact />');
+    expect(read('position/PositionDetailBody.tsx')).toContain('<LevelBadge level={p.level} />');
+  });
+  it('chip cờ "⚠ n" leading 14 px; nội dung (số cờ, title, sr-only) giữ nguyên', () => {
+    expect(ui).toContain('rounded-chip px-1.5 text-xs leading-[14px] ${flagChipClass(');
+    expect(ui).toContain('<span className="sr-only">{c.flagsTitle(list)}</span>');
+  });
+});
+
+describe('AC-POS-01.61: phần giữ nguyên: thứ tự cột, menu ▾, xuất Excel, bộ Gọn; màn khác dùng BlockedKg', () => {
+  it('13 cột cùng thứ tự; SOH vẫn có menu ▾ (SOH / Khóa / Khả dụng); xuất SOH + Khóa + Khả dụng', () => {
+    expect(specsOfPage().map((s) => s.key)).toEqual(KEYS13);
+    expect(msg).toContain("soh: { h1: 'SOH (kg)', h2: 'Khóa · Khả dụng' }");
+    expect(read('position/positionApi.ts')).toContain("sohKg: ['sohKg', 'blockedKg', 'availableKg']");
+  });
+  it('BlockedKg vẫn là thành phần riêng, chi tiết cặp (Tồn bị khóa) dùng như cũ', () => {
+    expect(ui).toContain('export function BlockedKg');
+    expect(read('position/PositionDetailBody.tsx')).toContain('<BlockedKg value={b.blockedKg} />');
+    expect(read('position/PositionDetailBody.tsx')).toContain('<BlockedKg value={p.blockedKg} />');
   });
 });
 
