@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
 import { Lock, PackageCheck } from 'lucide-react';
 import { LevelBadge } from '../ui/LevelBadge';
-import { LEVEL_SURFACE } from '../ui/levelStyle';
+import { LEVEL_BADGE, LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
 
@@ -246,10 +246,26 @@ export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg }: { dailyKg: num
   );
 }
 
-/** DOI (đậm) + ngày hết hàng ở dòng phụ (AC-POS-01.42). Không thêm số "còn n ngày" tự tính (G3). */
-export function DoiCell({ doiDays, stockoutDate }: { doiDays: number | null; stockoutDate: string | null }) {
-  const { doi, date } = useDisplay();
-  return <TwoLine main={<strong className="font-semibold">{doi(doiDays)}</strong>} sub={date(stockoutDate)} />;
+/**
+ * DOI (đậm) + ngày hết hàng ở dòng phụ (AC-POS-01.42). Dòng Nguy cấp, Cảnh báo (`level` do server trả, AC-POS-01.66): ngày hết hàng là chip cùng màu nhãn mức
+ * (token `mc-*`, như STOCKOUT_PILL của FE), cao một dòng chữ (không đệm dọc); không chỉ dựa vào màu: `title` + chữ `sr-only` "Ngày hết hàng … (Nguy cấp)".
+ * Mức khác: ngày chữ thường màu phụ. Không thêm số "còn n ngày" tự tính, không so ngày (G3).
+ */
+export function DoiCell({ doiDays, stockoutDate, level }: { doiDays: number | null; stockoutDate: string | null; level: AlertLevel }) {
+  const { t, doi, date } = useDisplay();
+  const tone = level === 'CRITICAL' ? 'font-bold' : level === 'WARNING' ? 'font-semibold' : null;
+  const shown = date(stockoutDate);
+  let sub: ReactNode = shown;
+  if (tone !== null && stockoutDate !== null) {
+    const full = t.position.page.col.stockoutLevelLabel(shown, levelLabel(t, level));
+    sub = (
+      <span data-testid="stockout-chip" title={full} className={`relative inline-flex items-center whitespace-nowrap rounded-chip border px-1 text-xs leading-[14px] ${tone} ${LEVEL_BADGE[level]}`}>
+        <span aria-hidden="true">{shown}</span>
+        <span className="sr-only">{full}</span>
+      </span>
+    );
+  }
+  return <TwoLine main={<strong className="font-semibold">{doi(doiDays)}</strong>} sub={sub} />;
 }
 
 /**
