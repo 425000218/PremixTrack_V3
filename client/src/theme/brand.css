@@ -129,6 +129,34 @@
   --info-fg: #ffffff;
   --info-soft: #f0f9ff;
   --info-soft-fg: #075985;
+  /* Màu mức cảnh báo theo FE (PositionMatrixPage: LEVEL_BADGE, TILE_CHIP, ROW_TONE; chủ dự án yêu cầu 22/11/2026, AC-POS-01.62 → .65).
+     mc-* = nhãn mức (nền nhạt, chữ đậm màu, viền mảnh); mt-* = chip trên thẻ đếm mức; mr-* = nền dòng bảng Vị thế, rê chuột và vạch mép trái. */
+  --mc-critical-bg: #fff1f2;
+  --mc-critical-fg: #be123c;
+  --mc-critical-line: #fecdd3;
+  --mc-warning-bg: color-mix(in srgb, #fbbf24 10%, var(--paper));
+  --mc-warning-fg: #b45309;
+  --mc-warning-line: color-mix(in srgb, #fbbf24 30%, var(--paper));
+  --mc-neutral-bg: color-mix(in srgb, #64748b 15%, var(--paper));
+  --mc-none-bg: color-mix(in srgb, #64748b 20%, var(--paper));
+  --mc-neutral-fg: #475569;
+  --mc-neutral-line: color-mix(in srgb, #64748b 30%, var(--paper));
+  --mt-critical-bg: #fff1f2;
+  --mt-critical-fg: #be123c;
+  --mt-warning-bg: #fffbeb;
+  --mt-warning-fg: #b45309;
+  --mt-balanced-bg: #ecfdf5;
+  --mt-balanced-fg: #047857;
+  --mt-overstock-bg: #eff6ff;
+  --mt-overstock-fg: #1d4ed8;
+  --mt-none-bg: #f1f5f9;
+  --mt-none-fg: #475569;
+  --mr-critical-bg: #fef2f2;
+  --mr-critical-hover: #fee6e6;
+  --mr-critical-stripe: #dc2626;
+  --mr-warning-bg: #fffbeb;
+  --mr-warning-hover: #fef3c7;
+  --mr-warning-stripe: #f59e0b;
 }
 
 :root.dark {
@@ -149,6 +177,32 @@
   --info-fg: var(--paper-dark);
   --info-soft: color-mix(in srgb, var(--info) 16%, var(--paper-dark));
   --info-soft-fg: #bae6fd;
+  --mc-critical-bg: color-mix(in srgb, #f43f5e 15%, var(--paper-dark));
+  --mc-critical-fg: #fda4af;
+  --mc-critical-line: color-mix(in srgb, #f43f5e 30%, var(--paper-dark));
+  --mc-warning-bg: color-mix(in srgb, #fbbf24 10%, var(--paper-dark));
+  --mc-warning-fg: #fcd34d;
+  --mc-warning-line: color-mix(in srgb, #fbbf24 30%, var(--paper-dark));
+  --mc-neutral-bg: color-mix(in srgb, #64748b 15%, var(--paper-dark));
+  --mc-none-bg: color-mix(in srgb, #64748b 20%, var(--paper-dark));
+  --mc-neutral-fg: #cbd5e1;
+  --mc-neutral-line: color-mix(in srgb, #64748b 30%, var(--paper-dark));
+  --mt-critical-bg: color-mix(in srgb, #f43f5e 15%, var(--paper-dark));
+  --mt-critical-fg: #fda4af;
+  --mt-warning-bg: color-mix(in srgb, #f59e0b 15%, var(--paper-dark));
+  --mt-warning-fg: #fcd34d;
+  --mt-balanced-bg: color-mix(in srgb, #10b981 15%, var(--paper-dark));
+  --mt-balanced-fg: #6ee7b7;
+  --mt-overstock-bg: color-mix(in srgb, #3b82f6 15%, var(--paper-dark));
+  --mt-overstock-fg: #93c5fd;
+  --mt-none-bg: color-mix(in srgb, #64748b 20%, var(--paper-dark));
+  --mt-none-fg: #cbd5e1;
+  --mr-critical-bg: color-mix(in srgb, #ef4444 16%, var(--paper-dark));
+  --mr-critical-hover: color-mix(in srgb, #ef4444 26%, var(--paper-dark));
+  --mr-critical-stripe: #ef4444;
+  --mr-warning-bg: color-mix(in srgb, #f59e0b 9%, var(--paper-dark));
+  --mr-warning-hover: color-mix(in srgb, #f59e0b 18%, var(--paper-dark));
+  --mr-warning-stripe: #f59e0b;
 }
 
 /* === CẦU NỐI TAILWIND === */
@@ -213,6 +267,32 @@
   --color-info-fg: var(--info-fg);
   --color-info-soft: var(--info-soft);
   --color-info-soft-fg: var(--info-soft-fg);
+  --color-mc-critical-bg: var(--mc-critical-bg);
+  --color-mc-critical-fg: var(--mc-critical-fg);
+  --color-mc-critical-line: var(--mc-critical-line);
+  --color-mc-warning-bg: var(--mc-warning-bg);
+  --color-mc-warning-fg: var(--mc-warning-fg);
+  --color-mc-warning-line: var(--mc-warning-line);
+  --color-mc-neutral-bg: var(--mc-neutral-bg);
+  --color-mc-none-bg: var(--mc-none-bg);
+  --color-mc-neutral-fg: var(--mc-neutral-fg);
+  --color-mc-neutral-line: var(--mc-neutral-line);
+  --color-mt-critical-bg: var(--mt-critical-bg);
+  --color-mt-critical-fg: var(--mt-critical-fg);
+  --color-mt-warning-bg: var(--mt-warning-bg);
+  --color-mt-warning-fg: var(--mt-warning-fg);
+  --color-mt-balanced-bg: var(--mt-balanced-bg);
+  --color-mt-balanced-fg: var(--mt-balanced-fg);
+  --color-mt-overstock-bg: var(--mt-overstock-bg);
+  --color-mt-overstock-fg: var(--mt-overstock-fg);
+  --color-mt-none-bg: var(--mt-none-bg);
+  --color-mt-none-fg: var(--mt-none-fg);
+  --color-mr-critical-bg: var(--mr-critical-bg);
+  --color-mr-critical-hover: var(--mr-critical-hover);
+  --color-mr-critical-stripe: var(--mr-critical-stripe);
+  --color-mr-warning-bg: var(--mr-warning-bg);
+  --color-mr-warning-hover: var(--mr-warning-hover);
+  --color-mr-warning-stripe: var(--mr-warning-stripe);
 }
 
 /* BO GÓC, BÓNG, CHUYỂN ĐỘNG (sửa 18/11/2026, chủ dự án duyệt áp giao diện bản mẫu; thay "phẳng, bo 4px, không bóng" của Q-060).
