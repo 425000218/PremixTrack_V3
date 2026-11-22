@@ -34,6 +34,13 @@ interface Mod {
   presetPrefs(prefs: Prefs, specs: Spec[], preset: 'full' | 'compact'): Prefs;
   isCustomized(prefs: Prefs, specs: Spec[]): boolean;
   activePreset(prefs: Prefs, specs: Spec[]): 'full' | 'compact' | null;
+  defaultCompact(specs: Spec[]): string[];
+  compactKeysOf(prefs: Prefs, specs: Spec[]): string[];
+  hasCustomCompact(prefs: Prefs, specs: Spec[]): boolean;
+  inCompact(prefs: Prefs, specs: Spec[], key: string): boolean;
+  setInCompact(prefs: Prefs, specs: Spec[], key: string, on: boolean): Prefs;
+  saveVisibleAsCompact(prefs: Prefs, specs: Spec[]): Prefs;
+  resetCompact(prefs: Prefs, specs: Spec[]): Prefs;
   readPrefs(store: Store | null, key: string, specs: Spec[]): Prefs;
   writePrefs(store: Store | null, key: string, prefs: Prefs): boolean;
   clearPrefs(store: Store | null, key: string): boolean;
@@ -191,7 +198,7 @@ describe('AC-POS-01.6: lưu theo người dùng và bảng ở localStorage (b�
 
   it('đọc lựa chọn cũ khi bảng đã đổi cột: cột lạ bị bỏ, cột mới thêm cuối và hiện', () => {
     const k = m.storageKey(1, 'position');
-    const saved = JSON.stringify({ v: 1, order: ['doi', 'cu-da-xoa', 'name'], hidden: ['cu-da-xoa', 'soh'] });
+    const saved = JSON.stringify({ v: 2, order: ['doi', 'cu-da-xoa', 'name'], hidden: ['cu-da-xoa', 'soh'] });
     expect(m.readPrefs(memoryStore({ [k]: saved }).store, k, SPECS)).toEqual({ order: ['doi', 'name', 'level', 'soh', 'blocked', 'flags'], hidden: ['soh'] });
   });
 
@@ -266,5 +273,69 @@ describe('AC-POS-01.17: cột defaultHidden', () => {
   it('lựa chọn rỗng/hỏng (chưa lưu) ra đúng mặc định', () => {
     expect(m.sanitizePrefs(null, WITH_REF)).toEqual(m.defaultPrefs(WITH_REF));
     expect(m.sanitizePrefs('x', WITH_REF)).toEqual(m.defaultPrefs(WITH_REF));
+  });
+});
+
+// AC-POS-01.46: bộ "Gọn" tự chỉnh (chủ dự án duyệt 22/11/2026). Hàm thuần: danh sách cột Gọn nằm cùng giá trị lưu, VERSION 2.
+describe('AC-POS-01.46: bộ Gọn tự chỉnh', () => {
+  const d = () => m.defaultPrefs(SPECS);
+
+  it('Gọn mặc định suy ra từ minor/defaultHidden; cột cố định, cột khóa luôn thuộc Gọn và không đổi được', () => {
+    expect(m.defaultCompact(SPECS)).toEqual(['name', 'doi', 'flags']);
+    expect(m.hasCustomCompact(d(), SPECS)).toBe(false);
+    expect(m.inCompact(d(), SPECS, 'factory')).toBe(true);
+    expect(m.inCompact(d(), SPECS, 'level')).toBe(true);
+    expect(m.inCompact(d(), SPECS, 'soh')).toBe(false);
+    expect(m.setInCompact(d(), SPECS, 'level', false)).toEqual(d());
+    expect(m.setInCompact(d(), SPECS, 'factory', false)).toEqual(d());
+    expect(m.setInCompact(d(), SPECS, 'khong-co', true)).toEqual(d());
+  });
+
+  it('ô "Gọn" thêm / bớt cột; bộ Gọn tự chỉnh làm nút Gọn ẩn đúng các cột còn lại, giữ thứ tự', () => {
+    const p = m.setInCompact(d(), SPECS, 'soh', true);
+    expect(m.hasCustomCompact(p, SPECS)).toBe(true);
+    expect(m.inCompact(p, SPECS, 'soh')).toBe(true);
+    expect([...m.presetPrefs(p, SPECS, 'compact').hidden].sort()).toEqual(['blocked']);
+    expect(m.activePreset(m.presetPrefs(p, SPECS, 'compact'), SPECS)).toBe('compact');
+    const q = m.setInCompact(p, SPECS, 'doi', false);
+    expect([...m.presetPrefs(q, SPECS, 'compact').hidden].sort()).toEqual(['blocked', 'doi']);
+    expect(m.presetPrefs(q, SPECS, 'compact').order).toEqual(q.order);
+  });
+
+  it('chọn lại đúng bộ mặc định thì không còn tính là tự chỉnh', () => {
+    const p = m.setInCompact(d(), SPECS, 'soh', true);
+    expect(m.hasCustomCompact(m.setInCompact(p, SPECS, 'soh', false), SPECS)).toBe(false);
+  });
+
+  it('"Lưu cột đang hiện làm Gọn" lấy các cột ẩn được đang hiện; "Gọn mặc định" bỏ bộ tự chỉnh, giữ cột đang hiện và thứ tự', () => {
+    const shown = m.setVisible(m.setVisible(d(), SPECS, 'blocked', true), SPECS, 'doi', false); // hiện soh, blocked, name, flags; ẩn doi
+    const saved = m.saveVisibleAsCompact(shown, SPECS);
+    expect([...m.compactKeysOf(saved, SPECS)].sort()).toEqual(['blocked', 'flags', 'name', 'soh']);
+    expect(m.activePreset(saved, SPECS)).toBe('compact'); // đang hiện đúng bộ Gọn tự chỉnh
+    const back = m.resetCompact(saved, SPECS);
+    expect(m.hasCustomCompact(back, SPECS)).toBe(false);
+    expect(back.order).toEqual(saved.order);
+    expect(back.hidden).toEqual(saved.hidden);
+  });
+
+  it('activePreset nhận đúng bộ Gọn tự chỉnh, không nhận bộ mặc định khi đã tự chỉnh', () => {
+    const p = m.setInCompact(d(), SPECS, 'soh', true);
+    const compact = m.presetPrefs(p, SPECS, 'compact');
+    expect(m.activePreset(compact, SPECS)).toBe('compact');
+    expect(m.activePreset({ ...p, hidden: m.presetPrefs(d(), SPECS, 'compact').hidden }, SPECS)).toBeNull();
+  });
+
+  it('lưu, đọc lại cùng khóa premixtrack_cols; bản 1 bị bỏ (đặt lại mặc định một lần); mã lạ, cột cố định trong compact bị bỏ', () => {
+    const k = m.storageKey(1, 'position');
+    const p = m.setInCompact(d(), SPECS, 'soh', true);
+    const { store, data } = memoryStore();
+    expect(m.writePrefs(store, k, p)).toBe(true);
+    expect(JSON.parse(data.get(k)!)).toEqual({ v: 2, order: p.order, hidden: p.hidden, compact: p.compact });
+    expect(m.readPrefs(store, k, SPECS)).toEqual(p);
+    const v1 = JSON.stringify({ v: 1, order: ['doi'], hidden: ['soh'] });
+    expect(m.readPrefs(memoryStore({ [k]: v1 }).store, k, SPECS)).toEqual(d());
+    const dirty = m.sanitizePrefs({ ...d(), compact: ['soh', 'soh', 'level', 'factory', 'la', 5] }, SPECS);
+    expect(dirty.compact).toEqual(['soh']);
+    expect(m.isCustomized(p, SPECS)).toBe(true);
   });
 });

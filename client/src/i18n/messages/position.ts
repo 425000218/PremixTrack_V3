@@ -86,6 +86,20 @@ export const vi = {
       forecast: 'Dự báo tháng (kg)',
       forecastSelectedTag: 'file đã chọn',
       flags: 'Cờ dữ liệu',
+      // AC-POS-01.39 → 01.45: cột gộp và tiêu đề ghi tháng theo ngày chốt (m = số tháng 1-12).
+      nameCol: 'Nhà máy · Mã NL · Tên',
+      prevMonthAt: (m: number, y: number) => `Tháng ${m}/${y} (kg)`,
+      mtdAt: (m: number, day: number) => `Tháng ${m} đến ${String(day).padStart(2, '0')}/${String(m).padStart(2, '0')} (kg)`,
+      forecastAt: (m: number) => `Dự báo tháng ${m} (kg)`,
+      activeDaysLine: (n: string) => `${n} ngày chạy máy`,
+      activeDaysShort: 'Số ngày chạy máy',
+      dailyActual: 'Thực tế',
+      dailyPlan: 'Kế hoạch',
+      dailyHint: 'Dùng để tính = số lớn hơn (BR-08)',
+      doiStockout: 'DOI (ngày) · Ngày hết hàng',
+      levelFlags: 'Mức · Cờ dữ liệu',
+      flagsCount: (n: string) => `⚠ ${n}`,
+      flagsTitle: (list: string) => `Cờ dữ liệu: ${list}`,
     },
   },
 
@@ -323,6 +337,8 @@ export const vi = {
   },
 };
 
+const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 export const en: typeof vi = {
   retry: 'Retry',
   dash: '—',
@@ -407,6 +423,19 @@ export const en: typeof vi = {
       forecast: 'Monthly forecast (kg)',
       forecastSelectedTag: 'selected file',
       flags: 'Data flags',
+      nameCol: 'Factory · Material code · Name',
+      prevMonthAt: (m: number, y: number) => `${MONTH_EN[m - 1]} ${y} (kg)`,
+      mtdAt: (m: number, day: number) => `${MONTH_EN[m - 1]} to ${String(day).padStart(2, '0')}/${String(m).padStart(2, '0')} (kg)`,
+      forecastAt: (m: number) => `${MONTH_EN[m - 1]} forecast (kg)`,
+      activeDaysLine: (n: string) => `${n} running days`,
+      activeDaysShort: 'Running days',
+      dailyActual: 'Actual',
+      dailyPlan: 'Plan',
+      dailyHint: 'Used for calculation = the larger number (BR-08)',
+      doiStockout: 'DOI (days) · Stockout date',
+      levelFlags: 'Level · Data flags',
+      flagsCount: (n: string) => `⚠ ${n}`,
+      flagsTitle: (list: string) => `Data flags: ${list}`,
     },
   },
 

@@ -9,10 +9,15 @@ import { BUTTON, FOCUS_RING } from '../styles';
 import {
   activePreset,
   dropColumn,
+  hasCustomCompact,
+  inCompact,
   isCustomized,
   moveColumn,
   presetPrefs,
+  resetCompact,
   sanitizePrefs,
+  saveVisibleAsCompact,
+  setInCompact,
   setVisible,
   visibleCount,
   type ColumnPrefs,
@@ -138,7 +143,7 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
             const next = e.relatedTarget as Node | null;
             if (next && rootRef.current && !rootRef.current.contains(next)) setOpen(false);
           }}
-          className={`absolute right-0 z-40 flex max-h-[min(32rem,70vh)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+          className={`absolute right-0 z-40 flex max-h-[min(32rem,70vh)] w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-3 text-sm text-fg outline-none max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:mt-0 max-sm:w-auto max-sm:max-w-none ${placement === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -156,6 +161,28 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
             <span className="text-xs font-medium text-fg-muted">{c.presets}</span>
             {presetBtn('full', c.full)}
             {presetBtn('compact', c.compact)}
+          </div>
+          {/* Bộ Gọn tự chỉnh (AC-POS-01.46): ô "Gọn" ở từng dòng chọn cột thuộc bộ Gọn; hai nút dưới lưu cột đang hiện hoặc về mặc định. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                onChange(saveVisibleAsCompact(p, columns));
+                setAnnounce(c.compactSaved);
+              }}
+            >
+              {c.saveCompact}
+            </Button>
+            <Button
+              size="sm"
+              disabled={!hasCustomCompact(p, columns)}
+              onClick={() => {
+                onChange(resetCompact(p, columns));
+                setAnnounce(c.compactDefaulted);
+              }}
+            >
+              {c.defaultCompact}
+            </Button>
           </div>
 
           {pinned.length > 0 && (
@@ -216,6 +243,17 @@ export function ColumnPicker({ columns, prefs, onChange, onReset, placement = 'd
                       />
                       <span className={hidden ? 'text-fg-muted line-through' : ''}>{col.label}</span>
                       {required && <span className="ml-auto rounded-chip border border-line px-1 text-xs text-fg-muted">{c.required}</span>}
+                    </label>
+                    <label className="flex min-h-6 items-center gap-1 text-xs text-fg-muted max-md:min-h-10">
+                      <input
+                        type="checkbox"
+                        className={`size-4 accent-primary ${FOCUS_RING}`}
+                        checked={inCompact(p, columns, col.key)}
+                        disabled={required}
+                        aria-label={c.compactAria(col.label)}
+                        onChange={(e) => onChange(setInCompact(p, columns, col.key, e.target.checked))}
+                      />
+                      {c.compactShort}
                     </label>
                     <button type="button" className={ICON_BTN} aria-label={c.moveUp(col.label)} aria-disabled={i === 0} onClick={() => move(col.key, -1)}>
                       <span aria-hidden="true">↑</span>
