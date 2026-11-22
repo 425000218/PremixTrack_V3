@@ -233,6 +233,10 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.59 | AC-POS-01.8 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.59 (chip leading 14 px, không đệm dọc) | Đo `<tr>` (API giả): 53 / 59 px → 52.4 px (1536 px); 55 / 59 → 55 px (375 px) |
 | POS-01.60 | AC-ALL-06.10 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.60 (`LevelBadge compact`, chip cờ leading 14 px); `unit/uiComponents.test.ts` AC-ALL-06.10 | Chụp màn: ở mô tả PR |
 | POS-01.61 | AC-POS-01.50, .54, .55 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.61 (thứ tự cột, ▾, xuất Excel, `BlockedKg` ở chi tiết cặp) | — |
+| POS-01.62 | AC-ALL-06.10 (thay phần màu) | Test thật: `unit/levelColorsFe.test.ts` AC-POS-01.62 (giá trị theo FE, token đủ hai chủ đề, `LEVEL_BADGE`); `unit/uiComponents.test.ts` AC-ALL-06.10 | Chụp màn sáng / tối, 375 px: ở mô tả PR |
+| POS-01.63 | AC-POS-01.14 | Test thật: `unit/levelColorsFe.test.ts` (`LEVEL_TILE`, token `mt-*`); `unit/uiComponents.test.ts` AC-POS-01.14 | Chụp màn: ở mô tả PR |
+| POS-01.64 | AC-POS-01.40, .59 | Test thật: `unit/levelColorsFe.test.ts` (`LEVEL_ROW`: nền mọi ô, rê chuột, viền ô đầu); `unit/positionColumns.test.ts` AC-POS-01.40 | Đo `<tr>` (API giả): 52.38 px (1536 px), 54.5 – 55 px (375 px); ô cố định đục: `rgb(254, 242, 242)` |
+| POS-01.65 | WCAG 2.x AA | Test thật: `unit/levelColorsFe.test.ts` AC-POS-01.65 (tương phản ≥ 4.5 sáng và tối: nhãn, chip, nền dòng + hover; vạch Nguy cấp ≥ 3) | — |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có các mã ghi); `e2e/demandOverride.e2e.test.ts` AC-VIE-02.2 (VIEWER `POST /demand-overrides` → 403, không có dòng mới); giao diện Playwright MCP `kq-suatay-viewer.png` (không có nút sửa) | API ghi khóa, kế hoạch giao: 403 kiểm ở `blocks.e2e` (bước 8) và bước 10 |
 | VIE-03.1 (phần khóa) | `block.view` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.1 (VIEWER thấy mọi nhà máy, trạng thái suy ra từ EndDate, chỉ đọc) | |

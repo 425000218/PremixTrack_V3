@@ -883,7 +883,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const strip = read('ui/LevelStrip.tsx');
     expect(strip).toContain('aria-pressed={pressed}');
     expect(strip).toContain('onChange(toggleLevel(active, level))');
-    expect(strip).toContain('LEVEL_STYLE[level]');
+    expect(strip).toContain('LEVEL_TILE[level]');
     expect(strip).toContain('grid-cols-2');
     expect(strip, 'StripStat là div, không phải nút').toMatch(/<div data-strip-stat/);
     const page = read('position/PositionPage.tsx');

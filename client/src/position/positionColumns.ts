@@ -2,6 +2,7 @@
 // "Tiêu hao/ngày", vạch màu mép trái dòng, mã cột gộp ↔ khóa sắp xếp phụ. Tách khỏi PositionPage.tsx để server/tests/unit/positionColumns.test.ts
 // nạp được mà không cần React. Không tính lại số nào (G3): chỉ chọn số nào in đậm theo đúng giá trị server đã trả.
 import type { AlertLevel } from './positionApi';
+import { LEVEL_ROW } from '../ui/levelStyle';
 
 /** Tháng của ngày chốt (`YYYY-MM-DD`) và tháng liền trước; ngày chốt sai dạng → null (tiêu đề dùng chữ chung). */
 export function snapshotMonths(snapshotDate: string | null | undefined): { month: number; year: number; day: number; prevMonth: number; prevYear: number } | null {
@@ -26,9 +27,7 @@ export function boldDailySource(dailyKg: number, actualDailyKg: number, stdDaily
   return null;
 }
 
-/** Vạch màu mép trái dòng (AC-POS-01.40): chỉ Nguy cấp, Cảnh báo; màu theo vai `level-*` của thương hiệu. Mức khác: không vạch. */
+/** Nền dòng, rê chuột và vạch 4 px mép trái theo mức (AC-POS-01.64): chỉ Nguy cấp, Cảnh báo (như FE); màu theo token `mr-*` (ui/levelStyle.ts LEVEL_ROW). Mức khác: không lớp. */
 export function levelStripeClass(level: AlertLevel): string {
-  if (level === 'CRITICAL') return 'border-l-4 border-l-level-critical';
-  if (level === 'WARNING') return 'border-l-4 border-l-level-warning';
-  return '';
+  return LEVEL_ROW[level] ?? '';
 }

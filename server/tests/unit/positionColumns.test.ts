@@ -73,8 +73,9 @@ describe('AC-POS-01.39, AC-POS-01.53: 13 cột; cột 1 cố định; Mức · C
 
 describe('AC-POS-01.40: vạch màu mép trái dòng Nguy cấp, Cảnh báo', () => {
   it('chỉ hai mức đầu có vạch; mức khác không', () => {
-    expect(m.levelStripeClass('CRITICAL')).toContain('border-l-level-critical');
-    expect(m.levelStripeClass('WARNING')).toContain('border-l-level-warning');
+    // AC-POS-01.64: vạch 4 px là viền trái của ô đầu, màu token mr-* (nền dòng: xem levelColorsFe.test.ts).
+    expect(m.levelStripeClass('CRITICAL')).toContain('[&>td:first-child]:border-l-mr-critical-stripe');
+    expect(m.levelStripeClass('WARNING')).toContain('[&>td:first-child]:border-l-mr-warning-stripe');
     for (const l of ['OVERSTOCK', 'BALANCED', 'NO_DEMAND']) expect(m.levelStripeClass(l), l).toBe('');
     expect(page).toContain('rowClassName={(r) => levelStripeClass(r.level)}');
   });
@@ -185,7 +186,7 @@ describe('AC-POS-01.59, AC-POS-01.60: mỗi dòng cao đúng hai dòng chữ; nh
     const badge = read('ui/LevelBadge.tsx');
     expect(badge).toContain('compact = false');
     expect(badge).toContain("compact ? 'px-1.5 py-0 leading-[14px] [&_svg]:size-3' : 'px-2 py-0.5'");
-    expect(ui).toContain('<LevelBadge level={level} compact />');
+    expect(ui).toContain("<LevelBadge level={level} compact strong={level === 'CRITICAL'} />");
     expect(read('position/PositionDetailBody.tsx')).toContain('<LevelBadge level={p.level} />');
   });
   it('chip cờ "⚠ n" leading 14 px; nội dung (số cờ, title, sr-only) giữ nguyên', () => {

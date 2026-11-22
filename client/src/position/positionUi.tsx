@@ -277,7 +277,7 @@ export function FlagSummary({ flags, poLateAge, usageDeviation }: { flags: Posit
 export function LevelFlagsCell({ level, flags, poLateAge, usageDeviation }: { level: AlertLevel; flags: PositionFlag[]; poLateAge?: PoAge | null; usageDeviation?: UsageDeviation | null }) {
   return (
     <div className="flex flex-col items-start gap-0.5 leading-tight">
-      <LevelBadge level={level} compact />
+      <LevelBadge level={level} compact strong={level === 'CRITICAL'} />
       <FlagSummary flags={flags} poLateAge={poLateAge} usageDeviation={usageDeviation} />
     </div>
   );

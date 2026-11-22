@@ -29,3 +29,34 @@ export const LEVEL_ICON: Record<Level, readonly string[]> = {
 export function toggleLevel(current: string, level: Level): string {
   return current === level ? '' : level;
 }
+
+/**
+ * Nhãn mức theo FE (AC-POS-01.62): nền nhạt, chữ đậm màu, viền mảnh. Nguy cấp rose, Cảnh báo hổ phách, ba mức còn lại xám (Không nhu cầu đậm hơn một chút).
+ * Màu ở token `mc-*` của brand.css (sáng và tối); mức vẫn được phân biệt bằng nhãn chữ + biểu tượng, không chỉ bằng màu. Bỏ kiểu nền đặc chữ trắng của LEVEL_STYLE
+ * ở nhãn; LEVEL_STYLE, LEVEL_SURFACE vẫn dùng cho ô tổng quan, bản đồ nhiệt của Bảng điều khiển.
+ */
+export const LEVEL_BADGE: Record<Level, string> = {
+  CRITICAL: 'border-mc-critical-line bg-mc-critical-bg text-mc-critical-fg',
+  WARNING: 'border-mc-warning-line bg-mc-warning-bg text-mc-warning-fg',
+  BALANCED: 'border-mc-neutral-line bg-mc-neutral-bg text-mc-neutral-fg',
+  OVERSTOCK: 'border-mc-neutral-line bg-mc-neutral-bg text-mc-neutral-fg',
+  NO_DEMAND: 'border-mc-neutral-line bg-mc-none-bg text-mc-neutral-fg',
+};
+
+/** Chip trên thẻ đếm theo mức (TILE_CHIP của FE): rose, hổ phách, lục, lam, xám. Token `mt-*`. */
+export const LEVEL_TILE: Record<Level, string> = {
+  CRITICAL: 'bg-mt-critical-bg text-mt-critical-fg',
+  WARNING: 'bg-mt-warning-bg text-mt-warning-fg',
+  BALANCED: 'bg-mt-balanced-bg text-mt-balanced-fg',
+  OVERSTOCK: 'bg-mt-overstock-bg text-mt-overstock-fg',
+  NO_DEMAND: 'bg-mt-none-bg text-mt-none-fg',
+};
+
+/**
+ * Nền dòng bảng Vị thế (ROW_TONE của FE; AC-POS-01.64): chỉ Nguy cấp, Cảnh báo. Nền đặt lên MỌI ô (`[&>td]`, kể cả ô cố định, nên màu phải đục), rê chuột đậm hơn,
+ * vạch 4 px mép trái là viền trái của ô đầu (cùng ô cố định nên không lệch). Mức khác: không lớp thêm.
+ */
+export const LEVEL_ROW: Partial<Record<Level, string>> = {
+  CRITICAL: '[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover [&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-critical-stripe',
+  WARNING: '[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover [&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-warning-stripe',
+};
