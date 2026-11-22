@@ -25,6 +25,7 @@ export const vi = {
     rows: (n: string) => `${n} dòng`,
     prev: 'Trước',
     next: 'Sau',
+    sortMenu: (c: string) => `Chọn khóa sắp xếp của cột ${c}`,
     page: (page: string, total: string) => `Trang ${page} / ${total}`,
     columns: {
       button: 'Cột',
@@ -85,6 +86,7 @@ export const en: typeof vi = {
     rows: (n: string) => `${n} ${n === '1' ? 'row' : 'rows'}`,
     prev: 'Previous',
     next: 'Next',
+    sortMenu: (c: string) => `Choose the sort key of column ${c}`,
     page: (page: string, total: string) => `Page ${page} / ${total}`,
     columns: {
       button: 'Columns',

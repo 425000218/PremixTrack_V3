@@ -219,6 +219,15 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.45 | US-POS-03 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.45 (khóa sắp xếp phụ nằm trong `POSITION_SORT_COLUMNS`; khóa xuất Excel của cột gộp) | Sắp xếp bằng khóa phụ trên API thật: `NOT_RUN` (không chạy lệnh SQL; `sortRows` đọc thuộc tính theo tên khóa, đã có test miền) |
 | POS-01.46 | AC-POS-01.6 | Test thật: `unit/columnPrefs.test.ts` AC-POS-01.46 (ô Gọn, lưu cột đang hiện, Gọn mặc định, `activePreset`, VERSION 2 bỏ bản 1) | Chụp panel chọn cột: ở mô tả PR |
 | POS-01.47 | AC-POS-01.17 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.47 (bảy cột ẩn khi Gọn), `unit/uiComponents.test.ts` (minor / defaultHidden của bảng Vị thế) | Chụp màn Gọn: ở mô tả PR |
+| POS-01.48 | BR-20 (số do API) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.48 (SohCell: Khóa chỉ khi > 0, Khả dụng đậm, `altSorts`, không cột Khả dụng) | Chụp màn: ở mô tả PR |
+| POS-01.49 | BR-06b (số do API) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.41, AC-POS-01.49 (tháng `T<m>.<yyyy>`, mọi cột có `label2`) | Chụp màn VI/EN: ở mô tả PR |
+| POS-01.50 | AC-ALL-06.* (bảng dùng chung) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.50 (aria, Esc, mũi tên, portal; mọi bảng `altSorts` còn khai báo hợp lệ) | Đo trình duyệt: mở bằng chuột và bàn phím, Esc trả focus, bảng Chuyển kho / PO: ở mô tả PR |
+| POS-01.51 | BR-54, BR-55 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.51; `unit/forecastVersionUi.test.ts` AC-POS-01.20 | Chụp màn: ở mô tả PR |
+| POS-01.52 | BR-34a | Test thật: `unit/positionColumns.test.ts` AC-POS-01.52 | Chụp màn: ở mô tả PR |
+| POS-01.53 | — | Test thật: `unit/positionColumns.test.ts` AC-POS-01.39, AC-POS-01.53 (13 cột, thứ tự 8 → 12, nhãn "Giao 7 ngày") | Chụp màn: ở mô tả PR |
+| POS-01.54 | US-POS-03 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.45, AC-POS-01.54 (`EXPORT_KEYS_OF_COLUMN`) | Tải file Excel thật: `NOT_RUN` (không có server + SQL ở máy này) |
+| POS-01.55 | AC-POS-01.46, AC-POS-01.47 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.55 (Gọn ẩn đúng 3 cột, lựa chọn đã lưu giữ nguyên, VERSION 2) | Chụp màn Gọn: ở mô tả PR |
+| POS-01.56 | BR-08 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.43, AC-POS-01.56 (TT / KH, `abbr`, tooltip) | Chụp màn: ở mô tả PR |
 | VIE-02.1 | BR-35 | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.1 (VIEWER thấy mọi nhà máy, lọc, sắp xếp, phân trang) | |
 | VIE-02.2 | quyền chỉ đọc | Test thật: `e2e/position.e2e.test.ts` AC-VIE-02.2 (VIEWER không có các mã ghi); `e2e/demandOverride.e2e.test.ts` AC-VIE-02.2 (VIEWER `POST /demand-overrides` → 403, không có dòng mới); giao diện Playwright MCP `kq-suatay-viewer.png` (không có nút sửa) | API ghi khóa, kế hoạch giao: 403 kiểm ở `blocks.e2e` (bước 8) và bước 10 |
 | VIE-03.1 (phần khóa) | `block.view` | Test thật: `e2e/blocks.e2e.test.ts` AC-VIE-03.1 (VIEWER thấy mọi nhà máy, trạng thái suy ra từ EndDate, chỉ đọc) | |

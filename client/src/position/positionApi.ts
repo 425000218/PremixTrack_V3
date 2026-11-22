@@ -184,7 +184,10 @@ export interface Projection {
 /** Khóa cột xuất của server (GET /position/export) ứng với khóa cột của bảng; cột gộp (Mã NL + tên + nhà máy, SOH + khóa) xuất thành nhiều cột. */
 const EXPORT_KEYS_OF_COLUMN: Record<string, string[]> = {
   materialCode: ['factoryCode', 'materialCode', 'materialName'],
-  sohKg: ['sohKg', 'blockedKg'],
+  sohKg: ['sohKg', 'blockedKg', 'availableKg'],
+  // AC-POS-01.54: cột gộp mới vẫn xuất từng trường riêng (file Excel có đủ các cột này).
+  forecastMonthKg: ['forecastMonthKg', 'usageProgressPct'],
+  orderByDate: ['orderByDate', 'needByDate'],
   // AC-POS-01.45: cột gộp xuất từng trường riêng mà file Excel có (server chưa xuất actualDailyKg, stdDailyKg, activeDays: không thêm ở bước này).
   doi: ['doi', 'stockoutDate'],
   level: ['level', 'dataWarnings'],

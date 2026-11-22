@@ -9,6 +9,7 @@ import { ColumnPicker } from './columns/ColumnPicker';
 import type { ColumnSpec } from './columns/columnPrefs';
 import { useColumnPrefs } from './columns/useColumnPrefs';
 import { isActivateKey, navStep } from './drawerKeys';
+import { SortMenu } from './SortMenu';
 import { StickyHeaderRegion } from './StickyHeaderRegion';
 import { StickyTableFrame } from './StickyTableFrame';
 import { FOCUS_RING, INPUT, TRANSITION } from './styles';
@@ -39,6 +40,8 @@ export function toQueryString(query: TableQuery, filters: Record<string, string 
 export interface Column<T> extends ColumnSpec {
   key: string;
   label: string;
+  /** Dòng thứ hai của tiêu đề (AC-POS-01.49); có thì tiêu đề hai dòng, ngắt sau `label` (không `nowrap` cả cụm). Bộ chọn cột ghi `label label2`. */
+  label2?: string;
   /** Có thì bấm tiêu đề để sắp xếp theo tên cột này (API kiểm danh sách cột cho phép). */
   sortKey?: string;
   /** Cột gộp nhiều thông tin (vd. Mã NL + Tên NL + Nhà máy): thêm các nút sắp xếp theo khóa khác, đặt cạnh tiêu đề. */
@@ -79,6 +82,16 @@ interface DataTableProps<T> {
   beforeTable?: ReactNode;
 }
 
+/** Tiêu đề cột: một hoặc hai dòng (dòng 2 chữ nhỏ); ngắt dòng sau `label`, mỗi dòng tự không ngắt giữa chừng nếu còn chỗ. */
+function HeaderText({ label, label2 }: { label: string; label2?: string }) {
+  return (
+    <span className="flex flex-col leading-tight">
+      <span>{label}</span>
+      {label2 && <span className="text-xs font-normal">{label2}</span>}
+    </span>
+  );
+}
+
 /** Phần tử con có việc riêng (link, nút, ô nhập): bấm vào đó không tính là bấm dòng. */
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary';
 
@@ -109,7 +122,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     const edge = c.key === lastPinKey ? ' after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-line-strong' : '';
     // overflow-hidden: nội dung dài hơn bề rộng ghim bị cắt tại vạch cột, không bao giờ tràn đè lên cột sau (có title khi bị cắt, xem `titleIfClipped`).
     return {
-      cls: `sticky overflow-hidden ${head ? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
+      cls: `sticky overflow-hidden ${head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
       style: { left, width: c.pin, minWidth: c.pin, maxWidth: c.pin },
     };
   };
@@ -134,7 +147,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   }
 
   const totalPages = meta?.totalPages ?? 0;
-  const pickerProps = { columns: props.columns, prefs: colPrefs.prefs, onChange: colPrefs.update, onReset: colPrefs.reset, placement: props.toolbarCard ? ('up' as const) : ('down' as const) };
+  const pickerProps = { columns: props.columns.map((c) => (c.label2 ? { ...c, label: `${c.label} ${c.label2}` } : c)), prefs: colPrefs.prefs, onChange: colPrefs.update, onReset: colPrefs.reset, placement: props.toolbarCard ? ('up' as const) : ('down' as const) };
   const searchBox = (
     <label className={`flex flex-1 flex-col gap-1 text-sm ${props.toolbarCard ? 'min-w-40' : 'min-w-48'}`}>
       {t.common.table.search}
@@ -178,27 +191,30 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (
-                      <span className="inline-flex flex-wrap items-center gap-x-2">
-                        {[{ sortKey: c.sortKey, label: c.label }, ...(c.altSorts ?? [])].map((s, i) => {
-                          const on = query.sort === s.sortKey;
-                          return (
-                            <button
-                              key={s.sortKey}
-                              type="button"
-                              className={`inline-flex items-center gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-10 ${i > 0 ? 'text-xs font-normal' : ''}`}
-                              onClick={() => toggleSort(s.sortKey)}
-                            >
-                              {i > 0 && '/ '}
-                              {s.label}
-                              <span aria-hidden="true" className="text-xs">
-                                {on ? (query.order === 'asc' ? '▲' : '▼') : '↕'}
-                              </span>
-                            </button>
-                          );
-                        })}
+                      <span className="inline-flex items-start gap-1">
+                        {/* Nút chính sắp xếp theo khóa chính; khóa phụ (altSorts) gom vào menu ▾ cạnh nút (AC-POS-01.50). */}
+                        <button
+                          type="button"
+                          className={`inline-flex items-start gap-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary max-md:min-h-10 max-md:min-w-10 ${/\btext-right\b/.test(c.className ?? '') ? 'text-right' : 'text-left'}`}
+                          onClick={() => toggleSort(c.sortKey as string)}
+                        >
+                          <HeaderText label={c.label} label2={c.label2} />
+                          <span aria-hidden="true" className="text-xs">
+                            {active ? (query.order === 'asc' ? '▲' : '▼') : '↕'}
+                          </span>
+                        </button>
+                        {(c.altSorts ?? []).length > 0 && (
+                          <SortMenu
+                            options={[{ sortKey: c.sortKey, label: c.label }, ...(c.altSorts ?? [])]}
+                            current={query.sort}
+                            order={query.order}
+                            columnLabel={c.label2 ? `${c.label} ${c.label2}` : c.label}
+                            onSelect={toggleSort}
+                          />
+                        )}
                       </span>
                     ) : (
-                      c.label
+                      <HeaderText label={c.label} label2={c.label2} />
                     )}
                   </th>
                 );

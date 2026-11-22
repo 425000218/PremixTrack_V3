@@ -194,7 +194,7 @@ describe('AC-POS-01.20: nhãn nguồn dự báo ở Vị thế và chi tiết c�
 
   it('PositionDetailBody dùng forecastSource do API trả; cột Dự báo tháng dùng ForecastCell có tooltip', () => {
     expect(read('position/PositionDetailBody.tsx')).toMatch(/d\.usage\.forecastSource\[p\.forecastSource\]\(date\(p\.forecastVersionDate\)\)/);
-    expect(read('position/PositionPage.tsx')).toMatch(/<ForecastCell kg=\{kg\(r\.forecastMonthKg\)\} source=\{r\.forecastSource\} versionDate=\{r\.forecastVersionDate\}/);
+    expect(read('position/PositionPage.tsx')).toMatch(/<ForecastCell\s+kg=\{kg\(r\.forecastMonthKg\)\}\s+source=\{r\.forecastSource\}\s+versionDate=\{r\.forecastVersionDate\}/);
     const ui = read('position/positionUi.tsx');
     expect(ui).toMatch(/export function ForecastCell/);
     expect(ui).toMatch(/title=\{text\}/);
