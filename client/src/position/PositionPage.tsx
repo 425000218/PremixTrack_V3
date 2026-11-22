@@ -284,7 +284,7 @@ export function PositionPage() {
       label2: h.doi.h2,
       sortKey: 'doi',
       altSorts: [{ sortKey: 'stockoutDate', label: p.col.stockoutDate }],
-      render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} />,
+      render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />,
       className: right,
     },
     // Thứ tự đi đường → giao 7 ngày → PO chưa giao → ngày được bảo vệ → đặt muộn nhất: theo trình tự kiểm hàng bù (AC-POS-01.53).

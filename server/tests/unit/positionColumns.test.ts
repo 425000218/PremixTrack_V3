@@ -107,7 +107,7 @@ describe('AC-POS-01.41, AC-POS-01.49: tháng của ngày chốt trên tiêu đ�
 describe('AC-POS-01.42: DOI · Ngày hết hàng một ô, không thêm số "còn n ngày"', () => {
   it('DOI đậm, ngày hết hàng ở dòng phụ, sắp xếp phụ theo stockoutDate', () => {
     expect(ui).toContain('<strong className="font-semibold">{doi(doiDays)}</strong>');
-    expect(ui).toContain('sub={date(stockoutDate)}');
+    expect(ui).toContain('let sub: ReactNode = shown;'); // mức khác: ngày chữ thường (AC-POS-01.66 chỉ đổi Nguy cấp, Cảnh báo)
     expect(page).toMatch(/key: 'doi',[\s\S]{0,400}altSorts: \[\{ sortKey: 'stockoutDate'/);
     expect(page).not.toMatch(/key: 'stockoutDate'/);
     const cell = ui.slice(ui.indexOf('export function DoiCell'), ui.indexOf('export function FlagSummary'));
@@ -298,5 +298,34 @@ describe('AC-POS-01.47, AC-POS-01.55: bộ Gọn mặc định ẩn Tiêu hao T-
     expect(p.hidden).toContain('doi');
     expect(p.hidden).not.toContain('availableKg');
     expect(readFileSync(path.join(clientSrc, 'ui/columns/columnPrefs.ts'), 'utf8')).toMatch(/const VERSION = 2;/);
+  });
+});
+
+describe('AC-POS-01.66: ngày hết hàng cùng màu nhãn mức ở dòng Nguy cấp, Cảnh báo', () => {
+  const cell = ui.slice(ui.indexOf('export function DoiCell'), ui.indexOf('export function FlagSummary'));
+  it('chỉ dựa vào `level` do server trả: Nguy cấp chữ đậm, Cảnh báo bán đậm, mức khác ngày thường; không tính "còn n ngày", không so ngày (G3)', () => {
+    expect(cell).toContain("const tone = level === 'CRITICAL' ? 'font-bold' : level === 'WARNING' ? 'font-semibold' : null;");
+    expect(cell).toContain('if (tone !== null && stockoutDate !== null)');
+    expect(cell).toContain('let sub: ReactNode = shown;');
+    expect(cell).not.toMatch(/Date\.parse|new Date|daysBetween|snapshotDate/);
+    expect(page).toContain('<DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />');
+  });
+  it('chip dùng đúng token của nhãn mức (LEVEL_BADGE: mc-*), cao một dòng chữ (không đệm dọc, leading 14 px), `relative` cho sr-only', () => {
+    expect(cell).toContain('${LEVEL_BADGE[level]}');
+    expect(cell).toMatch(/rounded-chip border px-1 text-xs leading-\[14px\]/);
+    expect(cell).not.toMatch(/\bpy-/);
+    expect(cell).toContain('relative inline-flex');
+    expect(cell).not.toMatch(/#[0-9a-fA-F]{3,6}|rose-|amber-/);
+  });
+  it('không chỉ dựa vào màu: title và chữ sr-only "Ngày hết hàng … (Nguy cấp)" (EN "Stockout date … (Critical)"), ngày hiện thấy aria-hidden', () => {
+    expect(cell).toContain('title={full}');
+    expect(cell).toContain('<span className="sr-only">{full}</span>');
+    expect(cell).toContain('<span aria-hidden="true">{shown}</span>');
+    expect(cell).toContain('levelLabel(t, level)');
+    expect(msg).toContain('stockoutLevelLabel: (date: string, level: string) => `Ngày hết hàng ${date} (${level})`');
+    expect(msg).toContain('stockoutLevelLabel: (date: string, level: string) => `Stockout date ${date} (${level})`');
+  });
+  it('màn khác (chi tiết cặp, Đề xuất mua, Bảng điều khiển) không dùng DoiCell nên không đổi', () => {
+    for (const f of ['position/PositionDetailBody.tsx', 'purchase-requests/SuggestionsTab.tsx', 'purchase-requests/DetailPanels.tsx', 'dashboard/DashboardPage.tsx']) expect(read(f), f).not.toContain('DoiCell');
   });
 });
