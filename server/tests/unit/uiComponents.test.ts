@@ -709,7 +709,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const table = read('ui/DataTable.tsx');
     expect(table).toContain("props.wrap ? '' : 'min-w-max'");
     expect(table + read('ui/StickyTableFrame.tsx'), 'khung bảng cuộn ngang').toContain('overflow-x-auto');
-    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'\}/);
+    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'\}/);
     // AC-ALL-06.15 (lỗi production e85e91b): ô cố định cắt tại vạch cột, gắn title khi bị cắt; cột Số TO đủ rộng cho HQ/TO/00091246 (113 px + 24 px đệm = 137 px)
     expect(table).toMatch(/scrollWidth > el\.clientWidth/);
     expect(table).toMatch(/onMouseEnter=\{pin\.style \? titleIfClipped : undefined\}/);
@@ -718,8 +718,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(pos).toMatch(/key: 'materialCode',[\s\S]{0,400}pin: (\d+|MATERIAL_CELL_WIDTH)/);
     expect(pos).toMatch(/key: 'level',[\s\S]{0,400}locked: true/);
     expect(pos).toContain('columnsId="position"');
-    for (const k of ['needByDate', 'orderByDate']) expect(pos, k).toMatch(new RegExp(`key: '${k}'[\\s\\S]{0,300}minor: true`));
-    expect(pos, 'SOH/Khóa là cột phụ').toMatch(/key: 'sohKg',[\s\S]{0,300}minor: true/);
+    // AC-POS-01.47 (bản 13 cột, AC-POS-01.55): chỉ Tiêu hao T-1, MTD, Dự báo ẩn khi Gọn; không còn cột `minor`.
+    expect(pos, 'không còn cột minor').not.toMatch(/minor: true/);
     expect(pos, 'Tiêu hao/ngày và Cờ dữ liệu không là cột phụ').not.toMatch(/key: '(dailyKg|dataWarnings)'[^\n]*minor/);
     const sg = read('purchase-requests/SuggestionsTab.tsx');
     expect(sg).toContain('columnsId="purchase-suggestions"');
@@ -783,12 +783,12 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
   it('AC-POS-01.9, AC-POS-01.11: Khóa gộp trong ô SOH (dòng dưới), không còn cột riêng; > 0 chữ đậm màu cảnh báo, = 0 ẩn dòng dưới', () => {
     const pos = read('position/PositionPage.tsx');
     expect(pos).not.toMatch(/key: 'blockedKg'/);
-    expect(pos).toMatch(/key: 'sohKg',[\s\S]{0,200}altSorts: \[\{ sortKey: 'blockedKg'/);
-    expect(pos).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg}');
-    expect(pos.indexOf("key: 'availableKg'")).toBeGreaterThan(pos.indexOf("key: 'sohKg'"));
+    expect(pos).toMatch(/key: 'sohKg',[\s\S]{0,300}altSorts: \[\s*\{ sortKey: 'blockedKg'[\s\S]{0,120}sortKey: 'availableKg'/);
+    expect(pos).toContain('<SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg}');
+    expect(pos, 'Khả dụng không còn cột riêng (AC-POS-01.48)').not.toMatch(/key: 'availableKg'/);
     const keys = [...pos.matchAll(/^ {4,6}(?:\{ )?key: '(\w+)'/gm)].map((m) => m[1]);
     // AC-POS-01.39: thứ tự của FE; Mức · Cờ chuyển xuống cuối.
-    expect(keys).toEqual(['materialCode', 'sohKg', 'availableKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'usageProgressPct', 'dailyKg', 'doi', 'inTransitKg', 'delivery7dKg', 'poPendingKg', 'coverDoi', 'needByDate', 'orderByDate', 'level']);
+    expect(keys).toEqual(['materialCode', 'sohKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dailyKg', 'doi', 'inTransitKg', 'delivery7dKg', 'poPendingKg', 'coverDoi', 'orderByDate', 'level']);
     const ui = read('position/positionUi.tsx');
     expect(ui).toContain('blocked !== null && blocked > 0 && (');
     expect(ui).toContain('value > 0 ? <strong className="font-bold text-danger">');
@@ -799,11 +799,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
 
   it('AC-POS-01.17: cột tham khảo mới của Vị thế: 3 cột bảo vệ/mốc ngày hiện mặc định (minor), 3 cột tiêu hao/dự báo tắt mặc định (defaultHidden), đều sắp xếp được', () => {
     const pos = read('position/PositionPage.tsx');
-    // AC-POS-01.39 / 01.47: Ngày được bảo vệ nay thuộc bộ Gọn mặc định; Cần hàng về trước, Đặt muộn nhất vẫn là cột phụ.
-    for (const key of ['needByDate', 'orderByDate']) {
-      expect(pos, key).toMatch(new RegExp(`key: '${key}'[\\s\\S]{0,300}minor: true`));
-      expect(pos, key).not.toMatch(new RegExp(`key: '${key}'[^\\n]*defaultHidden`));
-    }
+    // AC-POS-01.55: Ngày được bảo vệ, Đặt muộn nhất thuộc bộ Gọn (không minor, không defaultHidden).
+    expect(pos.slice(pos.indexOf("key: 'orderByDate'"), pos.indexOf("key: 'level'")), 'orderByDate không minor').not.toMatch(/minor|defaultHidden/);
     expect(pos, 'coverDoi').not.toMatch(/key: 'coverDoi'[^\n]*(minor|defaultHidden)/);
     for (const key of ['prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg']) {
       expect(pos, key).toMatch(new RegExp(`key: '${key}',[\\s\\S]{0,500}sortKey: '${key}'[\\s\\S]{0,500}defaultHidden: true`));
@@ -817,7 +814,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
   it('AC-POS-01.18, AC-POS-01.19: Ngưỡng % và Lịch giao 7N tắt mặc định, sắp xếp được, rỗng hiện "—", nhãn VI/EN', () => {
     const pos = read('position/PositionPage.tsx');
     // Ngưỡng % vẫn tắt mặc định; Lịch giao 7N nay thuộc bộ Gọn (AC-POS-01.47) nên hiện mặc định.
-    expect(pos).toMatch(/key: 'usageProgressPct', label: [^\n]*sortKey: 'usageProgressPct'[^\n]*defaultHidden: true/);
+    expect(pos).toMatch(/key: 'forecastMonthKg',[\s\S]{0,400}altSorts: \[\{ sortKey: 'usageProgressPct'/);
     expect(pos).toMatch(/key: 'delivery7dKg', label: [^\n]*sortKey: 'delivery7dKg'/);
     expect(pos).not.toMatch(/key: 'delivery7dKg'[^\n]*defaultHidden/);
     expect(pos).toContain('r.usageProgressPct === null ? t.position.dash');

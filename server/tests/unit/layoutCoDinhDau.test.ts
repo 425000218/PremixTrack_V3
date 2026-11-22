@@ -129,9 +129,9 @@ describe('AC-LAY-06.8: cuộn ngang, ô giao, không vùng cuộn dọc lồng',
     expect(frame).toContain("querySelectorAll<HTMLElement>('th')");
     expect(frame).toContain('headOffset(');
   });
-  it('ô tiêu đề thường nằm trên dòng và ô ghim thân (relative z-20 > z-10); ô tiêu đề ghim z-20 nằm trong thead', () => {
+  it('ô tiêu đề thường nằm trên dòng và ô ghim thân (relative z-20 > z-10); ô tiêu đề ghim z-25 (trên ô tiêu đề thường z-20 khi cuộn ngang, dưới thanh lọc dính z-30)', () => {
     expect(table).toContain("head ? 'relative z-20 bg-primary-tint ' : ''");
-    expect(table).toContain("head ? 'z-20 bg-primary-tint' : 'z-10 bg-inherit'");
+    expect(table).toContain("head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'");
   });
 });
 

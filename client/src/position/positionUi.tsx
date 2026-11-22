@@ -132,19 +132,30 @@ export function BlockedKg({ value }: { value: number | null }) {
   return value !== null && value > 0 ? <strong className="font-bold text-danger">{text}</strong> : <>{text}</>;
 }
 
-/** Ô SOH gộp Khóa: SOH ở trên, "Khóa x" chữ nhỏ ở dưới chỉ hiện khi khóa > 0 (đậm màu cảnh báo); ô cao tối đa 2 dòng (AC-POS-01.11). */
-export function SohCell({ soh, blocked, blockedLabel }: { soh: number | null; blocked: number | null; blockedLabel: string }) {
+/**
+ * Ô SOH gộp Khóa và Khả dụng (AC-POS-01.48): SOH ở trên; dòng phụ "Khóa x · Khả dụng y" (y đậm), "Khóa x" chỉ hiện khi khóa > 0 (đậm màu
+ * cảnh báo như BlockedKg). Cả ba số lấy nguyên từ API (G3). Ô cao tối đa 2 dòng (AC-POS-01.11).
+ */
+export function SohCell({ soh, blocked, available, blockedLabel, availableLabel }: { soh: number | null; blocked: number | null; available: number | null; blockedLabel: string; availableLabel: string }) {
   const { fmt } = useI18n();
   return (
     <div className="flex flex-col items-end leading-tight">
       <span>{kgText(fmt, soh)}</span>
-      {blocked !== null && blocked > 0 && (
-        <span className="text-xs text-fg-muted">
-          {blockedLabel} <BlockedKg value={blocked} />
-        </span>
-      )}
+      <span className="text-xs text-fg-muted">
+        {blocked !== null && blocked > 0 && (
+          <>
+            {blockedLabel} <BlockedKg value={blocked} /> ·{' '}
+          </>
+        )}
+        {availableLabel} <strong className="font-semibold text-fg">{kgText(fmt, available)}</strong>
+      </span>
     </div>
   );
+}
+
+/** Ô "Đặt muộn nhất" gộp "Hàng về trước" (AC-POS-01.52): ngày đặt muộn nhất đậm ở trên (tooltip lý do thiếu), mốc hàng về trước ở dòng phụ. */
+export function OrderByCell({ orderBy, needBy, missingTitle }: { orderBy: string; needBy: string; missingTitle?: string }) {
+  return <TwoLine main={<strong className="font-semibold">{orderBy}</strong>} sub={needBy} title={missingTitle} />;
 }
 
 /** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới (1 dòng, cắt bằng …, đủ tên ở title) nên ô cao đúng 2 dòng chữ (AC-POS-01.7, AC-POS-01.10, AC-POS-01.11). */
@@ -169,13 +180,15 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
  * Ô "Dự báo tháng": số kg do server trả; chú thích nguồn nhỏ bên dưới khi dự báo lấy từ file chốt do người dùng chọn, và tooltip
  * "Dự báo theo file ngày … (mặc định / đã chọn)" (BR-55, AC-POS-01.20). Giao diện không tự chọn file hay tính lại.
  */
-export function ForecastCell({ kg, source, versionDate }: { kg: string; source: 'DEFAULT' | 'SELECTED' | null; versionDate: string | null }) {
+export function ForecastCell({ kg, source, versionDate, progress }: { kg: string; source: 'DEFAULT' | 'SELECTED' | null; versionDate: string | null; progress?: string }) {
   const { t, date } = useDisplay();
-  if (source === null || versionDate === null) return <>{kg}</>;
-  const text = t.position.detail.usage.forecastSource[source](date(versionDate));
+  const text = source === null || versionDate === null ? undefined : t.position.detail.usage.forecastSource[source](date(versionDate));
+  if (text === undefined && progress === undefined) return <>{kg}</>;
   return (
     <div className="flex flex-col items-end leading-tight" title={text}>
       <span>{kg}</span>
+      {/* AC-POS-01.51: dòng phụ "Ngưỡng 78.3%" (usageProgressPct do API trả, "—" khi không có). */}
+      {progress !== undefined && <span className="text-xs text-fg-muted">{progress}</span>}
       {source === 'SELECTED' && <span className="text-xs text-fg-muted">{t.position.page.col.forecastSelectedTag}</span>}
     </div>
   );
@@ -212,7 +225,7 @@ export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg }: { dailyKg: num
       title={c.dailyHint}
       sub={
         <>
-          {c.dailyActual} {num(kg(actualDailyKg), bold === 'actual')} · {c.dailyPlan} {num(kg(stdDailyKg), bold === 'plan')}
+          <abbr title={c.dailyActual} className="no-underline">{c.dailyActualShort}</abbr> {num(kg(actualDailyKg), bold === 'actual')} · <abbr title={c.dailyPlan} className="no-underline">{c.dailyPlanShort}</abbr> {num(kg(stdDailyKg), bold === 'plan')}
         </>
       }
     />
