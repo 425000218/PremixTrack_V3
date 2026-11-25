@@ -4,7 +4,7 @@
 // Cũng làm "nguồn lệnh khóa" cho FakePositionRepository (xem OverlayPositionRepository) để kiểm khả dụng, DOI, mức đổi sau khi khóa.
 import type { AuditEntry } from '../../src/common/audit/audit-writer.js';
 import { exceedsStock } from '../../src/modules/blocks/domain/blockRules.js';
-import type { BlockListFilter, BlockRecord, BlockRepository, NewBlockRecord } from '../../src/modules/blocks/ports.js';
+import type { BlockListFilter, BlockRecord, BlockRepository, BlockSummary, BlockSummaryFilter, NewBlockRecord } from '../../src/modules/blocks/ports.js';
 import type { AuditActor } from '../../src/modules/auth/ports.js';
 import type { PositionPairData, PositionRepository, PositionSnapshot, PositionSnapshotFilter } from '../../src/modules/position/ports.js';
 import { sqlThrow } from './userAdminFakes.js';
@@ -95,6 +95,24 @@ export class FakeBlockRepository implements BlockRepository {
     rows = [...rows].sort((a, b) => (key(a) < key(b) ? -dir : key(a) > key(b) ? dir : b.blockId - a.blockId));
     const items = filter.limit === null ? rows.slice(filter.offset) : rows.slice(filter.offset, filter.offset + filter.limit);
     return { items: items.map((b) => ({ ...b })), totalItems: rows.length };
+  }
+
+  /** Như usp_Block_Summary: cùng bộ lọc với list, không có trạng thái; đang khóa = chưa có EndDate. */
+  async summary(filter: BlockSummaryFilter): Promise<BlockSummary> {
+    const only = filter.onlyUserId === null ? null : this.assigned(filter.onlyUserId);
+    const search = filter.search?.toLowerCase();
+    const rows = this.blocks.filter(
+      (b) =>
+        (filter.factoryId === undefined || b.factoryId === filter.factoryId) &&
+        (filter.materialId === undefined || b.materialId === filter.materialId) &&
+        (only === null || only.includes(b.factoryId)) &&
+        (search === undefined ||
+          b.materialCode.toLowerCase().includes(search) ||
+          b.materialName.toLowerCase().includes(search) ||
+          (b.reason ?? '').toLowerCase().includes(search)),
+    );
+    const active = rows.filter((b) => b.endDate === null);
+    return { activeCount: active.length, activeKg: active.reduce((t, b) => t + b.blockedKg, 0), releasedCount: rows.length - active.length };
   }
 
   async findById(blockId: number): Promise<BlockRecord | null> {

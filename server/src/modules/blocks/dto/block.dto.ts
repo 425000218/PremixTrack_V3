@@ -38,6 +38,36 @@ export class ListBlocksQueryDto extends PaginationQueryDto {
   status?: 'ACTIVE' | 'RELEASED';
 }
 
+/** GET /blocks/summary: cùng bộ lọc với danh sách, trừ trạng thái (ba thẻ luôn cho thấy cả hai trạng thái). */
+export class BlockSummaryQueryDto {
+  @ApiPropertyOptional({ maxLength: 100, description: 'Tìm mã NL, tên NL, lý do' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Id nhà máy; ngoài phạm vi được giao → 403' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  factoryId?: number;
+
+  @ApiPropertyOptional({ description: 'Id nguyên liệu' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  materialId?: number;
+}
+
+export class BlockSummaryView {
+  @ApiProperty({ description: 'Số lệnh đang khóa (chưa có ngày kết thúc)' }) activeCount: number;
+  @ApiProperty({ description: 'Tổng kg của các lệnh đang khóa' }) activeKg: number;
+  @ApiProperty({ description: 'Số lệnh đã mở khóa' }) releasedCount: number;
+}
+
 export class CreateBlockDto {
   @ApiProperty({ description: 'Id nhà máy (trong phạm vi được giao)' })
   @IsInt({ message: 'factoryId bắt buộc, số nguyên dương' })

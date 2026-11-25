@@ -70,11 +70,11 @@ describe.skipIf(!dbConfigured)('stored procedure tồn bị khóa trên PremixTr
     await pool?.close();
   });
 
-  it('đủ 3 SP của F06', async () => {
+  it('đủ 4 SP của F06', async () => {
     const r = await pool.request().query<{ name: string }>(
-      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Block_List', N'usp_Block_Create', N'usp_Block_Release') ORDER BY name COLLATE Latin1_General_BIN`,
+      `SELECT name FROM sys.procedures WHERE name IN (N'usp_Block_List', N'usp_Block_Create', N'usp_Block_Release', N'usp_Block_Summary') ORDER BY name COLLATE Latin1_General_BIN`,
     );
-    expect(r.recordset.map((x) => x.name)).toEqual(['usp_Block_Create', 'usp_Block_List', 'usp_Block_Release']);
+    expect(r.recordset.map((x) => x.name)).toEqual(['usp_Block_Create', 'usp_Block_List', 'usp_Block_Release', 'usp_Block_Summary']);
   });
 
   it('AC-LOC-02.1: khóa 1.000 kg → có BlockID, lệnh ACTIVE, nhật ký block.create cùng transaction với Detail old/new (BR-53)', () => withRollback(pool, async (tx) => {
@@ -226,5 +226,18 @@ describe.skipIf(!dbConfigured)('stored procedure tồn bị khóa trên PremixTr
     await release(tx, s, id, C);
     const after = (await new sql.Request(tx).input('SnapshotDate', sql.Date, C).input('FactoryID', sql.Int, s.f1).input('MaterialID', sql.Int, s.m1).execute('dbo.usp_Position_LoadSnapshot')).recordsets as unknown as Record<string, unknown>[][];
     expect(after[4]).toHaveLength(0);
+  }));
+  it('AC-LOC-02.9, .10: usp_Block_Summary: khóa 1.000 + 2.000 kg, mở lệnh 1.000 → 1 đang khóa 2.000 kg, 1 đã mở; FACTORY gán nhà máy khác → 0', () => withRollback(pool, async (tx) => {
+    const s = await seed(tx);
+    const first = await create(tx, s, 1000, 'Lô A nghi ngờ');
+    await create(tx, s, 2000, 'Lô B');
+    await release(tx, s, first, C);
+    const summary = async (p: Record<string, unknown>) =>
+      (await new sql.Request(tx)
+        .input('Search', sql.NVarChar(100), p.search ?? null).input('FactoryID', sql.Int, s.f1).input('MaterialID', sql.Int, null).input('OnlyUserID', sql.Int, p.onlyUserId ?? null)
+        .execute('dbo.usp_Block_Summary')).recordset[0] as { ActiveCount: number; ActiveKg: number; ReleasedCount: number };
+    expect(await summary({})).toMatchObject({ ActiveCount: 1, ActiveKg: 2000, ReleasedCount: 1 });
+    expect(await summary({ search: 'Lô A' })).toMatchObject({ ActiveCount: 0, ActiveKg: 0, ReleasedCount: 1 });
+    expect(await summary({ onlyUserId: s.user })).toMatchObject({ ActiveCount: 0, ActiveKg: 0, ReleasedCount: 0 });
   }));
 });

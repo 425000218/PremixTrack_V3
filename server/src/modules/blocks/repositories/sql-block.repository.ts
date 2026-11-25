@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
 import type { AuditActor } from '../../auth/ports.js';
-import type { BlockListFilter, BlockRecord, BlockRepository, NewBlockRecord } from '../ports.js';
+import type { BlockListFilter, BlockRecord, BlockRepository, BlockSummary, BlockSummaryFilter, NewBlockRecord } from '../ports.js';
 
 type Row = Record<string, unknown>;
 
@@ -71,6 +71,17 @@ export class SqlBlockRepository implements BlockRepository {
 
   list(filter: BlockListFilter) {
     return this.query(filter);
+  }
+
+  async summary(filter: BlockSummaryFilter): Promise<BlockSummary> {
+    const rows = await this.procedures.query<Row>('usp_Block_Summary', {
+      Search: { type: sql.NVarChar(100), value: filter.search ?? null },
+      FactoryID: { type: sql.Int, value: filter.factoryId ?? null },
+      MaterialID: { type: sql.Int, value: filter.materialId ?? null },
+      OnlyUserID: { type: sql.Int, value: filter.onlyUserId },
+    });
+    const r = rows[0] ?? {};
+    return { activeCount: Number(r.ActiveCount ?? 0), activeKg: Number(r.ActiveKg ?? 0), releasedCount: Number(r.ReleasedCount ?? 0) };
   }
 
   async findById(blockId: number): Promise<BlockRecord | null> {
