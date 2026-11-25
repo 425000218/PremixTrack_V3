@@ -1,6 +1,7 @@
-// Cố định phần đầu khi cuộn + nút nổi về đầu/cuối trang (chủ dự án yêu cầu 21/11/2026; AC-LAY-06.7 → .12).
+// Cố định phần đầu khi cuộn + nút nổi về đầu/cuối (AC-LAY-06.7 → .12). Cách làm ban đầu (PR #210, dịch tiêu đề bằng JavaScript theo sự kiện scroll) bị nháy nên
+// được thay (chủ dự án duyệt 25/11/2026) bằng: tiêu đề sticky CSS trong khung bảng cuộn hai chiều, bảng lấp phần màn hình còn lại từ 768px.
 // Phần logic thuần (client/src/ui/stickyLogic.ts, không import React) nạp lúc chạy và kiểm bằng số; phần giao diện đọc mã nguồn dạng văn bản
-// (CI server không cài thư viện client). Đo trình duyệt thật (1536×870, 375px, thường/toàn màn hình, sáng/tối): xem mô tả PR.
+// (CI server không cài thư viện client). Đo trình duyệt thật (1536 và 1900px, thường/toàn màn hình): xem mô tả PR.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,11 +14,10 @@ const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:]
 interface Logic {
   MAX_PINNED_REGION_RATIO: number;
   JUMP_IDLE_MS: number;
-  stickyLine(barBottom: number, regionBottom: number, regionPinned: boolean): number;
   canPinRegion(regionHeight: number, viewportHeight: number, ratio?: number): boolean;
-  headOffset(tableTop: number, line: number, tableHeight: number, headHeight: number): number;
   jumpState(scrollTop: number, scrollHeight: number, clientHeight: number): { scrollable: boolean; showUp: boolean; showDown: boolean };
   jumpTarget(direction: 'up' | 'down', scrollHeight: number, clientHeight: number): number;
+  pickScrollTarget(rooms: number[]): number;
 }
 const modulePath = path.join(clientSrc, 'ui/stickyLogic.ts');
 const m = (await import(/* @vite-ignore */ pathToFileURL(modulePath).href)) as Logic;
@@ -45,28 +45,16 @@ describe('AC-LAY-06.12: logic thuần', () => {
     expect(m.jumpTarget('down', 500, 800)).toBe(0);
   });
 
-  it('headOffset: bảng còn dưới đường dính → 0; đã vượt → dịch đúng phần vượt; cuối bảng → dừng ở hàng cuối', () => {
-    expect(m.headOffset(300, 52, 1000, 40)).toBe(0); // bảng còn cách đường dính 248px
-    expect(m.headOffset(52, 52, 1000, 40)).toBe(0); // vừa chạm
-    expect(m.headOffset(-100, 52, 1000, 40)).toBe(152);
-    expect(m.headOffset(-1000, 212, 1000, 40)).toBe(960); // 1212 > 1000 − 40 → dừng ở cuối bảng
-    expect(m.headOffset(0, 52, 30, 40)).toBe(0); // bảng thấp hơn tiêu đề
+  it('pickScrollTarget: trang cuộn được → vùng 0 (trang); trang vừa màn hình → khung bảng dư nhiều nhất; không vùng nào → -1', () => {
+    expect(m.pickScrollTarget([900, 5000])).toBe(0); // trang cuộn được thì ưu tiên trang (cuộn tới bảng trước, rồi bảng cuộn tiếp)
+    expect(m.pickScrollTarget([0, 600, 1800, 300])).toBe(2);
+    expect(m.pickScrollTarget([40, 100])).toBe(-1); // cả hai dưới ngưỡng 120px
+    expect(m.pickScrollTarget([])).toBe(-1);
+    expect(m.pickScrollTarget([0])).toBe(-1);
   });
 
-  it('stickyLine + headOffset: khoảng hở giữa mép dưới phần đầu và mép trên tiêu đề = 0 ở thường (thanh trên 52px) và toàn màn hình (0px)', () => {
-    for (const [bar, regionH] of [[52, 121], [0, 121], [52, 226], [0, 113]]) {
-      const regionBottom = bar + regionH; // phần đầu dính ngay dưới thanh trên (hoặc mép 0)
-      const line = m.stickyLine(bar, regionH, true); // chỉ từ kích thước: không phụ thuộc vị trí đã vẽ (cũ ngay lúc bật toàn màn hình)
-      expect(line).toBe(regionBottom);
-      for (const tableTop of [-5, -400, -900]) {
-        const headTop = tableTop + m.headOffset(tableTop, line, 3000, 52); // vị trí thật của tiêu đề sau khi dịch
-        expect(headTop).toBe(line); // sát mép dưới phần đầu, không hở
-      }
-    }
-    // Bật toàn màn hình: cùng phần đầu cao 121px, đường dính tụt đúng 52px, không còn dải hở.
-    expect(m.stickyLine(52, 121, true) - m.stickyLine(0, 121, true)).toBe(52);
-    expect(m.stickyLine(52, 300, false)).toBe(52); // phần đầu không dính (quá cao): tiêu đề dính dưới thanh trên
-    expect(m.stickyLine(0, 300, false)).toBe(0); // toàn màn hình, không có gì dính
+  it('không còn hàm dịch tiêu đề (headOffset, stickyLine) trong stickyLogic', () => {
+    expect(strip(read('ui/stickyLogic.ts'))).not.toMatch(/headOffset|stickyLine/);
   });
 
   it('canPinRegion: phần đầu ≤ 40% khung nhìn mới dính', () => {
@@ -92,60 +80,79 @@ const jump = strip(read('layout/ScrollJumpButtons.tsx'));
 const css = strip(read('index.css'));
 
 describe('AC-LAY-06.7: phần đầu và tiêu đề bảng cố định khi cuộn', () => {
-  it('DataTable bọc thanh lọc + beforeTable trong StickyHeaderRegion và bảng trong StickyTableFrame, nối bằng regionRef', () => {
-    expect(table).toContain('<StickyHeaderRegion regionRef={regionRef}>');
+  it('DataTable bọc thanh lọc + beforeTable trong StickyHeaderRegion và bảng trong StickyTableFrame fill', () => {
+    expect(table).toContain('<StickyHeaderRegion>');
     expect(table).toMatch(/<StickyHeaderRegion[\s\S]*props\.beforeTable[\s\S]*<\/StickyHeaderRegion>/);
-    expect(table).toContain('<StickyTableFrame regionRef={regionRef}');
+    expect(table).toContain('<StickyTableFrame fill ');
     expect(table).toContain('</StickyTableFrame>');
   });
-  it('vùng dính: sticky dưới --sticky-top, z-30 (dưới thanh trên z-40)', () => {
-    expect(region).toContain('sticky top-(--sticky-top) z-30');
+  it('tiêu đề dính bằng CSS thuần: [data-table-frame] thead th = sticky top-0 z-20; KHÔNG JavaScript dời tiêu đề (không scroll listener, không transform, không hook)', () => {
+    expect(css).toMatch(/@layer base \{\s*\[data-table-frame\] thead th \{\s*position: sticky;\s*top: 0;\s*z-index: 20;\s*background-color: inherit;/);
+    expect(frame).toContain('data-table-frame');
+    expect(frame).not.toMatch(/useEffect|addEventListener|translateY|style\.transform|requestAnimationFrame|ResizeObserver|useStickyTableHead|headOffset/);
+    expect(table).not.toMatch(/regionRef|useStickyTableHead/);
   });
-  it('AppLayout đặt --sticky-top = --topbar-h (0 khi toàn màn hình), đánh dấu thanh trên để bảng biết đường dính; css có giá trị mặc định', () => {
-    expect(layout).toContain("root.style.setProperty('--sticky-top', fullscreen ? '0px' : 'var(--topbar-h)')");
+  it('vùng dính: sticky dưới --sticky-top, z-30, shrink-0; không đọc scroll cửa sổ', () => {
+    expect(region).toContain('sticky top-(--sticky-top) z-30');
+    expect(region).toContain('shrink-0');
+    expect(region).not.toMatch(/addEventListener\('scroll'|scrollY|data-stuck/);
+  });
+  it('AppLayout: --sticky-top = 0 từ 768px (thanh trên nằm ngoài khung cuộn) hoặc khi toàn màn hình, = --topbar-h dưới 768px; css có giá trị mặc định', () => {
+    expect(layout).toContain("root.style.setProperty('--sticky-top', isMd || fullscreen ? '0px' : 'var(--topbar-h)')");
     expect(layout).toContain('data-app-topbar');
     expect(css).toContain('--sticky-top: var(--topbar-h)');
-  });
-  it('--sticky-top đặt ở <html> (scroll-padding-top của html đọc nó, vì trình duyệt tính scroll-padding vào vị trí sticky) và tính lại khi bật/tắt toàn màn hình', () => {
-    expect(layout).toContain("document.documentElement");
-    expect(layout).toContain("root.style.setProperty('--sticky-top', fullscreen ? '0px' : 'var(--topbar-h)')");
-    expect(layout).toContain("new Event('resize')");
     expect(css).toMatch(/html\s*\{[^}]*scroll-padding-top:\s*var\(--sticky-top\)/);
-    expect(frame).toContain('stickyLine(bar, pinned ? reg.offsetHeight : 0, pinned)'); // từ kích thước, không đọc vị trí đã vẽ
-    expect(frame).toContain('bar.offsetHeight');
-    expect(frame).toContain("window.addEventListener('resize', schedule)");
   });
   it('không cố định số px cho vị trí dính', () => {
     expect(region).not.toMatch(/top-\[\d+px\]/);
   });
 });
 
-describe('AC-LAY-06.8: cuộn ngang, ô giao, không vùng cuộn dọc lồng', () => {
-  it('khung bảng chỉ overflow-x-auto (không overflow-y/max-h), tiêu đề dịch bằng transform theo window scroll', () => {
-    expect(frame).toContain('overflow-x-auto');
-    expect(frame).not.toMatch(/overflow-y|max-h-/);
-    expect(frame).toContain("window.addEventListener('scroll', update, { passive: true })");
-    expect(frame).toContain('translateY(');
-    expect(frame).toContain("querySelectorAll<HTMLElement>('th')");
-    expect(frame).toContain('headOffset(');
+describe('AC-LAY-06.8: bảng lấp phần màn hình còn lại, một thanh cuộn dọc, cuộn ngang và ô giao', () => {
+  it('từ 768px khung app cao bằng màn hình (md:h-dvh), trang cuộn trong <main> (md:overflow-y-auto, md:min-h-0); dưới 768px cuộn theo trang', () => {
+    expect(layout).toContain('flex min-h-screen md:h-dvh md:overflow-hidden');
+    expect(layout).toMatch(/<main className="[^"]*md:min-h-0 md:overflow-y-auto[^"]*" data-app-scroll>/);
+    expect(layout).toContain('bg-page-glow md:min-h-0');
   });
-  it('ô tiêu đề thường nằm trên dòng và ô ghim thân (relative z-20 > z-10); ô tiêu đề ghim z-25 (trên ô tiêu đề thường z-20 khi cuộn ngang, dưới thanh lọc dính z-30)', () => {
-    expect(table).toContain("head ? 'relative z-20 bg-primary-tint ' : ''");
+  it('khung bảng fill: flex-1, thấp nhất 22,5rem (md:min-h-90), trần dự phòng theo dvh; overflow-auto từ 768px, chỉ overflow-x-auto dưới 768px', () => {
+    expect(frame).toContain('md:min-h-90 md:flex-1');
+    expect(frame).toContain('md:max-h-[max(22.5rem,calc(100dvh-10rem))]');
+    expect(frame).toContain('overflow-x-auto md:overflow-auto');
+  });
+  it('contain:size để bảng dài không đẩy chiều cao tối thiểu của cả chuỗi flex (nếu không, trang cuộn thay vì khung bảng); relative để văn bản sr-only trong ô bảng không kéo dài vùng cuộn', () => {
+    expect(frame).toContain('md:[contain:size]');
+    expect(frame).toContain('relative overflow-x-auto');
+    expect(layout).toContain('lg:px-6 relative');
+  });
+  it('Kế hoạch giao (lưới bảng) dùng cùng cách: table-fill + flex-1 + min-h-90, tiêu đề sticky top-0 sẵn có', () => {
+    const dp = strip(read('delivery-plans/DeliveryPlanPage.tsx'));
+    expect(dp).toContain('table-fill relative max-h-[75vh] overflow-x-auto overflow-y-auto md:min-h-90');
+    expect(dp).toContain('md:flex-1 md:[contain:size]');
+  });
+  it('css: mọi khối bao ngoài .table-fill thành cột flex flex-1 từ 768px (chiều cao tính bằng CSS, không đo bằng JS); DataTable đánh dấu table-fill', () => {
+    expect(css).toMatch(/@media \(min-width: 768px\) \{\s*\.page-enter :is\(div, section, article, form\):has\(\.table-fill\)/);
+    expect(css).toContain('flex: 1 1 0%');
+    expect(table).toContain('table-fill flex flex-col md:flex-1');
+  });
+  it('thanh phân trang không co (shrink-0) nên luôn ở đáy, nhìn thấy khi bảng cuộn', () => {
+    expect(table).toContain('flex shrink-0 flex-wrap items-center justify-between');
+  });
+  it('ô tiêu đề thường dính nhờ css (DataTable không còn relative z-20); ô tiêu đề ghim z-25 > ô tiêu đề thường z-20 > ô ghim thân z-10', () => {
+    expect(table).toContain("head ? 'bg-primary-tint ' : ''");
+    expect(table).not.toContain('relative z-20');
     expect(table).toContain("head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'");
   });
 });
 
-describe('AC-LAY-06.9: nền đặc, bóng khi dính, đo bằng ResizeObserver, ngưỡng 40%', () => {
-  it('nền bg-page, bóng khi data-stuck, ResizeObserver + canPinRegion', () => {
+describe('AC-LAY-06.9: nền đặc, bóng, ngưỡng 40%', () => {
+  it('nền bg-page, ResizeObserver + canPinRegion cho phần đầu; bóng nhẹ dưới tiêu đề cột', () => {
     expect(region).toContain('bg-page');
-    expect(region).toContain('data-stuck');
     expect(region).toContain('new ResizeObserver(');
     expect(region).toContain('canPinRegion(');
-    expect(frame).toContain('new ResizeObserver(');
-    expect(css).toMatch(/thead\[data-stuck\] > tr > th \{\s*box-shadow:/);
+    expect(css).toMatch(/\[data-table-frame\] thead th \{\s*box-shadow: var\(--shadow-stuck\)/);
   });
   it('chỉ dùng token màu (không mã màu thô)', () => {
-    for (const src of [region, frame, jump, css.slice(css.indexOf('thead[data-stuck]'))]) expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl\(/);
+    for (const src of [region, frame, jump, css.slice(css.indexOf('[data-table-frame]'))]) expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl\(/);
   });
 });
 
@@ -169,32 +176,33 @@ describe('AC-LAY-06.10 → .11: nút nổi về đầu / cuối', () => {
     expect(jump).toContain('opacity-35');
     expect(jump).toContain('opacity-100');
     expect(jump).toContain('prefers-reduced-motion: reduce');
-    expect(jump).toContain("behavior: reduce ? 'auto' : 'smooth'");
+    expect(jump).toContain("reduce ? 'auto' : 'smooth'");
     expect(jump).not.toMatch(/autoFocus|\.focus\(/);
     expect(jump).toContain('z-30');
     expect(jump).toContain('JUMP_IDLE_MS');
     expect(jump).toContain('max-md:size-10');
     expect(jump).toContain('size-9');
   });
-  it('đọc thông số cuộn của trang và dùng hàm thuần để quyết định hiện/ẩn', () => {
-    expect(jump).toContain('jumpState(window.scrollY');
-    expect(jump).toContain('jumpTarget(');
+  it('cuộn đúng vùng: <main data-app-scroll> từ 768px, khung bảng khi trang vừa màn hình, cửa sổ dưới 768px; hàm thuần quyết định hiện/ẩn và đích', () => {
+    expect(jump).toContain("querySelector<HTMLElement>('[data-app-scroll]')");
+    expect(jump).toContain('[data-app-scroll] [data-table-frame]');
+    expect(jump).toContain('pickScrollTarget(');
+    expect(jump).toContain('jumpState(target.top, target.height, target.client)');
+    expect(jump).toContain('jumpTarget(direction, target.height, target.client)');
+    expect(jump).toContain('capture: true'); // scroll không nổi bọt: bắt ở giai đoạn capture để nghe cả khung nội dung và khung bảng
   });
 });
 
 describe('AC-LAY-06.7: bảng viết tay ngoài DataTable cũng dính tiêu đề', () => {
-  it('Phân quyền, Lịch sử/Kết quả nạp (DailySetTab), Dữ liệu gốc (MasterDataTab), chi tiết điều chuyển dùng StickyTableFrame', () => {
+  it('Phân quyền, Lịch sử/Kết quả nạp (DailySetTab), Dữ liệu gốc (MasterDataTab), chi tiết điều chuyển dùng StickyTableFrame (khung có trần chiều cao, tiêu đề dính CSS)', () => {
     for (const f of ['roles/RolesPage.tsx', 'imports/DailySetTab.tsx', 'imports/MasterDataTab.tsx', 'transfers/TransferDetailPage.tsx']) {
       const src = strip(read(f));
       expect(src, f).toContain('<StickyTableFrame');
       expect(src, f).toContain("/StickyTableFrame';");
     }
+    expect(frame).toContain('md:max-h-[max(22.5rem,calc(100dvh-14rem))]');
   });
-  it('Kế hoạch giao: thanh lọc dính đọc --sticky-top (không hở 52px ở toàn màn hình); bảng có khung cuộn riêng nên giữ tiêu đề dính riêng', () => {
+  it('Kế hoạch giao: thanh lọc dính đọc --sticky-top (= 0 từ 768px); bảng có khung cuộn riêng nên giữ tiêu đề dính riêng bằng CSS', () => {
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('md:top-(--sticky-top)');
-  });
-  it('index.css: ô tiêu đề đang dịch mang nền của thead (inherit) và nằm trên dòng, trong @layer base để ô ghim và nền riêng của ô thắng', () => {
-    expect(css).toMatch(/@layer base \{\s*thead\[data-stuck\] > tr > th \{\s*background-color: inherit;/);
-    expect(css).toContain('th:not(.sticky)');
   });
 });

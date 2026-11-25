@@ -1,68 +1,21 @@
-// Khung bảng có tiêu đề cột cố định khi cuộn trang (AC-LAY-08.3 → .5). Giữ khung `overflow-x-auto` (cuộn ngang bảng rộng, cột đầu ghim `sticky left`)
-// nhưng `position: sticky` của <thead> KHÔNG ăn theo cửa sổ trong khung có overflow (khung thành vùng cuộn), nên tiêu đề được dịch bằng `translateY`
-// theo vị trí bảng so với đường dính (mép dưới phần đầu cố định hoặc thanh trên). Cuộn ngang: tiêu đề nằm trong bảng nên đi cùng dữ liệu; ô giao
-// tiêu đề × cột ghim giữ z cao nhất (DataTable: z-20). Chỉ một thanh cuộn dọc (của trang), không có vùng cuộn dọc lồng.
-import { useEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
-import { headOffset, stickyLine } from './stickyLogic';
+// Khung bảng có tiêu đề cột cố định (AC-LAY-06.7 → .9, thay bản dịch tiêu đề bằng JavaScript đã gây nháy).
+// Từ 768px, khung là VÙNG CUỘN hai chiều (`overflow: auto`) có chiều cao giới hạn; `<th>` dính bằng CSS thuần `position: sticky; top: 0`
+// (index.css, chọn theo `[data-table-frame]`), nên trình duyệt tự giữ tiêu đề ngay trong luồng cuộn, không có sự kiện scroll, không trễ khung hình.
+// Cột đầu ghim `sticky left` (DataTable); ô giao tiêu đề × cột ghim z-25, cao hơn ô tiêu đề thường z-20 và ô ghim thân z-10.
+// Chiều cao:
+//  - `fill` (DataTable): khung lấp phần màn hình còn lại bằng `flex-1` (xem quy tắc `.table-fill` trong index.css), thấp nhất 22,5rem để không bị ép còn vài dòng.
+//    Trần `max-h` chỉ là phương án dự phòng khi một trang bọc bảng bằng khối không phải flex.
+//  - không `fill` (bảng viết tay): chỉ có trần theo chiều cao màn hình, bảng ngắn thì giữ chiều cao tự nhiên.
+// `relative`: văn bản ẩn `sr-only` (absolute) trong ô bảng lấy khung làm gốc nên bị cắt theo khung, không kéo dài vùng cuộn của trang.
+// Dưới 768px: chỉ cuộn ngang, bảng cuộn theo trang, tiêu đề không dính.
+import type { HTMLAttributes, ReactNode } from 'react';
 
-/** Chiều cao thanh trên (0 khi toàn màn hình: thanh trên không có). Thanh trên dính ở top-0 nên đây cũng là mép dưới của nó. */
-function topbarBottom(): number {
-  const bar = document.querySelector<HTMLElement>('[data-app-topbar]');
-  return bar ? bar.offsetHeight : 0;
-}
+const FILL = 'md:min-h-90 md:flex-1 md:max-h-[max(22.5rem,calc(100dvh-10rem))] md:[contain:size]';
+const BOUNDED = 'md:max-h-[max(22.5rem,calc(100dvh-14rem))]';
 
-export function useStickyTableHead(frame: RefObject<HTMLElement | null>, region?: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const box = frame.current;
-    if (!box) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const table = box.querySelector('table');
-      const head = table?.querySelector('thead');
-      if (!table || !head) return;
-      const reg = region?.current;
-      const pinned = !!reg && reg.dataset.pinned === 'true';
-      const bar = topbarBottom();
-      const line = stickyLine(bar, pinned ? reg.offsetHeight : 0, pinned);
-      const offset = headOffset(table.getBoundingClientRect().top, line, table.offsetHeight, head.offsetHeight);
-      // Dịch từng ô tiêu đề (<th>): Chrome không áp transform lên <thead>.
-      const shift = offset > 0 ? `translateY(${offset}px)` : '';
-      for (const th of head.querySelectorAll<HTMLElement>('th')) th.style.transform = shift;
-      if (offset > 0) head.setAttribute('data-stuck', '');
-      else head.removeAttribute('data-stuck');
-      if (reg) {
-        if (pinned && reg.getBoundingClientRect().top <= bar + 1 && window.scrollY > 0) reg.setAttribute('data-stuck', '');
-        else reg.removeAttribute('data-stuck');
-      }
-    };
-    const schedule = () => {
-      if (raf === 0) raf = requestAnimationFrame(update);
-    };
-    // Cuộn: cập nhật ngay trong sự kiện (không đợi khung kế) để tiêu đề không trễ so với dòng dữ liệu; đổi kích thước thì gộp theo khung hình.
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', schedule);
-    const ro = new ResizeObserver(schedule);
-    ro.observe(box);
-    const table = box.querySelector('table');
-    if (table) ro.observe(table);
-    if (region?.current) ro.observe(region.current);
-    update();
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', schedule);
-      ro.disconnect();
-      if (raf !== 0) cancelAnimationFrame(raf);
-      for (const th of box.querySelectorAll<HTMLElement>('thead th')) th.style.removeProperty('transform');
-    };
-  }, [frame, region]);
-}
-
-export function StickyTableFrame({ children, className = '', regionRef, ...rest }: { children: ReactNode; className?: string; regionRef?: RefObject<HTMLElement | null> } & Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
-  const frame = useRef<HTMLDivElement>(null);
-  useStickyTableHead(frame, regionRef);
+export function StickyTableFrame({ children, className = '', fill = false, ...rest }: { children: ReactNode; className?: string; fill?: boolean } & Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
   return (
-    <div ref={frame} className={`overflow-x-auto ${className}`} {...rest}>
+    <div data-table-frame {...(fill ? { 'data-fill': '' } : {})} className={`relative overflow-x-auto md:overflow-auto ${fill ? FILL : BOUNDED} ${className}`} {...rest}>
       {children}
     </div>
   );
