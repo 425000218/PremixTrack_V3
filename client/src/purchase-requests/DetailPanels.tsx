@@ -9,6 +9,7 @@ import { BUTTON } from '../ui/styles';
 import { supplierWithShort as withShort } from '../ui/supplierNames';
 import type { PurchaseNeed } from './purchaseNeedApi';
 import type { PurchaseRequest, Suggestion } from './purchaseRequestApi';
+import { RequestStepper } from './RequestStepper';
 
 export interface DetailItem {
   label: string;
@@ -115,7 +116,12 @@ export function RequestDetail({ request: r, status }: { request: PurchaseRequest
     { label: pr.detail.createdAt, value: dateTime(r.createdAt) },
     { label: pr.col.poNumber, value: r.matchedPoNumber ?? dash },
   ];
-  return <DetailList items={items} />;
+  return (
+    <div className="flex flex-col gap-5">
+      <RequestStepper request={r} />
+      <DetailList items={items} />
+    </div>
+  );
 }
 
 export function NeedDetail({ need: n, status }: { need: PurchaseNeed; status: ReactNode }) {

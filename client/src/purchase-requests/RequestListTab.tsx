@@ -18,6 +18,7 @@ import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { RequestDetail } from './DetailPanels';
+import { RequestStepDots } from './RequestStepper';
 
 const STATUS_CLASS: Record<RequestStatus, string> = {
   SENT: 'border border-primary/40 bg-primary-tint text-primary',
@@ -173,7 +174,10 @@ export function RequestListTab({
       sortKey: 'status',
       render: (r) => (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <StatusChip status={r.requestStatus} />
+          <span className="inline-flex items-center gap-1.5">
+            <RequestStepDots status={r.requestStatus} />
+            <StatusChip status={r.requestStatus} />
+          </span>
           {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
           {canStatus && r.requestStatus === 'SENT' && (
             <Button size="sm" onClick={() => setChanging(r)}>
