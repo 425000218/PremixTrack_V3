@@ -66,8 +66,8 @@ function fromServer(line: PlanLine, i: number): DraftLine {
 //   Xóa không dính, nằm cuối hàng và cuộn cùng. Khung cuộn hẹp (375px: 326px; 768px: ≈ 460px; 1024px có thanh bên mở: ≈ 700px) nên
 //   vẫn thấy ≥ 2 / 3 / 4 ô ngày không cuộn;
 // - xl+ (≥1280px): COL1 192px + COL2 112px = 304px đều dính, vẫn đủ chỗ cho 7 ô ngày + Tổng + Xóa trong 976px (test AC-SUP-06.7).
-/** Cột Chủ nhật của lưới tuần (AC-DEL-03.16): nền xám nhạt token `surface-muted` (cùng cách thẻ Chủ nhật của chế độ Tuần). Gạch chéo bị AC-ALL-06.1 cấm gradient nên chưa làm (xem mô tả PR). */
-const SUNDAY_HATCH = 'bg-surface-muted';
+/** Cột Chủ nhật của lưới tuần (AC-DEL-03.16): gạch chéo nhạt, token --weekend-hatch của brand.css (ngoại lệ gradient chủ dự án duyệt 26/11/2026). */
+const SUNDAY_HATCH = 'bg-weekend-hatch';
 const SUNDAY_INDEX = 6;
 const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-40 md:min-w-40 md:max-w-40 xl:w-48 xl:min-w-48 xl:max-w-48 bg-surface-raised';
 const COL2 = 'max-xl:hidden xl:sticky xl:left-48 xl:w-28 xl:min-w-28 xl:max-w-28 bg-surface-raised';
@@ -741,7 +741,7 @@ export function DeliveryPlanPage() {
                     <th
                       key={d}
                       aria-current={d === today ? 'date' : undefined}
-                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right ${d === today ? 'border-b-2 border-b-primary font-bold text-primary' : 'font-semibold text-fg'}`}
+                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right ${i === SUNDAY_INDEX && d !== today ? SUNDAY_HATCH : ''} ${d === today ? 'border-b-2 border-b-primary font-bold text-primary' : 'font-semibold text-fg'}`}
                     >
                       {dp.days[i]}
                       <span className={`block text-xs ${d === today ? 'font-semibold' : 'font-normal text-fg-muted'}`}>{fmt.date(d, timeZone).slice(0, 5)}</span>

@@ -127,6 +127,8 @@ describe('brand.css: mã màu chỉ ở một file (AC-ALL-06.3)', () => {
   const GLOW_DECLARATION = /--page-glow:\s*radial-gradient\([^;]*;/g;
   // Ngoại lệ thứ hai (25/11/2026, chủ dự án duyệt A4, AC-ALL-01.7): nền nửa trái màn Đăng nhập `--login-hero`, đúng MỘT khai báo linear-gradient.
   const HERO_DECLARATION = /--login-hero:\s*linear-gradient\([^;]*;/g;
+  // Ngoại lệ thứ ba (26/11/2026, chủ dự án duyệt, AC-DEL-03.16): gạch chéo cột Chủ nhật `--weekend-hatch`, đúng MỘT khai báo repeating-linear-gradient.
+  const WEEKEND_DECLARATION = /--weekend-hatch:\s*repeating-linear-gradient\([^;]*;/g;
   it('AC-ALL-06.1: không gradient (CSS lẫn lớp Tailwind) ở client, trừ quầng sáng nền --page-glow (AC-ALL-06.27)', () => {
     const GRADIENT = /gradient|\bbg-(?:linear|radial|conic)-/i;
     expect(GRADIENT.test('bg-gradient-to-r')).toBe(true);
@@ -134,7 +136,7 @@ describe('brand.css: mã màu chỉ ở một file (AC-ALL-06.3)', () => {
     expect(GRADIENT.test('bg-linear-to-r')).toBe(true); // Tailwind 4 đặt tên gradient là bg-linear-*, bg-radial-*, bg-conic-*
     expect(GRADIENT.test('bg-primary text-fg')).toBe(false);
     const offenders = scannedFiles()
-      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8')).replace(GLOW_DECLARATION, '').replace(HERO_DECLARATION, '')))
+      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8')).replace(GLOW_DECLARATION, '').replace(HERO_DECLARATION, '').replace(WEEKEND_DECLARATION, '')))
       .map(rel);
     expect(offenders).toEqual([]);
     // Ngoại lệ chỉ đúng hai khai báo (sáng, tối), mỗi bản là radial-gradient của MỘT màu primary pha trong suốt, tối đa 15%.
@@ -149,6 +151,11 @@ describe('brand.css: mã màu chỉ ở một file (AC-ALL-06.3)', () => {
     const heroes = stripComments(brandRaw).match(HERO_DECLARATION) ?? [];
     expect(heroes.length).toBe(1);
     expect(heroes[0].replace(/var\(--(?:brand-blue|brand-red|ink)\)/g, '')).not.toMatch(/#|\brgb|\bhsl|var\(/);
+    // AC-DEL-03.16: gạch chéo Chủ nhật đúng một khai báo, chỉ pha từ --fg và transparent, tối đa 10%.
+    const hatches = stripComments(brandRaw).match(WEEKEND_DECLARATION) ?? [];
+    expect(hatches.length).toBe(1);
+    expect(hatches[0]).toMatch(/color-mix\(in srgb, var\(--fg\) (?:\d|10)%, transparent\)/);
+    expect(hatches[0].replace(/var\(--fg\)/g, '')).not.toMatch(/#|\brgb|\bhsl|var\(/);
   });
 });
 
