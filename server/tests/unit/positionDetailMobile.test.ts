@@ -142,7 +142,7 @@ describe('AC-POS-01.33: khung ngắn lại dưới 640 px (số đo ở mô tả
   it('ô số chính, biểu đồ dự phóng gọn hơn dưới 640 px; bảng dự phóng vẫn đóng mặc định', () => {
     expect(body).toContain("'gap-0 p-1.5 sm:gap-0.5 sm:p-2'");
     expect(body).toContain("drawer ? 'gap-1.5 sm:gap-2' : 'gap-2'");
-    expect(projection).toContain("compact ? 'h-24 w-full sm:h-28' : 'h-36 w-full'");
+    expect(read('reports/charts/ProjectionChart.tsx')).toContain('height: compact ? 160 : 240'); // AC-POS-01.67: biểu đồ Recharts thay SVG tay, 160 px ở khung trượt
     expect(projection).toContain('const [tableOpen, setTableOpen] = useState(false)');
   });
 });

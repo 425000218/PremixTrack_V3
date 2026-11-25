@@ -265,7 +265,22 @@ export const vi = {
     note: (safetyKg: string) =>
       `Chỉ để xem, không dùng xếp mức. Tầng 1 "đã lên lịch": kế hoạch giao + TO đi đường. Tầng 2 "theo đề xuất": thêm các lần giao đề xuất từ PO còn lại. Mức an toàn ${safetyKg} kg.`,
     belowSafety: 'Tồn khả dụng đã dưới mức an toàn tại ngày chốt: mốc cần hàng về trước là ngày chốt.',
-    chartLabel: 'Đường tồn dự phóng 28 ngày: đã lên lịch, theo đề xuất, mức an toàn',
+    // AC-POS-01.67, .68: biểu đồ đường tồn dự phóng (chỉ vẽ số server trả, G3).
+    chart: {
+      scheduled: 'Đã lên lịch',
+      suggested: 'Theo đề xuất',
+      safety: (kg: string) => `Mức an toàn ${kg} kg`,
+      loading: 'Đang vẽ biểu đồ…',
+      state: { OK: 'đủ', BELOW_SAFETY: 'dưới mức an toàn', NEGATIVE: 'tồn âm' } as Record<'OK' | 'BELOW_SAFETY' | 'NEGATIVE', string>,
+      stockLine: (kg: string, state: string) => `${kg} kg (${state})`,
+      eventPlanned: (kg: string) => `Kế hoạch giao về: +${kg} kg`,
+      eventInTransit: (kg: string) => `TO đi đường đến: +${kg} kg`,
+      eventSuggested: (kg: string) => `Lần giao đề xuất: +${kg} kg`,
+      alt: (p: { days: number; from: string; to: string; negative1: number; below1: number; negative2: number; below2: number; lowest: { date: string; kg: string } | null; safety: string | null }) =>
+        `Biểu đồ đường tồn dự phóng ${p.days} ngày, từ ${p.from} đến ${p.to}, hai đường: đã lên lịch và theo đề xuất${p.safety ? `, mức an toàn ${p.safety} kg` : ''}. ` +
+        `Đã lên lịch: ${p.negative1} ngày tồn âm, ${p.below1} ngày dưới mức an toàn${p.lowest ? `, thấp nhất ${p.lowest.kg} kg ngày ${p.lowest.date}` : ''}. ` +
+        `Theo đề xuất: ${p.negative2} ngày tồn âm, ${p.below2} ngày dưới mức an toàn. Dùng phím mũi tên để xem từng ngày.`,
+    },
     neverWithin: 'Không chạm trong 28 ngày',
     stockout1: 'Hết hàng (đã lên lịch)',
     needBy1: 'Cần hàng về trước (đã lên lịch)',
@@ -613,7 +628,22 @@ export const en: typeof vi = {
     note: (safetyKg: string) =>
       `View only, not used for levels. Tier 1 "scheduled": delivery plan + TOs in transit. Tier 2 "suggested": adds suggested deliveries from the remaining POs. Safety level ${safetyKg} kg.`,
     belowSafety: 'Available stock is already below the safety level on the snapshot date: the need-by date is the snapshot date.',
-    chartLabel: '28-day projected stock line: scheduled, suggested, safety level',
+    // AC-POS-01.67, .68: projected stock line chart (draws server values only, G3).
+    chart: {
+      scheduled: 'Scheduled',
+      suggested: 'Suggested',
+      safety: (kg: string) => `Safety level ${kg} kg`,
+      loading: 'Drawing chart…',
+      state: { OK: 'ok', BELOW_SAFETY: 'below safety level', NEGATIVE: 'negative stock' } as Record<'OK' | 'BELOW_SAFETY' | 'NEGATIVE', string>,
+      stockLine: (kg: string, state: string) => `${kg} kg (${state})`,
+      eventPlanned: (kg: string) => `Planned delivery arrives: +${kg} kg`,
+      eventInTransit: (kg: string) => `Transfer order arrives: +${kg} kg`,
+      eventSuggested: (kg: string) => `Suggested delivery: +${kg} kg`,
+      alt: (p: { days: number; from: string; to: string; negative1: number; below1: number; negative2: number; below2: number; lowest: { date: string; kg: string } | null; safety: string | null }) =>
+        `${p.days}-day projected stock line chart, ${p.from} to ${p.to}, two lines: scheduled and suggested${p.safety ? `, safety level ${p.safety} kg` : ''}. ` +
+        `Scheduled: ${p.negative1} days of negative stock, ${p.below1} days below safety level${p.lowest ? `, lowest ${p.lowest.kg} kg on ${p.lowest.date}` : ''}. ` +
+        `Suggested: ${p.negative2} days of negative stock, ${p.below2} days below safety level. Use the arrow keys to read each day.`,
+    },
     neverWithin: 'Not reached within 28 days',
     stockout1: 'Stockout (scheduled)',
     needBy1: 'Needed by (scheduled)',

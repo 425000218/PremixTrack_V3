@@ -1,6 +1,6 @@
 // Dự phóng tồn 28 ngày của một cặp (F04c, BR-34, BR-34a; AC-POS-01.3, AC-LOC-01.1): hai tầng, "đã lên lịch" (kế hoạch giao + TO đi đường)
 // và "theo đề xuất" (thêm các lần giao đề xuất BR-36). Mọi số do server tính ở domain (G3); đây chỉ hiển thị, không dùng xếp mức (BR-10).
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { projectionEventIndexes } from './detailLogic';
@@ -13,29 +13,8 @@ const STATE_CLASS: Record<ProjectionCellState, string> = {
   NEGATIVE: 'font-semibold text-danger',
 };
 
-const W = 640;
-const H = 140;
-const PAD = 8;
-
-/** Đường tồn hai tầng + đường mức an toàn; trục dọc tự co theo số lớn nhất / nhỏ nhất. */
-function Chart({ projection, label, compact }: { projection: Projection; label: string; compact: boolean }) {
-  const { days, safetyKg } = projection;
-  const all = [...days.flatMap((d) => [d.stock1Kg, d.stock2Kg]), safetyKg, 0];
-  const max = Math.max(...all);
-  const min = Math.min(...all);
-  const span = max - min || 1;
-  const x = (i: number) => PAD + (i * (W - 2 * PAD)) / (days.length - 1);
-  const y = (v: number) => H - PAD - ((v - min) * (H - 2 * PAD)) / span;
-  const line = (pick: (d: (typeof days)[number]) => number) => days.map((d, i) => `${x(i).toFixed(1)},${y(pick(d)).toFixed(1)}`).join(' ');
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={compact ? 'h-24 w-full sm:h-28' : 'h-36 w-full'} role="img" aria-label={label}>
-      <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} className="stroke-line-strong" />
-      <line x1={PAD} x2={W - PAD} y1={y(safetyKg)} y2={y(safetyKg)} strokeDasharray="4 3" className="stroke-warning" />
-      <polyline points={line((d) => d.stock1Kg)} fill="none" strokeWidth="2" className="stroke-primary" />
-      <polyline points={line((d) => d.stock2Kg)} fill="none" strokeWidth="2" strokeDasharray="6 3" className="stroke-success" />
-    </svg>
-  );
-}
+// Biểu đồ Recharts tải riêng (React.lazy) để Recharts không nằm trong gói của trang Vị thế (AC-POS-01.67).
+const ProjectionChart = lazy(() => import('../reports/charts/ProjectionChart'));
 
 /** Mốc: dưới 640 px một dòng "nhãn … giá trị" (AC-POS-01.33), từ 640 px nhãn trên giá trị dưới như cũ. */
 function Milestone({ label, value, hint }: { label: string; value: string; hint?: string | null }) {
@@ -84,18 +63,10 @@ export function ProjectionSection({ projection, compact = false }: { projection:
         <Milestone label={pj.orderBy} value={tier2.orderByDate ? date(tier2.orderByDate) : t.position.dash} hint={tier2.orderByMissing ? pj.missing[tier2.orderByMissing] : null} />
         <Milestone label={pj.shortage} value={tier2.sourceShortage ? pj.shortageValue(date(tier2.sourceShortage.fromDate), kg(tier2.sourceShortage.kg)) : pj.shortageNone} />
       </dl>
-      <Chart projection={projection} label={pj.chartLabel} compact={compact} />
-      <p className="flex flex-wrap gap-x-4 text-xs text-fg-muted">
-        <span>
-          <span className="text-primary">━</span> {pj.legendScheduled}
-        </span>
-        <span>
-          <span className="text-success">┅</span> {pj.legendSuggested}
-        </span>
-        <span>
-          <span className="text-warning">┅</span> {pj.legendSafety}
-        </span>
-      </p>
+      {/* AC-POS-01.67, .68: biểu đồ đường 28 ngày phía trên bảng; cao 240 px ở trang, 160 px ở ngăn kéo; chú giải nằm trong biểu đồ. */}
+      <Suspense fallback={<div className="text-xs text-fg-muted" style={{ height: compact ? 160 : 240 }}>{pj.chart.loading}</div>}>
+        <ProjectionChart projection={projection} compact={compact} />
+      </Suspense>
       {projection.deliveries.length > 0 && (
         <div>
           <h3 className="mb-1 text-sm font-medium">{pj.deliveries(projection.deliveries.length)}</h3>
