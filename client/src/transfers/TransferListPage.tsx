@@ -18,7 +18,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { TransferRequestsTab } from './TransferRequestsTab';
 import { searchFromUrl } from '../position/pairLinks';
-import { canViewTransferRequests, tabFromUrl, type TransferTab } from './transferRequestLogic';
+import { canViewTransferRequests, defaultInTransitOnly, tabFromUrl, type TransferTab } from './transferRequestLogic';
 
 const STATUS_CLASS: Record<LineDisplayStatus, string> = {
   NOT_SHIPPED: 'border border-line-strong bg-surface-muted text-fg',
@@ -63,7 +63,7 @@ function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
   const { user } = useAuth();
   const date = (iso: string | null) => fmt.date(iso, user?.timeZone ?? '');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', search: initialSearch });
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS, inTransitOnly: defaultInTransitOnly(initialSearch) }));
   const [factories, setFactories] = useState<Factory[]>([]);
   const [rows, setRows] = useState<TransferLine[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);

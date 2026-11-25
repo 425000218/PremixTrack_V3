@@ -931,10 +931,26 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(list).toContain('toolbarCard');
     expect(list).toContain('columnsId="transfers"');
     expect(list).toContain('<MaterialCell');
-    expect(list, 'ô "Chỉ đang đi đường" (false) không được đếm là bộ lọc').toContain("inTransitOnly: filters.inTransitOnly ? 'true' : ''");
+    expect(list, 'ô "Chỉ đang đi đường": bỏ tick (false) không đếm, tick thì đếm 1 (AC-LOC-04.5)').toContain("inTransitOnly: filters.inTransitOnly ? 'true' : ''");
     for (const k of ['transferNumber', 'materialCode', 'fromFactoryCode', 'toFactoryCode', 'shippedDate', 'receivedDate', 'shippedQtyKg', 'receivedQtyKg']) expect(list, k).toContain("sortKey: '" + k + "'");
     expect(read('transfers/TransferDetailPage.tsx')).toContain('<MaterialCell');
     for (const f of ['i18n/messages/blocks.ts', 'i18n/messages/transfers.ts']) expect(read(f).match(/route:|materialNameShort:/g)?.length, f + ' có chữ vi và en').toBeGreaterThanOrEqual(2);
+  });
+
+  it('AC-LOC-04.5: tab Danh sách TO mở ra tick sẵn "Chỉ đang đi đường"; mở kèm từ khóa trên URL thì không tick; tick vẫn đếm là 1 bộ lọc', async () => {
+    const { defaultInTransitOnly } = await load<{ defaultInTransitOnly: (s: string) => boolean }>('transfers/transferRequestLogic.ts');
+    expect(defaultInTransitOnly(''), 'mở bình thường → tick').toBe(true);
+    expect(defaultInTransitOnly('   '), 'chỉ khoảng trắng coi như không có từ khóa').toBe(true);
+    expect(defaultInTransitOnly('2300138'), 'từ "Xem tất cả TO" ở chi tiết cặp → không tick').toBe(false);
+    expect(defaultInTransitOnly('HQ/TO/00096624'), 'tìm số TO → không tick').toBe(false);
+    const list = read('transfers/TransferListPage.tsx');
+    expect(list, 'bộ lọc khởi tạo lấy ô đi đường từ từ khóa URL').toContain('useState<Filters>(() => ({ ...NO_FILTERS, inTransitOnly: defaultInTransitOnly(initialSearch) }))');
+    expect(list, 'tab dựng lại khi từ khóa URL đổi nên giá trị khởi tạo luôn đúng').toContain('<TransferOrdersTab key={urlSearch} initialSearch={urlSearch} />');
+    const { countActiveFilters } = await load<{ countActiveFilters: (f: object) => number }>('ui/filterCount.ts');
+    const none = { status: '', fromFactoryId: '', toFactoryId: '', shippedFrom: '', shippedTo: '' };
+    expect(countActiveFilters({ ...none, inTransitOnly: 'true' }), 'mặc định tick → "Bộ lọc (1)", màn hẹp vẫn biết danh sách đang bị giới hạn').toBe(1);
+    expect(countActiveFilters({ ...none, inTransitOnly: '' }), 'bỏ tick → 0').toBe(0);
+    expect(list, 'bảng rỗng khi đang tick báo "không khớp bộ lọc", không báo chưa nạp dữ liệu').toContain("Object.values(filters).some((v) => v !== '' && v !== false)");
   });
 
   it('AC-SUP-06.8: Kế hoạch giao dùng FilterCard (tuần luôn hiện, nút hành động luôn hiện, lọc gập ở màn hẹp), ô NL hiện đủ tên (2 dòng + tooltip), hành vi Q-062 giữ nguyên', () => {
