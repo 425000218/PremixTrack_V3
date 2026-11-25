@@ -293,3 +293,29 @@ describe('AC-DEL-03.3: trạng thái chuyến chỉ qua tripStatus (G3)', () => 
     for (const f of files) expect(read(f), f).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
   });
 });
+
+describe('AC-DEL-03.15 → .16: thanh lưu nổi, cột Chủ nhật và hôm nay của lưới tuần (client)', () => {
+  const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
+  const code = page.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  it('AC-DEL-03.15: thanh nổi chỉ hiện khi có quyền sửa, có ô đổi, không ở chế độ Tháng; báo số ô bằng role="status"', () => {
+    expect(code).toMatch(/editable && mode !== 'month' && dirty && \(\s*<div className="pointer-events-none sticky bottom-3 z-30/);
+    expect(code).toMatch(/role="status"\s+aria-live="polite"\s+aria-label=\{dp\.floatBar\.label\}/);
+    expect(code).toMatch(/dp\.floatBar\.count\(fmt\.int\(changed\)\)/);
+  });
+  it('AC-DEL-03.15: Lưu gọi đúng save(); Hoàn tác đi qua guard + tải lại lưới hiện có (không hàm bỏ thay đổi thứ hai)', () => {
+    expect(code).toMatch(/<Button variant="primary" className="min-h-10" disabled=\{saving\} onClick=\{\(\) => void save\(\)\}>/);
+    expect(code).toMatch(/onClick=\{\(\) => guard\(\(\) => setReloadKey\(\(k\) => k \+ 1\)\)\}/);
+    expect((code.match(/async function save\(/g) ?? []).length).toBe(1);
+  });
+  it('AC-DEL-03.16: Chủ nhật nền token surface-muted (không gradient, AC-ALL-06.1); hôm nay lấy từ todayIn(timeZone), không giờ máy khách (G9)', () => {
+    expect(code).toMatch(/SUNDAY_HATCH = 'bg-surface-muted'/);
+    expect(code).toMatch(/const SUNDAY_INDEX = 6/);
+    expect(code).toMatch(/const today = todayIn\(timeZone\)/);
+    expect(code).not.toMatch(/getDay\(\)/);
+    expect(code).toMatch(/d === today \? 'border-b-2 border-b-primary font-bold text-primary'/);
+  });
+  it('AC-DEL-03.16: có bản VI và EN cho chữ thanh nổi', () => {
+    const m = fs.readFileSync(path.resolve(__dirname, '../../../client/src/i18n/messages/deliveryPlans.ts'), 'utf8');
+    expect((m.match(/floatBar:/g) ?? []).length).toBe(2);
+  });
+});

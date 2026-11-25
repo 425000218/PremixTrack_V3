@@ -66,6 +66,9 @@ function fromServer(line: PlanLine, i: number): DraftLine {
 //   Xóa không dính, nằm cuối hàng và cuộn cùng. Khung cuộn hẹp (375px: 326px; 768px: ≈ 460px; 1024px có thanh bên mở: ≈ 700px) nên
 //   vẫn thấy ≥ 2 / 3 / 4 ô ngày không cuộn;
 // - xl+ (≥1280px): COL1 192px + COL2 112px = 304px đều dính, vẫn đủ chỗ cho 7 ô ngày + Tổng + Xóa trong 976px (test AC-SUP-06.7).
+/** Cột Chủ nhật của lưới tuần (AC-DEL-03.16): nền xám nhạt token `surface-muted` (cùng cách thẻ Chủ nhật của chế độ Tuần). Gạch chéo bị AC-ALL-06.1 cấm gradient nên chưa làm (xem mô tả PR). */
+const SUNDAY_HATCH = 'bg-surface-muted';
+const SUNDAY_INDEX = 6;
 const COL1 = 'sticky left-0 z-[1] w-36 min-w-36 max-w-36 md:w-40 md:min-w-40 md:max-w-40 xl:w-48 xl:min-w-48 xl:max-w-48 bg-surface-raised';
 const COL2 = 'max-xl:hidden xl:sticky xl:left-48 xl:w-28 xl:min-w-28 xl:max-w-28 bg-surface-raised';
 // Cột hành động (Xóa) chỉ dính phải từ xl: dưới 1280px nó nằm cuối hàng và cuộn cùng, vì dính phải sẽ đè ô ngày (đo 375, 768, 1024px).
@@ -738,13 +741,16 @@ export function DeliveryPlanPage() {
                     <th
                       key={d}
                       aria-current={d === today ? 'date' : undefined}
-                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold ${d === today ? 'border-b-2 border-b-primary' : ''}`}
+                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right ${d === today ? 'border-b-2 border-b-primary font-bold text-primary' : 'font-semibold text-fg'}`}
                     >
                       {dp.days[i]}
-                      <span className="block text-xs font-normal text-fg-muted">
-                        {fmt.date(d, timeZone).slice(0, 5)}
-                        {d === today && <span className="sr-only"> ({dp.grid.todayAria})</span>}
-                      </span>
+                      <span className={`block text-xs ${d === today ? 'font-semibold' : 'font-normal text-fg-muted'}`}>{fmt.date(d, timeZone).slice(0, 5)}</span>
+                      {d === today && (
+                        <span className="block text-[10px] font-bold uppercase tracking-wide" aria-hidden="true">
+                          ● {dp.calendar.today}
+                        </span>
+                      )}
+                      {d === today && <span className="sr-only"> ({dp.grid.todayAria})</span>}
                     </th>
                   ))}
                   <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold">{dp.grid.total}</th>
@@ -793,6 +799,26 @@ export function DeliveryPlanPage() {
           </div>
         )}
       </Card>
+
+      {/* Thanh lưu nổi (AC-DEL-03.15): hiện khi có ô đổi chưa lưu; gọi đúng save() và guard(tải lại lưới) như nút Lưu và "Tải lại lưới". Bọc h-0 + sticky để không chiếm chỗ bố cục. */}
+      {editable && mode !== 'month' && dirty && (
+        <div className="pointer-events-none sticky bottom-3 z-30 h-0 overflow-visible">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label={dp.floatBar.label}
+            className="pointer-events-auto absolute bottom-0 left-1/2 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded border border-line-strong bg-fg px-3 py-2 text-sm text-surface shadow-card"
+          >
+            <span className="font-semibold tabular-nums">{dp.floatBar.count(fmt.int(changed))}</span>
+            <Button className="min-h-10" disabled={saving} title={dp.floatBar.undoTitle} onClick={() => guard(() => setReloadKey((k) => k + 1))}>
+              {dp.floatBar.undo}
+            </Button>
+            <Button variant="primary" className="min-h-10" disabled={saving} onClick={() => void save()}>
+              {saving ? dp.saving : dp.save}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {openTrip && week && (
         <TripDialog
@@ -861,7 +887,7 @@ function PlanRows({
   const draftEdge = line.draft ? 'border-l-4 border-l-highlight' : 'border-l-4 border-l-transparent';
   // Dòng được tô: ô dính trái phải đặc (đè nội dung cuộn bên dưới) nên dùng màu nền đặc của theme + vạch vàng; các ô còn lại phủ nhẹ màu nhấn.
   const mark = highlighted ? 'bg-primary-tint! border-l-highlight!' : '';
-  const todayCol = (d: number) => (d === todayIndex ? 'bg-primary-tint' : '');
+  const todayCol = (d: number) => (d === todayIndex ? 'bg-primary-tint' : d === SUNDAY_INDEX ? SUNDAY_HATCH : '');
   return (
     <>
       <tr className={`group ${highlighted ? 'bg-highlight/20' : ''}`} data-line-key={line.key}>
