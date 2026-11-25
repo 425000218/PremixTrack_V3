@@ -11,6 +11,7 @@ interface Spec {
   locked?: boolean;
   minor?: boolean;
   defaultHidden?: boolean;
+  dynamic?: boolean;
 }
 interface Prefs {
   order: string[];
@@ -337,5 +338,56 @@ describe('AC-POS-01.46: bộ Gọn tự chỉnh', () => {
     const dirty = m.sanitizePrefs({ ...d(), compact: ['soh', 'soh', 'level', 'factory', 'la', 5] }, SPECS);
     expect(dirty.compact).toEqual(['soh']);
     expect(m.isCustomized(p, SPECS)).toBe(true);
+  });
+});
+
+// R4 Biến động dự báo (fix/r4-cot-ngay-prefs, 25/11/2026): cột ngày nạp có khóa động `date:*` không được lưu, không đổi chỗ riêng.
+describe('AC-RPT-04.1 (cột động): cột ngày nạp luôn một khối cũ → mới giữa "Nhà máy" và "Biến động", lựa chọn cũ không đè', () => {
+  const datesOldToNew = (dates: string[]): Spec[] => dates.map((d) => ({ key: `date:${d}`, dynamic: true }));
+  const specsOf = (dates: string[]): Spec[] => [
+    { key: 'material' }, { key: 'group' }, { key: 'factory' }, ...datesOldToNew(dates), { key: 'trend' }, { key: 'comparePct' }, { key: 'diffKg' },
+  ];
+  const KEY = 'premixtrack_cols:u85:reports-forecast-changes';
+  // Lựa chọn đã lưu trên production trước bản sửa: các khóa date theo thứ tự cũ (mới → cũ) và cột "Nhóm" ẩn.
+  const stored = JSON.stringify({ v: 2, order: ['material', 'group', 'factory', 'date:2026-11-06', 'date:2026-10-30', 'trend', 'comparePct', 'diffKg'], hidden: ['group'] });
+
+  it('AC-RPT-04.1: prefs cũ có date:* xếp mới → cũ vẫn hiển thị cũ → mới; tùy chọn khác (ẩn "Nhóm") được giữ', () => {
+    const specs = specsOf(['2026-10-30', '2026-11-06']); // khai báo cũ → mới
+    const { store } = memoryStore({ [KEY]: stored });
+    const prefs = m.readPrefs(store, KEY, specs);
+    expect(prefs.order.some((k) => k.startsWith('date:'))).toBe(false);
+    expect(prefs.hidden).toEqual(['group']);
+    expect(keysOf(m.applyPrefs(specs, prefs))).toEqual(['material', 'factory', 'date:2026-10-30', 'date:2026-11-06', 'trend', 'comparePct', 'diffKg']);
+  });
+
+  it('AC-RPT-04.1: thêm một lần nạp mới thì cột mới nằm ngay trước "Biến động", không bị đưa về cuối sau "Chênh"', () => {
+    const { store } = memoryStore({ [KEY]: stored });
+    const specs = specsOf(['2026-10-30', '2026-11-06', '2026-11-13']);
+    const cols = keysOf(m.applyPrefs(specs, m.readPrefs(store, KEY, specs)));
+    expect(cols).toEqual(['material', 'factory', 'date:2026-10-30', 'date:2026-11-06', 'date:2026-11-13', 'trend', 'comparePct', 'diffKg']);
+  });
+
+  it('AC-RPT-04.1: cột động không lưu, không ẩn, không kéo: ghi rồi đọc lại không có date:*; setVisible, moveColumn, dropColumn không đụng', () => {
+    const specs = specsOf(['2026-10-30', '2026-11-06']);
+    const p = m.defaultPrefs(specs);
+    expect(p.order).toEqual(['material', 'group', 'factory', 'trend', 'comparePct', 'diffKg']);
+    expect(m.setVisible(p, specs, 'date:2026-11-06', false)).toEqual(p);
+    expect(m.moveColumn(p, specs, 'date:2026-11-06', -1)).toEqual(p);
+    expect(m.dropColumn(p, specs, 'date:2026-11-06', 'material')).toEqual(p);
+    const { store, data } = memoryStore();
+    m.writePrefs(store, KEY, m.sanitizePrefs({ ...p, hidden: ['date:2026-11-06', 'trend'] }, specs));
+    expect(data.get(KEY)).not.toContain('date:');
+  });
+
+  it('AC-RPT-04.1: người dùng vẫn đổi thứ tự, ẩn cột tĩnh được; khối ngày đứng ngay trước cột tĩnh khai báo sau nó (hoặc cuối bảng khi cột đó ẩn)', () => {
+    const specs = specsOf(['2026-10-30', '2026-11-06']);
+    const moved = m.moveColumn(m.defaultPrefs(specs), specs, 'trend', -1); // Biến động lên trước Nhà máy
+    expect(keysOf(m.applyPrefs(specs, moved))).toEqual(['material', 'group', 'date:2026-10-30', 'date:2026-11-06', 'trend', 'factory', 'comparePct', 'diffKg']);
+    const hiddenTrend = m.setVisible(m.defaultPrefs(specs), specs, 'trend', false);
+    expect(keysOf(m.applyPrefs(specs, hiddenTrend))).toEqual(['material', 'group', 'factory', 'comparePct', 'diffKg', 'date:2026-10-30', 'date:2026-11-06']);
+  });
+
+  it('bảng không có cột động (Vị thế…) không đổi: kết quả applyPrefs giống trước', () => {
+    expect(keysOf(m.applyPrefs(SPECS, m.defaultPrefs(SPECS)))).toEqual(['factory', 'material', 'name', 'level', 'doi', 'soh', 'blocked', 'flags']);
   });
 });

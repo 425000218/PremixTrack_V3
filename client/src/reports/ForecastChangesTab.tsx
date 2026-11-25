@@ -200,6 +200,7 @@ export function ForecastChangesTab() {
     // Cột ngày xếp cũ → mới từ trái sang phải (bản mới nhất sát cột "Biến động"); `i` vẫn là chỉ số trong `cells` (mới nhất trước).
     ...columnDates.map<Column<TableRow>>(({ date, i }) => ({
       key: `date:${date}`,
+      dynamic: true, // khóa đổi theo lần nạp: không lưu thứ tự, không vào bộ chọn cột (ui/columns/columnPrefs.ts)
       label: dateLabel(date),
       label2: m.col.dateKg(m.versions.monthTag(monthOf(date))),
       sortKey: `date:${date}`,

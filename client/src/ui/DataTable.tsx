@@ -149,7 +149,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   }
 
   const totalPages = meta?.totalPages ?? 0;
-  const pickerProps = { columns: props.columns.map((c) => (c.label2 ? { ...c, label: `${c.label} ${c.label2}` } : c)), prefs: colPrefs.prefs, onChange: colPrefs.update, onReset: colPrefs.reset, placement: props.toolbarCard ? ('up' as const) : ('down' as const) };
+  const pickerProps = { columns: props.columns.filter((c) => !c.dynamic).map((c) => (c.label2 ? { ...c, label: `${c.label} ${c.label2}` } : c)), prefs: colPrefs.prefs, onChange: colPrefs.update, onReset: colPrefs.reset, placement: props.toolbarCard ? ('up' as const) : ('down' as const) };
   const searchBox = (
     <label className={`flex flex-1 flex-col gap-1 text-sm ${props.toolbarCard ? 'min-w-40' : 'min-w-48'}`}>
       {t.common.table.search}
