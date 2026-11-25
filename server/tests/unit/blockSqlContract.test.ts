@@ -98,6 +98,37 @@ describe('usp_Block_List khớp repository (AC-LOC-02, AC-VIE-03.1)', () => {
   });
 });
 
+describe('usp_Block_Summary khớp repository (AC-LOC-02.9, .10)', () => {
+  const summary = read('block/usp_Block_Summary.sql');
+
+  it('khai báo tham số đúng như repository truyền; không có tham số trạng thái hay phân trang', async () => {
+    const declared = declaredParams(summary, 'usp_Block_Summary');
+    expect(declared).toEqual([['Search', 'NVARCHAR'], ['FactoryID', 'INT'], ['MaterialID', 'INT'], ['OnlyUserID', 'INT']]);
+    const calls: Call[] = [];
+    const fake = {
+      async query(procedure: string, params: ProcParams) {
+        calls.push({ procedure, params });
+        return [{ ActiveCount: 3, ActiveKg: '10300', ReleasedCount: 1 }];
+      },
+    } as unknown as ProcedureService;
+    expect(await new SqlBlockRepository(fake).summary({ search: 'vit', factoryId: 4, onlyUserId: 9 })).toEqual({ activeCount: 3, activeKg: 10_300, releasedCount: 1 });
+    expect(calls[0].procedure).toBe('usp_Block_Summary');
+    expect(Object.keys(calls[0].params)).toEqual(declared.map((d) => d[0]));
+    expect(calls[0].params).toMatchObject({ Search: { value: 'vit' }, FactoryID: { value: 4 }, MaterialID: { value: null }, OnlyUserID: { value: 9 } });
+  });
+
+  it('đang khóa suy ra từ EndDate như usp_Block_List, phạm vi nhà máy theo mẫu cũ, chỉ đọc, có TRY/CATCH (G3, G5)', () => {
+    const code = noComments(summary);
+    expect(code).toMatch(/b\.EndDate IS NULL/);
+    expect(code).toMatch(/b\.EndDate IS NOT NULL/);
+    expect(code).toMatch(/sys_User_Factory uf[\s\S]*uf\.FactoryID = b\.FactoryID/);
+    expect(code).not.toMatch(/@Status/);
+    expect(code).not.toMatch(/\b(UPDATE|DELETE|MERGE|TRUNCATE|INSERT)\b/i);
+    expect(code).not.toMatch(/\bSohQtyKg\b/);
+    expect(code).toMatch(/BEGIN TRY[\s\S]*BEGIN CATCH[\s\S]*THROW;/i);
+  });
+});
+
 describe('usp_Block_Create khớp repository (AC-LOC-02.1, AC-LOC-02.3; BR-28a, BR-53)', () => {
   it('khai báo tham số đúng như repository truyền, kg là DECIMAL(18,0), ngày là DATE', async () => {
     const declared = declaredParams(create, 'usp_Block_Create');

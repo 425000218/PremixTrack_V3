@@ -40,6 +40,15 @@ export interface BlockListFilter {
   limit: number | null;
 }
 
+/** Tóm tắt cho 3 thẻ (usp_Block_Summary): số thô, cùng bộ lọc với danh sách nhưng không có trạng thái. */
+export interface BlockSummary {
+  activeCount: number;
+  activeKg: number;
+  releasedCount: number;
+}
+
+export type BlockSummaryFilter = Pick<BlockListFilter, 'search' | 'factoryId' | 'materialId' | 'onlyUserId'>;
+
 export interface NewBlockRecord {
   factoryId: number;
   materialId: number;
@@ -51,6 +60,8 @@ export interface NewBlockRecord {
 export interface BlockRepository {
   /** usp_Block_List. */
   list(filter: BlockListFilter): Promise<{ items: BlockRecord[]; totalItems: number }>;
+  /** usp_Block_Summary. */
+  summary(filter: BlockSummaryFilter): Promise<BlockSummary>;
   /** usp_Block_List với một BlockID; null khi không có. */
   findById(blockId: number): Promise<BlockRecord | null>;
   /** usp_Block_Create: kiểm BR-28a, ghi lệnh và nhật ký cùng transaction; trả BlockID. SP ném 50400 khi vượt SOH. */

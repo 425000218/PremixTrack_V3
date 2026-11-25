@@ -14,7 +14,8 @@ import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { countActiveFilters } from '../ui/filterCount';
 import { MATERIAL_CELL_WIDTH, MaterialCell } from '../ui/MaterialCell';
 import { CreateBlockDialog, ReleaseBlockDialog } from './BlockDialogs';
-import { listBlocks, type Block } from './blocksApi';
+import { getBlockSummary, listBlocks, type Block, type BlockSummary as BlockSummaryData } from './blocksApi';
+import { BlockStatusChips, BlockSummaryCards } from './BlockSummary';
 import { Button } from '../ui/Button';
 
 const STATUS_CLASS = {
@@ -46,6 +47,36 @@ export function BlocksPage() {
   const [optionsError, setOptionsError] = useState(false); // RS-14
 
   const queryString = useMemo(() => toQueryString(query, { factoryId, status }), [query, factoryId, status]);
+  // Ba thẻ theo nhà máy + tìm kiếm, KHÔNG theo trạng thái hay trang: bấm chip không làm số thẻ nhảy (AC-LOC-02.9).
+  const summaryQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    if (query.search.trim()) params.set('search', query.search.trim());
+    if (factoryId) params.set('factoryId', factoryId);
+    return params.toString();
+  }, [query.search, factoryId]);
+  const [summary, setSummary] = useState<BlockSummaryData | null>(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+
+  const changeStatus = (next: string) => {
+    setStatus(next);
+    setQuery((q) => ({ ...q, page: 1 }));
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getBlockSummary(summaryQuery, controller.signal)
+      .then((s) => {
+        setSummary(s);
+        setSummaryFailed(false);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        if (err instanceof ApiError && err.status === 401) return;
+        setSummary(null);
+        setSummaryFailed(true);
+      });
+    return () => controller.abort();
+  }, [summaryQuery, reloadKey]);
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => (setFactories([]), setOptionsError(true)));
@@ -136,22 +167,7 @@ export function BlocksPage() {
           </Select>
         )}
       </Field>
-      <Field label={t.blocks.filter.status} className="sm:w-32">
-        {(c) => (
-          <Select
-            {...c}
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setQuery((q) => ({ ...q, page: 1 }));
-            }}
-          >
-            <option value="">{t.blocks.all}</option>
-            <option value="ACTIVE">{t.blocks.status.ACTIVE}</option>
-            <option value="RELEASED">{t.blocks.status.RELEASED}</option>
-          </Select>
-        )}
-      </Field>
+      <BlockStatusChips status={status} onStatusChange={changeStatus} />
     </>
   );
 
@@ -187,6 +203,8 @@ export function BlocksPage() {
           <Button onClick={() => setReloadKey((k) => k + 1)}>{t.blocks.retry}</Button>
         </div>
       )}
+
+      <BlockSummaryCards summary={summary} failed={summaryFailed} status={status} onStatusChange={changeStatus} />
 
       <div>
         <DataTable

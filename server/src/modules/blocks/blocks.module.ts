@@ -7,8 +7,9 @@ import { SqlBlockRepository } from './repositories/sql-block.repository.js';
 import { CreateBlockService } from './services/create-block.service.js';
 import { ListBlocksService } from './services/list-blocks.service.js';
 import { ReleaseBlockService } from './services/release-block.service.js';
+import { SummarizeBlocksService } from './services/summarize-blocks.service.js';
 
-export const BLOCK_SERVICES: Provider[] = [ListBlocksService, CreateBlockService, ReleaseBlockService];
+export const BLOCK_SERVICES: Provider[] = [ListBlocksService, SummarizeBlocksService, CreateBlockService, ReleaseBlockService];
 export const BLOCK_CONTROLLERS = [BlocksController];
 
 @Module({

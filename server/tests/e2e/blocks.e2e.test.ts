@@ -210,6 +210,31 @@ describe('GET /blocks (US-LOC-02, US-VIE-03)', () => {
   });
 });
 
+describe('GET /blocks/summary — thẻ tóm tắt (AC-LOC-02.9, .10)', () => {
+  it('AC-LOC-02.9: PLANNER thấy 3 lệnh đang khóa (6.600 + 3.300 + 400 = 10.300 kg) và 1 lệnh đã mở, đáp án tính tay', async () => {
+    const res = await http().get('/api/v1/blocks/summary').set(bearer(tok.planner)).expect(200);
+    expect(res.body.data).toEqual({ activeCount: 3, activeKg: 10_300, releasedCount: 1 });
+  });
+
+  it('AC-LOC-02.9: theo bộ lọc nhà máy và tìm kiếm; không nhận trạng thái hay phân trang', async () => {
+    const hg = await http().get(`/api/v1/blocks/summary?factoryId=${HG.factoryId}`).set(bearer(tok.planner)).expect(200);
+    expect(hg.body.data).toEqual({ activeCount: 0, activeKg: 0, releasedCount: 1 });
+    const byReason = await http().get('/api/v1/blocks/summary?search=nghi%20ng%E1%BB%9D').set(bearer(tok.planner)).expect(200);
+    expect(byReason.body.data.activeCount + byReason.body.data.releasedCount).toBe(1);
+    const status = await http().get('/api/v1/blocks/summary?status=ACTIVE').set(bearer(tok.planner)).expect(400);
+    expect(status.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('AC-LOC-02.10: FACTORY (HG) chỉ đếm nhà máy được gán; nhà máy khác → 403; VIEWER xem được; không token → 401', async () => {
+    const own = await http().get('/api/v1/blocks/summary').set(bearer(tok.factory)).expect(200);
+    expect(own.body.data).toEqual({ activeCount: 0, activeKg: 0, releasedCount: 1 });
+    await http().get(`/api/v1/blocks/summary?factoryId=${BD.factoryId}`).set(bearer(tok.factory)).expect(403);
+    const viewer = await http().get('/api/v1/blocks/summary').set(bearer(tok.viewer)).expect(200);
+    expect(viewer.body.data).toEqual({ activeCount: 3, activeKg: 10_300, releasedCount: 1 });
+    await http().get('/api/v1/blocks/summary').expect(401);
+  });
+});
+
 describe('POST /blocks — khóa hàng (AC-LOC-02.1, .3, .5)', () => {
   it('AC-LOC-02.5: FACTORY khóa nhà máy ngoài phạm vi → 403, không tạo lệnh', async () => {
     const before = blocks.createCalls;

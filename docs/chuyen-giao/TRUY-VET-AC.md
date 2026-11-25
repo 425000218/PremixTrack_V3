@@ -330,6 +330,10 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-02.6 | BR-28, BR-28a | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.6 (cặp điền sẵn chỉ đọc, ngày = ngày chốt đang xem, tải lại chi tiết và bảng Vị thế); đo trình duyệt: POST /blocks đúng thân, chi tiết và bảng tải lại | Luật BR-28, BR-28a do server kiểm (AC-LOC-02.3); API giả nên chưa thấy lỗi 400 thật |
 | LOC-02.7 | BR-28 | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.7 (chỉ lệnh chưa có ngày mở có nút; dùng lại `ReleaseBlockDialog`) | Đo trình duyệt: nút chỉ ở dòng chưa có ngày mở |
 | LOC-02.8 | BR-35, G5 | Test thật: `unit/positionDetailActions.test.ts` AC-LOC-02.8 (thiếu quyền, ngoài nhà máy gán, phạm vi ALL); đo trình duyệt: vai trò chỉ `position.view` không có nút nào | API 403 đã có ở LOC-02.5 |
+| LOC-02.9 | BR-28, G3 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.9 (3 lệnh, 10.300 kg, 1 đã mở; theo nhà máy, tìm kiếm; `status` → 400); `unit/blockSqlContract.test.ts` (tham số, EndDate, chỉ đọc); `unit/blockSummaryFilter.test.ts` (chữ, không cộng ở giao diện); `db/blocks.db.test.ts`: `NOT_RUN` (chờ chủ dự án chạy SP) | Đo trình duyệt với số thật chờ SP chạy |
+| LOC-02.10 | BR-35, G5 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.10 (FACTORY chỉ HG, nhà máy khác 403, VIEWER 200, không token 401) | |
+| LOC-02.11 | BR-28 | Test thật: `unit/blockSummaryFilter.test.ts` AC-LOC-02.11 (3 chip, giá trị ACTIVE / RELEASED); lọc ở SP đã có ở `e2e/blocks.e2e.test.ts` (lọc trạng thái) | |
+| LOC-02.12 | BR-28 | Test thật: `unit/blockSummaryFilter.test.ts` AC-LOC-02.12 (bấm thẻ đặt chip, bấm lại về Tất cả) | |
 
 ## 3. Story code sau cùng (bước 12, 15; trước đây là "story chưa code, chưa có test")
 
