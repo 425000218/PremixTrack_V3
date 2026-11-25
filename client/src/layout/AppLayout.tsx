@@ -17,6 +17,8 @@ import { Icon } from './navIcons';
 import { DRAWER_ID, NavDrawer, Sidebar, SidebarToggle } from './Sidebar';
 import { defaultSidebarMode, nextSidebarMode, readSidebarMode, sidebarStore, writeSidebarMode, type SidebarMode } from './sidebar/sidebarMode';
 import { QuickSearch } from './QuickSearch';
+import { DataFreshnessChip } from './DataFreshnessChip';
+import { useNavCounts } from './navCountsApi';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { NotificationProvider, useNotifyState } from '../notifications/NotificationProvider';
 import { ScrollJumpButtons } from './ScrollJumpButtons';
@@ -89,6 +91,9 @@ function AppFrame() {
     };
   }, [fullscreen, isMd]);
 
+  // Số đếm cạnh mục thanh bên (B7): tải khi vào app và khi đổi trang, không polling.
+  const navCounts = useNavCounts(user !== null, pathname);
+
   if (!user) return null;
 
   const items = visibleMenu(MENU, (permission) => can(user, permission));
@@ -103,7 +108,7 @@ function AppFrame() {
   return (
     // Từ 768px khung app cao đúng bằng màn hình, trang cuộn trong <main> chứ không ở cửa sổ: thanh trên đứng yên, bảng lấp phần còn lại (AC-LAY-06.8). Dưới 768px cuộn theo trang như cũ.
     <div className="flex min-h-screen md:h-dvh md:overflow-hidden">
-      {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} />}
+      {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} counts={navCounts} />}
       <div className="flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
@@ -144,6 +149,7 @@ function AppFrame() {
           <QuickSearch items={items} wide={isLg} blocked={drawerOpen} />
 
           <div className="flex shrink-0 items-center gap-2">
+            <DataFreshnessChip />
             <NotificationBell />
             <button
               type="button"
@@ -181,7 +187,7 @@ function AppFrame() {
 
       <ScrollJumpButtons />
 
-      {!isMd && drawerOpen && <NavDrawer items={navItems} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
+      {!isMd && drawerOpen && <NavDrawer items={navItems} counts={navCounts} onClose={() => setDrawerOpen(false)} returnFocusRef={menuButtonRef} />}
 
       {dialog && (
         <ChangePasswordDialog
