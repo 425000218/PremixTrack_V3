@@ -10,6 +10,7 @@ import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { listPoOptions, type PoOption } from './deliveryPlanApi';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
+import { supplierLabelText } from '../ui/supplierNames';
 
 export interface NewLine {
   factoryId: number;
@@ -20,6 +21,8 @@ export interface NewLine {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  /** Tên viết tắt NCC (Q-130); null = chưa có. */
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string | null;
 }
@@ -107,6 +110,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
       supplierId: supplier.supplierId,
       supplierCode: supplier.supplierCode,
       supplierName: supplier.supplierName,
+      supplierShortName: supplier.shortName,
       poNumber: poNumber || null,
       note: note.trim() || null,
     });
@@ -164,7 +168,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
             <option value="">{d.chooseSupplier}</option>
             {suppliers.map((s) => (
               <option key={s.supplierId} value={s.supplierId}>
-                {s.supplierCode} · {s.supplierName}
+                {s.supplierCode} · {supplierLabelText({ name: s.supplierName, shortName: s.shortName })}
               </option>
             ))}
             </Select>

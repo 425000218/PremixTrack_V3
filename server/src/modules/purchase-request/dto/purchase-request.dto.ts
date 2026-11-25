@@ -118,6 +118,7 @@ export class PurchaseRequestView {
   @ApiProperty({ type: Number, nullable: true }) supplierId: number | null;
   @ApiProperty({ type: String, nullable: true }) supplierCode: string | null;
   @ApiProperty({ type: String, nullable: true }) supplierName: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
   @ApiProperty() requestedQtyKg: number;
   @ApiProperty({ type: String, format: 'date', nullable: true }) needByDate: string | null;
   @ApiProperty({ enum: REQUEST_STATUSES }) requestStatus: string;
@@ -149,5 +150,6 @@ export class SuggestionView {
   @ApiProperty({ type: String, format: 'date', nullable: true }) stockoutDate: string | null;
   @ApiProperty({ type: Number, nullable: true, description: 'NCC điền sẵn (NCC của dòng PO Pending gần nhất)' }) supplierId: number | null;
   @ApiProperty({ type: String, nullable: true }) supplierName: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
   @ApiProperty({ type: String, format: 'date', description: 'Ngày cần điền sẵn: ngày dự kiến hết hàng, sớm hơn hôm nay thì hôm nay' }) needByDate: string;
 }

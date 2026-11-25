@@ -156,7 +156,7 @@ describe('GET /suppliers', () => {
     const res = await http().get('/api/v1/suppliers?supplierType=IMPORT&sort=leadTimeDays').set(bearer(tok.factory)).expect(200);
     expect(res.body.data.map((s: { supplierCode: string }) => s.supplierCode)).toEqual(['V004', 'V003']);
     expect(Object.keys(res.body.data[0]).sort()).toEqual(
-      ['country', 'isActive', 'leadTimeDays', 'supplierCode', 'supplierId', 'supplierName', 'supplierType', 'vendorGroup'].sort(),
+      ['country', 'isActive', 'leadTimeDays', 'shortName', 'supplierCode', 'supplierId', 'supplierName', 'supplierType', 'vendorGroup'].sort(),
     );
     const all = await http().get('/api/v1/suppliers?pageSize=all').set(bearer(tok.factory)).expect(200);
     expect(all.body.meta).toEqual({ page: 1, pageSize: 'all', totalItems: 4, totalPages: 1 });
@@ -229,10 +229,12 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 3'
       '/api/v1/materials/{id}',
       '/api/v1/suppliers',
       '/api/v1/suppliers/{id}',
+      '/api/v1/suppliers/{id}/short-name',
     ]);
     const methods = (p: string) => Object.keys(spec.paths[p]);
     for (const p of ['/api/v1/factory-materials', '/api/v1/materials', '/api/v1/materials/categories', '/api/v1/suppliers']) expect(methods(p)).toEqual(['get']);
     for (const p of ['/api/v1/materials/{id}', '/api/v1/suppliers/{id}', '/api/v1/factory-materials/{factoryId}/{materialId}/tracking']) expect(methods(p)).toEqual(['put']);
+    expect(methods('/api/v1/suppliers/{id}/short-name')).toEqual(['patch']);
     for (const p of catalogPaths) for (const m of methods(p)) expect(spec.paths[p][m].security).toEqual([{ bearer: [] }]);
     // Thân yêu cầu chỉ có đúng trường web được sửa: không có mã, tên, Category, Nhóm.
     const props = (path: string) => {
@@ -241,6 +243,8 @@ describe('AppModule thật (không có CSDL): route và Swagger của bước 3'
     };
     expect(props('/api/v1/materials/{id}')).toEqual(['displayDecimals', 'pic']);
     expect(props('/api/v1/suppliers/{id}')).toEqual(['leadTimeDays']);
+    const shortRef = spec.paths['/api/v1/suppliers/{id}/short-name'].patch.requestBody!.content['application/json'].schema.$ref.split('/').pop()!;
+    expect(Object.keys(spec.components.schemas[shortRef].properties)).toEqual(['shortName']);
     expect(props('/api/v1/factory-materials/{factoryId}/{materialId}/tracking')).toEqual(['confirmDeactivate', 'isTracked']);
   });
 });

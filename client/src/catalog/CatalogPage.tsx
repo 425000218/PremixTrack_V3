@@ -18,7 +18,7 @@ import { TabPanel, Tabs } from '../ui/Tabs';
 import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import * as api from './catalogApi';
 import type { CatalogLists, Factory, FactoryMaterial, Material, Supplier } from './catalogApi';
-import { ConfirmDeactivateDialog, EditLeadTimeDialog, EditMaterialDialog, errorText, ThresholdDialog } from './CatalogDialogs';
+import { ConfirmDeactivateDialog, EditMaterialDialog, EditSupplierDialog, errorText, ThresholdDialog } from './CatalogDialogs';
 import { getSystemConfig, setTracking, type SystemConfig } from './catalogWriteApi';
 import { ConfigTab } from './ConfigTab';
 import { ThresholdsTab } from './ThresholdsTab';
@@ -291,13 +291,14 @@ function SuppliersTab() {
   const supplierTypeLabel: Record<string, string> = t.catalog.supplierType;
   const canEdit = can(user, 'supplier.edit');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'supplierCode' });
-  const { filters, set } = useFilters({ supplierType: '', isActive: '' }, setQuery);
+  const { filters, set } = useFilters({ supplierType: '', isActive: '', missingShortName: '' }, setQuery);
   const list = useCatalogList('/suppliers', query, filters);
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const columns: Column<Supplier>[] = [
     { key: 'supplierCode', label: t.catalog.suppliers.code, sortKey: 'supplierCode', render: (s) => <span className="font-medium">{s.supplierCode}</span> },
     { key: 'supplierName', label: t.catalog.suppliers.name, sortKey: 'supplierName', render: (s) => s.supplierName },
+    { key: 'shortName', label: t.catalog.suppliers.shortName, sortKey: 'shortName', render: (s) => s.shortName ?? <span className="text-fg-muted">{t.catalog.common.none}</span> },
     { key: 'vendorGroup', label: t.catalog.suppliers.vendorGroup, render: (s) => s.vendorGroup ?? dash },
     { key: 'country', label: t.catalog.suppliers.country, render: (s) => s.country ?? dash },
     { key: 'supplierType', label: t.catalog.suppliers.type, sortKey: 'supplierType', render: (s) => supplierTypeLabel[s.supplierType] ?? s.supplierType },
@@ -338,11 +339,20 @@ function SuppliersTab() {
           <>
             <FilterSelect label={t.catalog.suppliers.type} value={filters.supplierType} onChange={set('supplierType')} options={Object.entries(supplierTypeLabel)} />
             <FilterSelect label={t.catalog.common.status} value={filters.isActive} onChange={set('isActive')} options={activeOptions(t)} />
+            <FilterSelect
+              label={t.catalog.suppliers.shortName}
+              value={filters.missingShortName}
+              onChange={set('missingShortName')}
+              options={[
+                ['true', t.catalog.suppliers.shortNameMissing],
+                ['false', t.catalog.suppliers.shortNameSet],
+              ]}
+            />
           </>
         }
       />
       {editing && (
-        <EditLeadTimeDialog
+        <EditSupplierDialog
           supplier={editing}
           onClose={() => setEditing(null)}
           onSaved={(message) => {

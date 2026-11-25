@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_INFO, ALERT_WARN } from '../ui/styles';
+import { supplierLabelText } from '../ui/supplierNames';
 import { getWeek, type PlanWeek } from './deliveryPlanApi';
 import { downloadBlob } from './downloadBlob';
 import { tripsFromSaved } from './planTrips';
@@ -186,7 +187,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, onClose
                 <Select {...c} value={supplier} onChange={(e) => setSupplierChoice(e.target.value)}>
                   {suppliers.map((x) => (
                     <option key={x.code} value={x.code}>
-                      {x.code} · {x.name}
+                      {x.code} · {supplierLabelText({ name: x.name, shortName: x.shortName })}
                     </option>
                   ))}
                 </Select>

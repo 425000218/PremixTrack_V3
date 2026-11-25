@@ -8,6 +8,7 @@ export interface ListSuppliersInput {
   page: PageRequest;
   supplierType?: SupplierType;
   isActive?: boolean;
+  missingShortName?: boolean;
 }
 
 @Injectable()
@@ -20,6 +21,7 @@ export class ListSuppliersService {
       search: page.search,
       supplierType: input.supplierType,
       isActive: input.isActive,
+      missingShortName: input.missingShortName,
       // Controller đã giới hạn sort theo SUPPLIER_SORT_COLUMNS.
       sort: (page.sort as SupplierSortColumn | undefined) ?? 'supplierCode',
       order: page.order,

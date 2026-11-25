@@ -11,6 +11,8 @@ export interface PlanLine {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  /** Tên viết tắt NCC (Q-130); null = chưa có. */
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string | null;
   /** Tấn theo 7 ngày Thứ 2 → CN; null = ô trống. */
@@ -52,6 +54,7 @@ export interface PoOption {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   remaining: number;
   createdDate: string | null;
 }

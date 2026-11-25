@@ -19,6 +19,7 @@ export interface Trip {
   materialName: string;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string;
   /** Tấn đã nhận ngày đó (server trả, BR-26b); nháp chưa lưu = 0. */
@@ -62,6 +63,7 @@ export function tripsFromDraft(rows: DraftLine[], days: string[], todayIso: stri
         materialName: l.materialName,
         supplierCode: l.supplierCode,
         supplierName: l.supplierName,
+        supplierShortName: l.supplierShortName,
         poNumber: l.poNumber,
         note: l.note ?? '',
         received,
@@ -90,6 +92,7 @@ export function tripsFromSaved(lines: PlanLine[], days: string[], todayIso: stri
         materialName: l.materialName,
         supplierCode: l.supplierCode,
         supplierName: l.supplierName,
+        supplierShortName: l.supplierShortName,
         poNumber: l.poNumber,
         note: l.note ?? '',
         received,

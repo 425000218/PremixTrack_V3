@@ -15,6 +15,7 @@ import {
   saveThreshold,
   updateMaterial,
   updateSupplierLeadTime,
+  updateSupplierShortName,
   type DeliveryQtyWarning,
   type SystemConfig,
   type Threshold,
@@ -104,9 +105,14 @@ export function EditMaterialDialog({ material, onClose, onSaved }: { material: M
   );
 }
 
-export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: Supplier; onClose(): void; onSaved(message: string): void }) {
+/** Độ dài tối đa của tên viết tắt NCC (Q-130); server kiểm lại (domain checkShortName, SP). */
+export const SHORT_NAME_MAX = 30;
+
+/** Sửa NCC: lead time (BR-31) và tên viết tắt (Q-130). Chỉ gọi API của trường nào đổi; tên viết tắt gọi trước vì có thể bị 409 (trùng), lead time đã kiểm ở trên. */
+export function EditSupplierDialog({ supplier, onClose, onSaved }: { supplier: Supplier; onClose(): void; onSaved(message: string): void }) {
   const { t } = useI18n();
   const [days, setDays] = useState(supplier.leadTimeDays === null ? '' : String(supplier.leadTimeDays));
+  const [shortName, setShortName] = useState(supplier.shortName ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -115,9 +121,12 @@ export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: S
     setError(null);
     const leadTimeDays = days.trim() === '' ? null : Number(days);
     if (leadTimeDays !== null && (!Number.isInteger(leadTimeDays) || leadTimeDays < 0 || leadTimeDays > 365)) return setError(t.catalog.editLeadTime.bad);
+    const short = shortName.trim();
+    if (short.length > SHORT_NAME_MAX) return setError(t.catalog.editLeadTime.shortBad(SHORT_NAME_MAX));
     setBusy(true);
     try {
-      await updateSupplierLeadTime(supplier.supplierId, leadTimeDays);
+      if (short !== (supplier.shortName ?? '')) await updateSupplierShortName(supplier.supplierId, short === '' ? null : short);
+      if (leadTimeDays !== supplier.leadTimeDays) await updateSupplierLeadTime(supplier.supplierId, leadTimeDays);
       onSaved(t.catalog.editLeadTime.saved(supplier.supplierCode));
     } catch (err) {
       setError(errorText(err, t.catalog.common.saveFailed));
@@ -130,6 +139,9 @@ export function EditLeadTimeDialog({ supplier, onClose, onSaved }: { supplier: S
     <Dialog title={t.catalog.editLeadTime.title(supplier.supplierCode)} onClose={onClose}>
       <form className="flex flex-col gap-3" onSubmit={submit}>
         <p className="text-sm text-fg-muted">{t.catalog.editLeadTime.intro(supplier.supplierName)}</p>
+        <Field label={t.catalog.editLeadTime.shortLabel} hint={t.catalog.editLeadTime.shortHint(shortName.length, SHORT_NAME_MAX)}>
+          <Input value={shortName} maxLength={SHORT_NAME_MAX} autoComplete="off" onChange={(e) => setShortName(e.target.value)} />
+        </Field>
         <Field label={t.catalog.editLeadTime.label}>
           <Input type="number" min={0} max={365} step={1} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>

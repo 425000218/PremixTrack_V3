@@ -102,7 +102,7 @@ async function recoverFrom401(sessionRequired: boolean, alreadyRetried: boolean,
 }
 
 export async function apiRequest<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   options: RequestOptions = {},
   alreadyRetried = false,

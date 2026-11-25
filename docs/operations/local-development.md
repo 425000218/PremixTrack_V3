@@ -721,3 +721,35 @@ Hoàn tác:
 ```powershell
 sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DELETE FROM dbo.sys_Role_Permission WHERE PermissionCode = N'report.view'"
 ```
+
+## 28. Tên viết tắt NCC (migration 012, Q-130) — chờ chủ dự án sao lưu, duyệt và chạy
+
+`AC-ADM-05.6` → `.8`, `AC-SUP-06.16`, `AC-SUP-07.11`. Migration THÊM cột `dim_Supplier.ShortName`, `CK_dim_Supplier_ShortName` và chỉ mục duy nhất có lọc `UX_dim_Supplier_ShortName`; dữ liệu cũ không đổi (mọi NCC để NULL). Chạy lại được. Thứ tự: sao lưu → migration 012 → SP mới → các SP đã sửa → kiểm tra → `test:db`. Chạy từ thư mục gốc repo; `-f 65001` để giữ tiếng Việt.
+
+```powershell
+sqlcmd -C -f 65001 -b -Q "BACKUP DATABASE PremixTrack_V3 TO DISK = N'<đường dẫn sao lưu>\PremixTrack_V3_truoc_012.bak' WITH COPY_ONLY, INIT, CHECKSUM"
+```
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i database/migrations/012_supplier_short_name.sql
+```
+
+SP mới và 6 SP đã sửa (mỗi file là `CREATE OR ALTER`, chạy lại được):
+
+```powershell
+foreach ($f in 'supplier/usp_Supplier_UpdateShortName','supplier/usp_Supplier_List','delivery-plan/usp_DeliveryPlan_GetWeek','delivery-plan/usp_DeliveryPlan_PoOptions','purchase-request/usp_PurchaseRequest_List','purchase-request/usp_PurchaseRequest_GetForExport','position/usp_Position_LoadSnapshot') { sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/$f.sql" }
+```
+
+Kiểm tra sau khi chạy (chỉ đọc; kỳ vọng 4 thành phần cùng có):
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -Q "SELECT (SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.dim_Supplier') AND name = N'ShortName') AS Cot, (SELECT COUNT(*) FROM sys.check_constraints WHERE name = N'CK_dim_Supplier_ShortName') AS Chk, (SELECT COUNT(*) FROM sys.indexes WHERE name = N'UX_dim_Supplier_ShortName' AND has_filter = 1) AS Idx, (SELECT COUNT(*) FROM sys.procedures WHERE name = N'usp_Supplier_UpdateShortName') AS Sp"
+```
+
+Sau đó chạy `npm run test:db` ở `server/` (cần `server/.env` trỏ đúng `PremixTrack_V3`). Hoàn tác (chỉ khi chưa có tên viết tắt nào cần giữ), trong một transaction:
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -Q "DROP INDEX UX_dim_Supplier_ShortName ON dbo.dim_Supplier; ALTER TABLE dbo.dim_Supplier DROP CONSTRAINT CK_dim_Supplier_ShortName; ALTER TABLE dbo.dim_Supplier DROP COLUMN ShortName"
+```
+
+Nếu hoàn tác, đưa 6 SP đã sửa về bản trước (`git show origin/dev~:database/procedures/...`) vì chúng đã tham chiếu `ShortName`.

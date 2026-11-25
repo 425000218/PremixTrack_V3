@@ -13,7 +13,7 @@ BEGIN
     BEGIN TRY
         SELECT r.RequestID, r.RequestCode, r.RequestDate, r.FactoryID, f.FactoryCode, f.FactoryName,
                r.MaterialID, m.MaterialCode, m.MaterialName,
-               r.SupplierID, s.SupplierCode, s.SupplierName,
+               r.SupplierID, s.SupplierCode, s.SupplierName, s.ShortName AS SupplierShortName,
                r.RequestedQtyKg, r.NeedByDate, r.RequestStatus, r.MatchedPONumber,
                cu.Username AS CreatedByName, r.CreatedAt
         FROM @Ids i

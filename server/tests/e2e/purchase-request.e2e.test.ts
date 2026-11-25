@@ -51,7 +51,7 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Tiêu hao 100 kg/ngày: dự báo tháng = 100 × số ngày chuẩn của tháng (BR-08), không có xuất WIP nên số thực tế bằng 0. */
 const DAILY_100_FORECAST = 100 * FAKE_CONFIG.standardMonthDays;
-const SUPPLIER = { supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', leadTimeDays: 10 };
+const SUPPLIER = { supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', supplierShortName: 'N7', leadTimeDays: 10 };
 
 const base = fixturePairs()[0];
 function craft(materialId: number, materialCode: string, factoryCode: string, sohKg: number, extra: Partial<PositionPairData> = {}): PositionPairData {
@@ -110,7 +110,7 @@ beforeAll(async () => {
   ]);
   const assigned = (userId: number) => auth.users.get(userId)?.user.factoryIds ?? [];
 
-  requests = new FakePurchaseRequestRepository(ALL_PAIRS.map(toRequestPair), [{ supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7' }], assigned);
+  requests = new FakePurchaseRequestRepository(ALL_PAIRS.map(toRequestPair), [{ supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', supplierShortName: 'N7' }], assigned);
   // Đề nghị SENT 500 kg của cặp P_SENT (AC-08.03); một đề nghị MATCHED của P_691 không được trừ khỏi gợi ý.
   requests.seed(toRequestPair(P_SENT), { requestedQtyKg: 500, requestCode: 'PR261002-001', requestDate: '2026-10-02' });
   requests.seed(toRequestPair(P_691), { requestedQtyKg: 300, requestStatus: 'MATCHED', matchedPoNumber: 'PO-OLD', requestCode: 'PR260920-001', requestDate: '2026-09-20' });
@@ -219,11 +219,11 @@ describe('GET /purchase-requests/suggestions (AC-SUP-07.1, AC-08.01 → AC-08.03
     expect(row).toMatchObject({ poPendingKg: 400, suggestedKg: 600 });
   });
 
-  it('NCC điền sẵn = NCC của dòng PO Pending gần nhất (null khi chưa có); ngày cần = ngày hết hàng, không sớm hơn hôm nay', async () => {
+  it('AC-SUP-07.11: NCC điền sẵn = NCC của dòng PO Pending gần nhất (null khi chưa có); ngày cần = ngày hết hàng, không sớm hơn hôm nay', async () => {
     const rows = await suggestions('planner');
     const a = rows.find((r) => r.materialCode === 'PR-DOI69')!;
-    expect(a).toMatchObject({ supplierId: 7, supplierName: 'NCC ảo 7' });
-    expect(rows.find((r) => r.materialCode === 'PR-DOI150')).toMatchObject({ supplierId: null, supplierName: null });
+    expect(a).toMatchObject({ supplierId: 7, supplierName: 'NCC ảo 7', supplierShortName: 'N7' }); // AC-SUP-07.11: kèm tên viết tắt
+    expect(rows.find((r) => r.materialCode === 'PR-DOI150')).toMatchObject({ supplierId: null, supplierName: null, supplierShortName: null });
     expect(a.stockoutDate).not.toBeNull();
     expect(a.needByDate >= FAKE_C).toBe(true);
     expect(a.needByDate).toBe(a.stockoutDate! > FAKE_C ? a.stockoutDate : FAKE_C);
@@ -389,7 +389,7 @@ describe('POST /purchase-requests/export (AC-08.04)', () => {
     return XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true }) as (string | number)[][];
   };
 
-  it('AC-08.04: file xlsx đọc lại đúng số dòng và kg; cột mã, NM, NL, NCC, kg, ngày cần', async () => {
+  it('AC-08.04, AC-SUP-07.11: file xlsx đọc lại đúng số dòng và kg; cột mã, NM, NL, NCC, NCC viết tắt, kg, ngày cần', async () => {
     const created = await http()
       .post('/api/v1/purchase-requests')
       .set(bearer(tok.planner))
@@ -410,12 +410,12 @@ describe('POST /purchase-requests/export (AC-08.04)', () => {
     expect(res.headers['content-type']).toContain(XLSX_TYPE);
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="de-nghi-mua-2026-10-05\.xlsx"/);
     const rows = readSheet(binary(res));
-    expect(rows[0]).toEqual(['Mã đề nghị', 'Nhà máy', 'Mã NL', 'Tên NL', 'NCC', 'Số lượng (kg)', 'Ngày cần']);
+    expect(rows[0]).toEqual(['Mã đề nghị', 'Nhà máy', 'Mã NL', 'Tên NL', 'NCC', 'NCC (viết tắt)', 'Số lượng (kg)', 'Ngày cần']);
     expect(rows).toHaveLength(1 + ids.length);
     const dataRows = rows.slice(1);
-    expect(dataRows.map((r) => r[5])).toEqual([600, 1234]);
-    expect(dataRows.reduce((t, r) => t + Number(r[5]), 0)).toBe(1834);
-    expect(dataRows[0]).toEqual([expect.stringMatching(/^PR261005-/), 'HG', 'PR-PO', 'Nguyên liệu ảo PR-PO', 'NCC ảo 7', 600, '2026-10-09']);
+    expect(dataRows.map((r) => r[6])).toEqual([600, 1234]);
+    expect(dataRows.reduce((t, r) => t + Number(r[6]), 0)).toBe(1834);
+    expect(dataRows[0]).toEqual([expect.stringMatching(/^PR261005-/), 'HG', 'PR-PO', 'Nguyên liệu ảo PR-PO', 'NCC ảo 7', 'N7', 600, '2026-10-09']);
     expect(dataRows[1].slice(1, 3)).toEqual(['DN', 'PR-DOI151']);
     // Ghi nhật ký xuất.
     const exported = audit.entries.filter((e) => e.action === 'purchase-request.export');

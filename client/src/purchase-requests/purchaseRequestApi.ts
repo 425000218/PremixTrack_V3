@@ -29,6 +29,8 @@ export interface Suggestion {
   stockoutDate: string | null;
   supplierId: number | null;
   supplierName: string | null;
+  /** Tên viết tắt NCC (Q-130); null = chưa có. */
+  supplierShortName: string | null;
   needByDate: string;
 }
 
@@ -45,6 +47,7 @@ export interface PurchaseRequest {
   supplierId: number | null;
   supplierCode: string | null;
   supplierName: string | null;
+  supplierShortName: string | null;
   requestedQtyKg: number;
   needByDate: string | null;
   requestStatus: RequestStatus;

@@ -35,6 +35,8 @@ export interface Supplier {
   supplierType: string;
   leadTimeDays: number | null;
   isActive: boolean;
+  /** Tên viết tắt hiển thị ở ô hẹp (Q-130); null = chưa có. */
+  shortName: string | null;
 }
 
 export interface FactoryMaterial {

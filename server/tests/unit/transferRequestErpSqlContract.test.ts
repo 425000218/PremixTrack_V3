@@ -66,8 +66,9 @@ describe('AC-SUP-14.29: migration 010, schema, ERD, baseline khớp nhau (G2)', 
   });
 
   it('AC-SUP-14.29: baseline 263 cột, 76 CHECK; ERD có cột mới và loại ERP_API', () => {
-    expect(baseline.v3.columns).toBe(263);
-    expect(baseline.v3.check).toBe(76);
+    // Migration 012 (Q-130) thêm 1 cột, 1 CHECK nên tổng là mức sàn của migration 010, không phải số cố định.
+    expect(baseline.v3.columns).toBeGreaterThanOrEqual(263);
+    expect(baseline.v3.check).toBeGreaterThanOrEqual(76);
     expect(baseline.v3.tableColumns.fact_Transfer_Request.at(-1)).toBe('PlannedShipDate');
     expect(erd).toMatch(/DATE PlannedShipDate/);
     expect(erd).toMatch(/BatchType "[^"]*ERP_API"/);

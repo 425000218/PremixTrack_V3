@@ -36,6 +36,7 @@ export interface SupplierRow {
   SupplierType: string;
   LeadTimeDays: number | null;
   IsActive: boolean;
+  ShortName: string | null;
 }
 
 export interface FactoryMaterialRow {
@@ -77,6 +78,7 @@ export function toSupplier(row: SupplierRow): Supplier {
     supplierType: row.SupplierType,
     leadTimeDays: row.LeadTimeDays === null ? null : Number(row.LeadTimeDays),
     isActive: Boolean(row.IsActive),
+    shortName: row.ShortName ?? null,
   };
 }
 
@@ -135,6 +137,7 @@ export class SqlCatalogRepository implements CatalogRepository {
     return this.page('usp_Supplier_List', {
       SupplierType: { type: sql.NVarChar(10), value: filter.supplierType ?? null },
       IsActive: { type: sql.Bit, value: filter.isActive ?? null },
+      MissingShortName: { type: sql.Bit, value: filter.missingShortName ?? null },
       ...windowParams(filter),
     }, toSupplier);
   }

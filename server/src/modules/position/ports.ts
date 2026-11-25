@@ -51,6 +51,7 @@ export interface LastSupplier {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   leadTimeDays: number | null;
 }
 

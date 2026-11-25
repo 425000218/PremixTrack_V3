@@ -6,6 +6,7 @@ import { ApiError } from '../api/client';
 import { getPositionDetail, type PositionDetail } from '../position/positionApi';
 import { LevelBadge, useDisplay } from '../position/positionUi';
 import { BUTTON } from '../ui/styles';
+import { supplierWithShort as withShort } from '../ui/supplierNames';
 import type { PurchaseNeed } from './purchaseNeedApi';
 import type { PurchaseRequest, Suggestion } from './purchaseRequestApi';
 
@@ -83,7 +84,7 @@ export function SuggestionDetail({ row }: { row: Suggestion }) {
     ...(row.transferInboundKg > 0 ? [{ label: t.transferRequests.suggestion.inbound, value: `${kg(row.transferInboundKg)} (${t.transferRequests.suggestion.inboundHint})` }] : []),
     { label: sg.col.base, value: `${kg(row.baseKg)} ${sg.col.coverCell(row.coverDays)}` },
     { label: sg.col.suggested, value: <strong>{kg(row.suggestedKg)}</strong> },
-    { label: pr.col.supplier, value: row.supplierName ?? dash },
+    { label: pr.col.supplier, value: row.supplierName ? withShort(row.supplierName, row.supplierShortName) : dash },
     { label: sg.col.needBy, value: date(row.needByDate) },
     { label: pr.detail.stockout, value: date(row.stockoutDate) },
     { label: pr.detail.orderBy, value: extraText(orderBy) },
@@ -107,7 +108,7 @@ export function RequestDetail({ request: r, status }: { request: PurchaseRequest
     { label: pr.col.materialCode, value: <span className="font-mono">{r.materialCode}</span> },
     { label: pr.col.materialName, value: r.materialName },
     { label: pr.list.kg, value: kg(r.requestedQtyKg) },
-    { label: pr.col.supplier, value: r.supplierName ?? dash },
+    { label: pr.col.supplier, value: r.supplierName ? withShort(r.supplierName, r.supplierShortName) : dash },
     { label: pr.list.needBy, value: date(r.needByDate) },
     { label: pr.list.createdDate, value: date(r.requestDate) },
     { label: pr.col.createdBy, value: r.createdByName },

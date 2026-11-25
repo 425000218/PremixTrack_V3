@@ -101,6 +101,7 @@ export class ListSuggestionsService {
         stockoutDate: r.stockoutDate,
         supplierId: supplier?.supplierId ?? null,
         supplierName: supplier?.supplierName ?? null,
+        supplierShortName: supplier?.supplierShortName ?? null,
         needByDate: prefillNeedBy(r.stockoutDate, today),
       });
     }

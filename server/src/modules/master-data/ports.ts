@@ -75,6 +75,8 @@ export interface Supplier {
   /** null = chưa có (không thay mặc định ở đây, G3). */
   leadTimeDays: number | null;
   isActive: boolean;
+  /** Tên viết tắt hiển thị ở ô hẹp (Q-130); null = chưa có, giao diện hiện tên đầy đủ. */
+  shortName: string | null;
 }
 
 export interface FactoryMaterial {
@@ -94,7 +96,7 @@ export interface FactoryMaterial {
 
 export const MATERIAL_SORT_COLUMNS = ['materialCode', 'materialName', 'category', 'materialGroup', 'isActive'] as const;
 export type MaterialSortColumn = (typeof MATERIAL_SORT_COLUMNS)[number];
-export const SUPPLIER_SORT_COLUMNS = ['supplierCode', 'supplierName', 'supplierType', 'leadTimeDays', 'isActive'] as const;
+export const SUPPLIER_SORT_COLUMNS = ['supplierCode', 'supplierName', 'supplierType', 'shortName', 'leadTimeDays', 'isActive'] as const;
 export type SupplierSortColumn = (typeof SUPPLIER_SORT_COLUMNS)[number];
 export const FACTORY_MATERIAL_SORT_COLUMNS = ['factoryCode', 'materialCode', 'materialName', 'category', 'isTracked'] as const;
 export type FactoryMaterialSortColumn = (typeof FACTORY_MATERIAL_SORT_COLUMNS)[number];
@@ -117,6 +119,8 @@ export interface MaterialListFilter extends ListWindow<MaterialSortColumn> {
 export interface SupplierListFilter extends ListWindow<SupplierSortColumn> {
   supplierType?: SupplierType;
   isActive?: boolean;
+  /** true = chỉ NCC chưa có tên viết tắt; false = chỉ NCC đã có (Q-130). */
+  missingShortName?: boolean;
 }
 
 export interface FactoryMaterialListFilter extends ListWindow<FactoryMaterialSortColumn> {
@@ -150,6 +154,8 @@ export interface CatalogWriteRepository {
   updateMaterialAttributes(materialId: number, attributes: MaterialAttributes, actor: AuditActor): Promise<void>;
   /** usp_Supplier_UpdateLeadTime: null = chưa có lead time. */
   updateSupplierLeadTime(supplierId: number, leadTimeDays: number | null, actor: AuditActor): Promise<void>;
+  /** usp_Supplier_UpdateShortName: null = xóa tên viết tắt; trùng NCC khác → 50409 (Q-130). */
+  updateSupplierShortName(supplierId: number, shortName: string | null, actor: AuditActor): Promise<void>;
   /** usp_FactoryMaterial_SetTracking: tắt cặp còn PO Pending mà thiếu `confirmDeactivate` → SP ném 50409 (BR-52), không ghi gì. */
   setTracking(factoryId: number, materialId: number, isTracked: boolean, confirmDeactivate: boolean, actor: AuditActor): Promise<void>;
 }

@@ -18,6 +18,7 @@ export interface PurchaseRequestRecord {
   supplierId: number | null;
   supplierCode: string | null;
   supplierName: string | null;
+  supplierShortName: string | null;
   requestedQtyKg: number;
   needByDate: string | null;
   requestStatus: RequestStatus;

@@ -402,8 +402,8 @@ describe('GET /delivery-plans/po-options', () => {
   it('PO còn lại > 0 của cặp, đơn vị tấn, xếp FIFO theo ngày tạo PO (cũ trước)', async () => {
     const res = await http().get(`/api/v1/delivery-plans/po-options?factoryId=${HG}&materialId=401`).set(bearer(tok.planner)).expect(200);
     expect(res.body.data).toEqual([
-      { poNumber: 'PO-B', docType: 'PO', supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', remaining: 8, createdDate: '2026-09-01' },
-      { poNumber: 'PO-A', docType: 'PO', supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', remaining: 3, createdDate: '2026-09-15' },
+      { poNumber: 'PO-B', docType: 'PO', supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', supplierShortName: null, remaining: 8, createdDate: '2026-09-01' },
+      { poNumber: 'PO-A', docType: 'PO', supplierId: 7, supplierCode: 'NCC7', supplierName: 'NCC ảo 7', supplierShortName: null, remaining: 3, createdDate: '2026-09-15' },
     ]);
   });
 

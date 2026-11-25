@@ -152,7 +152,7 @@ BEGIN
         WHERE d.PlanDate > @SnapshotDate;
 
         -- 11. LastSupplier
-        SELECT x.FactoryID, x.MaterialID, x.SupplierID, s.SupplierCode, s.SupplierName, s.LeadTimeDays
+        SELECT x.FactoryID, x.MaterialID, x.SupplierID, s.SupplierCode, s.SupplierName, s.ShortName AS SupplierShortName, s.LeadTimeDays
         FROM (
             SELECT l.FactoryID, l.MaterialID, l.SupplierID,
                    ROW_NUMBER() OVER (PARTITION BY l.FactoryID, l.MaterialID
