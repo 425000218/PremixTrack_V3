@@ -55,7 +55,7 @@ describe('AC-POS-01.25: chọn ngày có sự kiện của bảng dự phóng (�
     const open = src.indexOf('{tableOpen && (');
     expect(open).toBeGreaterThan(0);
     expect(src.indexOf('<table')).toBeGreaterThan(open); // bảng nằm trong nhánh đã mở
-    expect(src.indexOf('<Chart ')).toBeLessThan(open); // biểu đồ nằm ngoài, luôn hiện
+    expect(src.indexOf('<ProjectionChart ')).toBeLessThan(open); // biểu đồ nằm ngoài, luôn hiện
     expect(src.indexOf('Milestone label={pj.stockout1}')).toBeLessThan(open);
     expect(src.indexOf('pj.deliveries(projection.deliveries.length)')).toBeLessThan(open); // "Lần giao đề xuất" giữ hiện
     expect(posVi.projection.openTable).toBe('Xem bảng dự phóng');
