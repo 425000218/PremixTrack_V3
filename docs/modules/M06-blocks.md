@@ -28,7 +28,7 @@ Lệnh khóa: lọc nhà máy, trạng thái; tìm mã NL, lý do; sắp xếp; 
 Khóa, mở khóa: giá trị cũ/mới ở `Detail` (Q7).
 
 ## 8. Swagger
-`GET /blocks`, `POST /blocks`, `POST /blocks/:id/release` (đúng như dự kiến).
+`GET /blocks`, `POST /blocks`, `POST /blocks/:id/release` (đúng như dự kiến). Thêm 26/11/2026 (B9): `GET /blocks/summary` (quyền `block.view`; nhà máy, nguyên liệu, tìm kiếm; không lọc trạng thái) gọi `usp_Block_Summary`, chỉ đọc, cho 3 thẻ tóm tắt (AC-LOC-02.9 → .12).
 
 ## 9. Test phải có
 Domain (đã có): `blockRules` (AC-T27.01, AC-06.04, AC-T27.02, AC-06.05). Thêm đáp án BR-28a: tồn 184,8 tấn, đã khóa 66 + 33, khóa thêm 100 → từ chối, tối đa 85,8 tấn (đặc tả mục 15). API: 401/403, 409 mở khóa lần hai, 404. CSDL (`withRollback`): hai lệnh khóa cạnh tranh không vượt SOH.

@@ -23,6 +23,13 @@ export interface Block {
   releasedAt: string | null;
 }
 
+/** Số tóm tắt cho 3 thẻ (GET /blocks/summary): server đếm và cộng, giao diện chỉ hiển thị (G3). */
+export interface BlockSummary {
+  activeCount: number;
+  activeKg: number;
+  releasedCount: number;
+}
+
 export interface NewBlockInput {
   factoryId: number;
   materialId: number;
@@ -33,6 +40,10 @@ export interface NewBlockInput {
 
 export function listBlocks(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<Block[]>> {
   return apiGet<Block[]>(`/blocks?${queryString}`, signal);
+}
+
+export async function getBlockSummary(queryString: string, signal?: AbortSignal): Promise<BlockSummary> {
+  return (await apiGet<BlockSummary>(`/blocks/summary?${queryString}`, signal)).data;
 }
 
 export async function createBlock(input: NewBlockInput): Promise<Block> {

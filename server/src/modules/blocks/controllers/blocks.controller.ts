@@ -8,11 +8,12 @@ import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swa
 import { toPageRequest } from '../../../common/pagination/pagination.js';
 import { clientIp, CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
-import { BlockItemView, CreateBlockDto, ListBlocksQueryDto, ReleaseBlockDto } from '../dto/block.dto.js';
+import { BlockItemView, BlockSummaryQueryDto, BlockSummaryView, CreateBlockDto, ListBlocksQueryDto, ReleaseBlockDto } from '../dto/block.dto.js';
 import type { BlockView } from '../services/block-view.js';
 import { CreateBlockService } from '../services/create-block.service.js';
 import { ListBlocksService } from '../services/list-blocks.service.js';
 import { ReleaseBlockService } from '../services/release-block.service.js';
+import { SummarizeBlocksService } from '../services/summarize-blocks.service.js';
 
 @ApiTags('Tồn bị khóa')
 @ApiBearerAuth()
@@ -21,6 +22,7 @@ import { ReleaseBlockService } from '../services/release-block.service.js';
 export class BlocksController {
   constructor(
     @Inject(ListBlocksService) private readonly listBlocks: ListBlocksService,
+    @Inject(SummarizeBlocksService) private readonly summarizeBlocks: SummarizeBlocksService,
     @Inject(CreateBlockService) private readonly createBlock: CreateBlockService,
     @Inject(ReleaseBlockService) private readonly releaseBlock: ReleaseBlockService,
   ) {}
@@ -44,6 +46,20 @@ export class BlocksController {
       status: query.status,
     });
     return paginated(items, meta);
+  }
+
+  @Get('summary')
+  @RequirePermission('block.view')
+  @ApiOperation({
+    summary: 'Số tóm tắt cho 3 thẻ của màn Tồn bị khóa',
+    description:
+      'Quyền block.view (FACTORY chỉ nhà máy được gán). Cùng bộ lọc nhà máy, nguyên liệu, tìm kiếm với GET /blocks nhưng không lọc trạng thái: số lệnh đang khóa, tổng kg đang khóa, số lệnh đã mở khóa (BR-28). Số do SP đếm và cộng.',
+  })
+  @ApiEnvelope(200, 'Số lệnh đang khóa, tổng kg đang khóa, số lệnh đã mở', BlockSummaryView)
+  @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền block.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
+  async summary(@CurrentUser() user: SessionUser, @Query() query: BlockSummaryQueryDto): Promise<ApiResult<BlockSummaryView>> {
+    return ok(await this.summarizeBlocks.execute({ user: toAuthUser(user), search: query.search, factoryId: query.factoryId, materialId: query.materialId }));
   }
 
   @Post()

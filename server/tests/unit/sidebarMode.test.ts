@@ -93,8 +93,8 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
     expect(layout).not.toMatch(/(?<![:\w-])overflow-(y-)?(auto|hidden|scroll)/); // dưới 768px khung ngoài không tạo vùng cuộn (chỉ md: trở lên, AC-LAY-06.8)
   });
   it('AC-LAY-01.3: rail — mọi mục có aria-label + title, aria-current cho mục đang chọn, ô 45×42 bo góc nhỏ', () => {
-    expect(sidebar).toContain('aria-label={collapsed ? label : undefined}');
-    expect(sidebar).toContain('title={collapsed ? label : undefined}');
+    expect(sidebar).toContain('aria-label={collapsed ? (badgeText ? `${label}, ${badgeText}` : label) : undefined}'); // B7: tên truy cập kèm số đếm khi có
+    expect(sidebar).toContain('title={collapsed ? (badgeText ? `${label}: ${badgeText}` : label) : undefined}');
     expect(sidebar).toContain("aria-current={active ? 'page' : undefined}");
     expect(sidebar).not.toContain('newTabLabel'); // Tài liệu API đã chuyển sang menu người dùng (AC-LAY-02.6)
     expect(sidebar).toContain('h-[42px] w-[45px]');
@@ -111,7 +111,7 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
   });
   it('AC-LAY-01.4: main giữ min-w-0 để co theo; dưới 768px vẫn là ngăn kéo, không đổi menu/quyền', () => {
     expect(layout).toContain('<main className="flex w-full min-w-0 flex-1');
-    expect(layout).toContain('{isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} />}');
+    expect(layout).toContain('{isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} counts={navCounts} />}');
     expect(layout).toContain('{!isMd && drawerOpen && <NavDrawer');
     expect(layout).toContain('visibleMenu(MENU,');
   });

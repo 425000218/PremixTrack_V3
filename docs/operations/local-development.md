@@ -330,6 +330,16 @@ Kiểm tra sau khi chạy:
 2. Đăng nhập PLANNER hoặc FACTORY, menu "Tồn bị khóa": khóa một lượng nhỏ trên dữ liệu demo (ngày chốt 23/10/2026), xem Vị thế đổi khả dụng, rồi **mở khóa để dọn lại**.
 3. Execution plan của `usp_Block_Create` (skill.md mục 4): chưa có số đo thì chưa thêm chỉ mục.
 
+### Thêm 26/11/2026 (B9): `usp_Block_Summary` cho 3 thẻ của Tồn bị khóa
+
+SP mới, chỉ đọc, `CREATE OR ALTER`, không đổi schema, không động tới 3 SP cũ. Chạy lên `PremixTrack_V3` (chờ chủ dự án duyệt):
+
+```powershell
+sqlcmd -C -d PremixTrack_V3 -f 65001 -b -I -i "database/procedures/block/usp_Block_Summary.sql"
+```
+
+Chưa chạy SP này thì `GET /blocks/summary` trả 500 và ba thẻ hiện "—" (bảng và chip vẫn dùng được). Sau khi chạy: `cd server; npm run test:db` (ca tóm tắt của `blocks.db.test.ts`), rồi mở "Tồn bị khóa" kiểm số thẻ khớp bảng khi lọc theo nhà máy.
+
 ## 14. Bước 9 (F02b): cấu hình chung, ngưỡng theo cặp, thuộc tính, theo dõi cặp (chờ chủ dự án duyệt và chạy)
 
 Bước này thêm 8 SP: `config/usp_Config_Get`, `config/usp_Config_Update`, `threshold/usp_Threshold_List`, `threshold/usp_Threshold_Upsert`, `threshold/usp_Threshold_Delete`, `material/usp_Material_UpdateAttributes`, `supplier/usp_Supplier_UpdateLeadTime`, `factory-material/usp_FactoryMaterial_SetTracking`. Không đổi schema, không migration. `CREATE OR ALTER` nên chạy lại được; nên sao lưu `PremixTrack_V3` trước khi chạy `test:db` lần đầu của bước này.

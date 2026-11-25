@@ -55,8 +55,9 @@ describe('GetDataFreshnessService: ghép hôm nay (đồng hồ) với dữ li�
   };
 
   it('trả hôm nay, ngày chốt, ngưỡng và kết luận', async () => {
-    const view = await service({ latestSnapshotDate: '2026-10-22', staleDataDays: 2 }, '2026-10-25').execute();
+    const view = await service({ imports: [], latestSnapshotDate: '2026-10-22', staleDataDays: 2 }, '2026-10-25').execute();
     expect(view).toEqual({
+      imports: ['ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER', 'FORECAST'].map((batchType) => ({ batchType, latestSnapshotDate: null, lastImportedAt: null })),
       today: '2026-10-25',
       latestSnapshotDate: '2026-10-22',
       staleDataDays: 2,
@@ -67,7 +68,7 @@ describe('GetDataFreshnessService: ghép hôm nay (đồng hồ) với dữ li�
   });
 
   it('chưa có ngày chốt: latestSnapshotDate null, không báo cũ', async () => {
-    const view = await service({ latestSnapshotDate: null, staleDataDays: 2 }, '2026-10-25').execute();
+    const view = await service({ imports: [], latestSnapshotDate: null, staleDataDays: 2 }, '2026-10-25').execute();
     expect(view).toMatchObject({ latestSnapshotDate: null, hasData: false, isStale: false });
   });
 });
