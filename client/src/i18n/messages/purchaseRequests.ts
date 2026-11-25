@@ -131,6 +131,20 @@ export const vi = {
   },
 
   detail: {
+    steps: {
+      title: 'Tiến trình đề nghị',
+      SENT: 'Đã gửi',
+      MATCHED: 'Đã có PO',
+      EXPIRED: 'Hết hạn',
+      CANCELLED: 'Đã hủy',
+      done: 'Đã qua',
+      current: 'Hiện tại',
+      upcoming: 'Chưa tới',
+      ended: 'Kết thúc',
+      poNo: (po: string) => `Số PO ${po}`,
+      createdBy: (name: string) => `bởi ${name}`,
+      compactLabel: (status: string, pos: number, total: number) => `${status} (bước ${pos}/${total})`,
+    },
     suggestionTitle: (where: string) => `Gợi ý ${where}`,
     requestTitle: (code: string) => `Đề nghị ${code}`,
     needTitle: (where: string) => `Cần mua ${where}`,
@@ -285,6 +299,20 @@ export const en: typeof vi = {
   },
 
   detail: {
+    steps: {
+      title: 'Request progress',
+      SENT: 'Sent',
+      MATCHED: 'PO received',
+      EXPIRED: 'Expired',
+      CANCELLED: 'Cancelled',
+      done: 'Done',
+      current: 'Current',
+      upcoming: 'Upcoming',
+      ended: 'Ended',
+      poNo: (po: string) => `PO ${po}`,
+      createdBy: (name: string) => `by ${name}`,
+      compactLabel: (status: string, pos: number, total: number) => `${status} (step ${pos}/${total})`,
+    },
     suggestionTitle: (where: string) => `Suggestion ${where}`,
     requestTitle: (code: string) => `Request ${code}`,
     needTitle: (where: string) => `Need ${where}`,
