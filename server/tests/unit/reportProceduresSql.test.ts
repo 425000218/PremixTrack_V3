@@ -12,7 +12,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.sql'));
 describe('SP báo cáo (database/procedures/report/)', () => {
   it('có ít nhất một SP, tên file dạng usp_Report_<HànhĐộng>', () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql', 'usp_Report_PoTracking.sql', 'usp_Report_ForecastMonths.sql', 'usp_Report_ForecastChanges.sql']));
+    expect(files).toEqual(expect.arrayContaining(['usp_Report_InboundSchedule.sql', 'usp_Report_SupplierReceipts.sql', 'usp_Report_MaterialConsumption.sql', 'usp_Report_PoTracking.sql', 'usp_Report_ForecastVersions.sql', 'usp_Report_ForecastChanges.sql']));
     for (const f of files) expect(f).toMatch(/^usp_Report_[A-Za-z0-9]+\.sql$/);
   });
 
@@ -168,24 +168,27 @@ describe('usp_Report_PoTracking (R5, AC-RPT-05)', () => {
   });
 });
 
-describe('usp_Report_ForecastMonths (R4, AC-RPT-04.5)', () => {
-  const raw = readFileSync(path.join(dir, 'usp_Report_ForecastMonths.sql'), 'utf8');
+
+describe('usp_Report_ForecastVersions (R4, AC-RPT-04.1, AC-RPT-04.2)', () => {
+  const raw = readFileSync(path.join(dir, 'usp_Report_ForecastVersions.sql'), 'utf8');
   const text = code(raw);
 
   it('chỉ có tham số @OnlyUserID theo M15 mục 4, phạm vi theo mẫu usp_Transfer_List', () => {
     expect(text).toMatch(/@OnlyUserID\s+INT/);
-    expect(text).not.toMatch(/@(?:From|To|PeriodMonth|FactoryID|MaterialID|Search)\b/);
+    expect(text).not.toMatch(/@(?:From|To|PeriodMonth|FactoryID|MaterialID|Search|VersionDates)\b/);
     expect(text).toMatch(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = d\.FactoryID/);
   });
 
-  it('đếm số VersionDate khác nhau theo tháng, tháng mới nhất trước, đọc fact_Demand_Forecast', () => {
+  it('mỗi lần nạp (VersionDate) một dòng kèm tháng dự báo SỚM NHẤT, lần nạp mới nhất trước', () => {
     expect(text).toMatch(/FROM dbo\.fact_Demand_Forecast/);
-    expect(text).toMatch(/COUNT\(DISTINCT d\.VersionDate\)/);
-    expect(text).toMatch(/GROUP BY d\.PeriodMonth/);
+    expect(text).toMatch(/MIN\(d\.PeriodMonth\) AS PeriodMonth/);
+    expect(text).toMatch(/GROUP BY d\.VersionDate/);
+    expect(text).toMatch(/ORDER BY d\.VersionDate DESC/);
   });
 
-  it('trả đúng 1 tập kết quả (1 chú thích tập)', () => {
+  it('trả đúng 1 tập kết quả (1 chú thích tập); không còn usp_Report_ForecastMonths', () => {
     expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(1);
+    expect(files).not.toContain('usp_Report_ForecastMonths.sql');
   });
 });
 
@@ -193,31 +196,35 @@ describe('usp_Report_ForecastChanges (R4, AC-RPT-04)', () => {
   const raw = readFileSync(path.join(dir, 'usp_Report_ForecastChanges.sql'), 'utf8');
   const text = code(raw);
 
-  it('đủ tham số theo M15 mục 4', () => {
-    for (const p of ['@PeriodMonth', '@FactoryID', '@MaterialID', '@Search', '@OnlyUserID']) expect(text).toContain(p);
+  it('đủ tham số theo M15 mục 4, không còn @PeriodMonth (bỏ ô chọn tháng, Q-131)', () => {
+    for (const p of ['@VersionDates', '@FactoryID', '@MaterialGroup', '@Category', '@MaterialID', '@Search', '@OnlyUserID']) expect(text).toContain(p);
+    expect(text).not.toContain('@PeriodMonth');
   });
 
-  it('tháng thiếu hoặc không phải ngày 1 → THROW 50400 (lớp phòng thủ)', () => {
-    expect(text).toMatch(/@PeriodMonth IS NULL OR DAY\(@PeriodMonth\) <> 1\s+THROW 50400/);
+  it('danh sách ngày nạp rỗng hoặc sai định dạng → THROW 50400 (lớp phòng thủ); tách bằng STRING_SPLIT, không dùng hàm của SQL 2022', () => {
+    expect(text).toMatch(/NOT EXISTS \(SELECT 1 FROM #Ver\) OR EXISTS \(SELECT 1 FROM #Ver WHERE VersionDate IS NULL\)\s+THROW 50400/);
+    expect(text).toMatch(/STRING_SPLIT\(ISNULL\(@VersionDates, N''\), N','\)/);
+    expect(text).toMatch(/TRY_CONVERT\(DATE, LTRIM\(RTRIM\(s\.value\)\), 23\)/);
+    expect(text, 'STRING_SPLIT có ordinal (SQL 2022) bị cấm (G10)').not.toMatch(/STRING_SPLIT\([^)]*,\s*1\s*\)/i);
   });
 
-  it('chỉ lấy đúng một tháng, không DATEADD (tháng so bằng, không khoảng)', () => {
-    expect(text.match(/d\.PeriodMonth = @PeriodMonth/g)).toHaveLength(2);
-    expect(text).toMatch(/s\.PeriodMonth = @PeriodMonth/);
+  it('tháng sớm nhất của từng (nhà máy, lần nạp) tính TRƯỚC khi lọc nguyên liệu, rồi chỉ giữ dòng của tháng đó', () => {
+    expect(text).toMatch(/MIN\(d\.PeriodMonth\) AS PeriodMonth\s+INTO #Pm/);
+    expect(text).toMatch(/p\.FactoryID = d\.FactoryID AND p\.VersionDate = d\.VersionDate AND p\.PeriodMonth = d\.PeriodMonth/);
+    expect(text.indexOf('INTO #Pm')).toBeGreaterThan(-1);
+    expect(text.indexOf('JOIN #Mat')).toBeGreaterThan(text.indexOf('INTO #Pm'));
   });
 
-  it('ngày chốt C chỉ lấy từ bộ 5 file (không MASTER, không ERP_API)', () => {
-    expect(text).toMatch(/BatchType IN \(N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER'\)/);
-  });
-
-  it('phạm vi nhà máy theo @OnlyUserID và tìm kiếm thoát \\ % _ [ dùng ESCAPE', () => {
+  it('lọc nhóm, loại; phạm vi nhà máy theo @OnlyUserID; tìm kiếm thoát \\ % _ [ dùng ESCAPE', () => {
+    expect(text).toMatch(/@MaterialGroup IS NULL OR m\.MaterialGroup = @MaterialGroup/);
+    expect(text).toMatch(/@Category IS NULL OR m\.Category = @Category/);
     expect(text).toMatch(/uf\.UserID = @OnlyUserID AND uf\.FactoryID = f\.FactoryID/);
     expect(text).toContain("REPLACE(REPLACE(REPLACE(REPLACE(@Search, N'\\', N'\\\\'), N'%', N'\\%'), N'_', N'\\_'), N'[', N'\\[')");
     expect(text).toMatch(/LIKE @Pattern ESCAPE N'\\'/);
   });
 
-  it('trả đúng 4 tập kết quả, không tính chênh, % hay chọn phiên bản trong SQL (G3)', () => {
-    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(4);
+  it('trả đúng 1 tập kết quả, không tính chênh, %, tổng hay chọn phiên bản trong SQL (G3)', () => {
+    expect(raw.match(/^\s*-- \(\d\)/gm)).toHaveLength(1);
     expect(text).not.toMatch(/\bSUM\s*\(|\bLAG\s*\(|\bLEAD\s*\(|ForecastQtyKg\s*-\s*|\bMAX\s*\(\s*\w+\.VersionDate/i);
   });
 });

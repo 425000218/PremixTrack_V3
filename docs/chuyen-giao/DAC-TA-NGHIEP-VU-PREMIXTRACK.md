@@ -826,7 +826,7 @@ Quy ước:
 | R1 | Lịch nhập | Theo ngày, tuần, tháng, từng nhà máy: hàng từ NCC (đã nhận, kế hoạch) và nội bộ (TO đã nhận, TO đang đi đường, TO Created có ngày xuất dự kiến, đề nghị điều chuyển SENT), xuất nội bộ, kèm tổng PO còn lại. Khác màn Kế hoạch giao: gộp nguồn NCC và nội bộ, tính mọi phiếu nhận, nhiều tuần hoặc tháng, kg, chỉ đọc | BR-74 → BR-76 |
 | R2 | Nhập theo NCC | Kg đã nhận theo NCC theo kỳ; cột chồng, 8 NCC lớn nhất và "Khác" | BR-77 |
 | R3 | Tiêu hao | Wip Issue tách từ MTD về ngày ở domain, gom kỳ, so dự báo tháng (BR-55) | BR-78 |
-| R4 | Biến động dự báo | Một tháng qua các phiên bản, chênh giữa phiên bản (ngoại lệ non-goal "dự báo nhiều phiên bản có so sánh", chủ dự án duyệt 20/11/2026, Q-125) | BR-79 |
+| R4 | Biến động dự báo | So các lần nạp Forecast với nhau, xuyên tháng, kiểu sheet PV_COMPARE: đường biến động, so sánh bản mới với bản trước, hàng tổng (sửa 25/11/2026, Q-131; ngoại lệ non-goal "dự báo nhiều phiên bản có so sánh", chủ dự án duyệt 20/11/2026, Q-125) | BR-79 |
 | R5 | Theo dõi PO | PO còn lại theo NCC, tuổi và PO trễ theo BR-19c, phần chưa có lịch, xu hướng qua các ngày chốt | BR-80 |
 
 Quyền `report.view` (ADMIN, PLANNER, FACTORY, VIEWER), phạm vi `ASSIGNED` áp ở server (BR-75). Công thức ở `domain/`, SP `usp_Report_*` chỉ trả dữ liệu thô (G3). Không xuất Excel báo cáo, không gửi email, không lịch tự động, không JRP, không gom chuyến (mục 2.3, G6). Chi tiết: US-RPT-00 → 05, UF-20, Gói module M15, câu hỏi Q-124 → Q-129.

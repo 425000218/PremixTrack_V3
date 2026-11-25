@@ -40,12 +40,15 @@ const chartData = await load<ChartDataModule>('charts/chartData.ts');
 const colors = await load<ColorsModule>('charts/chartColors.ts');
 
 describe('AC-RPT-00.1: tab của trang Báo cáo', () => {
-  it('AC-RPT-00.1: năm tab theo thứ tự Lịch nhập, Nhập theo NCC, Tiêu hao, Biến động dự báo, Theo dõi PO (khóa URL ?tab=)', () => {
-    expect(tabs.REPORT_TAB_KEYS).toEqual(['inbound', 'receipts', 'consumption', 'forecast', 'po']);
+  it('AC-RPT-00.1: năm tab theo thứ tự Biến động dự báo, Lịch nhập, Nhập theo NCC, Tiêu hao, Theo dõi PO (khóa URL ?tab=; Q-131 đưa Biến động dự báo lên đầu)', () => {
+    expect(tabs.REPORT_TAB_KEYS).toEqual(['forecast', 'inbound', 'receipts', 'consumption', 'po']);
   });
 
-  it('AC-RPT-00.1: chỉ hiện tab đã có, theo thứ tự chuẩn; tab lạ, thiếu → tab đầu ("Lịch nhập" khi có); chưa có tab nào → null (trạng thái rỗng)', () => {
+  it('AC-RPT-00.1: chỉ hiện tab đã có, theo thứ tự chuẩn; tab lạ, thiếu → tab đầu ("Biến động dự báo" khi có; /reports không ?tab= vào tab này); chưa có tab nào → null (trạng thái rỗng)', () => {
     expect(tabs.availableTabs(['po', 'inbound', 'la'])).toEqual(['inbound', 'po']);
+    expect(tabs.availableTabs(['po', 'inbound', 'forecast'])).toEqual(['forecast', 'inbound', 'po']);
+    expect(tabs.resolveReportTab(null, ['forecast', 'inbound', 'po'])).toBe('forecast'); // /reports không có ?tab=
+    expect(tabs.resolveReportTab('la', ['forecast', 'inbound', 'po'])).toBe('forecast');
     expect(tabs.resolveReportTab('po', ['inbound', 'po'])).toBe('po');
     expect(tabs.resolveReportTab('la', ['inbound', 'po'])).toBe('inbound');
     expect(tabs.resolveReportTab(null, ['inbound', 'po'])).toBe('inbound');

@@ -1,4 +1,4 @@
-// E2E báo cáo R4 "Biến động dự báo" (M15 bước B6, US-RPT-04) qua HTTP thật: Controller, DTO, Guard toàn cục (report.view),
+// E2E báo cáo R4 "Biến động dự báo" (M15 bước B6, làm lại 25/11/2026, Q-131; US-RPT-04) qua HTTP thật: Controller, DTO, Guard toàn cục (report.view),
 // Service, domain, JWT, Exception Filter thật; repository R4 là bản giả trong bộ nhớ. Không cần CSDL; SP kiểm ở tests/db/reportForecastChanges.db.test.ts.
 // REPORT_SERVICES gồm service của MỌI báo cáo nên module thử phải cung cấp repository giả của mọi báo cáo khác (thiếu thì Nest lỗi khởi tạo).
 import 'reflect-metadata';
@@ -59,23 +59,21 @@ const tok = {} as Record<Who, string>;
 const http = () => request(app.getHttpServer());
 const bearer = (who: Who) => ({ Authorization: `Bearer ${tok[who]}` });
 
+interface Compare {
+  newKg: number | null;
+  oldKg: number | null;
+  diffKg: number | null;
+  pct: number | null;
+  isNew: boolean;
+  direction: string | null;
+}
 interface Row {
-  versionDate: string;
   factoryCode: string;
   materialCode: string;
-  forecastQtyKg: number | null;
-  diffPrevKg: number | null;
-  diffPrevPct: number | null;
-  diffFirstKg: number | null;
-  diffFirstPct: number | null;
-  inUse: string | null;
+  cells: (number | null)[];
+  compare: Compare;
 }
-interface Chart {
-  periods: { key: string; partial: boolean }[];
-  series: { key: string; dashed?: boolean }[];
-  points: { period: string; series: string; value: number }[];
-  summary: { total: number; maxPeriod: string | null };
-}
+const keys = (rows: Row[]) => rows.map((r) => `${r.factoryCode}·${r.materialCode}`);
 
 beforeAll(async () => {
   for (const k of ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'JWT_EXPIRES_IN', 'NODE_ENV']) delete process.env[k];
@@ -94,7 +92,7 @@ beforeAll(async () => {
   auth.users.set(ID.noReport, { ...base, user: { ...base.user, role: 'NO_REPORT', roleName: 'Không có báo cáo', permissions: ['dashboard.view'] } });
 
   const assigned = (userId: number) => auth.users.get(userId)?.user.factoryIds ?? [];
-  repo = new FakeForecastChangesRepository(undefined, undefined, assigned);
+  repo = new FakeForecastChangesRepository(undefined, assigned);
 
   @Module({
     imports: [AppConfigModule, CommonModule, DatabaseModule],
@@ -132,166 +130,182 @@ afterAll(async () => {
 });
 
 describe('quyền và đăng nhập (AC-RPT-00.2, AC-RPT-04.6)', () => {
-  it('AC-RPT-00.2: không token → 401 cho cả hai đường', async () => {
+  it('AC-RPT-00.2: không token → 401', async () => {
     expect((await http().get(URL).expect(401)).body.success).toBe(false);
-    await http().get(`${URL}/months`).expect(401);
   });
 
-  it('AC-RPT-00.2: vai trò thiếu report.view → 403 cho cả hai đường', async () => {
+  it('AC-RPT-00.2: vai trò thiếu report.view → 403', async () => {
     expect((await http().get(URL).set(bearer('noReport')).expect(403)).body.error.code).toBe('FORBIDDEN');
-    await http().get(`${URL}/months`).set(bearer('noReport')).expect(403);
   });
 
   it('AC-RPT-00.2: ADMIN, PLANNER, FACTORY, VIEWER có report.view → 200', async () => {
-    for (const who of ['admin', 'planner', 'factory', 'viewer'] as const) {
-      await http().get(URL).set(bearer(who)).expect(200);
-      await http().get(`${URL}/months`).set(bearer(who)).expect(200);
-    }
+    for (const who of ['admin', 'planner', 'factory', 'viewer'] as const) await http().get(URL).set(bearer(who)).expect(200);
+  });
+
+  it('đường /months cũ đã bỏ (R4 so theo lần nạp, không còn ô chọn tháng) → 404', async () => {
+    await http().get(`${URL}/months`).set(bearer('admin')).expect(404);
   });
 });
 
-describe('GET /reports/forecast-changes: số liệu (AC-RPT-04.1 → .4)', () => {
-  const pair = (rows: Row[], f: string, m: string) => rows.filter((r) => r.factoryCode === f && r.materialCode === m);
-
-  it('AC-RPT-04.1: 200 có periodMonth, snapshotDate, chart (kỳ, chuỗi, điểm, tóm tắt), rows và meta; mặc định tháng của C (11/2026)', async () => {
+describe('GET /reports/forecast-changes: bảng so lần nạp (AC-RPT-04.1 → .4)', () => {
+  it('AC-RPT-04.1: 200 có versions (mọi lần nạp, mới nhất trước, kèm tháng dự báo sớm nhất), selected, compare, total, rows và meta', async () => {
     const res = await http().get(URL).set(bearer('admin')).expect(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.periodMonth).toBe('2026-11');
-    expect(res.body.data.snapshotDate).toBe('2026-11-18');
-    expect(Object.keys(res.body.data.chart).sort()).toEqual(['periods', 'points', 'series', 'summary']);
-    expect(res.body.meta).toEqual({ page: 1, pageSize: 50, totalItems: 8, totalPages: 1 });
-    expect(repo.calls.at(-1)).toMatchObject({ periodMonth: '2026-11-01', onlyUserId: null, factoryId: null });
-  });
-
-  it('AC-RPT-04.2: BD·X 1.000 → 1.200 (+200, +20,0%) → 900 (−300, −25,0%; so bản đầu −100, −10,0%)', async () => {
-    const res = await http().get(`${URL}?periodMonth=2026-11`).set(bearer('admin')).expect(200);
-    const rows = pair(res.body.data.rows as Row[], 'BD', 'X');
-    expect(rows.map((r) => [r.versionDate, r.forecastQtyKg, r.diffPrevKg, r.diffPrevPct, r.diffFirstKg, r.diffFirstPct])).toEqual([
-      ['2026-10-01', 1000, null, null, null, null],
-      ['2026-10-15', 1200, 200, 20, 200, 20],
-      ['2026-11-01', 900, -300, -25, -100, -10],
+    expect(Object.keys(res.body.data).sort()).toEqual(['compare', 'rows', 'selected', 'total', 'versions']);
+    // Bản 01/11 của BD có thêm dòng tháng 12 nhưng tháng sớm nhất của bản đó vẫn là 11/2026.
+    expect(res.body.data.versions).toEqual([
+      { versionDate: '2026-11-08', periodMonth: '2026-11' },
+      { versionDate: '2026-11-01', periodMonth: '2026-11' },
+      { versionDate: '2026-10-15', periodMonth: '2026-10' },
+      { versionDate: '2026-10-01', periodMonth: '2026-10' },
     ]);
+    expect(res.body.data.selected).toEqual(['2026-11-08', '2026-11-01', '2026-10-15', '2026-10-01']);
+    expect(res.body.meta).toEqual({ page: 1, pageSize: 50, totalItems: 6, totalPages: 1 });
+    expect(repo.calls.at(-1)).toMatchObject({ versionDates: ['2026-11-08', '2026-11-01', '2026-10-15', '2026-10-01'], onlyUserId: null, factoryId: null });
+    // Dòng tháng 12 của bản 01/11 (7.777) bị bỏ: BD·X ở bản 01/11 là 900.
+    const bdx = (res.body.data.rows as Row[]).find((r) => r.factoryCode === 'BD' && r.materialCode === 'X')!;
+    expect(bdx.cells[1]).toBe(900);
   });
 
-  it('AC-RPT-04.2: LA·X chỉ có 01/10 (500) và 01/11 (600, +100, +20,0%), không có điểm 15/10; biểu đồ LA không có điểm 15/10', async () => {
+  it('AC-RPT-04.2: mặc định bản mới 08/11, bản trước 01/11; chọn tay lần nạp và cặp so sánh', async () => {
+    const def = await http().get(URL).set(bearer('admin')).expect(200);
+    expect(def.body.data.compare).toEqual({ newVersion: '2026-11-08', oldVersion: '2026-11-01' });
+    const custom = await http().get(`${URL}?versions=2026-10-01,2026-11-08&oldVersion=2026-10-01`).set(bearer('admin')).expect(200);
+    expect(custom.body.data.selected).toEqual(['2026-11-08', '2026-10-01']);
+    expect(custom.body.data.compare).toEqual({ newVersion: '2026-11-08', oldVersion: '2026-10-01' });
+    expect(repo.calls.at(-1)?.versionDates).toEqual(['2026-11-08', '2026-10-01']);
+    const bdx = (custom.body.data.rows as Row[]).find((r) => r.factoryCode === 'BD' && r.materialCode === 'X')!;
+    expect([bdx.cells, bdx.compare.diffKg, bdx.compare.pct]).toEqual([[945, 1000], -55, -5.5]);
+  });
+
+  it('AC-RPT-04.2: bản mới không sau bản trước, chọn dưới 2 lần nạp, ngày không có → 400', async () => {
+    const bad = await http().get(`${URL}?newVersion=2026-11-01&oldVersion=2026-11-08`).set(bearer('admin')).expect(400);
+    expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+    expect(JSON.stringify(bad.body.error)).toContain('Bản mới phải sau bản trước');
+    await http().get(`${URL}?newVersion=2026-11-08&oldVersion=2026-11-08`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?versions=2026-11-08`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?versions=2026-12-31,2026-11-08`).set(bearer('admin')).expect(400);
+  });
+
+  it('AC-RPT-04.3: BD·X 945 so 900 (+45, +5,0%); LA·X 480 so 600 (−120, −20,0%); ô 15/10 của LA trống (không nội suy)', async () => {
     const res = await http().get(URL).set(bearer('admin')).expect(200);
-    const rows = pair(res.body.data.rows as Row[], 'LA', 'X');
-    expect(rows.map((r) => [r.versionDate, r.forecastQtyKg, r.diffPrevKg, r.diffPrevPct])).toEqual([['2026-10-01', 500, null, null], ['2026-11-01', 600, 100, 20]]);
-    const chart = res.body.data.chart as Chart;
-    expect(chart.periods.map((p) => p.key)).toEqual(['2026-10-01', '2026-10-15', '2026-11-01']);
-    expect(chart.series.map((s) => s.key)).toEqual(['BD', 'LA']);
-    expect(chart.points.filter((p) => p.series === 'LA').map((p) => [p.period, p.value])).toEqual([['2026-10-01', 500], ['2026-11-01', 600]]);
+    const rows = res.body.data.rows as Row[];
+    const bdx = rows.find((r) => r.factoryCode === 'BD' && r.materialCode === 'X')!;
+    expect(bdx.cells).toEqual([945, 900, 1200, 1000]);
+    expect(bdx.compare).toMatchObject({ diffKg: 45, pct: 5, isNew: false, direction: 'UP' });
+    const lax = rows.find((r) => r.factoryCode === 'LA' && r.materialCode === 'X')!;
+    expect(lax.cells).toEqual([480, 600, null, 500]);
+    expect(lax.compare).toMatchObject({ diffKg: -120, pct: -20, direction: 'DOWN' });
   });
 
-  it('AC-RPT-04.3: BD·Y 01/11 "không có dự báo": số null, chênh null; kể cả khi lọc riêng nguyên liệu Y', async () => {
-    const all = await http().get(URL).set(bearer('admin')).expect(200);
-    const y = pair(all.body.data.rows as Row[], 'BD', 'Y').find((r) => r.versionDate === '2026-11-01')!;
-    expect([y.forecastQtyKg, y.diffPrevKg, y.diffPrevPct, y.diffFirstKg, y.diffFirstPct]).toEqual([null, null, null, null, null]);
-    const onlyY = await http().get(`${URL}?materialId=11`).set(bearer('admin')).expect(200);
-    expect((onlyY.body.data.rows as Row[]).map((r) => [r.versionDate, r.forecastQtyKg])).toEqual([['2026-10-01', 400], ['2026-10-15', 400], ['2026-11-01', null]]);
+  it('AC-RPT-04.3: "Mới" khi bản trước bằng 0 hoặc không có dòng (không có %); bản mới không có dòng → −100%', async () => {
+    const rows = (await http().get(URL).set(bearer('admin')).expect(200)).body.data.rows as Row[];
+    const get = (f: string, m: string) => rows.find((r) => r.factoryCode === f && r.materialCode === m)!.compare;
+    expect(get('BD', 'Y')).toMatchObject({ diffKg: 150, pct: null, isNew: true });
+    expect(get('BD', 'W')).toMatchObject({ diffKg: 50, pct: null, isNew: true });
+    expect(get('BD', 'V')).toMatchObject({ diffKg: 0, pct: 0, direction: 'FLAT' });
+    expect(get('LA', 'Z')).toMatchObject({ newKg: null, diffKg: -80, pct: -100, direction: 'DOWN' });
   });
 
-  it('AC-RPT-04.4: C = 18/11 thuộc tháng 11 → nhãn "đang dùng" (mặc định) ở bản 01/11 của BD và LA; tháng 10 không có nhãn', async () => {
-    const res = await http().get(URL).set(bearer('admin')).expect(200);
-    const used = (res.body.data.rows as Row[]).filter((r) => r.inUse !== null);
-    expect(used.map((r) => [r.factoryCode, r.materialCode, r.versionDate, r.inUse])).toEqual([
-      ['BD', 'X', '2026-11-01', 'DEFAULT'], ['BD', 'Y', '2026-11-01', 'DEFAULT'], ['LA', 'X', '2026-11-01', 'DEFAULT'],
-    ]);
-    const oct = await http().get(`${URL}?periodMonth=2026-10`).set(bearer('admin')).expect(200);
-    expect((oct.body.data.rows as Row[]).every((r) => r.inUse === null)).toBe(true);
-    expect((oct.body.data.rows as Row[]).map((r) => [r.versionDate, r.forecastQtyKg])).toEqual([['2026-10-05', 800]]);
+  it('AC-RPT-04.4: hàng tổng đang lọc [1925, 1880, 1600, 2100], so +45 (+2,4%); tổng không đổi khi đổi trang, đổi theo bộ lọc', async () => {
+    const full = await http().get(URL).set(bearer('admin')).expect(200);
+    expect(full.body.data.total).toMatchObject({ rowCount: 6, cells: [1925, 1880, 1600, 2100], compare: { diffKg: 45, pct: 2.4 } });
+    const page2 = await http().get(`${URL}?pageSize=10&page=2`).set(bearer('admin')).expect(200);
+    expect(page2.body.data.rows).toEqual([]);
+    expect(page2.body.data.total).toEqual(full.body.data.total);
+    const dec = await http().get(`${URL}?decreasedOnly=true`).set(bearer('admin')).expect(200);
+    expect(dec.body.data.total).toMatchObject({ rowCount: 2, cells: [480, 680, null, 700], compare: { diffKg: -200, pct: -29.4 } });
   });
 });
 
 describe('GET /reports/forecast-changes: danh sách (AC-RPT-04.5, GV-08)', () => {
-  it('AC-RPT-04.5: chỉ dòng có thay đổi bỏ phiên bản đầu và dòng không đổi; meta theo số dòng đã lọc', async () => {
-    const res = await http().get(`${URL}?changedOnly=true`).set(bearer('admin')).expect(200);
-    expect((res.body.data.rows as Row[]).map((r) => `${r.versionDate} ${r.factoryCode}${r.materialCode}`)).toEqual([
-      '2026-10-15 BDX', '2026-11-01 BDX', '2026-11-01 BDY', '2026-11-01 LAX',
-    ]);
-    expect(res.body.meta.totalItems).toBe(4);
-    // Biểu đồ tính trên toàn bộ dòng của tháng trước khi lọc "chỉ dòng có thay đổi" và cắt trang.
-    expect((res.body.data.chart as Chart).periods).toHaveLength(3);
+  it('AC-RPT-04.5: "chỉ dòng có thay đổi" bỏ BD·V; "chỉ dòng giảm" còn LA·X, LA·Z; meta theo số dòng đã lọc', async () => {
+    const chg = await http().get(`${URL}?changedOnly=true`).set(bearer('admin')).expect(200);
+    expect(keys(chg.body.data.rows)).toEqual(['BD·W', 'BD·X', 'BD·Y', 'LA·X', 'LA·Z']);
+    expect(chg.body.meta.totalItems).toBe(5);
+    const dec = await http().get(`${URL}?decreasedOnly=true`).set(bearer('admin')).expect(200);
+    expect(keys(dec.body.data.rows)).toEqual(['LA·X', 'LA·Z']);
   });
 
-  it('AC-RPT-04.5: lọc nhà máy, nguyên liệu; tìm theo mã và tên nguyên liệu', async () => {
+  it('AC-RPT-04.5: lọc nhà máy, nhóm, loại, nguyên liệu; tìm mã và tên (SP nhận tham số)', async () => {
     const byFactory = await http().get(`${URL}?factoryId=5`).set(bearer('admin')).expect(200);
     expect(new Set((byFactory.body.data.rows as Row[]).map((r) => r.factoryCode))).toEqual(new Set(['LA']));
-    const byCode = await http().get(`${URL}?search=y`).set(bearer('admin')).expect(200);
-    expect(new Set((byCode.body.data.rows as Row[]).map((r) => r.materialCode))).toEqual(new Set(['Y']));
-    const byName = await http().get(`${URL}?search=Vitamin`).set(bearer('admin')).expect(200);
-    expect(new Set((byName.body.data.rows as Row[]).map((r) => r.materialCode))).toEqual(new Set(['X']));
-    expect(repo.calls.at(-1)).toMatchObject({ search: 'Vitamin' });
+    const byGroup = await http().get(`${URL}?materialGroup=${encodeURIComponent('Ngoài premix')}`).set(bearer('admin')).expect(200);
+    expect(keys(byGroup.body.data.rows)).toEqual(['BD·W']);
+    expect(repo.calls.at(-1)).toMatchObject({ materialGroup: 'Ngoài premix' });
+    const byCategory = await http().get(`${URL}?category=Vitamin`).set(bearer('admin')).expect(200);
+    expect(keys(byCategory.body.data.rows)).toEqual(['BD·V', 'BD·X', 'LA·X']);
+    const byMaterial = await http().get(`${URL}?materialId=11`).set(bearer('admin')).expect(200);
+    expect(keys(byMaterial.body.data.rows)).toEqual(['BD·Y']);
+    const byName = await http().get(`${URL}?search=${encodeURIComponent('Khoáng')}`).set(bearer('admin')).expect(200);
+    expect(keys(byName.body.data.rows)).toEqual(['BD·Y']);
+    expect(repo.calls.at(-1)).toMatchObject({ search: 'Khoáng' });
   });
 
-  it('AC-RPT-00.5: phân trang 50 mặc định, pageSize=2 cắt dòng nhưng chart không đổi; pageSize=all lấy hết', async () => {
+  it('AC-RPT-00.5: phân trang 50 mặc định; pageSize=2 cắt dòng nhưng tổng không đổi; pageSize=all lấy hết', async () => {
     const full = await http().get(URL).set(bearer('admin')).expect(200);
     const page = await http().get(`${URL}?pageSize=10&page=1`).set(bearer('admin')).expect(200);
-    expect(page.body.meta.pageSize).toBe(10);
-    const small = await http().get(`${URL}?pageSize=10&page=2`).set(bearer('admin')).expect(200);
-    expect(small.body.data.rows).toEqual([]);
-    expect(small.body.data.chart).toEqual(full.body.data.chart);
+    expect(page.body.meta).toMatchObject({ pageSize: 10, totalItems: 6, totalPages: 1 });
     const all = await http().get(`${URL}?pageSize=all`).set(bearer('admin')).expect(200);
-    expect(all.body.meta).toMatchObject({ pageSize: 'all', totalItems: 8, totalPages: 1 });
+    expect(all.body.meta).toMatchObject({ pageSize: 'all', totalItems: 6, totalPages: 1 });
+    expect(all.body.data.total).toEqual(full.body.data.total);
   });
 
-  it('AC-RPT-04.5: sắp xếp mọi cột: diffPrevPct giảm dần, version giảm dần; cột lạ → 400', async () => {
-    const pct = await http().get(`${URL}?sort=diffPrevPct&order=desc`).set(bearer('admin')).expect(200);
-    expect((pct.body.data.rows as Row[]).slice(0, 2).map((r) => r.diffPrevPct)).toEqual([20, 20]);
-    const ver = await http().get(`${URL}?sort=version&order=desc`).set(bearer('admin')).expect(200);
-    expect((ver.body.data.rows as Row[])[0].versionDate).toBe('2026-11-01');
+  it('AC-RPT-04.5: sắp xếp mọi cột: comparePct giảm dần, cột lần nạp date:2026-11-01, trend; cột lạ → 400', async () => {
+    const pct = await http().get(`${URL}?sort=comparePct&order=desc`).set(bearer('admin')).expect(200);
+    expect(keys(pct.body.data.rows)).toEqual(['BD·X', 'BD·V', 'LA·X', 'LA·Z', 'BD·W', 'BD·Y']);
+    const col = await http().get(`${URL}?sort=date:2026-11-01&order=asc`).set(bearer('admin')).expect(200);
+    expect(keys(col.body.data.rows)[0]).toBe('BD·Y');
+    const trend = await http().get(`${URL}?sort=trend&order=desc`).set(bearer('admin')).expect(200);
+    expect(keys(trend.body.data.rows)[0]).toBe('BD·X');
     await http().get(`${URL}?sort=hack`).set(bearer('admin')).expect(400);
   });
 
-  it('AC-RPT-00.7: tham số sai → 400 (tháng, boolean, tham số lạ)', async () => {
-    await http().get(`${URL}?periodMonth=2026-13`).set(bearer('admin')).expect(400);
-    await http().get(`${URL}?periodMonth=2026-11-01`).set(bearer('admin')).expect(400);
-    await http().get(`${URL}?changedOnly=maybe`).set(bearer('admin')).expect(400);
+  it('AC-RPT-00.7: tham số sai → 400 (ngày, boolean, nhóm, tham số lạ, tháng cũ)', async () => {
+    await http().get(`${URL}?versions=2026-13-01,2026-11-08`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?newVersion=08/11/2026`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?decreasedOnly=maybe`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?materialGroup=Khac`).set(bearer('admin')).expect(400);
     await http().get(`${URL}?factoryId=abc`).set(bearer('admin')).expect(400);
+    await http().get(`${URL}?periodMonth=2026-11`).set(bearer('admin')).expect(400);
     await http().get(`${URL}?lạ=1`).set(bearer('admin')).expect(400);
   });
 });
 
 describe('phạm vi nhà máy (AC-RPT-04.6, BR-75, G5)', () => {
-  it('AC-RPT-04.6: FACTORY gán BD chỉ thấy dòng của BD; SP nhận @OnlyUserID', async () => {
+  it('AC-RPT-04.6: FACTORY gán BD chỉ thấy dòng của BD; cả hai SP nhận @OnlyUserID', async () => {
     const res = await http().get(URL).set(bearer('factory')).expect(200);
     expect(new Set((res.body.data.rows as Row[]).map((r) => r.factoryCode))).toEqual(new Set(['BD']));
     expect(repo.calls.at(-1)).toMatchObject({ onlyUserId: ID.factory });
-    expect((res.body.data.chart as Chart).series.map((s) => s.key)).toEqual(['BD']);
+    expect(repo.versionCalls.at(-1)).toBe(ID.factory);
+    // Tổng chỉ cộng dòng của BD ở 08/11: 945 + 150 + 50 + 300.
+    expect(res.body.data.total.cells[0]).toBe(1445);
   });
 
   it('AC-RPT-04.6: factoryId của LA (ngoài phạm vi) → 403, không gọi SP', async () => {
     const before = repo.calls.length;
+    const beforeV = repo.versionCalls.length;
     const res = await http().get(`${URL}?factoryId=5`).set(bearer('factory')).expect(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
     expect(repo.calls).toHaveLength(before);
+    expect(repo.versionCalls).toHaveLength(beforeV);
   });
 
-  it('AC-RPT-04.6: FACTORY không được gán nhà máy nào → 403 (mặc định từ chối), cả hai đường', async () => {
+  it('AC-RPT-04.6: FACTORY không được gán nhà máy nào → 403 (mặc định từ chối)', async () => {
     await http().get(URL).set(bearer('factoryNone')).expect(403);
-    await http().get(`${URL}/months`).set(bearer('factoryNone')).expect(403);
   });
 });
 
-describe('GET /reports/forecast-changes/months (AC-RPT-04.5)', () => {
-  it('AC-RPT-04.5: trả các tháng có dự báo, mới nhất trước, kèm số phiên bản (11/2026: 3; 10/2026: 1)', async () => {
-    const res = await http().get(`${URL}/months`).set(bearer('admin')).expect(200);
-    expect(res.body.data).toEqual([{ periodMonth: '2026-11', versionCount: 3 }, { periodMonth: '2026-10', versionCount: 1 }]);
-    expect(repo.monthCalls.at(-1)).toBeNull();
-  });
-
-  it('AC-RPT-04.6: FACTORY gán BD → SP nhận @OnlyUserID, số phiên bản chỉ tính BD (11/2026 vẫn 3 vì BD có cả ba)', async () => {
-    const res = await http().get(`${URL}/months`).set(bearer('factory')).expect(200);
-    expect(res.body.data).toEqual([{ periodMonth: '2026-11', versionCount: 3 }, { periodMonth: '2026-10', versionCount: 1 }]);
-    expect(repo.monthCalls.at(-1)).toBe(ID.factory);
-  });
-});
-
-describe('AC-RPT-04.7: tháng không có dự báo', () => {
-  it('AC-RPT-04.7: tháng chưa có dự báo → 200 rỗng (rows, chart rỗng), không lỗi', async () => {
-    const res = await http().get(`${URL}?periodMonth=2027-03`).set(bearer('admin')).expect(200);
-    expect(res.body.data.rows).toEqual([]);
-    expect(res.body.data.chart.periods).toEqual([]);
-    expect(res.body.meta).toMatchObject({ totalItems: 0 });
+describe('AC-RPT-04.7: chưa có dự báo', () => {
+  it('AC-RPT-04.7: chưa nạp Forecast nào → 200 rỗng (versions, selected, rows rỗng, compare null), không lỗi, không gọi SP lấy dòng', async () => {
+    // Dùng service trực tiếp với repository rỗng (cả app e2e dùng chung một repository có dữ liệu).
+    const { GetForecastChangesService } = await import('../../src/modules/reports/services/get-forecast-changes.service.js');
+    const empty = new FakeForecastChangesRepository([]);
+    const admin = { userId: 1, username: 'a', fullName: 'a', role: 'ADMIN', roleName: 'a', permissions: ['report.view'], factoryScope: 'ALL', factoryIds: [] };
+    const res = await new GetForecastChangesService(empty).execute(admin as never, {} as never);
+    expect(res.data).toMatchObject({ versions: [], selected: [], compare: null, rows: [] });
+    expect(res.data.total).toMatchObject({ rowCount: 0, cells: [] });
+    expect(empty.calls).toHaveLength(0);
+    expect(res.meta).toMatchObject({ totalItems: 0 });
   });
 });
