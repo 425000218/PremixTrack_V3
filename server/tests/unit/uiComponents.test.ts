@@ -481,6 +481,16 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     }
   });
 
+  it('AC-ALL-06.33: Tabs kiểu nút gộp: khung ôm nền nhạt, tab chọn nổi (nền bề mặt, bóng token, chữ đậm), không còn gạch chân; 7 màn dùng chung', () => {
+    const tabs = read('ui/Tabs.tsx');
+    expect(tabs).toContain('className="inline-flex max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1"');
+    expect(tabs).toContain("selected ? 'border-line bg-surface font-semibold text-primary shadow-card'");
+    expect(tabs).not.toMatch(/border-b-2|rounded-t-control/);
+    for (const f of ['catalog/CatalogPage.tsx', 'dashboard/DashboardPage.tsx', 'imports/ImportPage.tsx', 'purchase-requests/PurchaseRequestsPage.tsx', 'reports/ReportsPage.tsx', 'roles/RolesPage.tsx', 'transfers/TransferListPage.tsx']) {
+      expect(source(f), f).toMatch(/<Tabs\b/);
+    }
+  });
+
   it('AC-ALL-06.19: StatusChip mỗi tông một biểu tượng riêng và luôn có nhãn chữ; màu chỉ qua vai ngữ nghĩa hoặc trung tính', async () => {
     const chip = read('ui/StatusChip.tsx');
     expect(chip).toContain('aria-hidden="true"');
