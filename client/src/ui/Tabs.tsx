@@ -28,7 +28,7 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
   }
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="inline-flex max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1">
       {tabs.map((tab) => {
         const selected = tab.id === active;
         return (
