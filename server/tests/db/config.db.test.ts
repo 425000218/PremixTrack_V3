@@ -234,16 +234,30 @@ describe.skipIf(!dbConfigured)('stored procedure F02b (cấu hình, ngưỡng, t
       });
     });
 
-    it('AC-ADM-05.7: trùng tên viết tắt của NCC khác (không phân biệt hoa thường) → 50409; hai NCC cùng NULL không trùng; chỉ mục là lớp an toàn', () => withRollback(pool, async (tx) => {
+    // Lệnh gây lỗi (SP THROW, hoặc vi phạm chỉ mục) luôn là câu CUỐI của transaction thử: XACT_ABORT làm SQL Server hoàn tác cả transaction,
+    // nên không còn câu nào chạy được sau đó (withRollback tự hoàn tác phần còn lại).
+    it('AC-ADM-05.7: trùng tên viết tắt của NCC khác (không phân biệt hoa thường) → 50409', () => withRollback(pool, async (tx) => {
       const s = await seed(tx);
       const other = await second(tx);
       await setShort(tx, s, s.supplier, 'ABC');
       const err = await setShort(tx, s, other, 'abc').catch((e) => e);
       expect(bad(err).number).toBe(50409);
-      await setShort(tx, s, s.supplier, 'ABC'); // đặt lại đúng tên của chính mình: không phải trùng
-      expect(await rows(tx, `SELECT COUNT(*) AS n FROM dbo.dim_Supplier WHERE SupplierCode IN (N'ZZS41', N'ZZS42') AND ShortName IS NULL`)).toEqual([{ n: 0 }]);
-      // Ghi thẳng vào bảng (bỏ qua SP) vẫn bị chặn: chỉ mục UX_dim_Supplier_ShortName.
-      const direct = await run(tx, `UPDATE dbo.dim_Supplier SET ShortName = N'ABC' WHERE SupplierID = ${other}`).catch((e) => e);
+    }));
+
+    it('AC-ADM-05.7: đặt lại đúng tên của chính mình không phải trùng; hai NCC cùng NULL không trùng', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      await second(tx);
+      expect(await rows(tx, `SELECT COUNT(*) AS n FROM dbo.dim_Supplier WHERE SupplierCode IN (N'ZZS41', N'ZZS42') AND ShortName IS NULL`)).toEqual([{ n: 2 }]);
+      await setShort(tx, s, s.supplier, 'ABC');
+      await setShort(tx, s, s.supplier, 'ABC');
+      expect(await rows(tx, `SELECT ShortName FROM dbo.dim_Supplier WHERE SupplierID = ${s.supplier}`)).toEqual([{ ShortName: 'ABC' }]);
+    }));
+
+    it('AC-ADM-05.7: ghi thẳng vào bảng (bỏ qua SP) tên viết tắt đã có vẫn bị chặn bởi chỉ mục UX_dim_Supplier_ShortName', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const other = await second(tx);
+      await setShort(tx, s, s.supplier, 'ABC');
+      const direct = await run(tx, `UPDATE dbo.dim_Supplier SET ShortName = N'abc' WHERE SupplierID = ${other}`).catch((e) => e);
       expect([2601, 2627]).toContain(bad(direct).number);
     }));
 
@@ -266,12 +280,19 @@ describe.skipIf(!dbConfigured)('stored procedure F02b (cấu hình, ngưỡng, t
     it('AC-SUP-06.16: usp_DeliveryPlan_PoOptions và usp_DeliveryPlan_GetWeek trả SupplierShortName (NULL khi chưa có)', () => withRollback(pool, async (tx) => {
       const s = await seed(tx);
       const opts = async () => (await exec(tx, 'dbo.usp_DeliveryPlan_PoOptions', { FactoryID: [sql.Int, s.f1], MaterialID: [sql.Int, s.m1] })).recordset;
-      expect((await opts()).map((r) => r.SupplierShortName)).toEqual([null]);
+      // Seed có nhiều dòng PO của cùng một NCC: kiểm cột có mặt ở mọi dòng, không so số dòng cứng.
+      const before = await opts();
+      expect(before.length).toBeGreaterThan(0);
+      expect(before.every((r) => 'SupplierShortName' in r && r.SupplierShortName === null)).toBe(true);
       await setShort(tx, s, s.supplier, 'NCC-ZZ');
-      expect((await opts()).map((r) => r.SupplierShortName)).toEqual(['NCC-ZZ']);
+      const after = await opts();
+      expect(after).toHaveLength(before.length);
+      expect(after.every((r) => r.SupplierShortName === 'NCC-ZZ')).toBe(true);
       await run(tx, `INSERT INTO dbo.fact_Delivery_Plan (PlanDate, FactoryID, MaterialID, SupplierID, PONumber, PlannedQtyKg, CreatedBy) VALUES ('2099-03-10', ${s.f1}, ${s.m1}, ${s.supplier}, NULL, 1000, ${s.user})`);
       const week = (await exec(tx, 'dbo.usp_DeliveryPlan_GetWeek', { WeekStart: [sql.Date, '2099-03-09'], FactoryID: [sql.Int, s.f1] })).recordsets as unknown as Record<string, unknown>[][];
-      expect(week[1].map((r) => [r.SupplierCode, r.SupplierName, r.SupplierShortName])).toEqual([['ZZS41', 'ZZ NCC cấu hình', 'NCC-ZZ']]);
+      const mine = week[1].filter((r) => r.SupplierCode === 'ZZS41');
+      expect(mine.length).toBeGreaterThan(0);
+      expect(mine.every((r) => r.SupplierName === 'ZZ NCC cấu hình' && r.SupplierShortName === 'NCC-ZZ')).toBe(true);
     }));
   });
 
