@@ -43,7 +43,7 @@ export function ChartFrame({ title, kind, chart, range, formatValue, height = 28
       <figcaption id={titleId} className="text-sm font-semibold text-fg">
         {title}
       </figcaption>
-      <div role="img" aria-label={alt} className="w-full min-w-0" style={{ height }}>
+      <div role="img" aria-label={alt} className="w-full min-w-0 motion-safe:[&_path]:transition-[fill-opacity,stroke-opacity] motion-safe:[&_path]:duration-150" style={{ height }}>
         {children}
       </div>
     </figure>

@@ -10,6 +10,16 @@ export const vi = {
     failed: 'Không đăng nhập được',
     showPassword: 'Hiện mật khẩu',
     hidePassword: 'Ẩn mật khẩu',
+    // Nửa trái màn Đăng nhập từ 1024 px (AC-ALL-01.7): chữ cố định, không gọi API trước khi đăng nhập.
+    hero: {
+      title: 'Tồn kho premix, nhìn một lần là rõ',
+      intro: 'Theo dõi tồn kho, dự phóng và đặt hàng nguyên liệu premix cho các nhà máy trong một màn hình.',
+      stats: [
+        { value: '6', label: 'nhà máy' },
+        { value: '28 ngày', label: 'Dự phóng tồn' },
+        { value: '5 mức', label: 'cảnh báo theo DOI' },
+      ],
+    },
   },
   sessionExpired: 'Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại',
   sessionChecking: 'Đang kiểm tra phiên đăng nhập…',
@@ -37,6 +47,15 @@ export const en: typeof vi = {
     failed: 'Could not sign in',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    hero: {
+      title: 'Premix stock, clear at a glance',
+      intro: 'Track stock, projections and premix material orders for every factory on one screen.',
+      stats: [
+        { value: '6', label: 'factories' },
+        { value: '28 days', label: 'Stock projection' },
+        { value: '5 levels', label: 'DOI-based alerts' },
+      ],
+    },
   },
   sessionExpired: 'Your session has expired, please sign in again',
   sessionChecking: 'Checking your session…',
