@@ -47,6 +47,14 @@ export function tabFromUrl(params: URLSearchParams, canView: boolean): TransferT
   return canView && params.get('tab') === 'requests' ? 'requests' : 'orders';
 }
 
+/**
+ * Ô "Chỉ đang đi đường" lúc mở tab Danh sách TO (AC-LOC-04.5): mở bình thường thì tick sẵn (việc chính là xem hàng trên đường); mở kèm từ khóa
+ * trên URL (liên kết "Xem tất cả TO" ở chi tiết cặp, tìm số TO) thì không tick, để không giấu TO đã nhận mà người dùng đang tìm.
+ */
+export function defaultInTransitOnly(initialSearch: string): boolean {
+  return initialSearch.trim() === '';
+}
+
 /** Bộ lọc khởi tạo của danh sách đề nghị từ URL (liên kết từ chi tiết cặp); giá trị sai định dạng bị bỏ. */
 export interface RequestUrlFilters {
   status: string;

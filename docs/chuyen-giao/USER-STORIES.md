@@ -716,7 +716,8 @@ Nguồn: đặc tả 5.4; BR-05a, BR-05b.
 - **AC-LOC-04.2 (Security):** Given người chỉ được gán nhà máy khác; When xem chi tiết TO không liên quan; Then 403.
 - **AC-LOC-04.3 (Tracking, BR-44):** Given TO đã xuất, chưa nhận, tuổi đi đường ≥ `TransitAlertDays` (mặc định 7); When xem danh sách; Then gắn cờ "Đi đường lâu".
 - **AC-LOC-04.4 (Rule, BR-47):** Given dữ liệu TO; When hiển thị; Then chỉ dùng Kg xuất và Kg nhận (không hao hụt); không hiển thị `PostedQtyKg`, `ScrappedQtyKg`.
-Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md`.
+- **AC-LOC-04.5 (Happy, chủ dự án yêu cầu 25/11/2026, chỉ giao diện):** Given người dùng mở tab "Danh sách TO" ở `/transfers` không kèm từ khóa trên URL; When tab hiện; Then ô "Chỉ đang đi đường" **đã tick sẵn**, danh sách chỉ có TO đang đi đường (gọi API với `inTransitOnly=true`), nút "Bộ lọc (1)" đếm ô này; bỏ tick thì hiện đủ mọi trạng thái và bộ đếm về 0. Given tab mở kèm `?search=` (liên kết "Xem tất cả TO" ở chi tiết cặp, AC-POS-01.37, hoặc tìm số TO); When tab hiện; Then ô **không** tick, để không giấu TO đã nhận mà người dùng đang tìm. Không đổi SP hay API.
+Nguồn: BR-42 → BR-47; `docs/plans/TASK-TO-plan.md` (story này là US-TO-01 trong plan).
 
 ### PHÂN HỆ 4: CẤP QUẢN LÝ (`VIEWER`)
 
