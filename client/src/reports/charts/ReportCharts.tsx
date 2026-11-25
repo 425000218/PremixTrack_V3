@@ -7,14 +7,13 @@ import { useI18n } from '../../i18n';
 import { CHART_AXIS, CHART_GRID, CHART_LINE, CHART_SURFACE, CHART_TEXT, seriesColor } from './chartColors';
 import { seriesDataKey, toChartRows, type ChartRow } from './chartData';
 import { ChartFrame, type ChartFrameProps } from './ChartFrame';
+import { ChartLegend, useSeriesHighlight } from './ChartLegend';
 
 type ChartProps = Omit<ChartFrameProps, 'kind' | 'children'>;
 
 const AXIS_TICK = { fill: CHART_AXIS, fontSize: 12 };
 const TOOLTIP_STYLE = { backgroundColor: CHART_SURFACE, border: `1px solid ${CHART_LINE}`, borderRadius: 8, color: CHART_TEXT, fontSize: 12 };
-const LEGEND_STYLE = { fontSize: 12, color: CHART_AXIS };
-/** Chữ chú giải màu trục (đủ tương phản cả hai chủ đề), không lấy màu chuỗi; thứ tự giữ theo API (itemSorter null), "Khác" ở cuối. */
-const legendText = (value: string) => <span style={{ color: CHART_AXIS }}>{value}</span>;
+/** Chú giải là ChartLegend dùng chung (chữ màu trục, không lấy màu chuỗi; thứ tự giữ theo API, "Khác" ở cuối); rê hoặc focus một mục làm chuỗi khác mờ đi (AC-RPT-00.12). */
 
 /**
  * Trục ngang: nhãn NGẮN của từng kỳ (`short` do API tính), hiện đủ mọi kỳ (interval 0). Từ `TILT_FROM` kỳ trở lên nghiêng nhãn 45° để không đè nhau ở khung hẹp
@@ -44,6 +43,7 @@ export function StackedBarChart(props: ChartProps) {
   const format = props.formatValue ?? fmt.kg;
   const rows = toChartRows(props.chart);
   const periodLabel = usePeriodLabel();
+  const hl = useSeriesHighlight();
   return (
     <ChartFrame {...props} kind="stackedBar">
       <ResponsiveContainer width="100%" height="100%">
@@ -52,9 +52,9 @@ export function StackedBarChart(props: ChartProps) {
           <XAxis dataKey="short" stroke={CHART_GRID} {...periodAxis(rows.length)} />
           <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} cursor={{ fill: CHART_GRID }} />
-          <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
+          <Legend itemSorter={null} content={(l) => <ChartLegend payload={l.payload} kind="bar" onActivate={hl.setActive} />} />
           {props.chart.series.map((s, i) => (
-            <Bar key={s.key} dataKey={seriesDataKey(i)} name={s.label} stackId="stack" fill={seriesColor(i, s.key)} isAnimationActive={false} />
+            <Bar key={s.key} dataKey={seriesDataKey(i)} name={s.label} stackId="stack" fill={seriesColor(i, s.key)} fillOpacity={hl.opacityOf(seriesDataKey(i))} isAnimationActive={false} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -81,6 +81,8 @@ export function TrendLineChart(props: ChartProps & { connectNulls?: boolean }) {
   const format = props.formatValue ?? fmt.kg;
   const rows = toChartRows(props.chart);
   const periodLabel = usePeriodLabel();
+  const hl = useSeriesHighlight();
+  const dashedKeys = new Set(props.chart.series.flatMap((s, i) => (s.dashed ? [seriesDataKey(i)] : [])));
   return (
     <ChartFrame {...props} kind="line">
       <ResponsiveContainer width="100%" height="100%">
@@ -90,16 +92,17 @@ export function TrendLineChart(props: ChartProps & { connectNulls?: boolean }) {
           <XAxis dataKey="short" stroke={CHART_GRID} padding={{ left: 24, right: 24 }} {...periodAxis(rows.length)} />
           <YAxis tick={AXIS_TICK} stroke={CHART_GRID} tickFormatter={(v: number) => format(v)} width={72} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={periodLabel} formatter={(v) => (typeof v === 'number' ? format(v) : String(v ?? ''))} />
-          <Legend wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
+          <Legend itemSorter={null} content={(l) => <ChartLegend payload={l.payload} kind="line" dashedKeys={dashedKeys} onActivate={hl.setActive} />} />
           {props.chart.series.map((s, i) => (
             <Line
               key={s.key}
               dataKey={seriesDataKey(i)}
               name={s.label}
               stroke={colorOfSeries(props.chart.series, i)}
+              strokeOpacity={hl.opacityOf(seriesDataKey(i))}
               strokeWidth={2}
               strokeDasharray={s.dashed ? '6 4' : undefined}
-              dot={s.dashed ? false : { r: 3, fill: colorOfSeries(props.chart.series, i) }}
+              dot={s.dashed ? false : { r: 3, fill: colorOfSeries(props.chart.series, i), fillOpacity: hl.opacityOf(seriesDataKey(i)), strokeOpacity: hl.opacityOf(seriesDataKey(i)) }}
               connectNulls={props.connectNulls ?? false}
               isAnimationActive={false}
             />
