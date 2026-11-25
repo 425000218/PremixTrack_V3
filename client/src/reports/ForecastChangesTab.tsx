@@ -1,36 +1,53 @@
-// Tab "Biến động dự báo" của trang Báo cáo (F10, M15 bước B6, US-RPT-04, R4): biểu đồ đường (trục ngang là ngày lập phiên bản, mỗi nhà máy
-// một đường) + bảng (phiên bản, nhà máy, nguyên liệu) dùng DataTable. Chênh so bản trước và bản đầu, nhãn "đang dùng" (BR-55), "không có dự báo"
-// (BR-79), lọc, tìm, sắp xếp, phân trang Tất cả / 50 / 20 / 10 và phạm vi nhà máy đều do API xử lý; chart tính trên toàn bộ dòng sau lọc.
-// Giao diện chỉ hiển thị, không cộng, trừ hay chia (AC-RPT-00.10). Tab chỉ đọc: không có nút chọn file chốt (việc đó ở Nạp dữ liệu).
+// Tab "Biến động dự báo" của trang Báo cáo (F10, M15 bước B6, US-RPT-04, R4; làm lại 25/11/2026, Q-131, theo bản xem thử đã duyệt): bảng kiểu sheet
+// PV_COMPARE. Mỗi dòng là (nhà máy, nguyên liệu); mỗi cột là một LẦN NẠP Forecast (xuyên tháng, không còn ô chọn tháng); có đường biến động (sparkline) cũ → mới,
+// cột "So sánh" (%) và "Chênh (kg)" giữa "Bản mới" và "Bản trước", hàng "Tổng đang lọc" ở đầu bảng. Chênh, %, chip "Mới", tổng, lọc "có thay đổi / giảm", sắp xếp,
+// phân trang Tất cả / 50 / 20 / 10 và phạm vi nhà máy đều do API xử lý; giao diện chỉ vẽ (AC-RPT-00.10). Tab chỉ đọc: không chọn file chốt (việc đó ở Nạp dữ liệu).
+// Dòng giảm: nền đỏ nhạt + ▼ đỏ; dòng tăng: ▲ xanh; luôn có chữ, dấu và mũi tên, không chỉ dựa vào màu.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
-import { listCatalog, listFactoryOptions, type Factory, type Material } from '../catalog/catalogApi';
+import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Field, Select } from '../ui/Field';
 import { countActiveFilters } from '../ui/filterCount';
 import { MaterialCell } from '../ui/MaterialCell';
-import { ALERT_ERROR } from '../ui/styles';
-import { hasChartData } from './charts/chartData';
-import { TrendLineChart } from './charts/ReportCharts';
-import { getForecastChanges, getForecastMonths, type ForecastChangeRow, type ForecastChangesData, type ForecastMonth } from './forecastApi';
+import { ALERT_ERROR, FOCUS_RING, INPUT } from '../ui/styles';
+import { getForecastChanges, type ForecastChangesData, type ForecastCompareRow, type ForecastCompareTotal, type ForecastComparison, type ForecastVersion } from './forecastApi';
+import { sparkGeometry } from './forecastSparkline';
 
 interface Filters {
-  /** '' = tháng mặc định của API (tháng của ngày chốt). */
-  periodMonth: string;
   factoryId: string;
-  materialId: string;
+  materialGroup: string;
+  category: string;
   changedOnly: boolean;
+  decreasedOnly: boolean;
 }
 
-const NO_FILTERS: Filters = { periodMonth: '', factoryId: '', materialId: '', changedOnly: false };
+const NO_FILTERS: Filters = { factoryId: '', materialGroup: '', category: '', changedOnly: false, decreasedOnly: false };
 /** Bảng báo cáo mặc định 50 dòng mỗi trang (AC-RPT-00.5). */
 const REPORT_QUERY: TableQuery = { ...DEFAULT_TABLE_QUERY, pageSize: '50' };
 const TIME_ZONE = 'UTC'; // ngày nghiệp vụ YYYY-MM-DD: fmt.date giữ nguyên ngày, không đổi múi giờ
+const SPARK_W = 120;
+const SPARK_H = 30;
 
-/** "2026-11" → "11/2026" (chỉ đổi dạng chữ). */
-const monthLabel = (month: string) => `${month.slice(5, 7)}/${month.slice(0, 4)}`;
+/** Dòng của bảng: hàng tổng đứng đầu, rồi các dòng của trang. */
+type TableRow = { kind: 'TOTAL'; total: ForecastCompareTotal } | { kind: 'ROW'; row: ForecastCompareRow };
+
+/** Đường biến động: vẽ từ cũ (trái) sang mới (phải); lần nạp không có dòng thì không có điểm, đường đứt chỗ đó. */
+function Sparkline({ cells, label, empty }: { cells: (number | null)[]; label: string; empty: string }) {
+  const geo = sparkGeometry(cells, SPARK_W, SPARK_H);
+  if (!geo) return <span className="text-fg-muted" title={empty}>—</span>;
+  return (
+    <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} className="block text-primary">
+      {geo.path && <path d={geo.path} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />}
+      {geo.points.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r={p.last ? 2.8 : 1.8} className={p.last ? 'fill-accent' : 'fill-primary'} />
+      ))}
+    </svg>
+  );
+}
 
 export function ForecastChangesTab() {
   const { t, fmt } = useI18n();
@@ -40,26 +57,37 @@ export function ForecastChangesTab() {
   mRef.current = m;
   const [query, setQuery] = useState<TableQuery>(REPORT_QUERY);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  /** Các lần nạp người dùng chọn tay; null = mặc định của API (6 lần gần nhất). */
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  /** Bản mới, bản trước người dùng chọn; '' = mặc định của API. */
+  const [newVersion, setNewVersion] = useState('');
+  const [oldVersion, setOldVersion] = useState('');
   const [factories, setFactories] = useState<Factory[]>([]);
-  const [materials, setMaterials] = useState<Material[]>([]);
-  const [months, setMonths] = useState<ForecastMonth[]>([]);
-  /** Tháng mặc định (tháng của ngày chốt) do API trả khi bộ lọc tháng để trống: không tính là bộ lọc người dùng bật. */
-  const [defaultMonth, setDefaultMonth] = useState<string | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [data, setData] = useState<ForecastChangesData | null>(null);
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Lỗi 400 của cặp so sánh ("Bản mới phải sau bản trước"): hiện cạnh ô chọn, bảng giữ nguyên bản trước đó. */
+  const [compareError, setCompareError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const queryString = useMemo(
-    () => toQueryString(query, { ...filters, changedOnly: filters.changedOnly || undefined }),
-    [query, filters],
+    () =>
+      toQueryString(query, {
+        ...filters,
+        changedOnly: filters.changedOnly || undefined,
+        decreasedOnly: filters.decreasedOnly || undefined,
+        versions: chosen?.join(','),
+        newVersion,
+        oldVersion,
+      }),
+    [query, filters, chosen, newVersion, oldVersion],
   );
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
-    getForecastMonths().then((r) => setMonths(r.data)).catch(() => setMonths([]));
+    listMaterialCategories().then(setCategories).catch(() => setCategories([]));
   }, []);
 
   useEffect(() => {
@@ -70,11 +98,15 @@ export function ForecastChangesTab() {
       .then((res) => {
         setData(res.data);
         setMeta(res.meta ?? null);
-        if (filters.periodMonth === '') setDefaultMonth(res.data.periodMonth);
+        setCompareError(null);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
         if (err instanceof ApiError && err.status === 401) return; // AuthProvider đưa về trang đăng nhập
+        if (err instanceof ApiError && err.status === 400 && data !== null) {
+          setCompareError(err.message); // chọn sai cặp so sánh hoặc ngày nạp: báo ngay cạnh ô chọn, giữ bảng cũ
+          return;
+        }
         setData(null);
         setMeta(null);
         setError(err instanceof ApiError ? err.message : mRef.current.loadFailed);
@@ -83,7 +115,7 @@ export function ForecastChangesTab() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filters.periodMonth đã nằm trong queryString
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `data` chỉ đọc để biết đã có bảng cũ; không tải lại khi nó đổi
   }, [queryString, reloadKey]);
 
   /** Đổi một bộ lọc thì về trang 1. */
@@ -92,67 +124,114 @@ export function ForecastChangesTab() {
     setQuery((q) => ({ ...q, page: 1 }));
   };
 
-  const nowrap = 'whitespace-nowrap';
+  const versions: ForecastVersion[] = data?.versions ?? [];
+  const selected = data?.selected ?? [];
+  const monthOf = (date: string) => versions.find((v) => v.versionDate === date)?.periodMonth ?? '';
+  const dateLabel = (date: string) => fmt.date(date, TIME_ZONE).slice(0, 5);
+  const shownNew = newVersion || data?.compare?.newVersion || '';
+  const shownOld = oldVersion || data?.compare?.oldVersion || '';
+
+  /** Bật/tắt một lần nạp; luôn giữ ít nhất 2. Gỡ lần nạp đang là bản mới/bản trước thì cặp đó về mặc định. */
+  const toggleVersion = (date: string) => {
+    const current = chosen ?? selected;
+    const next = current.includes(date) ? current.filter((d) => d !== date) : [...current, date];
+    if (next.length < 2) return;
+    if (current.includes(date)) {
+      if (newVersion === date) setNewVersion('');
+      if (oldVersion === date) setOldVersion('');
+    }
+    setChosen(next);
+    setQuery((q) => ({ ...q, page: 1 }));
+  };
+  const resetVersions = () => {
+    setChosen(null);
+    setNewVersion('');
+    setOldVersion('');
+    setQuery((q) => ({ ...q, page: 1 }));
+  };
+  const allVersions = () => {
+    setChosen(versions.map((v) => v.versionDate));
+    setQuery((q) => ({ ...q, page: 1 }));
+  };
+
   const right = 'text-right whitespace-nowrap';
   const dash = <span className="text-fg-muted">{m.noValue}</span>;
   /** "+200", "−300": chỉ thêm dấu + cho số dương khi hiển thị. */
   const signedKg = (v: number | null) => (v === null ? dash : v > 0 ? `+${fmt.kg(v)}` : fmt.kg(v));
-  const signedPct = (v: number | null) => (v === null ? dash : `${v > 0 ? '+' : ''}${fmt.day1(v)}%`);
-  const columns: Column<ForecastChangeRow>[] = [
-    {
-      key: 'version',
-      label: m.col.version,
-      sortKey: 'version',
-      render: (r) => (
-        <span className="flex flex-wrap items-center gap-1">
-          <span className="whitespace-nowrap">{fmt.date(r.versionDate, TIME_ZONE)}</span>
-          {r.inUse !== null && (
-            <span title={m.inUseHint} className="rounded-chip border border-line-strong px-1.5 py-0.5 text-xs text-fg-muted">
-              {r.inUse === 'SELECTED' ? m.inUseSelected : m.inUseDefault}
-            </span>
-          )}
-        </span>
-      ),
-    },
-    { key: 'factory', label: m.col.factory, sortKey: 'factoryCode', render: (r) => r.factoryCode, className: nowrap },
+  const cell = (v: number | null) => (v === null ? <span title={m.noValueHint} className="text-fg-muted">{m.noValue}</span> : fmt.kg(v));
+
+  /** Cột "So sánh": chip "Mới" (không %), ▲ xanh, ▼ đỏ, hoặc 0,0% khi không đổi; có chữ và dấu, không chỉ màu. */
+  const compareCell = (c: ForecastComparison) => {
+    if (c.isNew) return <span title={m.chipNewHint} className="rounded-chip border border-mc-warning-line bg-mc-warning-bg px-1.5 py-0.5 text-xs font-medium text-mc-warning-fg">{m.chipNew}</span>;
+    if (c.pct === null) return dash;
+    const pct = `${c.pct > 0 ? '+' : ''}${fmt.day1(c.pct)}%`;
+    if (c.direction === 'UP') return <span className="inline-flex items-center gap-1 font-medium text-success"><span aria-hidden="true">▲</span>{pct}<span className="sr-only">{m.up}</span></span>;
+    if (c.direction === 'DOWN') return <span className="inline-flex items-center gap-1 font-medium text-mc-critical-fg"><span aria-hidden="true">▼</span>{pct}<span className="sr-only">{m.down}</span></span>;
+    return <span className="inline-flex items-center gap-1 text-fg-muted">{pct}<span className="sr-only">{m.flat}</span></span>;
+  };
+  const diffCell = (c: ForecastComparison) => {
+    if (c.diffKg === null) return dash;
+    const text = signedKg(c.diffKg);
+    return c.direction === 'DOWN' ? <span className="font-medium text-mc-critical-fg">{text}</span> : text;
+  };
+
+  const compared = new Set([data?.compare?.newVersion, data?.compare?.oldVersion]);
+  const columns: Column<TableRow>[] = [
     {
       key: 'material',
       label: m.col.material,
       sortKey: 'materialCode',
       altSorts: [{ sortKey: 'materialName', label: m.col.materialName }],
-      render: (r) => <MaterialCell code={r.materialCode} name={r.materialName} />,
-      className: 'min-w-40',
+      render: (r) => (r.kind === 'TOTAL' ? <span className="font-semibold">{m.total(fmt.int(r.total.rowCount))}</span> : <MaterialCell code={r.row.materialCode} name={r.row.materialName} />),
+      className: 'min-w-48',
+    },
+    { key: 'group', label: m.col.group, sortKey: 'materialGroup', altSorts: [{ sortKey: 'category', label: m.col.category }], render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap">{m.groups[r.row.materialGroup] ?? r.row.materialGroup}</span>) },
+    { key: 'factory', label: m.col.factory, sortKey: 'factoryCode', render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap font-medium">{r.row.factoryCode}</span>) },
+    ...selected.map<Column<TableRow>>((date, i) => ({
+      key: `date:${date}`,
+      label: dateLabel(date),
+      label2: m.col.dateKg(m.versions.monthTag(monthOf(date))),
+      sortKey: `date:${date}`,
+      render: (r) => cell((r.kind === 'TOTAL' ? r.total.cells : r.row.cells)[i]),
+      className: right,
+      headClassName: compared.has(date) ? 'bg-primary! text-primary-fg!' : undefined,
+    })),
+    {
+      key: 'trend',
+      label: m.col.trend,
+      label2: m.col.trendHint,
+      sortKey: 'trend',
+      render: (r) => <Sparkline cells={r.kind === 'TOTAL' ? r.total.cells : r.row.cells} label={m.sparkLabel(selected.length)} empty={m.sparkNone} />,
     },
     {
-      key: 'forecastQtyKg',
-      label: m.col.forecastKg,
-      sortKey: 'forecastQtyKg',
-      render: (r) => (r.forecastQtyKg === null ? <span title={m.noForecastHint} className="text-fg-muted">{m.noForecast}</span> : fmt.kg(r.forecastQtyKg)),
+      key: 'comparePct',
+      label: m.col.comparePct,
+      label2: data?.compare ? m.compare.columnHint(dateLabel(data.compare.newVersion), dateLabel(data.compare.oldVersion)) : undefined,
+      sortKey: 'comparePct',
+      render: (r) => compareCell(r.kind === 'TOTAL' ? r.total.compare : r.row.compare),
       className: right,
+      headClassName: 'bg-primary! text-primary-fg!',
     },
-    { key: 'diffPrevKg', label: m.col.diffPrevKg, sortKey: 'diffPrevKg', render: (r) => signedKg(r.diffPrevKg), className: right },
-    { key: 'diffPrevPct', label: m.col.diffPrevPct, sortKey: 'diffPrevPct', render: (r) => signedPct(r.diffPrevPct), className: right },
-    { key: 'diffFirstKg', label: m.col.diffFirstKg, sortKey: 'diffFirstKg', render: (r) => signedKg(r.diffFirstKg), className: right },
-    { key: 'diffFirstPct', label: m.col.diffFirstPct, sortKey: 'diffFirstPct', render: (r) => signedPct(r.diffFirstPct), className: right },
+    {
+      key: 'diffKg',
+      label: m.col.diffKg,
+      label2: m.col.diffHint,
+      sortKey: 'diffKg',
+      render: (r) => diffCell(r.kind === 'TOTAL' ? r.total.compare : r.row.compare),
+      className: right,
+      headClassName: 'bg-primary! text-primary-fg!',
+    },
   ];
 
+  const rows: TableRow[] = data && data.rows.length > 0 ? [{ kind: 'TOTAL', total: data.total }, ...data.rows.map((row): TableRow => ({ kind: 'ROW', row }))] : [];
+  const rowClassName = (r: TableRow) => {
+    if (r.kind === 'TOTAL') return 'font-semibold border-b-2 border-primary odd:bg-primary-soft! even:bg-primary-soft!';
+    return r.row.compare.direction === 'DOWN' ? 'odd:bg-mc-critical-bg! even:bg-mc-critical-bg!' : '';
+  };
+
   const all = <option value="">{m.filters.all}</option>;
-  const shownMonth = filters.periodMonth || data?.periodMonth || '';
-  // Tháng đang xem luôn có trong ô chọn, kể cả khi chưa có dự báo (tháng của ngày chốt, hiện trạng thái rỗng).
-  const monthOptions = shownMonth !== '' && !months.some((x) => x.periodMonth === shownMonth) ? [{ periodMonth: shownMonth, versionCount: 0 }, ...months] : months;
   const filterControls = (
     <>
-      <Field label={m.filters.month} className="sm:w-44">
-        {(c) => (
-          <Select {...c} value={shownMonth} onChange={(e) => setFilter('periodMonth', e.target.value)}>
-            {monthOptions.map((x) => (
-              <option key={x.periodMonth} value={x.periodMonth}>
-                {m.monthOption(monthLabel(x.periodMonth), x.versionCount)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
       <Field label={m.filters.factory} className="sm:w-28">
         {(c) => (
           <Select {...c} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
@@ -165,13 +244,25 @@ export function ForecastChangesTab() {
           </Select>
         )}
       </Field>
-      <Field label={m.filters.material} className="sm:w-48">
+      <Field label={m.filters.group} className="sm:w-36">
         {(c) => (
-          <Select {...c} value={filters.materialId} onChange={(e) => setFilter('materialId', e.target.value)}>
+          <Select {...c} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
             {all}
-            {materials.map((mt) => (
-              <option key={mt.materialId} value={mt.materialId}>
-                {mt.materialCode} · {mt.materialName}
+            {Object.entries(m.groups).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={m.filters.category} className="sm:w-48">
+        {(c) => (
+          <Select {...c} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
+            {all}
+            {categories.map((x) => (
+              <option key={x} value={x}>
+                {x}
               </option>
             ))}
           </Select>
@@ -181,16 +272,21 @@ export function ForecastChangesTab() {
         <input type="checkbox" className="size-4 accent-primary" checked={filters.changedOnly} onChange={(e) => setFilter('changedOnly', e.target.checked)} />
         {m.filters.changedOnly}
       </label>
+      <label className="flex min-h-9 items-center gap-2 self-end text-sm text-fg">
+        <input type="checkbox" className="size-4 accent-primary" checked={filters.decreasedOnly} onChange={(e) => setFilter('decreasedOnly', e.target.checked)} />
+        {m.filters.decreasedOnly}
+      </label>
     </>
   );
 
-  // Bộ đếm "Bộ lọc (n)": tháng chỉ tính khi người dùng chọn tháng khác tháng mặc định (tháng của ngày chốt do hệ thống điền).
-  const userMonth = filters.periodMonth !== '' && filters.periodMonth !== defaultMonth ? filters.periodMonth : '';
-  const countedFilters = { periodMonth: userMonth, factoryId: filters.factoryId, materialId: filters.materialId, changedOnly: filters.changedOnly ? 'true' : '' };
-  const filtered = query.search.trim() !== '' || countActiveFilters(countedFilters) > 0;
+  const activeFilters = countActiveFilters({ factoryId: filters.factoryId, materialGroup: filters.materialGroup, category: filters.category, changedOnly: filters.changedOnly ? 'true' : '', decreasedOnly: filters.decreasedOnly ? 'true' : '' });
+  const filtered = query.search.trim() !== '' || activeFilters > 0;
   const emptyText = error ? m.emptyLoadFailed : filtered ? m.emptyFiltered : m.emptyNoData;
-  const periods = data?.chart.periods ?? [];
-  const chartRange = periods.length > 0 ? { from: periods[0].key, to: periods[periods.length - 1].key, granularity: 'day' as const } : null;
+  const versionOption = (v: ForecastVersion) => (
+    <option key={v.versionDate} value={v.versionDate}>
+      {m.compare.option(fmt.date(v.versionDate, TIME_ZONE), m.versions.monthTag(v.periodMonth))}
+    </option>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -201,16 +297,77 @@ export function ForecastChangesTab() {
         </div>
       )}
 
-      {data && chartRange && hasChartData(data.chart) && <TrendLineChart title={m.chartTitle} chart={data.chart} range={chartRange} connectNulls />}
+      {versions.length > 0 && (
+        <Card title={m.versions.title} bodyClassName="flex flex-col gap-3 p-4" actions={<span className="flex gap-2"><Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button><Button size="sm" onClick={allVersions}>{m.versions.all}</Button></span>}>
+          <div role="group" aria-label={m.versions.groupLabel} className="flex flex-wrap gap-1.5">
+            {versions.map((v) => {
+              const on = selected.includes(v.versionDate);
+              return (
+                <button
+                  key={v.versionDate}
+                  type="button"
+                  aria-pressed={on}
+                  title={on && selected.length <= 2 ? m.versions.minHint : m.versions.monthTitle(v.periodMonth)}
+                  onClick={() => toggleVersion(v.versionDate)}
+                  className={`flex flex-col items-start rounded-control border px-2.5 py-1 text-sm leading-tight ${FOCUS_RING} ${on ? 'border-primary bg-primary text-primary-fg' : 'border-line-strong bg-surface text-fg hover:bg-primary-tint'}`}
+                >
+                  <span className="font-medium">{fmt.date(v.versionDate, TIME_ZONE)}</span>
+                  <span className={`text-xs ${on ? 'opacity-85' : 'text-fg-muted'}`}>{m.versions.monthTag(v.periodMonth)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {data?.compare && (
+            <div className="flex flex-wrap items-end gap-2">
+              <span className="self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
+              <label className="flex flex-col gap-1 text-xs text-fg-muted">
+                {m.compare.newVersion}
+                <select
+                  className={`${INPUT} w-auto text-fg`}
+                  value={shownNew}
+                  aria-invalid={compareError ? true : undefined}
+                  onChange={(e) => {
+                    setNewVersion(e.target.value);
+                    setQuery((q) => ({ ...q, page: 1 }));
+                  }}
+                >
+                  {versions.map(versionOption)}
+                </select>
+              </label>
+              <span className="self-center text-sm">{m.compare.with}</span>
+              <label className="flex flex-col gap-1 text-xs text-fg-muted">
+                {m.compare.oldVersion}
+                <select
+                  className={`${INPUT} w-auto text-fg`}
+                  value={shownOld}
+                  aria-invalid={compareError ? true : undefined}
+                  onChange={(e) => {
+                    setOldVersion(e.target.value);
+                    setQuery((q) => ({ ...q, page: 1 }));
+                  }}
+                >
+                  {versions.map(versionOption)}
+                </select>
+              </label>
+              <span className="self-center text-xs text-fg-muted">{m.compare.hint}</span>
+              {compareError && (
+                <span role="alert" className="self-center text-sm text-danger-soft-fg">
+                  {localizeApiMessage(compareError)}
+                </span>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       <DataTable
         toolbarCard
-        activeFilterCount={countActiveFilters(countedFilters)}
-        wrap
+        activeFilterCount={activeFilters}
         columnsId="reports-forecast-changes"
         columns={columns}
-        rows={data?.rows ?? []}
-        rowKey={(r) => `${r.versionDate}|${r.factoryId}|${r.materialId}`}
+        rows={rows}
+        rowKey={(r) => (r.kind === 'TOTAL' ? 'TOTAL' : `${r.row.factoryId}|${r.row.materialId}`)}
+        rowClassName={rowClassName}
         meta={meta}
         query={query}
         onQueryChange={setQuery}

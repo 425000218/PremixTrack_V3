@@ -48,6 +48,8 @@ export interface Column<T> extends ColumnSpec {
   altSorts?: { sortKey: string; label: string }[];
   render(row: T): ReactNode;
   className?: string;
+  /** Lớp thêm CHỈ cho ô tiêu đề (vd. tô đậm tiêu đề cột đang được so sánh, AC-RPT-04.4); ô dữ liệu không nhận. */
+  headClassName?: string;
 }
 
 interface DataTableProps<T> {
@@ -187,7 +189,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     key={c.key}
                     scope="col"
                     style={pin.style}
-                    className={`px-3 py-2 font-semibold ${pin.cls}`}
+                    className={`px-3 py-2 font-semibold ${pin.cls} ${c.headClassName ?? ''}`}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (

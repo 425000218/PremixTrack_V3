@@ -17,7 +17,7 @@ import { SqlInboundScheduleRepository } from './repositories/sql-inbound-schedul
 import { SqlMaterialConsumptionRepository } from './repositories/sql-material-consumption.repository.js';
 import { SqlPoTrackingRepository } from './repositories/sql-po-tracking.repository.js';
 import { SqlSupplierReceiptsRepository } from './repositories/sql-supplier-receipts.repository.js';
-import { GetForecastChangesService, ListForecastMonthsService } from './services/get-forecast-changes.service.js';
+import { GetForecastChangesService } from './services/get-forecast-changes.service.js';
 import { GetMaterialConsumptionService } from './services/get-material-consumption.service.js';
 import { GetPoTrackingService } from './services/get-po-tracking.service.js';
 import { GetSupplierReceiptsService } from './services/get-supplier-receipts.service.js';
@@ -25,7 +25,7 @@ import { ListInboundScheduleService } from './services/list-inbound-schedule.ser
 import { ListPoSuppliersService } from './services/list-po-suppliers.service.js';
 import { SUPPLIER_RECEIPTS_REPOSITORY } from './supplier-receipts.ports.js';
 
-export const REPORT_SERVICES: Provider[] = [ListInboundScheduleService, GetSupplierReceiptsService, GetMaterialConsumptionService, GetPoTrackingService, ListPoSuppliersService, GetForecastChangesService, ListForecastMonthsService];
+export const REPORT_SERVICES: Provider[] = [ListInboundScheduleService, GetSupplierReceiptsService, GetMaterialConsumptionService, GetPoTrackingService, ListPoSuppliersService, GetForecastChangesService];
 export const REPORT_CONTROLLERS = [ReportsInboundController, SupplierReceiptsController, MaterialConsumptionController, PoTrackingController, ForecastChangesController];
 
 @Module({
