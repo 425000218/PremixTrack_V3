@@ -81,17 +81,28 @@
   }
 }
 
-/* Tiêu đề cột đang dính (StickyTableFrame đặt data-stuck): bóng nhẹ phía dưới để dòng trượt qua không dính liền vào tiêu đề.
-   Bảng viết tay có nền ở <thead>: ô dịch xuống phải mang nền đó (inherit) và nằm trên dòng dữ liệu (z-20). Đặt trong @layer base để lớp nền/ z riêng của ô (utility) và ô ghim (sticky) vẫn thắng. */
+/* Tiêu đề cột dính bằng CSS thuần trong khung bảng (StickyTableFrame, AC-LAY-06.7): không JavaScript, không sự kiện scroll nên không nháy.
+   Bảng viết tay có nền ở <thead>: ô mang nền đó (inherit) để dòng trượt qua không lộ. Đặt trong @layer base để nền riêng của ô (utility) và ô ghim (sticky left, z-25) thắng.
+   Bóng nhẹ phía dưới tách tiêu đề khỏi dòng dữ liệu. Dưới 768px khung chỉ cuộn ngang nên sticky không có tác dụng (bảng cuộn theo trang). */
 @layer base {
-  thead[data-stuck] > tr > th {
+  [data-table-frame] thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     background-color: inherit;
   }
-  thead[data-stuck] > tr > th:not(.sticky) {
-    position: relative;
-    z-index: 20;
-  }
 }
-thead[data-stuck] > tr > th {
+[data-table-frame] thead th {
   box-shadow: var(--shadow-stuck);
+}
+
+/* Bảng lấp phần màn hình còn lại (AC-LAY-06.8): từ 768px mọi khối bao ngoài một bảng DataTable (`.table-fill`) thành cột flex và giãn `flex: 1`, nên chiều cao khung bảng
+   đến từ chuỗi flex của AppLayout (khung nội dung cao đúng bằng phần màn hình còn lại), tính bằng CSS, đúng cả khi toàn màn hình và khi đổi cỡ cửa sổ.
+   Không đụng khối đã là hàng (flex-row) hoặc lưới (grid). */
+@media (min-width: 768px) {
+  .page-enter :is(div, section, article, form):has(.table-fill):not([hidden], .flex-row, [class*='grid']) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+  }
 }

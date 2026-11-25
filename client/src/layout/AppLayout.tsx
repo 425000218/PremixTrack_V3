@@ -79,17 +79,15 @@ function AppFrame() {
     if (openRequest) setFullscreen(false);
   }, [openRequest]);
 
-  // --sticky-top đặt ở <html> (không phải ở một thẻ con) vì scroll-padding-top của html cũng đọc nó. Bật/tắt toàn màn hình làm phần tử dính đổi chỗ mà không có
-  // cuộn hay đổi cỡ, nên phát một sự kiện resize để tiêu đề bảng (StickyTableFrame) tính lại ngay.
+  // --sticky-top: mép trên của phần tử dính cấp trang (StickyHeaderRegion). Từ 768px thanh trên nằm NGOÀI khung cuộn nội dung nên mép là 0;
+  // dưới 768px trang cuộn theo cửa sổ và thanh trên dính ở đầu nên mép là chiều cao thanh trên (0 khi toàn màn hình). Đặt ở <html> để scroll-padding-top cũng đọc được.
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty('--sticky-top', fullscreen ? '0px' : 'var(--topbar-h)');
-    const raf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    root.style.setProperty('--sticky-top', isMd || fullscreen ? '0px' : 'var(--topbar-h)');
     return () => {
-      cancelAnimationFrame(raf);
       root.style.removeProperty('--sticky-top');
     };
-  }, [fullscreen]);
+  }, [fullscreen, isMd]);
 
   if (!user) return null;
 
@@ -103,9 +101,10 @@ function AppFrame() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    // Từ 768px khung app cao đúng bằng màn hình, trang cuộn trong <main> chứ không ở cửa sổ: thanh trên đứng yên, bảng lấp phần còn lại (AC-LAY-06.8). Dưới 768px cuộn theo trang như cũ.
+    <div className="flex min-h-screen md:h-dvh md:overflow-hidden">
       {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} />}
-      <div className="flex min-w-0 flex-1 flex-col bg-page-glow">
+      <div className="flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0">
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
@@ -167,7 +166,7 @@ function AppFrame() {
         </header>
         )}
 
-        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 lg:px-6">
+        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 md:min-h-0 md:overflow-y-auto lg:px-6 relative" data-app-scroll>
           {notice && (
             <p role="status" className={ALERT_OK}>
               {notice}

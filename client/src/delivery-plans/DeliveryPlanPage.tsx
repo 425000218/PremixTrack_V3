@@ -728,7 +728,7 @@ export function DeliveryPlanPage() {
         {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
         {mode === 'table' && !loading && !loadError && view.rows.length > 0 && (
           // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
-          <div ref={gridRef} role="region" aria-label={heading.scrollAria} tabIndex={0} className="max-h-[75vh] overflow-x-auto overflow-y-auto">
+          <div ref={gridRef} role="region" aria-label={heading.scrollAria} tabIndex={0} className="table-fill relative max-h-[75vh] overflow-x-auto overflow-y-auto md:min-h-90 md:max-h-[max(22.5rem,calc(100dvh-10rem))] md:flex-1 md:[contain:size]">
             <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
               <thead className="text-left text-primary">
                 <tr>

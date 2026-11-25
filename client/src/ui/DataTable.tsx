@@ -1,6 +1,6 @@
 // Bảng danh sách dùng chung (GV-08, skill.md mục 8): phân trang Tất cả / 50 / 20 / 10, sắp xếp theo cột, tìm kiếm, chỗ gắn
 // bộ lọc riêng của từng màn hình. Bảng chỉ hiển thị; dữ liệu, tổng số dòng do API trả (meta), không tự lọc, cắt trang ở đây.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
@@ -101,7 +101,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const { rows, rowKey, meta, query, onQueryChange, onRowClick, selectedKey = null, loading = false } = props;
   const { t, fmt } = useI18n();
   const [search, setSearch] = useState(query.search);
-  const regionRef = useRef<HTMLDivElement>(null);
   const colPrefs = useColumnPrefs(props.columnsId, props.columns);
   const columns = colPrefs.visible;
   const visibleKeys = columns.map((c) => c.key).join('|');
@@ -119,8 +118,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   /** Lớp và style cho ô (th/td) của cột cố định; cột thường: chỉ className của cột. */
   const pinned = (c: Column<T>, head: boolean) => {
     const left = pinLeft.get(c.key);
-    // Ô tiêu đề thường cũng cần nền đặc và z riêng: StickyTableFrame dịch từng <th> xuống khi cuộn trang, dòng dữ liệu trượt phía dưới nó.
-    if (left === undefined) return { cls: `${head ? 'relative z-20 bg-primary-tint ' : ''}${c.className ?? ''}`, style: undefined };
+    // Ô tiêu đề thường cần nền đặc: tiêu đề dính bằng CSS (index.css: [data-table-frame] thead th = sticky top-0 z-20), dòng dữ liệu trượt phía dưới nó.
+    if (left === undefined) return { cls: `${head ? 'bg-primary-tint ' : ''}${c.className ?? ''}`, style: undefined };
     const edge = c.key === lastPinKey ? ' after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-line-strong' : '';
     // overflow-hidden: nội dung dài hơn bề rộng ghim bị cắt tại vạch cột, không bao giờ tràn đè lên cột sau (có title khi bị cắt, xem `titleIfClipped`).
     return {
@@ -164,9 +163,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
     </>
   );
   return (
-    <div className={`flex flex-col ${props.toolbarCard ? 'gap-2' : 'gap-3'}`}>
-      {/* Thanh lọc + khối thẻ phía trên bảng cố định khi cuộn (AC-LAY-08); tiêu đề cột cố định ngay dưới nó (StickyTableFrame). */}
-      <StickyHeaderRegion regionRef={regionRef}>
+    <div className={`table-fill flex flex-col md:flex-1 ${props.toolbarCard ? 'gap-2' : 'gap-3'}`}>
+      {/* Thanh lọc + khối thẻ phía trên bảng; bảng lấp phần màn hình còn lại và tự cuộn, tiêu đề cột dính trong khung bảng (StickyTableFrame fill). */}
+      <StickyHeaderRegion>
         {props.toolbarCard ? (
           <FilterCard search={searchBox} toggleLabel={t.common.table.filters(fmt.int(props.activeFilterCount ?? 0))}>
             {props.filters}
@@ -177,7 +176,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         {props.beforeTable}
       </StickyHeaderRegion>
 
-      <StickyTableFrame regionRef={regionRef} className="rounded-card border border-line bg-surface shadow-card">
+      <StickyTableFrame fill className="rounded-card border border-line bg-surface shadow-card">
         <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
           <thead className="text-primary">
             <tr>
@@ -284,7 +283,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         </table>
       </StickyTableFrame>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-sm">
         <label className="flex items-center gap-2 whitespace-nowrap">
           {t.common.table.pageSize}
           <select

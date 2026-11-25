@@ -853,7 +853,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(main, 'không còn khối căn giữa giới hạn bề ngang').not.toMatch(/max-w-|mx-auto/);
     expect(read('layout/RouteGuards.tsx')).toContain('flex max-w-3xl flex-col gap-4');
     expect(read('home/HomePage.tsx')).toContain('flex max-w-xl flex-col gap-4');
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<StickyTableFrame regionRef={regionRef} className="rounded-card border border-line bg-surface shadow-card">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang của DataTable không có max-w').toContain('<StickyTableFrame fill className="rounded-card border border-line bg-surface shadow-card">');
   });
 
   it('AC-POS-01.13: thanh lọc nằm trong một thẻ FilterCard (ô tìm co giãn, wrap, xếp dọc ở màn hẹp); Vị thế và Đề nghị mua bật, bảng khác giữ hàng trần', () => {
@@ -989,7 +989,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(needs).not.toContain("key: 'materialName'");
     const msg = read('i18n/messages/purchaseRequests.ts');
     expect(msg.split('coverCell: (days: number)').length - 1, 'coverCell có vi và en').toBe(2);
-    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<StickyTableFrame regionRef={regionRef} className="rounded-card border border-line bg-surface shadow-card">');
+    expect(read('ui/DataTable.tsx'), 'khối cuộn ngang giữ nguyên').toContain('<StickyTableFrame fill className="rounded-card border border-line bg-surface shadow-card">');
   });
 });
 

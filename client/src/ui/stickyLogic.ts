@@ -1,5 +1,6 @@
-// Logic thuần (không React, không DOM) cho hai thành phần dùng chung: cố định phần đầu khi cuộn (StickyHeaderRegion, StickyTableFrame)
-// và nút nổi về đầu/cuối trang (ScrollJumpButtons). Tách riêng để test bằng số, không cần trình duyệt (AC-LAY-08.x, AC-LAY-09.x).
+// Logic thuần (không React, không DOM) cho hai thành phần dùng chung: cố định phần đầu khi cuộn (StickyHeaderRegion)
+// và nút nổi về đầu/cuối (ScrollJumpButtons). Tiêu đề cột của bảng dính bằng CSS thuần (StickyTableFrame) nên không còn hàm tính độ dịch.
+// Tách riêng để test bằng số, không cần trình duyệt (AC-LAY-06.7 → .12).
 
 /** Phần đầu (thanh lọc + thẻ tóm tắt) cao hơn tỉ lệ này của khung nhìn thì KHÔNG cố định: nó chiếm quá nhiều chỗ, dòng dữ liệu chỉ còn một dải hẹp. */
 export const MAX_PINNED_REGION_RATIO = 0.4;
@@ -7,27 +8,6 @@ export const MAX_PINNED_REGION_RATIO = 0.4;
 export function canPinRegion(regionHeight: number, viewportHeight: number, ratio: number = MAX_PINNED_REGION_RATIO): boolean {
   if (!(viewportHeight > 0) || !(regionHeight >= 0)) return false;
   return regionHeight <= viewportHeight * ratio;
-}
-
-/**
- * Độ dịch xuống (px) của hàng tiêu đề bảng để nó "dính" dưới đường `line` (mép dưới của phần đầu đang cố định, hoặc của thanh trên).
- * `tableTop`: mép trên của bảng so với khung nhìn; `tableHeight`, `headHeight`: cao bảng và cao hàng tiêu đề.
- * Bảng còn ở dưới đường dính thì 0; cuộn quá thì dừng ở hàng cuối của bảng để tiêu đề trôi đi cùng bảng, không đè lên phần dưới bảng.
- */
-export function headOffset(tableTop: number, line: number, tableHeight: number, headHeight: number): number {
-  const wanted = line - tableTop;
-  if (!(wanted > 0)) return 0;
-  const max = Math.max(0, tableHeight - headHeight);
-  return Math.round(Math.min(wanted, max));
-}
-
-/**
- * Đường dính của tiêu đề bảng (px từ mép trên khung nhìn) = mép dưới thanh trên (0 ở toàn màn hình) + chiều cao phần đầu nếu nó đang dính.
- * Tính từ KÍCH THƯỚC (không đọc vị trí đã vẽ): vị trí sticky chỉ được áp ở lần vẽ kế, nên đọc getBoundingClientRect() ngay lúc bật/tắt toàn màn hình
- * cho số cũ và để hở một dải giữa phần đầu và tiêu đề. Phần đầu dính ngay dưới thanh trên (cùng --sticky-top) nên khoảng hở luôn bằng 0.
- */
-export function stickyLine(barHeight: number, regionHeight: number, regionPinned: boolean): number {
-  return barHeight + (regionPinned ? regionHeight : 0);
 }
 
 /** Nút nổi về đầu/cuối: thông số cuộn của vùng cuộn → nút nào cần hiện. */
@@ -52,4 +32,21 @@ export function jumpState(scrollTop: number, scrollHeight: number, clientHeight:
 /** Đích cuộn của nút: 0 hoặc cuối vùng cuộn. */
 export function jumpTarget(direction: 'up' | 'down', scrollHeight: number, clientHeight: number): number {
   return direction === 'up' ? 0 : Math.max(0, scrollHeight - clientHeight);
+}
+
+/**
+ * Nút nổi cuộn vùng nào? `rooms`: độ dư cuộn (scrollHeight − clientHeight) của các vùng theo thứ tự ưu tiên: khung nội dung của trang trước, rồi các khung bảng.
+ * Trang cuộn được (dư > ngưỡng) thì nút cuộn trang; trang vừa màn hình (bảng lấp phần còn lại) thì nút cuộn khung bảng dư nhiều nhất; không vùng nào cuộn được → -1 (ẩn nút).
+ */
+export function pickScrollTarget(rooms: number[]): number {
+  if (rooms.length > 0 && rooms[0] > JUMP_MIN_OVERFLOW) return 0;
+  let best = -1;
+  let bestRoom = JUMP_MIN_OVERFLOW;
+  rooms.forEach((room, i) => {
+    if (i > 0 && room > bestRoom) {
+      best = i;
+      bestRoom = room;
+    }
+  });
+  return best;
 }
