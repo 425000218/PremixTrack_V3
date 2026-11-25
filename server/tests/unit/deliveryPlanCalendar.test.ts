@@ -307,8 +307,9 @@ describe('AC-DEL-03.15 → .16: thanh lưu nổi, cột Chủ nhật và hôm na
     expect(code).toMatch(/onClick=\{\(\) => guard\(\(\) => setReloadKey\(\(k\) => k \+ 1\)\)\}/);
     expect((code.match(/async function save\(/g) ?? []).length).toBe(1);
   });
-  it('AC-DEL-03.16: Chủ nhật nền token surface-muted (không gradient, AC-ALL-06.1); hôm nay lấy từ todayIn(timeZone), không giờ máy khách (G9)', () => {
-    expect(code).toMatch(/SUNDAY_HATCH = 'bg-surface-muted'/);
+  it('AC-DEL-03.16: Chủ nhật gạch chéo bằng token --weekend-hatch (ngoại lệ gradient 26/11/2026); hôm nay lấy từ todayIn(timeZone), không giờ máy khách (G9)', () => {
+    expect(code).toMatch(/SUNDAY_HATCH = 'bg-weekend-hatch'/);
+    expect(code).toMatch(/i === SUNDAY_INDEX && d !== today \? SUNDAY_HATCH/);
     expect(code).toMatch(/const SUNDAY_INDEX = 6/);
     expect(code).toMatch(/const today = todayIn\(timeZone\)/);
     expect(code).not.toMatch(/getDay\(\)/);

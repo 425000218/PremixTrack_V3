@@ -365,6 +365,16 @@
   background-color: var(--login-hero-tile);
 }
 
+/* Gạch chéo nhạt của cột Chủ nhật ở lưới tuần Kế hoạch giao (AC-DEL-03.16), ngoại lệ thứ BA của quy tắc "không gradient", chủ dự án duyệt 26/11/2026.
+   Vạch 1px pha từ --fg (7%) và trong suốt, nên theo cả sáng và tối bằng MỘT khai báo; không màu mới, đặt dưới chữ nên không đổi tương phản đáng kể. */
+:root {
+  --weekend-hatch: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--fg) 7%, transparent) 5px 6px);
+}
+
+@utility bg-weekend-hatch {
+  background-image: var(--weekend-hatch);
+}
+
 /* Màu CỐ ĐỊNH của ảnh "Chụp lịch" gửi NCC (US-DEL-02): ảnh luôn nền trắng, không theo chế độ sáng/tối nên KHÔNG có bản .dark.
    Canvas không dùng được lớp Tailwind, nên snapshotCanvas.ts đọc các biến này bằng getComputedStyle (mã màu vẫn chỉ ở file này, AC-ALL-06.3). */
 :root {
