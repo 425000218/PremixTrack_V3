@@ -7,7 +7,7 @@
 --   1) LastUpdatedAt = MAX(UpdatedAt) của các dòng trong phạm vi LƯU (tuần, @FactoryID, @MaterialID, @OnlyUserID — KHÔNG kể @SupplierID, @Search)
 --      để chống ghi đè lưới (Q-003 b): PUT gửi lại đúng giá trị này; tuần chưa có dòng nào → NULL.
 --   2) Các dòng kế hoạch (lọc thêm NCC, tìm trên mã, tên NM / NL / NCC, số PO, ghi chú): PlanID, PlanDate, FactoryID, FactoryCode, MaterialID,
---      MaterialCode, MaterialName, SupplierID, SupplierCode, SupplierName, PONumber, Note, PlannedQtyKg, CreatedBy, CreatedAt, UpdatedAt.
+--      MaterialCode, MaterialName, SupplierID, SupplierCode, SupplierName, SupplierShortName, PONumber, Note, PlannedQtyKg, CreatedBy, CreatedAt, UpdatedAt.
 --      Thứ tự: NM, NL, NCC, dòng có PO trước dòng không PO, PO, ghi chú, PlanID (domain rowsToGrid cần PlanID tăng trong cùng nhóm).
 --   3) Phiếu nhận trong tuần của các cặp (NM, NL) đang có dòng ở tập 2: FactoryID, MaterialID, SupplierID, PONumber, PAGNumber, InventoryDate, ReceivedQtyKg.
 -- ============================================================================
@@ -37,7 +37,7 @@ BEGIN
           AND (@OnlyUserID IS NULL OR EXISTS (SELECT 1 FROM dbo.sys_User_Factory uf WHERE uf.UserID = @OnlyUserID AND uf.FactoryID = p.FactoryID));
 
         SELECT p.PlanID, p.PlanDate, p.FactoryID, f.FactoryCode, p.MaterialID, m.MaterialCode, m.MaterialName,
-               p.SupplierID, s.SupplierCode, s.SupplierName, p.PONumber, p.Note, p.PlannedQtyKg, p.CreatedBy, p.CreatedAt, p.UpdatedAt
+               p.SupplierID, s.SupplierCode, s.SupplierName, s.ShortName AS SupplierShortName, p.PONumber, p.Note, p.PlannedQtyKg, p.CreatedBy, p.CreatedAt, p.UpdatedAt
         INTO #Rows
         FROM dbo.fact_Delivery_Plan p
         JOIN dbo.dim_Factory f ON f.FactoryID = p.FactoryID
@@ -50,11 +50,11 @@ BEGIN
           AND (@OnlyUserID IS NULL OR EXISTS (SELECT 1 FROM dbo.sys_User_Factory uf WHERE uf.UserID = @OnlyUserID AND uf.FactoryID = p.FactoryID))
           AND (@Text IS NULL OR CHARINDEX(@Text, f.FactoryCode) > 0 OR CHARINDEX(@Text, f.FactoryName) > 0
                OR CHARINDEX(@Text, m.MaterialCode) > 0 OR CHARINDEX(@Text, m.MaterialName) > 0
-               OR CHARINDEX(@Text, s.SupplierCode) > 0 OR CHARINDEX(@Text, s.SupplierName) > 0
+               OR CHARINDEX(@Text, s.SupplierCode) > 0 OR CHARINDEX(@Text, s.SupplierName) > 0 OR CHARINDEX(@Text, ISNULL(s.ShortName, N'')) > 0
                OR CHARINDEX(@Text, ISNULL(p.PONumber, N'')) > 0 OR CHARINDEX(@Text, ISNULL(p.Note, N'')) > 0);
 
         SELECT PlanID, CONVERT(NVARCHAR(10), PlanDate, 23) AS PlanDate, FactoryID, FactoryCode, MaterialID, MaterialCode, MaterialName,
-               SupplierID, SupplierCode, SupplierName, PONumber, Note, PlannedQtyKg, CreatedBy, CreatedAt, UpdatedAt
+               SupplierID, SupplierCode, SupplierName, SupplierShortName, PONumber, Note, PlannedQtyKg, CreatedBy, CreatedAt, UpdatedAt
         FROM #Rows
         ORDER BY FactoryCode, MaterialCode, SupplierCode, CASE WHEN PONumber IS NULL THEN 1 ELSE 0 END, PONumber, Note, PlanID;
 

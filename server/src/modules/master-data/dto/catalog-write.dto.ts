@@ -22,6 +22,13 @@ export class UpdateSupplierDto {
   leadTimeDays: number | null;
 }
 
+export class UpdateSupplierShortNameDto {
+  @ApiProperty({ type: String, nullable: true, maxLength: 30, description: 'Tên viết tắt NCC; rỗng hoặc null = xóa (bắt buộc có trường)' })
+  @IsOptional()
+  @IsString({ message: 'Phải là chuỗi' })
+  shortName: string | null;
+}
+
 export class SetTrackingDto {
   @ApiProperty({ description: 'true = theo dõi, false = ngừng theo dõi (cặp ẩn khỏi vị thế, dữ liệu đã nạp vẫn giữ)' })
   @IsBoolean({ message: 'Phải là true hoặc false' })
@@ -44,6 +51,11 @@ export class MaterialAttributesView {
 export class SupplierLeadTimeView {
   @ApiProperty() supplierId: number;
   @ApiProperty({ type: Number, nullable: true }) leadTimeDays: number | null;
+}
+
+export class SupplierShortNameView {
+  @ApiProperty() supplierId: number;
+  @ApiProperty({ type: String, nullable: true }) shortName: string | null;
 }
 
 export class TrackingView {

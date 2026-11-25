@@ -52,6 +52,7 @@ function fromServer(line: PlanLine, i: number): DraftLine {
     supplierId: line.supplierId,
     supplierCode: line.supplierCode,
     supplierName: line.supplierName,
+    supplierShortName: line.supplierShortName,
     poNumber: line.poNumber,
     note: line.note,
     cells: line.planned.map((v) => (v === null ? '' : String(v))),
@@ -424,7 +425,8 @@ export function DeliveryPlanPage() {
         return;
       }
       const name = (id: number) => suppliers.find((s) => s.supplierId === id)?.supplierName;
-      const result = applySuggestions(draft, sug, name, nextKey);
+      const shortName = (id: number) => suppliers.find((s) => s.supplierId === id)?.shortName;
+      const result = applySuggestions(draft, sug, name, nextKey, shortName);
       setDraft(result.rows);
       const notes: Held[] = [
         result.filled > 0 ? held((m) => m.deliveryPlans.suggestion.filled(fmt.int(result.filled))) : held((m) => m.deliveryPlans.suggestion.none),
@@ -885,6 +887,7 @@ function PlanRows({
         <td className={`${COL2} xl:z-[1] border-t border-line px-3 py-2 align-top`}>
           <div className="truncate" title={line.supplierName}>
             {line.supplierCode}
+            {line.supplierShortName && <span className="font-normal text-fg-muted"> · {line.supplierShortName}</span>}
           </div>
           <div className={`${muted} truncate`} title={line.poNumber ? g.po(line.poNumber) : undefined}>
             {line.poNumber ? g.po(line.poNumber) : g.noPo}

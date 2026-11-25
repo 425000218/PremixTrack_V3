@@ -46,7 +46,13 @@ export interface ApplyResult {
 }
 
 /** Điền đề xuất vào lưới hiện tại. `supplierName` tra tên NCC theo id; `newKey` sinh khóa dòng mới. */
-export function applySuggestions(current: DraftLine[], sug: PlanSuggestions, supplierName: (id: number) => string | undefined, newKey: () => string): ApplyResult {
+export function applySuggestions(
+  current: DraftLine[],
+  sug: PlanSuggestions,
+  supplierName: (id: number) => string | undefined,
+  newKey: () => string,
+  supplierShortName: (id: number) => string | null | undefined = () => null,
+): ApplyResult {
   // Bấm lại: bỏ dòng nháp chưa lưu và xóa các ô nháp đã điền ở dòng cũ
   let rows = current
     .filter((r) => !r.draft)
@@ -71,7 +77,7 @@ export function applySuggestions(current: DraftLine[], sug: PlanSuggestions, sup
           }
           rows = rows.map((r, i) => (i === idx ? { ...r, cells: r.cells.map((c, d) => (d === day ? String(l.tons) : c)), hints: { ...r.hints, [day]: del } } : r));
         } else {
-          rows = [...rows, newDraftLine(pair, l.supplierId, l.supplierCode, supplierName(l.supplierId), l.poNumber, day, String(l.tons), del, newKey())];
+          rows = [...rows, newDraftLine(pair, l.supplierId, l.supplierCode, supplierName(l.supplierId), supplierShortName(l.supplierId) ?? null, l.poNumber, day, String(l.tons), del, newKey())];
         }
         out.filled += 1;
       }
@@ -81,7 +87,7 @@ export function applySuggestions(current: DraftLine[], sug: PlanSuggestions, sup
   return out;
 }
 
-function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: string | null, name: string | undefined, poNumber: string, day: number, tons: string, hint: SuggestedDelivery, key: string): DraftLine {
+function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: string | null, name: string | undefined, shortName: string | null, poNumber: string, day: number, tons: string, hint: SuggestedDelivery, key: string): DraftLine {
   return {
     key,
     factoryId: pair.factoryId,
@@ -92,6 +98,7 @@ function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: st
     supplierId,
     supplierCode: supplierCode ?? String(supplierId),
     supplierName: name ?? supplierCode ?? String(supplierId),
+    supplierShortName: shortName,
     poNumber,
     note: null,
     cells: Array.from({ length: 7 }, (_, d) => (d === day ? tons : '')),

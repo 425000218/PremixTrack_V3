@@ -31,10 +31,10 @@ export interface SnapshotModel {
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** NCC có chuyến đã lưu (trong nhà máy đã chọn, '' = mọi nhà máy), xếp theo mã: danh sách chọn của hộp thoại, và danh sách ảnh của "Tải tất cả NCC" (AC-DEL-02.7). */
-export function snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string }[] {
-  const map = new Map<string, string>();
-  for (const t of saved) if (!factory || t.factoryCode === factory) map.set(t.supplierCode, t.supplierName);
-  return [...map.entries()].map(([code, name]) => ({ code, name })).sort((a, b) => a.code.localeCompare(b.code));
+export function snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string; shortName: string | null }[] {
+  const map = new Map<string, { name: string; shortName: string | null }>();
+  for (const t of saved) if (!factory || t.factoryCode === factory) map.set(t.supplierCode, { name: t.supplierName, shortName: t.supplierShortName });
+  return [...map.entries()].map(([code, v]) => ({ code, ...v })).sort((a, b) => a.code.localeCompare(b.code));
 }
 
 /** Nhà máy có chuyến đã lưu, xếp theo mã. */

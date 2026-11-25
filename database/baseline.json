@@ -266,10 +266,10 @@
   },
   "v3": {
     "tables": 28,
-    "columns": 263,
-    "check": 76,
+    "columns": 264,
+    "check": 77,
     "foreignKey": 62,
-    "unique": 20,
+    "unique": 21,
     "added": {
       "tables": [
         "sys_Audit_Log",
@@ -286,7 +286,8 @@
         "cfg_System.StaleDataDays",
         "cfg_System.TransitAlertDays",
         "cfg_System.TransferLeadDays",
-        "fact_Transfer_Request.PlannedShipDate"
+        "fact_Transfer_Request.PlannedShipDate",
+        "dim_Supplier.ShortName"
       ],
       "check": [
         "CK_Audit_Action",
@@ -306,7 +307,8 @@
         "CK_TrReq_Status",
         "CK_TrReq_Factories",
         "CK_TrReq_Matched",
-        "CK_TrReq_NeedBy"
+        "CK_TrReq_NeedBy",
+        "CK_dim_Supplier_ShortName"
       ],
       "foreignKey": [
         "FK_Audit_User",
@@ -324,7 +326,8 @@
         "UX_Need_Waiting",
         "UQ_Refresh_Hash",
         "UQ_TrReq_Code",
-        "UX_TrReq_MatchedTO"
+        "UX_TrReq_MatchedTO",
+        "UX_dim_Supplier_ShortName"
       ]
     },
     "names": {
@@ -338,6 +341,7 @@
         "CK_dim_Material_Dec",
         "CK_dim_Supplier_Type",
         "CK_dim_Supplier_Lead",
+        "CK_dim_Supplier_ShortName",
         "CK_Sub_Ratio",
         "CK_Sub_NotSame",
         "CK_sys_Role_Code",
@@ -490,7 +494,8 @@
         "UX_Need_Waiting",
         "UQ_Refresh_Hash",
         "UQ_TrReq_Code",
-        "UX_TrReq_MatchedTO"
+        "UX_TrReq_MatchedTO",
+        "UX_dim_Supplier_ShortName"
       ]
     },
     "tableColumns": {
@@ -524,7 +529,8 @@
         "Country",
         "SupplierType",
         "LeadTimeDays",
-        "IsActive"
+        "IsActive",
+        "ShortName"
       ],
       "dim_Factory_Material": [
         "FactoryID",

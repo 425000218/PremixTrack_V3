@@ -238,10 +238,10 @@ describe('repository khớp usp_DeliveryPlan_SaveWeek (AC-SUP-06.1, AC-SUP-06.3)
 
 describe('repository khớp usp_DeliveryPlan_PoOptions', () => {
   it('truyền đúng tham số; đổi cột sang trường của ports', async () => {
-    const { calls, repo } = recorder([[{ PONumber: 'PO-A', DocType: null, SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC', RemainingQtyKg: '3000', CreatedDate: '2026-09-15' }]]);
+    const { calls, repo } = recorder([[{ PONumber: 'PO-A', DocType: null, SupplierID: 7, SupplierCode: 'S7', SupplierName: 'NCC', SupplierShortName: 'N1', RemainingQtyKg: '3000', CreatedDate: '2026-09-15' }]]);
     const options = await repo.poOptions(4, 401);
     expect(calls[0].procedure).toBe('usp_DeliveryPlan_PoOptions');
     expect(Object.keys(calls[0].params)).toEqual(declaredParams(poOptions, 'usp_DeliveryPlan_PoOptions').map((d) => d[0]));
-    expect(options).toEqual([{ poNumber: 'PO-A', docType: null, supplierId: 7, supplierCode: 'S7', supplierName: 'NCC', remainingKg: 3000, createdDate: '2026-09-15' }]);
+    expect(options).toEqual([{ poNumber: 'PO-A', docType: null, supplierId: 7, supplierCode: 'S7', supplierName: 'NCC', supplierShortName: 'N1', remainingKg: 3000, createdDate: '2026-09-15' }]);
   });
 });

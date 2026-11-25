@@ -118,11 +118,15 @@ CREATE TABLE dbo.dim_Supplier (
     SupplierType   NVARCHAR(10)  NOT NULL CONSTRAINT DF_dim_Supplier_Type DEFAULT N'LOCAL',
     LeadTimeDays   SMALLINT      NULL,
     IsActive       BIT           NOT NULL CONSTRAINT DF_dim_Supplier_IsActive DEFAULT 1,
+    ShortName      NVARCHAR(30)  NULL,                   -- tên viết tắt hiển thị ở ô hẹp (Q-130); thuộc tính riêng của web, nạp Master không ghi đè
     CONSTRAINT PK_dim_Supplier       PRIMARY KEY (SupplierID),
     CONSTRAINT UQ_dim_Supplier_Code  UNIQUE (SupplierCode),
     CONSTRAINT CK_dim_Supplier_Type  CHECK (SupplierType IN (N'LOCAL', N'IMPORT')),
-    CONSTRAINT CK_dim_Supplier_Lead  CHECK (LeadTimeDays IS NULL OR LeadTimeDays BETWEEN 0 AND 365)
+    CONSTRAINT CK_dim_Supplier_Lead  CHECK (LeadTimeDays IS NULL OR LeadTimeDays BETWEEN 0 AND 365),
+    CONSTRAINT CK_dim_Supplier_ShortName CHECK (ShortName IS NULL OR LEN(LTRIM(RTRIM(ShortName))) > 0)
 );
+-- Tên viết tắt không trùng giữa các NCC (chỉ xét dòng có giá trị).
+CREATE UNIQUE NONCLUSTERED INDEX UX_dim_Supplier_ShortName ON dbo.dim_Supplier (ShortName) WHERE ShortName IS NOT NULL;
 
 -- 1.4 Cặp nhà máy - nguyên liệu được theo dõi (sheet "Plant Items", DM-09).
 --     Cặp có ở đây mà không có dòng On Hand => SOH = 0 (BR-15c).

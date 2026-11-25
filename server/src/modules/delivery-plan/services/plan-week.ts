@@ -13,6 +13,7 @@ export interface DeliveryPlanLine {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string | null;
   /** Tấn theo 7 ngày Thứ 2 → CN; null = ô trống. */
@@ -50,6 +51,7 @@ export function buildPlanWeek(weekStart: string, data: PlanWeekData): DeliveryPl
       supplierId: line.supplierId,
       supplierCode: line.first.supplierCode,
       supplierName: line.first.supplierName,
+      supplierShortName: line.first.supplierShortName,
       poNumber: line.poNumber,
       note: line.note,
       planned: line.plannedKg.map((kg) => (kg === null ? null : kgToTons(kg))),

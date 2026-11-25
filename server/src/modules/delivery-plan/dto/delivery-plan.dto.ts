@@ -108,6 +108,7 @@ export class DeliveryPlanLineView {
   @ApiProperty() supplierId: number;
   @ApiProperty() supplierCode: string;
   @ApiProperty() supplierName: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
   @ApiProperty({ type: String, nullable: true }) poNumber: string | null;
   @ApiProperty({ type: String, nullable: true }) note: string | null;
   @ApiProperty({ type: [Number], nullable: true, description: 'Tấn theo 7 ngày Thứ 2 → CN; null = ô trống' }) planned: (number | null)[];
@@ -149,6 +150,7 @@ export class PoOptionView {
   @ApiProperty() supplierId: number;
   @ApiProperty() supplierCode: string;
   @ApiProperty() supplierName: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
   @ApiProperty({ description: 'PO còn lại (tấn)' }) remaining: number;
   @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày tạo PO, xếp FIFO theo ngày này' }) createdDate: string | null;
 }

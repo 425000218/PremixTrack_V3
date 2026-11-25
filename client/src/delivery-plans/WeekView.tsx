@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { StatusChip, type ChipTone } from '../ui/StatusChip';
+import { SupplierLabel } from '../ui/SupplierLabel';
 import { FOCUS_RING } from '../ui/styles';
 import { dayCounts, groupDay } from './planCalendar';
 import type { Trip, TripStatus } from './planTrips';
@@ -87,7 +88,7 @@ export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen,
                       {!hideSupplier && (
                         <div className="flex items-baseline justify-between gap-2 rounded-chip bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
                           <span className="min-w-0 truncate" title={`${g.supplierCode} · ${g.supplierName}`}>
-                            {g.supplierName || g.supplierCode}
+                            <SupplierLabel name={g.supplierName || g.supplierCode} shortName={g.supplierShortName} />
                           </span>
                           <span className="shrink-0 tabular-nums">{fmt.dec(g.tons, 3)}</span>
                         </div>

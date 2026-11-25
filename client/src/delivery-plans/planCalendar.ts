@@ -57,6 +57,7 @@ export function modeHeading(
 export interface DayGroup<T extends Trip = Trip> {
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   tons: number;
   trips: T[];
 }
@@ -66,7 +67,7 @@ export function groupDay<T extends Trip>(trips: T[], day: number): DayGroup<T>[]
   const map = new Map<string, DayGroup<T>>();
   for (const t of trips) {
     if (t.day !== day) continue;
-    const g = map.get(t.supplierCode) ?? { supplierCode: t.supplierCode, supplierName: t.supplierName, tons: 0, trips: [] };
+    const g = map.get(t.supplierCode) ?? { supplierCode: t.supplierCode, supplierName: t.supplierName, supplierShortName: t.supplierShortName, tons: 0, trips: [] };
     g.trips.push(t);
     map.set(t.supplierCode, g);
   }

@@ -189,6 +189,113 @@ describe.skipIf(!dbConfigured)('stored procedure F02b (cấu hình, ngưỡng, t
     });
   });
 
+  describe('usp_Supplier_UpdateShortName và các SP đọc trả tên viết tắt (Q-130, AC-ADM-05.6)', () => {
+    const setShort = (tx: Transaction, s: Seed, id: number, value: string | null) =>
+      exec(tx, 'dbo.usp_Supplier_UpdateShortName', { SupplierID: [sql.Int, id], ShortName: [sql.NVarChar(200), value], ...who(s) });
+    const second = (tx: Transaction) =>
+      insertId(tx, `INSERT INTO dbo.dim_Supplier (SupplierCode, SupplierName) OUTPUT INSERTED.SupplierID AS ID VALUES (N'ZZS42', N'ZZ NCC thứ hai')`);
+
+    it('AC-ADM-05.6: có SP usp_Supplier_UpdateShortName; cột, CHECK và chỉ mục duy nhất có lọc đã tạo (migration 012)', async () => {
+      const r = await pool.request().query<{ n: number }>(
+        `SELECT (SELECT COUNT(*) FROM sys.procedures WHERE name = N'usp_Supplier_UpdateShortName')
+              + (SELECT COUNT(*) FROM sys.check_constraints WHERE name = N'CK_dim_Supplier_ShortName')
+              + (SELECT COUNT(*) FROM sys.indexes WHERE name = N'UX_dim_Supplier_ShortName' AND is_unique = 1 AND has_filter = 1)
+              + (SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.dim_Supplier') AND name = N'ShortName' AND max_length = 60 AND is_nullable = 1) AS n`,
+      );
+      expect(r.recordset[0].n).toBe(4);
+    });
+
+    it('AC-ADM-05.6: đặt, cắt khoảng trắng, xóa bằng chuỗi rỗng; nhật ký cũ/mới; chỉ đổi cột ShortName', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      await setShort(tx, s, s.supplier, '  Hóa chất VN  ');
+      expect(await rows(tx, `SELECT ShortName, SupplierName, LeadTimeDays FROM dbo.dim_Supplier WHERE SupplierID = ${s.supplier}`)).toEqual([
+        { ShortName: 'Hóa chất VN', SupplierName: 'ZZ NCC cấu hình', LeadTimeDays: 7 },
+      ]);
+      await setShort(tx, s, s.supplier, '   ');
+      expect(await rows(tx, `SELECT ShortName FROM dbo.dim_Supplier WHERE SupplierID = ${s.supplier}`)).toEqual([{ ShortName: null }]);
+      const log = await auditOf(tx, 'supplier.update', 'ZZS41');
+      expect(log.map((l) => JSON.parse(l.Detail))).toEqual([
+        { old: { shortName: null }, new: { shortName: 'Hóa chất VN' } },
+        { old: { shortName: 'Hóa chất VN' }, new: { shortName: null } },
+      ]);
+    }));
+
+    it('AC-ADM-05.7: 30 ký tự được, 31 ký tự → 50400; không có NCC → 50404', async () => {
+      await withRollback(pool, async (tx) => {
+        const s = await seed(tx);
+        await setShort(tx, s, s.supplier, 'x'.repeat(30));
+        const err = await setShort(tx, s, s.supplier, 'x'.repeat(31)).catch((e) => e);
+        expect(bad(err).number).toBe(50400);
+      });
+      await withRollback(pool, async (tx) => {
+        const s = await seed(tx);
+        const err = await setShort(tx, s, 2147483000, 'A').catch((e) => e);
+        expect(bad(err).number).toBe(50404);
+      });
+    });
+
+    // Lệnh gây lỗi (SP THROW, hoặc vi phạm chỉ mục) luôn là câu CUỐI của transaction thử: XACT_ABORT làm SQL Server hoàn tác cả transaction,
+    // nên không còn câu nào chạy được sau đó (withRollback tự hoàn tác phần còn lại).
+    it('AC-ADM-05.7: trùng tên viết tắt của NCC khác (không phân biệt hoa thường) → 50409', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const other = await second(tx);
+      await setShort(tx, s, s.supplier, 'ABC');
+      const err = await setShort(tx, s, other, 'abc').catch((e) => e);
+      expect(bad(err).number).toBe(50409);
+    }));
+
+    it('AC-ADM-05.7: đặt lại đúng tên của chính mình không phải trùng; hai NCC cùng NULL không trùng', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      await second(tx);
+      expect(await rows(tx, `SELECT COUNT(*) AS n FROM dbo.dim_Supplier WHERE SupplierCode IN (N'ZZS41', N'ZZS42') AND ShortName IS NULL`)).toEqual([{ n: 2 }]);
+      await setShort(tx, s, s.supplier, 'ABC');
+      await setShort(tx, s, s.supplier, 'ABC');
+      expect(await rows(tx, `SELECT ShortName FROM dbo.dim_Supplier WHERE SupplierID = ${s.supplier}`)).toEqual([{ ShortName: 'ABC' }]);
+    }));
+
+    it('AC-ADM-05.7: ghi thẳng vào bảng (bỏ qua SP) tên viết tắt đã có vẫn bị chặn bởi chỉ mục UX_dim_Supplier_ShortName', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const other = await second(tx);
+      await setShort(tx, s, s.supplier, 'ABC');
+      const direct = await run(tx, `UPDATE dbo.dim_Supplier SET ShortName = N'abc' WHERE SupplierID = ${other}`).catch((e) => e);
+      expect([2601, 2627]).toContain(bad(direct).number);
+    }));
+
+    it('AC-ADM-05.8: usp_Supplier_List trả ShortName, tìm được theo tên viết tắt, lọc "chưa có", sắp xếp theo shortName', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const other = await second(tx);
+      await setShort(tx, s, other, 'QQQ-ZZ');
+      const list = async (extra: Record<string, [sql.ISqlType | (() => sql.ISqlType), unknown]>) => {
+        const sets = (await exec(tx, 'dbo.usp_Supplier_List', { Search: [sql.NVarChar(100), 'ZZ'], ...extra })).recordsets as unknown as Record<string, unknown>[][];
+        return sets[1].filter((r) => String(r.SupplierCode).startsWith('ZZS')).map((r) => [r.SupplierCode, r.ShortName]);
+      };
+      expect(await list({})).toEqual([['ZZS41', null], ['ZZS42', 'QQQ-ZZ']]);
+      expect(await list({ MissingShortName: [sql.Bit, 1] })).toEqual([['ZZS41', null]]);
+      expect(await list({ MissingShortName: [sql.Bit, 0] })).toEqual([['ZZS42', 'QQQ-ZZ']]);
+      expect(await list({ SortColumn: [sql.NVarChar(20), 'shortName'], SortDesc: [sql.Bit, 1] })).toEqual([['ZZS42', 'QQQ-ZZ'], ['ZZS41', null]]);
+      const byShort = (await exec(tx, 'dbo.usp_Supplier_List', { Search: [sql.NVarChar(100), 'QQQ-'] })).recordsets as unknown as Record<string, unknown>[][];
+      expect(byShort[1].map((r) => r.SupplierCode)).toEqual(['ZZS42']);
+    }));
+
+    it('AC-SUP-06.16: usp_DeliveryPlan_PoOptions và usp_DeliveryPlan_GetWeek trả SupplierShortName (NULL khi chưa có)', () => withRollback(pool, async (tx) => {
+      const s = await seed(tx);
+      const opts = async () => (await exec(tx, 'dbo.usp_DeliveryPlan_PoOptions', { FactoryID: [sql.Int, s.f1], MaterialID: [sql.Int, s.m1] })).recordset;
+      // Seed có nhiều dòng PO của cùng một NCC: kiểm cột có mặt ở mọi dòng, không so số dòng cứng.
+      const before = await opts();
+      expect(before.length).toBeGreaterThan(0);
+      expect(before.every((r) => 'SupplierShortName' in r && r.SupplierShortName === null)).toBe(true);
+      await setShort(tx, s, s.supplier, 'NCC-ZZ');
+      const after = await opts();
+      expect(after).toHaveLength(before.length);
+      expect(after.every((r) => r.SupplierShortName === 'NCC-ZZ')).toBe(true);
+      await run(tx, `INSERT INTO dbo.fact_Delivery_Plan (PlanDate, FactoryID, MaterialID, SupplierID, PONumber, PlannedQtyKg, CreatedBy) VALUES ('2099-03-10', ${s.f1}, ${s.m1}, ${s.supplier}, NULL, 1000, ${s.user})`);
+      const week = (await exec(tx, 'dbo.usp_DeliveryPlan_GetWeek', { WeekStart: [sql.Date, '2099-03-09'], FactoryID: [sql.Int, s.f1] })).recordsets as unknown as Record<string, unknown>[][];
+      const mine = week[1].filter((r) => r.SupplierCode === 'ZZS41');
+      expect(mine.length).toBeGreaterThan(0);
+      expect(mine.every((r) => r.SupplierName === 'ZZ NCC cấu hình' && r.SupplierShortName === 'NCC-ZZ')).toBe(true);
+    }));
+  });
+
   describe('usp_FactoryMaterial_SetTracking (BR-52)', () => {
     it('AC-SUP-02.1: tắt cặp không có PO ở bản mới nhất (B: chỉ PO bản cũ) → IsTracked = 0, không cần xác nhận; dữ liệu PO giữ nguyên', () => withRollback(pool, async (tx) => {
       const s = await seed(tx);

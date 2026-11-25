@@ -17,7 +17,7 @@ export function TripDialog({ trip, days, canEdit, onMove, onClose }: { trip: Tri
   const tons = (v: number) => fmt.dec(v, 3);
   const statusText = trip.status === 'partial' ? c.statusLong.partial(tons(trip.received), tons(trip.tons)) : c.status[trip.status];
   const rows: [string, string][] = [
-    [d.supplier, `${trip.supplierCode} · ${trip.supplierName}`],
+    [d.supplier, `${trip.supplierCode} · ${trip.supplierName}${trip.supplierShortName ? ` (${trip.supplierShortName})` : ''}`],
     [d.factory, trip.factoryCode],
     [d.material, `${trip.materialCode} · ${trip.materialName}`],
     [d.po, trip.poNumber ?? c.noPo],

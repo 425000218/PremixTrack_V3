@@ -40,7 +40,7 @@ export class FakeCatalogWriteRepository implements CatalogWriteRepository {
   readonly audit: AuditEntry[] = [];
   readonly calls: { fn: string; args: unknown[] }[] = [];
   readonly materials = new Map<number, { code: string; pic: string | null; displayDecimals: number }>();
-  readonly suppliers = new Map<number, { code: string; leadTimeDays: number | null }>();
+  readonly suppliers = new Map<number, { code: string; leadTimeDays: number | null; shortName?: string | null }>();
 
   constructor(readonly pairs: FakeTrackedPair[]) {}
 
@@ -64,6 +64,17 @@ export class FakeCatalogWriteRepository implements CatalogWriteRepository {
     if (!s) throw sqlThrow(50404, 'Không có nhà cung cấp này');
     this.audit.push(auditOf(actor, 'supplier.update', 'dim_Supplier', s.code, { old: { leadTimeDays: s.leadTimeDays }, new: { leadTimeDays } }));
     s.leadTimeDays = leadTimeDays;
+  }
+
+  async updateSupplierShortName(supplierId: number, shortName: string | null, actor: AuditActor): Promise<void> {
+    this.calls.push({ fn: 'updateSupplierShortName', args: [supplierId, shortName] });
+    const s = this.suppliers.get(supplierId);
+    if (!s) throw sqlThrow(50404, 'Không có nhà cung cấp này');
+    if (shortName !== null && [...this.suppliers.entries()].some(([id, x]) => id !== supplierId && x.shortName?.toLowerCase() === shortName.toLowerCase())) {
+      throw sqlThrow(50409, 'Tên viết tắt đã dùng cho nhà cung cấp khác');
+    }
+    this.audit.push(auditOf(actor, 'supplier.update', 'dim_Supplier', s.code, { old: { shortName: s.shortName ?? null }, new: { shortName } }));
+    s.shortName = shortName;
   }
 
   async setTracking(factoryId: number, materialId: number, isTracked: boolean, confirmDeactivate: boolean, actor: AuditActor): Promise<void> {

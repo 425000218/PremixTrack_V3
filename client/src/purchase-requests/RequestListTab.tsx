@@ -10,6 +10,7 @@ import { useI18n } from '../i18n';
 import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR } from '../ui/styles';
+import { SupplierLabel } from '../ui/SupplierLabel';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest, type RequestStatus } from './purchaseRequestApi';
 import { ChangeStatusDialog } from './RequestDialogs';
@@ -188,7 +189,7 @@ export function RequestListTab({
       sortKey: 'supplierName',
       render: (r) => (
         <div className="flex max-w-32 flex-col" title={`${r.supplierName ?? '—'} · ${r.createdByName}`}>
-          <span className="truncate">{r.supplierName ?? <span className="text-fg-muted">—</span>}</span>
+          <span className="truncate">{r.supplierName ? <SupplierLabel name={r.supplierName} shortName={r.supplierShortName} /> : <span className="text-fg-muted">—</span>}</span>
           <span className="truncate text-xs text-fg-muted">{r.createdByName}</span>
         </div>
       ),

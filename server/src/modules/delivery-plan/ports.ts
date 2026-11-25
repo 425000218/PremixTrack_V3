@@ -12,6 +12,7 @@ export interface PlanRowRecord extends PlanDayRow {
   materialName: string;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
 }
 
 export interface PlanWeekFilter {
@@ -66,6 +67,7 @@ export interface PoOptionRecord {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   remainingKg: number;
   /** Ngày tạo PO (FIFO), null = không có. */
   createdDate: string | null;

@@ -33,6 +33,7 @@ export function toRequestRecord(r: Row): PurchaseRequestRecord {
     supplierId: r.SupplierID === null || r.SupplierID === undefined ? null : Number(r.SupplierID),
     supplierCode: str(r.SupplierCode),
     supplierName: str(r.SupplierName),
+    supplierShortName: str(r.SupplierShortName),
     requestedQtyKg: Number(r.RequestedQtyKg),
     needByDate: sqlDate(r.NeedByDate),
     requestStatus: String(r.RequestStatus) as RequestStatus,

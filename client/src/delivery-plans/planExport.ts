@@ -26,6 +26,7 @@ export function planExportRows(trips: Trip[], days: string[], labels: PlanExport
     t.materialName,
     t.supplierCode,
     t.supplierName,
+    t.supplierShortName ?? '',
     t.poNumber ?? labels.noPo,
     { date: days[t.day] ?? '' },
     labels.weekdays[t.day] ?? '',
@@ -69,7 +70,7 @@ export const planExportFileName = (weekStart: string) => `ke-hoach-giao-${weekSt
 export async function exportPlanXlsx(trips: Trip[], days: string[], weekStart: string, labels: PlanExportLabels): Promise<void> {
   const XLSX = await import('xlsx');
   const sheet = XLSX.utils.aoa_to_sheet(toSheetCells(planExportRows(trips, days, labels)));
-  sheet['!cols'] = [9, 12, 36, 12, 32, 16, 12, 6, 14, 14, 16, 30].map((wch) => ({ wch }));
+  sheet['!cols'] = [9, 12, 36, 12, 32, 16, 16, 12, 6, 14, 14, 16, 30].map((wch) => ({ wch }));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, labels.sheet);
   const out = XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;

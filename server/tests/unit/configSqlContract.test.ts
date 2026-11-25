@@ -25,6 +25,7 @@ const names = (text: string, proc: string) => declaredParams(text, proc).map((d)
 const files = {
   material: read('material/usp_Material_UpdateAttributes.sql'),
   supplier: read('supplier/usp_Supplier_UpdateLeadTime.sql'),
+  shortName: read('supplier/usp_Supplier_UpdateShortName.sql'),
   tracking: read('factory-material/usp_FactoryMaterial_SetTracking.sql'),
   configGet: read('config/usp_Config_Get.sql'),
   configUpdate: read('config/usp_Config_Update.sql'),
@@ -32,7 +33,7 @@ const files = {
   thresholdUpsert: read('threshold/usp_Threshold_Upsert.sql'),
   thresholdDelete: read('threshold/usp_Threshold_Delete.sql'),
 };
-const writers = [files.material, files.supplier, files.tracking, files.configUpdate, files.thresholdUpsert, files.thresholdDelete];
+const writers = [files.material, files.supplier, files.shortName, files.tracking, files.configUpdate, files.thresholdUpsert, files.thresholdDelete];
 
 type Call = { procedure: string; params: ProcParams };
 
@@ -124,7 +125,34 @@ describe('usp_Material_UpdateAttributes, usp_Supplier_UpdateLeadTime, usp_Factor
 
   it('AC-ADM-05.5: nạp lại Master (usp_Import_MasterData) không ghi PIC, DisplayDecimals, LeadTimeDays, IsTracked (BR-31)', () => {
     const code = noComments(read('import/usp_Import_MasterData.sql'));
-    expect(code).not.toMatch(/\bPIC\s*=|DisplayDecimals\s*=|LeadTimeDays\s*=|IsTracked\s*=/i);
+    expect(code).not.toMatch(/\bPIC\s*=|DisplayDecimals\s*=|LeadTimeDays\s*=|IsTracked\s*=|ShortName/i);
+  });
+
+  it('AC-ADM-05.6: nạp lại Master và nạp PO Pending (tự tạo NCC) không ghi ShortName: NCC mới để NULL, NCC cũ giữ tên viết tắt (Q-130)', () => {
+    for (const file of ['import/usp_Import_MasterData.sql', 'import/usp_Import_PoPending.sql']) {
+      expect(noComments(read(file)), file).not.toMatch(/ShortName/i);
+    }
+  });
+
+  it('AC-ADM-05.6: usp_Supplier_UpdateShortName chỉ UPDATE ShortName, kiểm 50404 → 50400 → 50409 trước khi ghi, cắt khoảng trắng, rỗng → NULL', async () => {
+    const { calls, service } = recorder();
+    await new SqlCatalogWriteRepository(service).updateSupplierShortName(4, null, actor);
+    const expected = ['SupplierID', 'ShortName', 'ActorUserID', 'ActorUsername', 'IpAddress'];
+    expect(names(files.shortName, 'usp_Supplier_UpdateShortName')).toEqual(expected);
+    expect(Object.keys(calls[0].params)).toEqual(expected);
+    expect(calls[0].params.ShortName.value).toBeNull();
+    const code = noComments(files.shortName);
+    expect(code).toMatch(/UPDATE dbo\.dim_Supplier SET ShortName = @New WHERE SupplierID = @SupplierID/);
+    expect(code).not.toMatch(/SupplierCode\s*=|SupplierName\s*=|SupplierType\s*=|LeadTimeDays\s*=/i);
+    expect(code).toMatch(/NULLIF\(LTRIM\(RTRIM\(@ShortName\)\), N''\)/);
+    expect(code).toMatch(/LEN\(@New\) > 30/);
+    const at = (re: RegExp) => code.search(re);
+    expect(at(/THROW 50404/)).toBeLessThan(at(/THROW 50400/));
+    expect(at(/THROW 50400/)).toBeLessThan(at(/THROW 50409/));
+    expect(at(/THROW 50409/)).toBeLessThan(at(/UPDATE dbo\.dim_Supplier/));
+    expect(code).toContain(`N'supplier.update'`);
+    expect(code).toMatch(/AS shortName/);
+    expect(code).not.toMatch(/RAISERROR/i);
   });
 });
 
@@ -284,6 +312,7 @@ describe('Chốt chặn chung của 8 SP F02b (G1, G3, G7, G10; GV-03, GV-09)', 
   it.each([
     ['usp_Material_UpdateAttributes', files.material],
     ['usp_Supplier_UpdateLeadTime', files.supplier],
+    ['usp_Supplier_UpdateShortName', files.shortName],
     ['usp_FactoryMaterial_SetTracking', files.tracking],
     ['usp_Config_Update', files.configUpdate],
     ['usp_Threshold_Upsert', files.thresholdUpsert],

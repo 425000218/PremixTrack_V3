@@ -33,6 +33,20 @@ export function checkMaterialAttributes(body: Record<string, unknown>): { value?
   return details.length > 0 ? { details } : { value: { pic, displayDecimals: d as number }, details };
 }
 
+/** Độ dài tối đa của tên viết tắt NCC (Q-130; khớp NVARCHAR(30) và SP). */
+export const SHORT_NAME_MAX = 30;
+
+/** ShortName: chuỗi, cắt khoảng trắng hai đầu; rỗng hoặc null = xóa (null); dài quá 30 ký tự → lỗi. */
+export function checkShortName(v: unknown): { value?: string | null; details: ErrorDetail[] } {
+  if (v === null) return { value: null, details: [] };
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (t.length > SHORT_NAME_MAX) return { details: [{ field: 'shortName', message: `Tối đa ${SHORT_NAME_MAX} ký tự` }] };
+    return { value: t === '' ? null : t, details: [] };
+  }
+  return { details: [{ field: 'shortName', message: `Chuỗi tối đa ${SHORT_NAME_MAX} ký tự hoặc để trống` }] };
+}
+
 /** LeadTimeDays: số nguyên 0–365 hoặc null (chưa có). */
 export function checkLeadTime(v: unknown): { value?: number | null; details: ErrorDetail[] } {
   if (v === null) return { value: null, details: [] };

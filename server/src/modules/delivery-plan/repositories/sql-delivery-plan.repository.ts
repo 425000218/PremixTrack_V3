@@ -34,6 +34,7 @@ export function toPlanRow(r: Row): PlanRowRecord {
     supplierId: Number(r.SupplierID),
     supplierCode: String(r.SupplierCode),
     supplierName: String(r.SupplierName),
+    supplierShortName: str(r.SupplierShortName),
     poNumber: str(r.PONumber),
     note: str(r.Note),
     plannedKg: Number(r.PlannedQtyKg),
@@ -105,6 +106,7 @@ export class SqlDeliveryPlanRepository implements DeliveryPlanRepository {
       supplierId: Number(r.SupplierID),
       supplierCode: String(r.SupplierCode),
       supplierName: String(r.SupplierName),
+      supplierShortName: str(r.SupplierShortName),
       remainingKg: Number(r.RemainingQtyKg),
       createdDate: r.CreatedDate === null || r.CreatedDate === undefined ? null : String(r.CreatedDate).slice(0, 10),
     }));

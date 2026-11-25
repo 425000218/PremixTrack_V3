@@ -10,6 +10,8 @@ import { levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, useDisplay }
 import { countActiveFilters } from '../ui/filterCount';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { ALERT_ERROR } from '../ui/styles';
+import { SupplierLabel } from '../ui/SupplierLabel';
+import { supplierLabelText } from '../ui/supplierNames';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
 import { Button } from '../ui/Button';
@@ -172,7 +174,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
 
   const supplierOptions = (row: Suggestion) =>
     row.supplierId !== null && !suppliers.some((s) => s.supplierId === row.supplierId)
-      ? [{ supplierId: row.supplierId, supplierName: row.supplierName ?? sg.supplierFallback(row.supplierId) }, ...suppliers]
+      ? [{ supplierId: row.supplierId, supplierName: row.supplierName ?? sg.supplierFallback(row.supplierId), shortName: row.supplierShortName }, ...suppliers]
       : suppliers;
 
   const columns: Column<Suggestion>[] = [
@@ -244,13 +246,13 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
-              if (!d) return r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>;
+              if (!d) return r.supplierName ? <SupplierLabel name={r.supplierName} shortName={r.supplierShortName} className="line-clamp-2" /> : <span className="text-fg-muted">—</span>;
               return (
                 <Select className="w-32!" aria-label={sg.supplierAria(whereOf(r))} value={d.supplierId} onChange={(e) => patch(r, { supplierId: e.target.value })}>
                   <option value="">{sg.notChosen}</option>
                   {supplierOptions(r).map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
-                      {s.supplierName}
+                      {supplierLabelText({ name: s.supplierName, shortName: s.shortName })}
                     </option>
                   ))}
                 </Select>
@@ -270,7 +272,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <span title={r.supplierName} className="line-clamp-2">{r.supplierName}</span> : <span className="text-fg-muted">—</span>), className: 'min-w-32' },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <SupplierLabel name={r.supplierName} shortName={r.supplierShortName} className="line-clamp-2" /> : <span className="text-fg-muted">—</span>), className: 'min-w-32' },
           { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate), className: 'whitespace-nowrap' },
         ]),
   ];

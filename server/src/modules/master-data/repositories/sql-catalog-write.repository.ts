@@ -29,6 +29,14 @@ export class SqlCatalogWriteRepository implements CatalogWriteRepository {
     });
   }
 
+  async updateSupplierShortName(supplierId: number, shortName: string | null, actor: AuditActor): Promise<void> {
+    await this.procedures.query('usp_Supplier_UpdateShortName', {
+      SupplierID: { type: sql.Int, value: supplierId },
+      ShortName: { type: sql.NVarChar(200), value: shortName },
+      ...actorParams(actor),
+    });
+  }
+
   async setTracking(factoryId: number, materialId: number, isTracked: boolean, confirmDeactivate: boolean, actor: AuditActor): Promise<void> {
     await this.procedures.query('usp_FactoryMaterial_SetTracking', {
       FactoryID: { type: sql.Int, value: factoryId },

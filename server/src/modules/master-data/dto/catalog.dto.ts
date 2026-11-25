@@ -59,6 +59,12 @@ export class ListSuppliersQueryDto extends PaginationQueryDto {
   @Transform(toBoolean)
   @IsBoolean({ message: 'Phải là true hoặc false' })
   isActive?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean, description: 'true = chỉ NCC chưa có tên viết tắt; false = chỉ NCC đã có (Q-130)' })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean({ message: 'Phải là true hoặc false' })
+  missingShortName?: boolean;
 }
 
 export class ListFactoryMaterialsQueryDto extends PaginationQueryDto {
@@ -122,6 +128,7 @@ export class SupplierView {
   @ApiProperty({ enum: SUPPLIER_TYPES }) supplierType: string;
   @ApiProperty({ type: Number, nullable: true, description: 'null = chưa có' }) leadTimeDays: number | null;
   @ApiProperty() isActive: boolean;
+  @ApiProperty({ type: String, nullable: true, maxLength: 30, description: 'Tên viết tắt (Q-130); null = chưa có' }) shortName: string | null;
 }
 
 export class FactoryMaterialView {

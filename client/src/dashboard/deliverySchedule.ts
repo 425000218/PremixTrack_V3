@@ -12,6 +12,7 @@ export interface ScheduleTrip extends Trip {
 export interface SupplierGroup {
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   tons: number;
   trips: ScheduleTrip[];
 }
@@ -37,7 +38,7 @@ export function tripsOfDay(week: PlanWeek, dayIso: string, todayIso: string): Sc
 export function groupBySupplier(trips: ScheduleTrip[]): SupplierGroup[] {
   const map = new Map<string, SupplierGroup>();
   for (const t of trips) {
-    const g = map.get(t.supplierCode) ?? { supplierCode: t.supplierCode, supplierName: t.supplierName, tons: 0, trips: [] };
+    const g = map.get(t.supplierCode) ?? { supplierCode: t.supplierCode, supplierName: t.supplierName, supplierShortName: t.supplierShortName, tons: 0, trips: [] };
     g.trips.push(t);
     map.set(t.supplierCode, g);
   }

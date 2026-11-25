@@ -82,6 +82,7 @@ function freshState() {
   );
   write.materials.set(1, { code: '0101', pic: 'Cũ', displayDecimals: 0 });
   write.suppliers.set(1, { code: 'V001', leadTimeDays: 7 });
+  write.suppliers.set(2, { code: 'V002', leadTimeDays: null, shortName: 'ABC' });
   const assigned = (id: number) => (id === ID.factory ? [BD_ID, HG_ID] : id === ID.plannerBd ? [BD_ID] : []);
   config = new FakeConfigRepository(
     [],
@@ -377,6 +378,44 @@ describe('PUT /suppliers/:id (lead time NCC)', () => {
   it('AC-ADM-05.5: không có NCC → 404; planner, factory, viewer không có supplier.edit → 403', async () => {
     await http().put('/api/v1/suppliers/999').set(bearer(tok.admin)).send({ leadTimeDays: 5 }).expect(404);
     for (const who of ['planner', 'factory', 'viewer'] as const) await http().put('/api/v1/suppliers/1').set(bearer(tok[who])).send({ leadTimeDays: 5 }).expect(403);
+  });
+});
+
+describe('PATCH /suppliers/:id/short-name (tên viết tắt NCC, Q-130)', () => {
+  it('AC-ADM-05.6: ADMIN sửa tên viết tắt → 200, cắt khoảng trắng, nhật ký cũ/mới theo BR-53', async () => {
+    const res = await http().patch('/api/v1/suppliers/1/short-name').set(bearer(tok.admin)).send({ shortName: '  Hóa chất VN  ' }).expect(200);
+    expect(res.body.data).toEqual({ supplierId: 1, shortName: 'Hóa chất VN' });
+    expect(JSON.parse(write.audit[0].detail!)).toEqual({ old: { shortName: null }, new: { shortName: 'Hóa chất VN' } });
+    expect(write.audit[0].action).toBe('supplier.update');
+  });
+
+  it('AC-ADM-05.6: chuỗi rỗng hoặc null = xóa tên viết tắt; đúng 30 ký tự hợp lệ', async () => {
+    for (const [sent, saved] of [['', null], ['   ', null], [null, null], ['x'.repeat(30), 'x'.repeat(30)]] as const) {
+      const res = await http().patch('/api/v1/suppliers/1/short-name').set(bearer(tok.admin)).send({ shortName: sent }).expect(200);
+      expect(res.body.data.shortName).toBe(saved);
+    }
+  });
+
+  it.each([{ shortName: 'x'.repeat(31) }, { shortName: 5 }, {}, { shortName: 'A', supplierName: 'Tên khác' }])(
+    'AC-ADM-05.7: dữ liệu sai %j → 400, không gọi SP (thiếu trường không xóa nhầm)',
+    async (body) => {
+      await http().patch('/api/v1/suppliers/1/short-name').set(bearer(tok.admin)).send(body).expect(400);
+      expect(write.calls).toHaveLength(0);
+    },
+  );
+
+  it('AC-ADM-05.7: trùng tên viết tắt của NCC khác (không phân biệt hoa thường) → 409, không ghi nhật ký; tự giữ tên cũ của mình thì được', async () => {
+    const res = await http().patch('/api/v1/suppliers/1/short-name').set(bearer(tok.admin)).send({ shortName: 'abc' }).expect(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+    expect(write.audit).toHaveLength(0);
+    await http().patch('/api/v1/suppliers/2/short-name').set(bearer(tok.admin)).send({ shortName: 'ABC' }).expect(200);
+  });
+
+  it('AC-ADM-05.7: không có NCC → 404; planner, factory, viewer không có supplier.edit → 403', async () => {
+    await http().patch('/api/v1/suppliers/999/short-name').set(bearer(tok.admin)).send({ shortName: 'A' }).expect(404);
+    for (const who of ['planner', 'factory', 'viewer'] as const) {
+      await http().patch('/api/v1/suppliers/1/short-name').set(bearer(tok[who])).send({ shortName: 'A' }).expect(403);
+    }
   });
 });
 

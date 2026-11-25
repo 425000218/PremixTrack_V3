@@ -102,6 +102,11 @@ export async function updateSupplierLeadTime(supplierId: number, leadTimeDays: n
   await apiRequest('PUT', `/suppliers/${supplierId}`, { body: { leadTimeDays } });
 }
 
+/** Tên viết tắt NCC (Q-130): rỗng hoặc null = xóa; trùng NCC khác → 409. */
+export async function updateSupplierShortName(supplierId: number, shortName: string | null): Promise<void> {
+  await apiRequest('PATCH', `/suppliers/${supplierId}/short-name`, { body: { shortName } });
+}
+
 /** Tắt cặp còn PO Pending: lần đầu không kèm `confirmDeactivate` → 409 (BR-52); hỏi lần hai rồi gửi lại với confirmDeactivate = true. */
 export async function setTracking(factoryId: number, materialId: number, isTracked: boolean, confirmDeactivate = false): Promise<void> {
   await apiRequest('PUT', `/factory-materials/${factoryId}/${materialId}/tracking`, {

@@ -34,6 +34,7 @@ export interface SuggestionRow {
   /** NCC điền sẵn = NCC của dòng PO Pending gần nhất của cặp (BR-27d); null khi chưa có. */
   supplierId: number | null;
   supplierName: string | null;
+  supplierShortName: string | null;
   /** Ngày cần điền sẵn: ngày dự kiến hết hàng, sớm hơn hôm nay thì hôm nay. */
   needByDate: string;
 }

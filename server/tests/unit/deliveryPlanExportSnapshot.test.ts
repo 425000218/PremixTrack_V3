@@ -18,6 +18,7 @@ interface Trip {
   materialName: string;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string;
   received: number;
@@ -34,6 +35,7 @@ interface DraftLine {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string | null;
   cells: string[];
@@ -50,6 +52,7 @@ interface PlanLine {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName: string | null;
   poNumber: string | null;
   note: string | null;
   planned: (number | null)[];
@@ -86,7 +89,7 @@ interface ExportModule {
   excelSerial(iso: string): number;
 }
 interface ModelModule {
-  snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string }[];
+  snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string; shortName: string | null }[];
   snapshotFactories(saved: Trip[]): string[];
   buildSnapshotModel(saved: Trip[], days: string[], supplierCode: string, factory: string): Model | null;
   snapshotFileName(supplierCode: string, weekStart: string): string;
@@ -138,6 +141,7 @@ function draftLine(key: string, o: Partial<DraftLine> = {}): DraftLine {
     supplierId: 1,
     supplierCode: 'S1',
     supplierName: 'NCC Một',
+    supplierShortName: null,
     poNumber: 'PO1',
     note: null,
     cells: cells({}),
@@ -155,6 +159,7 @@ const planLine = (o: Partial<PlanLine> = {}): PlanLine => ({
   supplierId: 1,
   supplierCode: 'S1',
   supplierName: 'NCC Một',
+  supplierShortName: null,
   poNumber: 'PO1',
   note: null,
   planned: [null, null, null, null, null, null, null],
@@ -211,10 +216,10 @@ describe('US-DEL-01: dựng chuyến từ lưới đang thấy', () => {
 describe('US-DEL-01: hàng và ô Excel', () => {
   const trip = (o: Partial<Trip>): Trip => ({
     lineKey: 'k', day: 0, tons: 2, factoryCode: 'HG', materialCode: 'M1', materialName: 'N1', supplierCode: 'S1', supplierName: 'NCC 1',
-    poNumber: 'PO1', note: '', received: 0, status: 'planned', unsaved: false, ...o,
+    supplierShortName: 'NCC1', poNumber: 'PO1', note: '', received: 0, status: 'planned', unsaved: false, ...o,
   });
 
-  it('AC-DEL-01.1: có hàng tiêu đề, 12 cột, PO trống → "Không PO", ngày là ô ngày, xếp theo ngày rồi nhà máy, NL, NCC', () => {
+  it('AC-DEL-01.1: có hàng tiêu đề, 13 cột (cả tên viết tắt NCC, Q-130), PO trống → "Không PO", ngày là ô ngày, xếp theo ngày rồi nhà máy, NL, NCC', () => {
     const rows = exporter.planExportRows(
       [
         trip({ day: 2, tons: 5, materialCode: 'M2' }),
@@ -228,15 +233,15 @@ describe('US-DEL-01: hàng và ô Excel', () => {
     expect(rows[0]).toEqual(['H1', 'H2']);
     expect(rows).toHaveLength(5);
     // ngày 0: BD trước HG; trong HG/M1: S1 trước S9; rồi ngày 2
-    expect(rows.slice(1).map((r) => [r[0], r[1], r[3], (r[6] as { date: string }).date])).toEqual([
+    expect(rows.slice(1).map((r) => [r[0], r[1], r[3], (r[7] as { date: string }).date])).toEqual([
       ['BD', 'M9', 'S1', '2026-10-19'],
       ['HG', 'M1', 'S1', '2026-10-19'],
       ['HG', 'M1', 'S9', '2026-10-19'],
       ['HG', 'M2', 'S1', '2026-10-21'],
     ]);
-    expect(rows[3]).toEqual(['HG', 'M1', 'N1', 'S9', 'NCC 1', 'Không PO', { date: '2026-10-19' }, 'T2', 2, 0, 'Nháp', '']);
-    expect(rows[4][8]).toBe(5);
-    expect(rows.slice(1).every((r) => r.length === 12)).toBe(true);
+    expect(rows[3]).toEqual(['HG', 'M1', 'N1', 'S9', 'NCC 1', 'NCC1', 'Không PO', { date: '2026-10-19' }, 'T2', 2, 0, 'Nháp', '']);
+    expect(rows[4][9]).toBe(5);
+    expect(rows.slice(1).every((r) => r.length === 13)).toBe(true);
   });
 
   it('AC-DEL-01.4: không có chuyến → chỉ còn hàng tiêu đề', () => {
@@ -250,9 +255,9 @@ describe('US-DEL-01: hàng và ô Excel', () => {
   it('AC-DEL-01.2: số lượng là ô số, ngày là ô ngày (serial Excel), còn lại là ô chữ', () => {
     const cellsOut = exporter.toSheetCells(exporter.planExportRows([trip({ received: 1.25 })], DAYS, labels));
     const body = cellsOut[1];
-    expect(body[6]).toEqual({ t: 'n', v: 46314, z: 'dd/mm/yyyy' }); // 19/10/2026 = 46314 (tính tay: 30/12/1899 → 19/10/2026)
-    expect(body[8]).toMatchObject({ t: 'n', v: 2 });
-    expect(body[9]).toMatchObject({ t: 'n', v: 1.25 });
+    expect(body[7]).toEqual({ t: 'n', v: 46314, z: 'dd/mm/yyyy' }); // 19/10/2026 = 46314 (tính tay: 30/12/1899 → 19/10/2026)
+    expect(body[9]).toMatchObject({ t: 'n', v: 2 });
+    expect(body[10]).toMatchObject({ t: 'n', v: 1.25 });
     expect(body[0]).toEqual({ t: 's', v: 'HG' });
     expect(exporter.excelSerial('2026-10-19')).toBe(46314);
   });
@@ -270,13 +275,30 @@ describe('US-DEL-01: hàng và ô Excel', () => {
     const back = XLSX.read(XLSX.write(book, { type: 'array', bookType: 'xlsx' }), { type: 'array' }).Sheets.S;
     risky.forEach((text, i) => {
       const name = back[`C${i + 2}`]; // cột C = tên nguyên liệu
-      const note = back[`L${i + 2}`]; // cột L = ghi chú
+      const note = back[`M${i + 2}`]; // cột M = ghi chú
       for (const c of [name, note]) {
         expect(c.t).toBe('s');
         expect(c.v).toBe(text);
         expect(c.f).toBeUndefined();
       }
     });
+  });
+});
+
+describe('Q-130: tên viết tắt NCC đi theo chuyến', () => {
+  it('AC-SUP-06.16: chuyến đã lưu và chuyến từ lưới mang tên viết tắt; thiếu thì null; xuất Excel để ô trống', () => {
+    const line = planLine({ supplierShortName: 'Hóa chất VN', planned: [2, null, null, null, null, null, null] });
+    expect(trips.tripsFromSaved([line], DAYS, TODAY)[0].supplierShortName).toBe('Hóa chất VN');
+    const row = draftLine('a', { supplierShortName: 'ABC', cells: cells({ 0: '2' }) });
+    expect(trips.tripsFromDraft([row], DAYS, TODAY, baselineOf([row]))[0].supplierShortName).toBe('ABC');
+    const noShort = trips.tripsFromSaved([planLine({ planned: [2, null, null, null, null, null, null] })], DAYS, TODAY);
+    expect(noShort[0].supplierShortName).toBeNull();
+    expect(exporter.planExportRows(noShort, DAYS, labels)[1].slice(3, 6)).toEqual(['S1', 'NCC Một', '']);
+  });
+
+  it('AC-SUP-06.16: danh sách NCC của ảnh lịch mang cả tên đầy đủ lẫn tên viết tắt', () => {
+    const saved = trips.tripsFromSaved([planLine({ supplierShortName: 'NCC-1', planned: [2, null, null, null, null, null, null] })], DAYS, TODAY);
+    expect(snap.snapshotSuppliers(saved, '')).toEqual([{ code: 'S1', name: 'NCC Một', shortName: 'NCC-1' }]);
   });
 });
 

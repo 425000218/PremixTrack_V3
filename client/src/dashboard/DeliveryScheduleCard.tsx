@@ -12,6 +12,7 @@ import { useDisplay } from '../position/positionUi';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { StatusChip, type ChipTone } from '../ui/StatusChip';
+import { SupplierLabel } from '../ui/SupplierLabel';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { scheduleOfDay, type ScheduleTrip } from './deliverySchedule';
 
@@ -92,8 +93,8 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
             {schedule.groups.map((g) => (
               <section key={g.supplierCode} aria-label={`${g.supplierCode} ${g.supplierName}`}>
                 <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1 text-sm font-semibold">
-                  <span className="min-w-0 truncate" title={g.supplierName}>
-                    {g.supplierCode} · {g.supplierName}
+                  <span className="min-w-0 truncate">
+                    {g.supplierCode} · <SupplierLabel name={g.supplierName} shortName={g.supplierShortName} />
                   </span>
                   <span className="shrink-0 tabular-nums">
                     {tons(g.tons)} {s.tons}

@@ -147,6 +147,7 @@ export function toSnapshot(sets: Row[][], snapshotDate: string, transferLeadDays
       supplierId: Number(r.SupplierID),
       supplierCode: String(r.SupplierCode),
       supplierName: String(r.SupplierName),
+      supplierShortName: str(r.SupplierShortName),
       leadTimeDays: num(r.LeadTimeDays),
     });
   }

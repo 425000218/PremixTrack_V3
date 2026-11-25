@@ -95,7 +95,7 @@ describe('usp_PurchaseRequest_List khớp repository (AC-SUP-07)', () => {
       }),
     ).toEqual({
       requestId: 5, requestCode: 'PR261005-001', requestDate: '2026-10-05', factoryId: 4, factoryCode: 'HG', factoryName: null, materialId: 9,
-      materialCode: 'A1', materialName: 'Vitamin A', supplierId: null, supplierCode: null, supplierName: null, requestedQtyKg: 1000,
+      materialCode: 'A1', materialName: 'Vitamin A', supplierId: null, supplierCode: null, supplierName: null, supplierShortName: null, requestedQtyKg: 1000,
       needByDate: '2026-10-11', requestStatus: 'SENT', matchedPoNumber: null, createdByName: 'plan', createdAt: '2026-10-05T03:00:00.000Z',
     });
   });

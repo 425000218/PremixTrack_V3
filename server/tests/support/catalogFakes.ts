@@ -63,7 +63,8 @@ export class FakeCatalogRepository implements CatalogRepository {
       (s) =>
         (filter.supplierType === undefined || s.supplierType === filter.supplierType) &&
         (filter.isActive === undefined || s.isActive === filter.isActive) &&
-        contains(filter.search, s.supplierCode, s.supplierName, s.vendorGroup, s.country),
+        (filter.missingShortName === undefined || (s.shortName === null) === filter.missingShortName) &&
+        contains(filter.search, s.supplierCode, s.supplierName, s.shortName, s.vendorGroup, s.country),
     );
     return window(rows, filter, (s) => s[filter.sort], (s) => s.supplierCode);
   }
@@ -113,10 +114,10 @@ export function fakeMaterials(): Material[] {
 /** 4 NCC ảo: 2 LOCAL, 2 IMPORT; một NCC chưa có lead time. */
 export function fakeSuppliers(): Supplier[] {
   return [
-    { supplierId: 1, supplierCode: 'V001', supplierName: 'NCC thử trong nước 1', vendorGroup: 'LOC_RM', country: 'Việt Nam', supplierType: 'LOCAL', leadTimeDays: 7, isActive: true },
-    { supplierId: 2, supplierCode: 'V002', supplierName: 'NCC thử trong nước 2', vendorGroup: 'LOC_RM', country: 'Việt Nam', supplierType: 'LOCAL', leadTimeDays: null, isActive: true },
-    { supplierId: 3, supplierCode: 'V003', supplierName: 'NCC thử nhập khẩu 1', vendorGroup: 'FOR_NRM', country: 'Đức', supplierType: 'IMPORT', leadTimeDays: 45, isActive: true },
-    { supplierId: 4, supplierCode: 'V004', supplierName: 'NCC thử nhập khẩu 2', vendorGroup: 'FOR_NRM', country: 'Trung Quốc', supplierType: 'IMPORT', leadTimeDays: 30, isActive: false },
+    { supplierId: 1, supplierCode: 'V001', supplierName: 'NCC thử trong nước 1', vendorGroup: 'LOC_RM', country: 'Việt Nam', supplierType: 'LOCAL', leadTimeDays: 7, isActive: true, shortName: 'TN1' },
+    { supplierId: 2, supplierCode: 'V002', supplierName: 'NCC thử trong nước 2', vendorGroup: 'LOC_RM', country: 'Việt Nam', supplierType: 'LOCAL', leadTimeDays: null, isActive: true, shortName: null },
+    { supplierId: 3, supplierCode: 'V003', supplierName: 'NCC thử nhập khẩu 1', vendorGroup: 'FOR_NRM', country: 'Đức', supplierType: 'IMPORT', leadTimeDays: 45, isActive: true, shortName: 'NK1' },
+    { supplierId: 4, supplierCode: 'V004', supplierName: 'NCC thử nhập khẩu 2', vendorGroup: 'FOR_NRM', country: 'Trung Quốc', supplierType: 'IMPORT', leadTimeDays: 30, isActive: false, shortName: null },
   ];
 }
 

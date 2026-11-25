@@ -28,6 +28,7 @@ export interface FakePlanSupplier {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName?: string | null;
 }
 
 /** PO Pending của bản mới nhất (ngày chốt = `cutoff` của repository). */
@@ -78,6 +79,7 @@ export class FakeDeliveryPlanRepository implements DeliveryPlanRepository {
       materialName: pair.materialName,
       supplierCode: supplier.supplierCode,
       supplierName: supplier.supplierName,
+      supplierShortName: supplier.supplierShortName ?? null,
       createdBy,
       updatedAtMs: BASE_MS + ++this.tick * 1000,
     };
@@ -137,7 +139,7 @@ export class FakeDeliveryPlanRepository implements DeliveryPlanRepository {
       .filter((p) => p.factoryId === factoryId && p.materialId === materialId && p.remainingKg > 0)
       .map((p) => {
         const s = this.suppliers.find((x) => x.supplierId === p.supplierId)!;
-        return { poNumber: p.poNumber, docType: 'PO', supplierId: s.supplierId, supplierCode: s.supplierCode, supplierName: s.supplierName, remainingKg: p.remainingKg, createdDate: p.createdDate };
+        return { poNumber: p.poNumber, docType: 'PO', supplierId: s.supplierId, supplierCode: s.supplierCode, supplierName: s.supplierName, supplierShortName: s.supplierShortName ?? null, remainingKg: p.remainingKg, createdDate: p.createdDate };
       })
       .sort((a, b) => (a.createdDate ?? '9999').localeCompare(b.createdDate ?? '9999') || a.poNumber.localeCompare(b.poNumber));
   }

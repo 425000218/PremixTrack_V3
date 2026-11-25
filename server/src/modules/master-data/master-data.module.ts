@@ -23,6 +23,7 @@ import { ListSuppliersService } from './services/list-suppliers.service.js';
 import { ListThresholdsService } from './services/list-thresholds.service.js';
 import { SetFactoryMaterialTrackingService } from './services/set-factory-material-tracking.service.js';
 import { UpdateMaterialAttributesService } from './services/update-material-attributes.service.js';
+import { UpdateSupplierShortNameService } from './services/update-supplier-short-name.service.js';
 import { UpdateSupplierLeadTimeService } from './services/update-supplier-lead-time.service.js';
 import { UpdateSystemConfigService } from './services/update-system-config.service.js';
 import { UpsertThresholdService } from './services/upsert-threshold.service.js';
@@ -35,6 +36,7 @@ export const MASTER_DATA_SERVICES: Provider[] = [
   ListFactoryMaterialsService,
   UpdateMaterialAttributesService,
   UpdateSupplierLeadTimeService,
+  UpdateSupplierShortNameService,
   SetFactoryMaterialTrackingService,
   GetSystemConfigService,
   UpdateSystemConfigService,

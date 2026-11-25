@@ -19,6 +19,7 @@ export interface FakeSupplier {
   supplierId: number;
   supplierCode: string;
   supplierName: string;
+  supplierShortName?: string | null;
 }
 
 const SORT_KEY: Record<string, (r: PurchaseRequestRecord) => string | number> = {
@@ -67,6 +68,7 @@ export class FakePurchaseRequestRepository implements PurchaseRequestRepository 
       supplierId: supplier?.supplierId ?? null,
       supplierCode: supplier?.supplierCode ?? null,
       supplierName: supplier?.supplierName ?? null,
+      supplierShortName: supplier?.supplierShortName ?? null,
       requestedQtyKg: over.requestedQtyKg ?? 500,
       needByDate: over.needByDate ?? null,
       requestStatus: over.requestStatus ?? 'SENT',

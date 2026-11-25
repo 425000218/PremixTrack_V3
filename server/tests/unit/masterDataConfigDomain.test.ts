@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkLeadTime, checkMaterialAttributes, rejectUnknownFields, requireFields } from '../../src/modules/master-data/domain/catalogRules.js';
+import { checkLeadTime, checkMaterialAttributes, checkShortName, rejectUnknownFields, requireFields } from '../../src/modules/master-data/domain/catalogRules.js';
 import {
   checkExtraConfig,
   checkFullSystemConfig,
@@ -301,6 +301,15 @@ describe('catalogRules — chỉ PIC, số lẻ, lead time được sửa (BR-31
     expect(checkLeadTime(365).value).toBe(365);
     expect(checkLeadTime(null).value).toBeNull();
     for (const bad of [-1, 366, 7.5, '7', undefined]) expect(fields(checkLeadTime(bad).details)).toEqual(['leadTimeDays']);
+  });
+
+  it('AC-ADM-05.7: tên viết tắt: cắt khoảng trắng, rỗng và null = xóa, đúng 30 ký tự hợp lệ; 31 ký tự và không phải chuỗi lỗi', () => {
+    expect(checkShortName('  Hóa chất VN ').value).toBe('Hóa chất VN');
+    expect(checkShortName('   ').value).toBeNull();
+    expect(checkShortName(null).value).toBeNull();
+    expect(checkShortName('x'.repeat(30)).value).toBe('x'.repeat(30));
+    expect(checkShortName(' ' + 'x'.repeat(30) + ' ').value).toBe('x'.repeat(30));
+    for (const bad of ['x'.repeat(31), 5, undefined, true]) expect(fields(checkShortName(bad).details)).toEqual(['shortName']);
   });
 
   it('AC-02.01: trường mã, tên, Category, Nhóm bị từ chối từng trường; trường được phép thì qua', () => {
