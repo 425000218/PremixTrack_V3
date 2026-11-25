@@ -45,6 +45,25 @@ export const vi = {
     enter: 'Toàn màn hình',
     exit: 'Thoát toàn màn hình (Esc)',
   },
+  freshness: {
+    chip: (date: string) => `Chốt: ${date}`,
+    chipEmpty: 'Chưa có ngày chốt',
+    chipAria: (date: string, stale: boolean) =>
+      stale ? `Ngày chốt ${date}, dữ liệu cũ. Bấm để xem giờ nạp từng file` : `Ngày chốt ${date}. Bấm để xem giờ nạp từng file`,
+    stateFresh: 'Dữ liệu mới',
+    stateStale: (age: string, limit: string) => `Dữ liệu cũ: cách hôm nay ${age} ngày (ngưỡng ${limit} ngày)`,
+    stateEmpty: 'Chưa nạp ngày chốt nào',
+    panelTitle: 'Lần nạp gần nhất',
+    snapshot: 'Ngày chốt',
+    importedAt: 'Nạp lúc',
+    never: 'Chưa nạp',
+    forecastNote: 'Forecast: ngày chốt là ngày lập bản mới nhất',
+  },
+  navCount: {
+    positionCritical: (n: string) => `${n} cặp Nguy cấp`,
+    transfersSent: (n: string) => `${n} đề nghị điều chuyển đang chờ`,
+    purchaseRequestsSent: (n: string) => `${n} đề nghị mua chưa khớp PO`,
+  },
   scrollJump: {
     top: 'Về đầu trang',
     bottom: 'Về cuối trang',
@@ -119,6 +138,25 @@ export const en: typeof vi = {
   fullscreen: {
     enter: 'Full screen',
     exit: 'Exit full screen (Esc)',
+  },
+  freshness: {
+    chip: (date: string) => `Cutoff: ${date}`,
+    chipEmpty: 'No cutoff date yet',
+    chipAria: (date: string, stale: boolean) =>
+      stale ? `Cutoff date ${date}, stale data. Press to see each file's import time` : `Cutoff date ${date}. Press to see each file's import time`,
+    stateFresh: 'Data is up to date',
+    stateStale: (age: string, limit: string) => `Stale data: ${age} days before today (threshold ${limit} days)`,
+    stateEmpty: 'No cutoff date imported yet',
+    panelTitle: 'Latest imports',
+    snapshot: 'Cutoff date',
+    importedAt: 'Imported at',
+    never: 'Not imported',
+    forecastNote: 'Forecast: cutoff is the latest version date',
+  },
+  navCount: {
+    positionCritical: (n: string) => `${n} Critical pairs`,
+    transfersSent: (n: string) => `${n} transfer requests pending`,
+    purchaseRequestsSent: (n: string) => `${n} purchase requests not matched to a PO`,
   },
   scrollJump: {
     top: 'Back to top',

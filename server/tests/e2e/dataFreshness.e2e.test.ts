@@ -38,7 +38,7 @@ type Who = keyof typeof ID;
 const USERNAME: Record<Who, string> = { admin: 'df.admin', factory: 'df.factory', viewer: 'df.viewer', noAccess: 'df.khongquyen' };
 
 let app: INestApplication;
-let facts: FreshnessFacts = { latestSnapshotDate: null, staleDataDays: 2 };
+let facts: FreshnessFacts = { latestSnapshotDate: null, staleDataDays: 2, imports: [] };
 const tok = {} as Record<Who, string>;
 const http = () => request(app.getHttpServer());
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -99,14 +99,14 @@ describe('quyền (BR-48)', () => {
   });
 
   it.each(['admin', 'factory', 'viewer'] as const)('%s xem được (200)', async (who) => {
-    facts = { latestSnapshotDate: '2999-01-01', staleDataDays: 2 };
+    facts = { latestSnapshotDate: '2999-01-01', staleDataDays: 2, imports: [] };
     await http().get('/api/v1/data-freshness').set(bearer(tok[who])).expect(200);
   });
 });
 
 describe('nội dung', () => {
   it('ngày chốt rất cũ → isStale = true, kèm ngày chốt, ngưỡng và hôm nay', async () => {
-    facts = { latestSnapshotDate: '2000-01-01', staleDataDays: 2 };
+    facts = { latestSnapshotDate: '2000-01-01', staleDataDays: 2, imports: [] };
     const res = await http().get('/api/v1/data-freshness').set(bearer(tok.admin)).expect(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data).toMatchObject({ latestSnapshotDate: '2000-01-01', staleDataDays: 2, hasData: true, isStale: true });
@@ -115,13 +115,35 @@ describe('nội dung', () => {
   });
 
   it('ngày chốt ở tương lai xa → isStale = false', async () => {
-    facts = { latestSnapshotDate: '2999-01-01', staleDataDays: 2 };
+    facts = { latestSnapshotDate: '2999-01-01', staleDataDays: 2, imports: [] };
     const res = await http().get('/api/v1/data-freshness').set(bearer(tok.viewer)).expect(200);
     expect(res.body.data).toMatchObject({ hasData: true, isStale: false });
   });
 
+  it('AC-LAY-08.2: imports luôn đủ 6 loại theo thứ tự cố định; loại chưa nạp có hai trường null, loại đã nạp giữ giờ nạp', async () => {
+    facts = {
+      latestSnapshotDate: '2999-01-01',
+      staleDataDays: 2,
+      imports: [
+        { batchType: 'POR', latestSnapshotDate: '2999-01-01', lastImportedAt: '2026-11-26T01:30:00.000Z' },
+        { batchType: 'ONHAND', latestSnapshotDate: '2998-12-31', lastImportedAt: '2026-11-25T23:00:00.000Z' },
+      ],
+    };
+    const res = await http().get('/api/v1/data-freshness').set(bearer(tok.viewer)).expect(200);
+    expect(res.body.data.imports).toEqual([
+      { batchType: 'ONHAND', latestSnapshotDate: '2998-12-31', lastImportedAt: '2026-11-25T23:00:00.000Z' },
+      { batchType: 'MOVEMENT', latestSnapshotDate: null, lastImportedAt: null },
+      { batchType: 'PO_PENDING', latestSnapshotDate: null, lastImportedAt: null },
+      { batchType: 'POR', latestSnapshotDate: '2999-01-01', lastImportedAt: '2026-11-26T01:30:00.000Z' },
+      { batchType: 'TRANSFER', latestSnapshotDate: null, lastImportedAt: null },
+      { batchType: 'FORECAST', latestSnapshotDate: null, lastImportedAt: null },
+    ]);
+    // Các trường cũ của StaleDataBanner giữ nguyên (AC-LAY-08.4).
+    expect(res.body.data).toMatchObject({ latestSnapshotDate: '2999-01-01', staleDataDays: 2, hasData: true, isStale: false });
+  });
+
   it('chưa nạp lần nào → hasData = false, không báo cũ', async () => {
-    facts = { latestSnapshotDate: null, staleDataDays: 2 };
+    facts = { latestSnapshotDate: null, staleDataDays: 2, imports: [] };
     const res = await http().get('/api/v1/data-freshness').set(bearer(tok.factory)).expect(200);
     expect(res.body.data).toMatchObject({ latestSnapshotDate: null, hasData: false, ageDays: null, isStale: false });
   });

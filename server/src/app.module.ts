@@ -12,6 +12,7 @@ import { DataFreshnessModule } from './modules/data-freshness/data-freshness.mod
 import { HealthModule } from './modules/health/health.module.js';
 import { ImportModule } from './modules/import/import.module.js';
 import { MasterDataModule } from './modules/master-data/master-data.module.js';
+import { NavCountsModule } from './modules/nav-counts/nav-counts.module.js';
 import { PositionModule } from './modules/position/position.module.js';
 import { PurchaseRequestModule } from './modules/purchase-request/purchase-request.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -19,6 +20,6 @@ import { TransferModule } from './modules/transfer/transfer.module.js';
 import { TransferRequestModule } from './modules/transfer-request/transfer-request.module.js';
 
 @Module({
-  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, AuditModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, TransferRequestModule, ReportsModule, DashboardModule, DataFreshnessModule, HealthModule],
+  imports: [AppConfigModule, CommonModule, DatabaseModule, AuthModule, AuditModule, MasterDataModule, ImportModule, TransferModule, PositionModule, DemandOverrideModule, BlocksModule, DeliveryPlanModule, PurchaseRequestModule, TransferRequestModule, ReportsModule, DashboardModule, DataFreshnessModule, NavCountsModule, HealthModule],
 })
 export class AppModule {}

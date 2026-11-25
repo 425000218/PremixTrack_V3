@@ -7,6 +7,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { TRANSITION } from '../ui/styles';
 import { groupMenu, isActivePath, type MenuItem } from './menu';
+import { navBadgeOf, type NavBadge, type NavCounts } from './navCounts';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
 import { UtilityCluster } from './UtilityCluster';
@@ -17,7 +18,13 @@ export const SIDEBAR_ID = 'app-sidebar';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 
-function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapsed: boolean; onNavigate?: () => void }) {
+/** Chip số đếm (B7, AC-LAY-09.4): Nguy cấp = nền đỏ nhạt chữ đỏ như nhãn mức; hai số đề nghị = nền xanh nhạt. Mục đang chọn (nền xanh đặc) dùng chip sáng để vẫn đọc được. */
+function countChipClass(badge: NavBadge, active: boolean): string {
+  if (badge.key === 'positionCritical') return 'border border-danger/40 bg-danger-soft text-danger-soft-fg';
+  return active ? 'bg-primary-fg text-primary' : 'bg-primary-tint text-primary';
+}
+
+function NavList({ items, collapsed, counts, onNavigate }: { items: MenuItem[]; collapsed: boolean; counts: NavCounts | null; onNavigate?: () => void }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const sections = groupMenu(items);
@@ -33,6 +40,8 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
           {s.items.map((m) => {
             const label = t.layout.menu[m.label];
             const active = isActivePath(m.to, pathname);
+            const badge = navBadgeOf(m, counts);
+            const badgeText = badge ? t.layout.navCount[badge.key](badge.text) : null;
             return (
               <NavLink
                 key={m.to}
@@ -40,13 +49,13 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                 end={m.to === '/'}
                 onClick={onNavigate}
                 // Thu gọn: không còn chữ nên tên truy cập và gợi ý nằm ở aria-label/title (AC-ALL-07.3, .8).
-                aria-label={collapsed ? label : undefined}
+                aria-label={collapsed ? (badgeText ? `${label}, ${badgeText}` : label) : undefined}
                 aria-current={active ? 'page' : undefined}
-                title={collapsed ? label : undefined}
+                title={collapsed ? (badgeText ? `${label}: ${badgeText}` : label) : undefined}
                 className={
                   collapsed
                     ? // Dải biểu tượng (AC-LAY-01.3): ô bo góc 45×42 (rounded-md: AC-ALL-06.21 cấm bo lớn), mục chọn = nền nhạt + biểu tượng màu nhấn (primary), không còn vạch/điểm nhấn.
-                      `flex h-[42px] w-[45px] items-center justify-center self-center rounded-md ${TRANSITION} ${FOCUS_RING} ${
+                      `relative flex h-[42px] w-[45px] items-center justify-center self-center rounded-md ${TRANSITION} ${FOCUS_RING} ${
                         active ? 'bg-primary text-primary-fg shadow-card' : 'text-fg hover:bg-surface-muted hover:text-primary'
                       }`
                     : `relative flex min-h-10 items-center gap-3 rounded-control px-3 text-sm ${TRANSITION} ${FOCUS_RING} ${
@@ -57,6 +66,20 @@ function NavList({ items, collapsed, onNavigate }: { items: MenuItem[]; collapse
                 {/* Mục đang chọn: nền xanh đặc `primary`, chữ `primary-fg`, đậm hơn mục thường (AC-ALL-07.7, sửa 18/11/2026: bỏ vạch đỏ vì đỏ trên nền xanh đặc khó nhìn); khác mục thường không chỉ ở màu. */}
                 <Icon name={m.icon} />
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                {/* Số đếm: mở rộng = chip cạnh nhãn (chữ số ẩn với trình đọc, thay bằng câu đầy đủ); thu gọn = chấm nhỏ ở góc biểu tượng (AC-LAY-09.7). Số 0 không có chip (AC-LAY-09.5). */}
+                {badge && !collapsed && (
+                  <span data-nav-count={badge.key} title={badgeText ?? undefined} className={`shrink-0 rounded-chip px-1.5 text-[11px] font-bold leading-5 ${countChipClass(badge, active)}`}>
+                    <span aria-hidden="true">{badge.text}</span>
+                    <span className="sr-only">{badgeText}</span>
+                  </span>
+                )}
+                {badge && collapsed && (
+                  <span
+                    data-nav-dot={badge.key}
+                    aria-hidden="true"
+                    className={`absolute right-1.5 top-1.5 size-2.5 rounded-pill ring-2 ${active ? 'ring-primary' : 'ring-surface'} ${badge.key === 'positionCritical' ? 'bg-danger' : 'bg-highlight'}`}
+                  />
+                )}
                 {/* Điểm nhấn vàng nhỏ (8px) bổ sung cho vạch accent; nền vàng luôn kèm highlight-fg (AC-ALL-06.8), không dùng vàng làm chữ. */}
                 {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-highlight text-highlight-fg" />}
               </NavLink>
@@ -110,7 +133,7 @@ export function SidebarToggle({ mode, onToggle, className }: { mode: SidebarMode
  * Sidebar cố định từ 768px, ba trạng thái do AppLayout quyết: full (rộng 256px), rail (80px, chỉ biểu tượng), hidden (rộng 0, không nhận tiêu điểm).
  * Bề rộng chuyển 200ms (tắt khi người dùng chọn giảm chuyển động). Khung luôn có mặt trong DOM để `aria-controls` của nút luôn trỏ đúng.
  */
-export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode }) {
+export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mode: SidebarMode; counts?: NavCounts | null }) {
   const width = mode === 'full' ? 'w-64' : mode === 'rail' ? 'w-20' : 'w-0';
   return (
     <aside
@@ -125,7 +148,7 @@ export function Sidebar({ items, mode }: { items: MenuItem[]; mode: SidebarMode 
       <div className={`flex h-full min-h-0 flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
         <SidebarBrand collapsed={mode !== 'full'} />
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          <NavList items={items} collapsed={mode !== 'full'} />
+          <NavList items={items} collapsed={mode !== 'full'} counts={counts} />
         </div>
         {/* Chân thanh bên: VI/EN và Sáng/Tối/Theo máy (như bản FE). Dải biểu tượng chỉ rộng 80px nên các nút xếp dọc. */}
         <div className="flex shrink-0 justify-center border-t border-line p-2">
@@ -141,10 +164,12 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 /** Ngăn kéo cho màn hẹp. Gỡ khỏi DOM khi đóng; trả tiêu điểm về `returnFocusRef` (nút menu) khi đóng. */
 export function NavDrawer({
   items,
+  counts = null,
   onClose,
   returnFocusRef,
 }: {
   items: MenuItem[];
+  counts?: NavCounts | null;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
@@ -230,7 +255,7 @@ export function NavDrawer({
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <NavList items={items} collapsed={false} />
+          <NavList items={items} collapsed={false} counts={counts} />
         </div>
         <div className="flex shrink-0 justify-center border-t border-line p-2">
           <UtilityCluster />

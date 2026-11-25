@@ -14,7 +14,7 @@ UF-11a.
 | Kiểm dữ liệu cũ (`GET /data-freshness`) | — ("hôm nay" lấy từ `AppClock`, G9) | `usp_DataFreshness_Get` trả ngày chốt mới nhất của bộ 5 file (không tính Master, Forecast, BR-38) và `StaleDataDays`; `domain/dataFreshness.ts`: báo khi hôm nay − ngày chốt > N | 200: `isStale`, `hasData`, ngày chốt, ngưỡng, hôm nay; chưa nạp → `hasData = false`, không báo; ngày chốt tương lai → không báo; 401; 403 thiếu cả `dashboard.view` và `position.view` |
 
 ## 4. SP và migration
-`usp_DataFreshness_Get`. Cột `StaleDataDays` có sẵn (PR #7). Chưa có màn hình sửa `StaleDataDays` (thuộc M02, `AC-ADM-05.4`).
+`usp_DataFreshness_Get`. Từ 26/11/2026 (B6, `AC-LAY-08.x`) phản hồi thêm `imports[]`: lần nạp gần nhất của 6 loại file (`usp_Import_GetLatest` có sẵn) cho thẻ "Ngày chốt" ở thanh trên; các trường cũ giữ nguyên. Cột `StaleDataDays` có sẵn (PR #7). Chưa có màn hình sửa `StaleDataDays` (thuộc M02, `AC-ADM-05.4`).
 
 ## 5. Quyền và phạm vi nhà máy
 `dashboard.view` hoặc `position.view`. Không lọc theo nhà máy (dữ liệu toàn hệ thống).

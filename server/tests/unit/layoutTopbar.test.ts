@@ -106,7 +106,7 @@ describe('AC-LAY-02.1, .3, .4: khung AppLayout và thanh bên', () => {
     expect(read('theme/brand.config.ts').match(/\/brand\/[a-z-]+\.png/g)?.length).toBe(4);
     expect(layout).toContain('visibleMenu(MENU,');
     expect(layout).toContain('<Sidebar items={navItems}'); // AC-LAY-02.7: thanh bên và ngăn kéo dùng danh sách đã lọc
-    expect(layout).toContain('<NavDrawer items={navItems}');
+    expect(layout).toContain('<NavDrawer items={navItems} counts={navCounts}');
     expect(layout).toContain('<QuickSearch items={items}'); // AC-LAY-02.9: Ctrl K vẫn tìm ra Tài khoản của tôi
     expect(read('layout/menu.ts')).not.toContain("label: 'apiDocs'");
     expect(sidebar).not.toMatch(/api\/docs|apiDocs|_blank|external/);
