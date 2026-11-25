@@ -7,6 +7,8 @@ export interface SparkPoint {
   y: number;
   /** Điểm của bản mới nhất có số (chấm cuối nổi bật). */
   last: boolean;
+  /** Chỉ số của điểm trong `cells` (thứ tự cột của API, mới nhất trước) để gắn ngày nạp vào chú thích khi rê chuột. */
+  index: number;
 }
 
 export interface SparkGeometry {
@@ -48,7 +50,7 @@ export function sparkGeometry(cells: readonly (number | null)[], width: number, 
       return;
     }
     const y = span === 0 ? height / 2 : height - pad - ((v - min) / span) * (height - pad * 2);
-    const p = { x: ordered.length > 1 ? pad + i * step : width / 2, y, last: i === lastIndex };
+    const p = { x: ordered.length > 1 ? pad + i * step : width / 2, y, last: i === lastIndex, index: ordered.length - 1 - i };
     current.push(p);
     points.push(p);
   });

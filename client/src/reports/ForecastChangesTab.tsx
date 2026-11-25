@@ -35,15 +35,20 @@ const SPARK_H = 30;
 /** Dòng của bảng: hàng tổng đứng đầu, rồi các dòng của trang. */
 type TableRow = { kind: 'TOTAL'; total: ForecastCompareTotal } | { kind: 'ROW'; row: ForecastCompareRow };
 
-/** Đường biến động: vẽ từ cũ (trái) sang mới (phải); lần nạp không có dòng thì không có điểm, đường đứt chỗ đó. */
-function Sparkline({ cells, label, empty }: { cells: (number | null)[]; label: string; empty: string }) {
+/** Đường biến động: vẽ từ cũ (trái) sang mới (phải); lần nạp không có dòng thì không có điểm, đường đứt chỗ đó; rê chuột vào chấm hiện ngày nạp, tháng dự báo và kg. */
+function Sparkline({ cells, label, empty, describe }: { cells: (number | null)[]; label: string; empty: string; describe(index: number, kg: number): string }) {
   const geo = sparkGeometry(cells, SPARK_W, SPARK_H);
   if (!geo) return <span className="text-fg-muted" title={empty}>—</span>;
   return (
     <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} className="block text-primary">
       {geo.path && <path d={geo.path} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />}
-      {geo.points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={p.last ? 2.8 : 1.8} className={p.last ? 'fill-accent' : 'fill-primary'} />
+      {geo.points.map((p) => (
+        <g key={p.index}>
+          <title>{describe(p.index, cells[p.index] as number)}</title>
+          <circle cx={p.x} cy={p.y} r={p.last ? 2.8 : 1.8} className={p.last ? 'fill-accent' : 'fill-primary'} />
+          {/* Vùng rê chuột rộng hơn chấm để dễ trúng; không có số thì không có chấm. */}
+          <circle cx={p.x} cy={p.y} r={6} fill="transparent" />
+        </g>
       ))}
     </svg>
   );
@@ -128,6 +133,11 @@ export function ForecastChangesTab() {
   const selected = data?.selected ?? [];
   const monthOf = (date: string) => versions.find((v) => v.versionDate === date)?.periodMonth ?? '';
   const dateLabel = (date: string) => fmt.date(date, TIME_ZONE).slice(0, 5);
+  /** Cột ngày theo chiều hiển thị: cũ → mới. */
+  const columnDates = selected.map((date, i) => ({ date, i })).reverse();
+  /** Chú thích chấm: "06/11/2026 · dự báo T11: 1,018 kg". */
+  const describePoint = (index: number, kg: number) => `${fmt.date(selected[index], TIME_ZONE)} · ${m.versions.monthTag(monthOf(selected[index]))}: ${fmt.kg(kg)} kg`;
+  const versionsOldFirst = [...versions].reverse();
   const shownNew = newVersion || data?.compare?.newVersion || '';
   const shownOld = oldVersion || data?.compare?.oldVersion || '';
 
@@ -187,7 +197,8 @@ export function ForecastChangesTab() {
     },
     { key: 'group', label: m.col.group, sortKey: 'materialGroup', altSorts: [{ sortKey: 'category', label: m.col.category }], render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap">{m.groups[r.row.materialGroup] ?? r.row.materialGroup}</span>) },
     { key: 'factory', label: m.col.factory, sortKey: 'factoryCode', render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap font-medium">{r.row.factoryCode}</span>) },
-    ...selected.map<Column<TableRow>>((date, i) => ({
+    // Cột ngày xếp cũ → mới từ trái sang phải (bản mới nhất sát cột "Biến động"); `i` vẫn là chỉ số trong `cells` (mới nhất trước).
+    ...columnDates.map<Column<TableRow>>(({ date, i }) => ({
       key: `date:${date}`,
       label: dateLabel(date),
       label2: m.col.dateKg(m.versions.monthTag(monthOf(date))),
@@ -201,7 +212,7 @@ export function ForecastChangesTab() {
       label: m.col.trend,
       label2: m.col.trendHint,
       sortKey: 'trend',
-      render: (r) => <Sparkline cells={r.kind === 'TOTAL' ? r.total.cells : r.row.cells} label={m.sparkLabel(selected.length)} empty={m.sparkNone} />,
+      render: (r) => <Sparkline cells={r.kind === 'TOTAL' ? r.total.cells : r.row.cells} label={m.sparkLabel(selected.length)} empty={m.sparkNone} describe={describePoint} />,
     },
     {
       key: 'comparePct',
@@ -300,7 +311,7 @@ export function ForecastChangesTab() {
       {versions.length > 0 && (
         <Card title={m.versions.title} bodyClassName="flex flex-col gap-3 p-4" actions={<span className="flex gap-2"><Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button><Button size="sm" onClick={allVersions}>{m.versions.all}</Button></span>}>
           <div role="group" aria-label={m.versions.groupLabel} className="flex flex-wrap gap-1.5">
-            {versions.map((v) => {
+            {versionsOldFirst.map((v) => {
               const on = selected.includes(v.versionDate);
               return (
                 <button
@@ -319,8 +330,8 @@ export function ForecastChangesTab() {
           </div>
           {data?.compare && (
             <div className="flex flex-wrap items-end gap-2">
-              <span className="self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
-              <label className="flex flex-col gap-1 text-xs text-fg-muted">
+              <span className="order-1 self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
+              <label className="order-4 flex flex-col gap-1 text-xs text-fg-muted">
                 {m.compare.newVersion}
                 <select
                   className={`${INPUT} w-auto text-fg`}
@@ -331,11 +342,11 @@ export function ForecastChangesTab() {
                     setQuery((q) => ({ ...q, page: 1 }));
                   }}
                 >
-                  {versions.map(versionOption)}
+                  {versionsOldFirst.map(versionOption)}
                 </select>
               </label>
-              <span className="self-center text-sm">{m.compare.with}</span>
-              <label className="flex flex-col gap-1 text-xs text-fg-muted">
+              <span className="order-3 self-center text-sm">{m.compare.with}</span>
+              <label className="order-2 flex flex-col gap-1 text-xs text-fg-muted">
                 {m.compare.oldVersion}
                 <select
                   className={`${INPUT} w-auto text-fg`}
@@ -346,12 +357,12 @@ export function ForecastChangesTab() {
                     setQuery((q) => ({ ...q, page: 1 }));
                   }}
                 >
-                  {versions.map(versionOption)}
+                  {versionsOldFirst.map(versionOption)}
                 </select>
               </label>
-              <span className="self-center text-xs text-fg-muted">{m.compare.hint}</span>
+              <span className="order-5 self-center text-xs text-fg-muted">{m.compare.hint}</span>
               {compareError && (
-                <span role="alert" className="self-center text-sm text-danger-soft-fg">
+                <span role="alert" className="order-6 self-center text-sm text-danger-soft-fg">
                   {localizeApiMessage(compareError)}
                 </span>
               )}

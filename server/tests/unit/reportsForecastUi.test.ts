@@ -126,3 +126,34 @@ describe('tab Biến động dự báo chỉ vẽ, không tính (AC-RPT-00.10, A
     expect(tab).toContain("sortKey: 'comparePct'");
   });
 });
+
+describe('AC-RPT-04.1, .2, .4 (25/11/2026): cột ngày cũ → mới và chú thích chấm', () => {
+  const tab = noComments(read('reports/ForecastChangesTab.tsx'));
+
+  it('AC-RPT-04.4: mỗi chấm mang chỉ số cột của API (mới nhất trước) để gắn ngày nạp: [945, 900, 1200, 1000] → chấm đầu vẽ (cũ nhất) có index 3, chấm cuối index 0', () => {
+    const g = sparkGeometry([945, 900, 1200, 1000], 120, 30)!;
+    expect(g.points.map((p) => p.index)).toEqual([3, 2, 1, 0]);
+    const gap = sparkGeometry([480, null, 500, null], 120, 30)!;
+    expect(gap.points.map((p) => p.index)).toEqual([2, 0]); // ô trống không có chấm, không có chú thích
+  });
+
+  it('AC-RPT-04.4: chú thích mỗi chấm là <title> trong SVG "ngày · dự báo Tn: kg kg"; không thêm thư viện', () => {
+    expect(tab).toContain('<title>{describe(p.index, cells[p.index] as number)}</title>');
+    expect(tab).toMatch(/fmt\.date\(selected\[index\], TIME_ZONE\)\} · \$\{m\.versions\.monthTag\(monthOf\(selected\[index\]\)\)\}: \$\{fmt\.kg\(kg\)\} kg/);
+  });
+
+  it('AC-RPT-04.1: cột ngày xếp cũ → mới (đảo `selected` khi hiển thị, `cells` giữ nguyên chỉ số) nên bản mới nhất sát cột "Biến động"', () => {
+    expect(tab).toMatch(/const columnDates = selected\.map\(\(date, i\) => \(\{ date, i \}\)\)\.reverse\(\);/);
+    expect(tab).toContain('...columnDates.map<Column<TableRow>>(({ date, i }) => ({');
+    expect(tab).toMatch(/cells\)\[i\]/);
+    expect(tab).toContain("headClassName: compared.has(date)"); // tiêu đề hai cột đang so vẫn theo ngày, không theo vị trí
+  });
+
+  it('AC-RPT-04.2: hàng chip và hai ô chọn cũng cũ → mới; "Bản trước" bên trái, "Bản mới" bên phải', () => {
+    expect(tab).toContain('const versionsOldFirst = [...versions].reverse();');
+    expect(tab).toContain('versionsOldFirst.map((v) =>');
+    expect((tab.match(/versionsOldFirst\.map\(versionOption\)/g) ?? []).length).toBe(2);
+    expect(tab).toMatch(/order-2 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.oldVersion\}/);
+    expect(tab).toMatch(/order-4 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.newVersion\}/);
+  });
+});
