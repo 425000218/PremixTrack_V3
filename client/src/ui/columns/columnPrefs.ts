@@ -29,6 +29,12 @@ export interface ColumnSpec {
    * bật khi người dùng tự bật: cột mới không tự hiện làm vỡ bố cục đã chỉnh.
    */
   defaultHidden?: boolean;
+  /**
+   * Cột ĐỘNG: khóa đổi theo dữ liệu (vd. mỗi lần nạp Forecast một cột `date:YYYY-MM-DD` của R4). Không lưu, không có trong bộ chọn cột, không ẩn,
+   * không kéo đổi chỗ riêng; luôn hiện thành MỘT KHỐI liền theo thứ tự khai báo, đặt ngay trước cột tĩnh đứng sau khối trong khai báo.
+   * Khóa đã lưu từ trước (đúng cột động) tự bị bỏ khi đọc, nên lựa chọn cũ không đè thứ tự mới.
+   */
+  dynamic?: boolean;
 }
 
 /** Lựa chọn của người dùng: thứ tự các cột KHÔNG cố định, và các cột đang ẩn. */
@@ -45,7 +51,8 @@ export interface ColumnPrefs {
 export type ColumnPreset = 'full' | 'compact';
 
 const isPinned = (c: ColumnSpec) => c.pin !== undefined;
-const canHide = (c: ColumnSpec) => !isPinned(c) && !c.locked;
+const isDynamic = (c: ColumnSpec) => c.dynamic === true;
+const canHide = (c: ColumnSpec) => !isPinned(c) && !c.locked && !isDynamic(c);
 
 /** Khóa localStorage theo người dùng và bảng. userId là số nội bộ (không phải tên đăng nhập). */
 export function storageKey(userId: number | null, tableId: string): string {
@@ -54,7 +61,7 @@ export function storageKey(userId: number | null, tableId: string): string {
 
 /** Mặc định: đúng thứ tự khai báo, ẩn các cột `defaultHidden`. */
 export function defaultPrefs(specs: readonly ColumnSpec[]): ColumnPrefs {
-  return { order: specs.filter((c) => !isPinned(c)).map((c) => c.key), hidden: specs.filter((c) => c.defaultHidden && canHide(c)).map((c) => c.key) };
+  return { order: specs.filter((c) => !isPinned(c) && !isDynamic(c)).map((c) => c.key), hidden: specs.filter((c) => c.defaultHidden && canHide(c)).map((c) => c.key) };
 }
 
 /**
@@ -64,7 +71,7 @@ export function defaultPrefs(specs: readonly ColumnSpec[]): ColumnPrefs {
  * "Cột mới" = vắng trong `order` đã lưu: sanitize luôn ghi đủ mọi cột vào `order`, nên cột người dùng đã bật vẫn nằm trong `order`.
  */
 export function sanitizePrefs(raw: unknown, specs: readonly ColumnSpec[]): ColumnPrefs {
-  const movable = specs.filter((c) => !isPinned(c));
+  const movable = specs.filter((c) => !isPinned(c) && !isDynamic(c));
   const known = new Set(movable.map((c) => c.key));
   const hideable = new Set(specs.filter(canHide).map((c) => c.key));
   const r = (raw && typeof raw === 'object' ? raw : {}) as { order?: unknown; hidden?: unknown; compact?: unknown };
@@ -149,7 +156,13 @@ export function applyPrefs<C extends ColumnSpec>(columns: readonly C[], prefs: C
   const byKey = new Map(columns.map((c) => [c.key, c]));
   const pinned = columns.filter(isPinned);
   const rest = p.order.map((k) => byKey.get(k)).filter((c): c is C => c !== undefined && !p.hidden.includes(c.key));
-  return [...pinned, ...rest];
+  const dynamic = columns.filter(isDynamic);
+  if (dynamic.length === 0) return [...pinned, ...rest];
+  // Khối cột động: ngay trước cột tĩnh (không cố định) đầu tiên khai báo SAU khối; cột đó đang ẩn hoặc không có thì cuối bảng.
+  const firstDynamic = columns.indexOf(dynamic[0]);
+  const anchor = columns.slice(firstDynamic).find((c) => !isPinned(c) && !isDynamic(c));
+  const at = anchor ? rest.findIndex((c) => c.key === anchor.key) : -1;
+  return [...pinned, ...(at < 0 ? [...rest, ...dynamic] : [...rest.slice(0, at), ...dynamic, ...rest.slice(at)])];
 }
 
 /** Các cột đang hiện / tổng số cột (cho nhãn nút "Cột 9/13"). */
