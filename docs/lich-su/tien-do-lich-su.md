@@ -1215,6 +1215,7 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (26/11/2026, giữ nguyên 
 - Hai SP là SP mới, bản production đang chạy không gọi, nên chạy trước deploy an toàn (khác R4 đổi chữ ký SP). Chủ dự án duyệt chạy; `test:db` 409 PASS (#233), 410 PASS (#234) bằng bản `.env` chép có chặn thư mục chính.
 - Bước trạng thái theo đúng BR-27: không có bước "Đã tạo" (tạo ra đã là SENT); EXPIRED, CANCELLED là nhánh kết thúc; chỉ hiện dữ liệu API có (thời điểm tạo, số PO).
 - Đăng nhập khung Browser của phiên con mất mỗi khi phiên dừng (app tắt server, đóng khung); chủ dự án nên nhắn "đã đăng nhập" thẳng vào phiên con.
+- B10 (#237): `ui/Tabs` đổi sang nhóm nút gộp (khung `surface-muted`, tab chọn nền `surface` + `shadow-card` + chữ đậm), AC-ALL-06.33 mới. Deploy `29ff270` (45724779625) rồi kiểm production: màn có cha `flex-col` (Báo cáo, Danh mục, Điều chuyển) kéo khung 1386 px dù tab chỉ 526 px, vì `align-self: stretch` thắng `inline-flex`; #238 thêm `w-fit`, deploy `414c632` (45726024030), 7 màn 180 → 681 px. Lỗi này test tĩnh không bắt được.
 - Merge #233, #234 (localhost CSDL thật: Vị thế 9, chip Chốt 21/11, thẻ 1 / 9,000 kg / 6), #235; deploy một lần `40d54e7` (45722187100). Production bằng Admin User: đủ 4 mục; 5 đề nghị đều CANCELLED nên SENT, MATCHED chỉ kiểm bằng dữ liệu giả.
 
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (26/11/2026, giữ nguyên văn):
