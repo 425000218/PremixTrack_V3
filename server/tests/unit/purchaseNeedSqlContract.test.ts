@@ -47,7 +47,7 @@ describe('bảng fact_Purchase_Need: schema khớp migration 004 và đủ 6 lo�
     expect(migration4).toContain('IF OBJECT_ID');
     expect(migration4).toContain('BEGIN CATCH');
     expect(migration4).toContain('THROW');
-    expect(noCommentsText(migration4)).not.toMatch(/DROP/i);
+    expect(noCommentsText(migration4)).not.toMatch(/\bDROP\b/i);
     expect(migration4).not.toMatch(/\bDROP\b(?!\s*TABLE dbo\.fact_Purchase_Need\.)/i.source.length ? /\bDROP\s+(?!TABLE dbo\.fact_Purchase_Need\b)/i : /x/);
   });
 

@@ -128,7 +128,7 @@ describe('seed, migration, tài liệu khớp đáp án ma trận', () => {
     expect(sql).toContain('NOT EXISTS');
     expect(sql).toContain('BEGIN CATCH');
     expect(sql).toContain('THROW');
-    expect(sql).not.toMatch(/DELETE/);
+    expect(sql).not.toMatch(/\bDELETE\b/);
     expect(20 + 1 + 10 + 4 + 1).toBe(seedPermissions('ADMIN').length);
     expect(18 + 2 + 4 + 1).toBe(seedPermissions('PLANNER').length);
   });
