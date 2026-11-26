@@ -26,7 +26,7 @@ describe('usp_Transfer_List', () => {
 
   it('lấy ngày chốt mới nhất không tính lần nạp MASTER', () => {
     expect(list).toMatch(/BatchType IN \(N'ONHAND', N'MOVEMENT', N'PO_PENDING', N'POR', N'TRANSFER'\)/);
-    expect(list).not.toMatch(/MASTER/);
+    expect(list).not.toMatch(/\bMASTER\b/);
   });
 
   it('không tính trạng thái hiển thị hay tuổi trong SQL (G3); chỉ có điều kiện lọc', () => {

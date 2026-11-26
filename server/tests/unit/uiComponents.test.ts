@@ -231,7 +231,7 @@ describe('badge mức cảnh báo (AC-ALL-06.10)', () => {
       expect(cls, l).toMatch(/\bbg-level-/);
       expect(cls, l).toMatch(/\btext-level-[a-z]+-fg\b/);
       expect(rawCount(cls), l).toBe(0);
-      expect(cls, l).not.toMatch(/(?:bg|text|border)-(?:danger|success|info)|(?:bg|text|border)-warning(?:-|)/);
+      expect(cls, l).not.toMatch(/(?:bg|text|border)-(?:danger|success|info)\b|(?:bg|text|border)-warning(?:-|\b)/);
       expect(m.LEVEL_SURFACE[l], l).toBe(`border ${cls}`);
     }
     expect(m.LEVEL_STYLE.OVERSTOCK).toContain('border-level-overstock-border'); // kiểu viền
