@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 27/11/2026 (lịch sử mục 3z8, L1 → L35: PR #76 → #244; dòng bảng `DONE` cũ đã chuyển sang L19, L25, L26, L28, L30, L31, L32, L33, L34; module Báo cáo F10 đủ 5 báo cáo; tên viết tắt NCC, Danh sách TO tick sẵn đi đường, R4 làm lại, bảng lấp màn hình 25/11, nhóm A, nhóm B giao diện 26/11, thu gọn khối Báo cáo, toàn màn hình nhường chỗ cho bảng 27/11; deploy tới `09f17d6`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn (chủ dự án duyệt 18/11/2026): đóng băng code 27/11/2026, nghiệm thu 28/11, nộp 29/11/2026.
+Cập nhật: 27/11/2026 (lịch sử mục 3z8, L1 → L35: PR #76 → #245; dòng bảng `DONE` cũ đã chuyển sang L19, L25, L26, L28, L30, L31, L32, L33, L34; module Báo cáo F10 đủ 5 báo cáo; tên viết tắt NCC, Danh sách TO tick sẵn đi đường, R4 làm lại, bảng lấp màn hình 25/11, nhóm A, nhóm B giao diện 26/11, thu gọn khối Báo cáo, toàn màn hình nhường chỗ cho bảng, dọn worktree và nhánh 27/11; deploy tới `09f17d6`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn (chủ dự án duyệt 18/11/2026): đóng băng code 27/11/2026, nghiệm thu 28/11, nộp 29/11/2026.
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
