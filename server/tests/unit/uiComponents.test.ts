@@ -500,12 +500,29 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(card).toContain('useCollapsibleOpen()');
     const ctx = read('layout/fullscreenContext.ts');
     expect(ctx).toContain('useEffect(() => setOpen(!fullscreen), [fullscreen]);');
-    expect(read('layout/AppLayout.tsx')).toMatch(/<FullscreenContext\.Provider value=\{fullscreen\}>\s*<Outlet \/>/);
+    expect(read('layout/AppLayout.tsx')).toMatch(/<FullscreenContext\.Provider value=\{fullscreen\}>[\s\S]*?<Outlet \/>[\s\S]*?<\/FullscreenContext\.Provider>/);
     expect(source('reports/ForecastChangesTab.tsx')).toMatch(/<Card\s+collapsible\s+summary=/);
     expect((source('reports/po/PoTrackingTab.tsx').match(/<Card collapsible summary=/g) ?? []).length).toBe(2);
     const inbound = source('reports/inbound/InboundScheduleTab.tsx');
     expect(inbound).toContain('open={chartOpen}');
     expect(inbound).toContain('hidden={!chartOpen}');
+  });
+
+  it('AC-LAY-06.23: toàn màn hình nhường chiều cao cho bảng: PageHeader một dòng gọn có nút thoát cùng hàng, bỏ hàng nút thoát riêng, đệm và khoảng cách gọn', () => {
+    const header = read('layout/PageHeader.tsx');
+    expect(header).toContain('fsExit.claim()');
+    expect(header).toContain('<h1 className="text-base font-bold">{title}</h1>');
+    expect(header).toContain('<ExitButton onClick={fsExit.exit} />');
+    expect(header).toContain('{t.layout.fullscreen.exit}');
+    // Dòng mô tả chỉ ở nhánh thường (nhánh gọn đứng trước, không có subtitle)
+    const compact = header.slice(header.indexOf('if (compact && fsExit)'), header.indexOf('<h1 className="text-xl font-bold">'));
+    expect(compact).not.toContain('subtitle');
+    const layout = read('layout/AppLayout.tsx');
+    expect(layout).toContain('{fullscreen && exitClaims === 0 && (');
+    expect(layout).toMatch(/<FullscreenExitContext\.Provider value=\{fullscreenExit\}>\s*<Outlet \/>/);
+    expect(layout).toContain('className="group/app flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0" data-fullscreen={fullscreen || undefined}');
+    expect(layout).toMatch(/<main className="[^"]*gap-4 px-4 py-6[^"]*group-data-\[fullscreen\]\/app:gap-2 group-data-\[fullscreen\]\/app:py-2" data-app-scroll>/);
+    expect(layout).toContain('className="page-enter flex min-w-0 flex-1 flex-col gap-4 group-data-[fullscreen]/app:gap-2"');
   });
 
   it('AC-ALL-06.19: StatusChip mỗi tông một biểu tượng riêng và luôn có nhãn chữ; màu chỉ qua vai ngữ nghĩa hoặc trung tính', async () => {

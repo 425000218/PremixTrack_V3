@@ -1,8 +1,31 @@
 // Đầu trang chung của nhóm trang vị thế (M4a, US-ALL-06): tiêu đề trang (h1) + mô tả, vạch xanh `primary` bên trái làm dấu nhận diện; nút hành động đặt bên phải.
 // Chỉ dùng tên vai trò của brand.css. Tiêu đề từng khối bên dưới dùng SectionTitle (qua Card).
-import type { ReactNode } from 'react';
+// Toàn màn hình (AC-LAY-06.23): một dòng gọn (tiêu đề nhỏ, ẩn mô tả) và nút "Thoát toàn màn hình" nằm cùng hàng, thay hàng nút thoát riêng của AppLayout,
+// để bảng dữ liệu bên dưới được thêm chiều cao.
+import { useEffect, type ReactNode } from 'react';
+import { useI18n } from '../i18n';
+import { useFullscreen, useFullscreenExit } from './fullscreenContext';
+import { Icon } from './navIcons';
+
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+  const fullscreen = useFullscreen();
+  const fsExit = useFullscreenExit();
+  const compact = fullscreen && fsExit !== null;
+  useEffect(() => (compact && fsExit ? fsExit.claim() : undefined), [compact, fsExit]);
+
+  if (compact && fsExit) {
+    return (
+      <header className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-primary pl-3">
+        <h1 className="text-base font-bold">{title}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <ExitButton onClick={fsExit.exit} />
+        </div>
+      </header>
+    );
+  }
   return (
     <header className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-primary pl-3">
       <div className="min-w-0">
@@ -11,5 +34,19 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
       </div>
       {actions}
     </header>
+  );
+}
+
+function ExitButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded border border-line-strong bg-surface px-3 text-xs font-semibold text-fg hover:bg-surface-muted max-md:min-h-10 ${FOCUS_RING}`}
+    >
+      <Icon name="minimize" className="size-4" />
+      {t.layout.fullscreen.exit}
+    </button>
   );
 }

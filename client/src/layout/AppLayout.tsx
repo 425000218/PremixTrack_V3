@@ -3,7 +3,7 @@
 // Menu chỉ hiện mục người dùng có quyền (đặc tả 3.4: giao diện ẩn, server vẫn kiểm; mở thẳng đường dẫn cấm thì RouteGuards chặn).
 // Điểm gãy: ≥1024px thanh bên đầy đủ (mặc định), tên người dùng trên thanh trên; 768–1023px dải biểu tượng (mặc định);
 // <768px không có thanh bên cố định, nút menu mở ngăn kéo (AC-ALL-05.6, AC-ALL-07.3, .6).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -24,7 +24,7 @@ import { NotificationProvider, useNotifyState } from '../notifications/Notificat
 import { ScrollJumpButtons } from './ScrollJumpButtons';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
-import { FullscreenContext } from './fullscreenContext';
+import { FullscreenContext, FullscreenExitContext, type FullscreenExit } from './fullscreenContext';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 const ICON_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded border border-line-strong text-fg hover:bg-surface-muted ${FOCUS_RING}`;
@@ -75,6 +75,18 @@ function AppFrame() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [fullscreen]);
+  // AC-LAY-06.23: trang có PageHeader tự đặt nút thoát cùng hàng tiêu đề (claim); khi đó bỏ hàng nút thoát riêng để bảng được thêm chiều cao.
+  const [exitClaims, setExitClaims] = useState(0);
+  const fullscreenExit = useMemo<FullscreenExit>(
+    () => ({
+      exit: () => setFullscreen(false),
+      claim: () => {
+        setExitClaims((n) => n + 1);
+        return () => setExitClaims((n) => n - 1);
+      },
+    }),
+    [],
+  );
 
   // Nút "Xem danh sách" của thông báo nổi cần chuông, mà chuông nằm trên thanh trên (ẩn khi toàn màn hình): thoát toàn màn hình để chuông hiện (AC-LAY-06.21).
   const { openRequest } = useNotifyState();
@@ -110,11 +122,12 @@ function AppFrame() {
     // Từ 768px khung app cao đúng bằng màn hình, trang cuộn trong <main> chứ không ở cửa sổ: thanh trên đứng yên, bảng lấp phần còn lại (AC-LAY-06.8). Dưới 768px cuộn theo trang như cũ.
     <div className="flex min-h-screen md:h-dvh md:overflow-hidden">
       {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} counts={navCounts} />}
-      <div className="flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0">
+      {/* data-fullscreen: cờ cho biến thể group-data-[fullscreen]/app (đệm, khoảng cách gọn khi toàn màn hình, AC-LAY-06.23). */}
+      <div className="group/app flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0" data-fullscreen={fullscreen || undefined}>
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
-        {fullscreen && (
+        {fullscreen && exitClaims === 0 && (
           <div className="flex justify-end px-4 pt-3 lg:px-6">
             <button
               type="button"
@@ -173,16 +186,18 @@ function AppFrame() {
         </header>
         )}
 
-        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 md:min-h-0 md:overflow-y-auto lg:px-6 relative" data-app-scroll>
+        <main className="flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 md:min-h-0 md:overflow-y-auto lg:px-6 relative group-data-[fullscreen]/app:gap-2 group-data-[fullscreen]/app:py-2" data-app-scroll>
           {notice && (
             <p role="status" className={ALERT_OK}>
               {notice}
             </p>
           )}
           {/* key = đường dẫn: đổi màn thì dựng lại khối này và chạy hiệu ứng hiện dần (index.css). Giữ bố cục cột như <main> để các trang không đổi. */}
-          <div key={pathname} className="page-enter flex min-w-0 flex-1 flex-col gap-4">
+          <div key={pathname} className="page-enter flex min-w-0 flex-1 flex-col gap-4 group-data-[fullscreen]/app:gap-2">
             <FullscreenContext.Provider value={fullscreen}>
-              <Outlet />
+              <FullscreenExitContext.Provider value={fullscreenExit}>
+                <Outlet />
+              </FullscreenExitContext.Provider>
             </FullscreenContext.Provider>
           </div>
         </main>
