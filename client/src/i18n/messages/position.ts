@@ -40,6 +40,18 @@ export const vi = {
     exportError: 'Không xuất được file Excel',
     exported: (name: string) => `Đã tải ${name}`,
     levelStrip: { label: 'Lọc nhanh theo mức', blocked: 'Tồn bị khóa', blockedHint: 'Tổng kg đang khóa theo bộ lọc nhà máy, Category, Nhóm' },
+    /** AC-POS-01.69 → .70: ô nhịp chuẩn và hàng tổng. */
+    pace: {
+      label: (date: string) => `Nhịp chuẩn đến ${date}`,
+      hint: 'Ngày của ngày chốt ÷ số ngày trong tháng (BR-37). Ngưỡng % cao hơn nhịp quá 10 điểm được tô đỏ ▲',
+      above: 'Dùng nhanh hơn nhịp chuẩn',
+    },
+    summary: {
+      label: 'Hàng tổng',
+      rows: (n: string) => `Σ ${n} dòng`,
+      filtered: 'đang lọc',
+      all: 'tất cả',
+    },
     optionsError: 'Không tải được danh sách để lọc (nhà máy, nhóm nguyên liệu). Tải lại trang để thử lại.',
     datesError: 'Không tải được danh sách ngày chốt',
     loadError: 'Không tải được bảng vị thế',
@@ -410,6 +422,17 @@ export const en: typeof vi = {
     exportError: 'Could not export the Excel file',
     exported: (name: string) => `Downloaded ${name}`,
     levelStrip: { label: 'Quick filter by level', blocked: 'Blocked stock', blockedHint: 'Total blocked kg for the selected factory, category and group' },
+    pace: {
+      label: (date: string) => `Standard pace to ${date}`,
+      hint: 'Day of the snapshot ÷ days in the month (BR-37). Usage % more than 10 points above the pace is shown in red ▲',
+      above: 'Used faster than the standard pace',
+    },
+    summary: {
+      label: 'Totals row',
+      rows: (n: string) => `Σ ${n} ${n === '1' ? 'row' : 'rows'}`,
+      filtered: 'filtered',
+      all: 'all',
+    },
     optionsError: 'Could not load the filter lists (factories, material groups). Reload the page to try again.',
     datesError: 'Could not load the snapshot dates',
     loadError: 'Could not load the position table',

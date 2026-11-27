@@ -70,7 +70,7 @@ function compareValues(a: string | number, b: string | number): number {
   return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'vi');
 }
 
-/** Giá trị rỗng (DOI, ngày hết hàng của NO_DEMAND...) luôn xếp cuối, bất kể chiều sắp xếp. Cùng giá trị: mức, nhà máy, mã NL. */
+/** Giá trị rỗng (DOI, ngày hết hàng của NO_DEMAND...) luôn xếp cuối, bất kể chiều sắp xếp. Cùng giá trị: mức, nhà máy, mã NL (sắp theo nhà máy: mã NL, mức). */
 export function sortRows<T extends PositionRow>(rows: T[], column: PositionSortColumn, order: 'asc' | 'desc'): T[] {
   const dir = order === 'desc' ? -1 : 1;
   return [...rows].sort((x, y) => {
@@ -79,6 +79,8 @@ export function sortRows<T extends PositionRow>(rows: T[], column: PositionSortC
     if (a === null && b !== null) return 1;
     if (a !== null && b === null) return -1;
     const main = a === null || b === null ? 0 : compareValues(a, b) * dir;
+    // Sắp theo nhà máy (mặc định, AC-POS-01.71): cùng nhà máy thì theo mã NL, như đọc bảng Excel; cột khác: cùng giá trị thì mức nặng trước.
+    if (column === 'factoryCode') return main || x.materialCode.localeCompare(y.materialCode, 'vi') || levelRank(x.level) - levelRank(y.level);
     return (
       main ||
       levelRank(x.level) - levelRank(y.level) ||

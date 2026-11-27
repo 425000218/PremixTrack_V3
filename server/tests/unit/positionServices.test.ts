@@ -109,8 +109,10 @@ describe('AC-POS-01.2: lọc, tìm, sắp xếp, phân trang sau khi tính', () 
     expect(byName.items).toHaveLength(2);
   });
 
-  it('mặc định mức nặng trước (CRITICAL → NO_DEMAND); sắp xếp DOI tăng dần, mức không có DOI xếp cuối cả hai chiều', async () => {
-    const byLevel = (await list(repo(), { user: admin })).items.map((r) => r.level);
+  it('AC-POS-01.71: mặc định nhà máy rồi mã NL (chủ dự án duyệt 27/11/2026, trước là mức nặng trước); sắp theo mức thì CRITICAL → NO_DEMAND; sắp xếp DOI tăng dần, mức không có DOI xếp cuối cả hai chiều', async () => {
+    const byDefault = (await list(repo(), { user: admin })).items.map((r) => `${r.factoryCode}|${r.materialCode}`);
+    expect(byDefault).toEqual([...byDefault].sort((a, b) => a.localeCompare(b, 'vi')));
+    const byLevel = (await list(repo(), { user: admin, page: toPageRequest({ pageSize: 'all', sort: 'level', order: 'asc' }) })).items.map((r) => r.level);
     const rank = ['CRITICAL', 'WARNING', 'OVERSTOCK', 'BALANCED', 'NO_DEMAND'];
     expect(byLevel.map((l) => rank.indexOf(l))).toEqual(byLevel.map((l) => rank.indexOf(l)).sort((a, b) => a - b));
 

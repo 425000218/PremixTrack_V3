@@ -8,11 +8,13 @@ import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swa
 import { toPageRequest } from '../../../common/pagination/pagination.js';
 import { CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
-import { ExportPositionQueryDto, ListPositionQueryDto, PositionDetailQueryDto, PositionDetailView, PositionListRowView } from '../dto/position.dto.js';
+import { ExportPositionQueryDto, ListPositionQueryDto, PositionDetailQueryDto, PositionDetailView, PositionListRowView, PositionSummaryView } from '../dto/position.dto.js';
 import { ExportPositionService, XLSX_CONTENT_TYPE } from '../services/export-position.service.js';
 import { GetPositionDetailService, type PositionDetail } from '../services/get-position-detail.service.js';
 import { ListPositionService } from '../services/list-position.service.js';
 import { ListSnapshotDatesService } from '../services/list-snapshot-dates.service.js';
+import { SummarizePositionService } from '../services/summarize-position.service.js';
+import type { PositionSummary } from '../domain/positionSummary.js';
 import type { PositionRow } from '../services/position-row.js';
 
 @ApiTags('Vị thế tồn kho')
@@ -25,6 +27,7 @@ export class PositionController {
     @Inject(GetPositionDetailService) private readonly getDetail: GetPositionDetailService,
     @Inject(ListSnapshotDatesService) private readonly listDates: ListSnapshotDatesService,
     @Inject(ExportPositionService) private readonly exportPosition: ExportPositionService,
+    @Inject(SummarizePositionService) private readonly summarizePosition: SummarizePositionService,
   ) {}
 
   @Get()
@@ -83,6 +86,32 @@ export class PositionController {
     res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
     res.setHeader('Content-Length', String(file.content.length));
     res.status(HttpStatus.OK).send(file.content);
+  }
+
+  @Get('summary')
+  @RequirePermission('position.view')
+  @ApiOperation({
+    summary: 'Hàng tổng của bảng vị thế đang lọc (AC-POS-01.69 → .70)',
+    description:
+      'Quyền position.view. Cùng tham số lọc, tìm như GET /position (bỏ qua trang, sắp xếp); tính trên MỌI dòng khớp: tổng các cột kg, Ngưỡng % gộp và nhịp chuẩn (BR-37), DOI và ngày được bảo vệ gộp, mốc đặt hàng sớm nhất. FACTORY chỉ nhà máy được gán.',
+  })
+  @ApiEnvelope(200, 'Hàng tổng', PositionSummaryView)
+  @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền position.view, hoặc nhà máy ngoài phạm vi được giao', 'FORBIDDEN')
+  @ApiError(404, 'Ngày chốt chưa nạp (hoặc chưa nạp lần nào)', 'NOT_FOUND')
+  async summary(@CurrentUser() user: SessionUser, @Query() query: ListPositionQueryDto): Promise<ApiResult<PositionSummary & { snapshotDate: string }>> {
+    return ok(
+      await this.summarizePosition.execute({
+        user: toAuthUser(user),
+        page: toPageRequest(query),
+        snapshotDate: query.snapshotDate,
+        factoryId: query.factoryId,
+        category: query.category,
+        materialGroup: query.materialGroup,
+        level: query.level,
+        flag: query.flag,
+      }),
+    );
   }
 
   @Get('detail')

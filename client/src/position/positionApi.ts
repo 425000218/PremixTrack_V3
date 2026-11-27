@@ -81,6 +81,8 @@ export interface PositionRow {
   poLateAge: PoAge | null;
   dataWarnings: PositionFlag[];
   usageDeviation: UsageDeviation | null;
+  /** BR-37: Ngưỡng % so với nhịp ngày lịch; ABOVE (vượt nhịp quá 10 điểm) thì tô đỏ. Server tính, giao diện chỉ tô (G3). */
+  usagePaceStatus: UsagePaceStatus | null;
 }
 
 /** Dòng của GET /position: dòng vị thế + hai mốc dự phóng (BR-34a, Q-065). */
@@ -123,6 +125,38 @@ export interface PositionDetail {
     blocks: { blockId: number; blockedKg: number; reason: string | null; startDate: string; endDate: string | null }[];
     receiptsAfter: { receiptNumber: string; poNumber: string; inventoryDate: string; receivedKg: number }[];
   };
+}
+
+export type UsagePaceStatus = 'ABOVE' | 'ON_PACE' | 'BELOW';
+
+/** Hàng tổng của bảng (GET /position/summary, AC-POS-01.69 → .70): server tính trên mọi dòng khớp bộ lọc, ô tìm. */
+export interface PositionSummary {
+  snapshotDate: string;
+  rowCount: number;
+  sohKg: number;
+  blockedKg: number;
+  availableKg: number;
+  prevMonthUsageKg: number;
+  mtdUsageKg: number;
+  forecastMonthKg: number;
+  dailyKg: number;
+  actualDailyKg: number;
+  stdDailyKg: number;
+  inTransitKg: number;
+  delivery7dKg: number;
+  poPendingKg: number;
+  usagePct: number | null;
+  pacePct: number;
+  usagePaceStatus: UsagePaceStatus | null;
+  doi: number | null;
+  stockoutDate: string | null;
+  coverDoi: number | null;
+  earliestOrderByDate: string | null;
+  earliestNeedByDate: string | null;
+}
+
+export async function getPositionSummary(queryString: string, signal?: AbortSignal): Promise<PositionSummary> {
+  return (await apiGet<PositionSummary>(`/position/summary?${queryString}`, signal)).data;
 }
 
 export function listPosition(queryString: string, signal?: AbortSignal): Promise<ApiSuccess<PositionListRow[]>> {

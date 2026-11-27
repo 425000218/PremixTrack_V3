@@ -5,6 +5,7 @@ import { actualUsage } from '../domain/actualUsage.js';
 import { calculatePosition, type DataWarning, type PositionResult, type SupplyAtC } from '../domain/calculatePosition.js';
 import { pickDemandOverride } from '../domain/demandOverride.js';
 import { isReorderNeeded, isUnusedStock, usageDeviation, type UsageDeviation } from '../domain/stockFlags.js';
+import { usageVsForecast, type UsagePaceStatus } from '../domain/usageVsForecast.js';
 import type { DemandOverrideRecord, PositionPairData, PositionSnapshot } from '../ports.js';
 
 export interface PositionRow extends PositionResult {
@@ -18,6 +19,8 @@ export interface PositionRow extends PositionResult {
   materialGroup: string;
   /** BR-51: chiều và % lệch khi có cờ USAGE_DEVIATION; null khi không có cờ. */
   usageDeviation: UsageDeviation | null;
+  /** BR-37: Ngưỡng % so với nhịp ngày lịch của C (ABOVE = dùng nhanh hơn dự báo quá 10 điểm); null khi không có Ngưỡng %. Chỉ hiển thị. */
+  usagePaceStatus: UsagePaceStatus | null;
 }
 
 const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
@@ -87,6 +90,7 @@ export function buildPosition(snapshotDate: string, today: string, context: Posi
       ...result,
       dataWarnings: [...result.dataWarnings, ...extra],
       usageDeviation: deviation,
+      usagePaceStatus: usageVsForecast(result.mtdUsageKg, result.demandMonthKg, snapshotDate).status,
     },
   };
 }
