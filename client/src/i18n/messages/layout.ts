@@ -46,8 +46,8 @@ export const vi = {
     exit: 'Thoát toàn màn hình (Esc)',
   },
   collapse: {
-    hide: (title: string) => `Thu gọn khối ${title}`,
-    show: (title: string) => `Mở rộng khối ${title}`,
+    foldBlock: (title: string) => `Thu gọn khối ${title}`,
+    unfoldBlock: (title: string) => `Mở rộng khối ${title}`,
   },
   freshness: {
     chip: (date: string) => `Chốt: ${date}`,
@@ -144,8 +144,8 @@ export const en: typeof vi = {
     exit: 'Exit full screen (Esc)',
   },
   collapse: {
-    hide: (title: string) => `Collapse ${title}`,
-    show: (title: string) => `Expand ${title}`,
+    foldBlock: (title: string) => `Collapse ${title}`,
+    unfoldBlock: (title: string) => `Expand ${title}`,
   },
   freshness: {
     chip: (date: string) => `Cutoff: ${date}`,

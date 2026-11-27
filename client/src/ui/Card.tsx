@@ -73,7 +73,7 @@ export function Card({
 
 function CollapseButton({ open, title, controls, onClick }: { open: boolean; title: string; controls: string; onClick: () => void }) {
   const { t } = useI18n();
-  const label = open ? t.layout.collapse.hide(title) : t.layout.collapse.show(title);
+  const label = open ? t.layout.collapse.foldBlock(title) : t.layout.collapse.unfoldBlock(title);
   return (
     <button
       type="button"
