@@ -1225,3 +1225,12 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (26/11/2026, giữ nguyên 
 |---|---|---|---|---|
 | RPT4 | R4 Biến động dự báo làm lại theo sheet PV_COMPARE (chủ dự án duyệt bản xem thử 25/11): so các lần nạp Forecast xuyên tháng (BR-79 sửa, Q-131), chọn tay ngày nạp (mặc định 6 gần nhất), so sánh hai bản chọn được (mặc định cuối và kế cuối), %, chênh kg, chip "Mới", hàng "Tổng đang lọc", đường biến động có chú thích từng chấm; cột ngày cũ → mới; tab đầu của Báo cáo; bỏ biểu đồ theo nhà máy và nhãn "đang dùng"; cột ngày là cột động, không lưu thứ tự (#225) | `DONE` (2 SP chạy 25/11, chủ dự án duyệt; `test:db` 408 PASS; production `87f39b8` bằng Admin User: tổng 840.970 so 922.003, −8,8%, cột 02/10 → 06/11 dù trình duyệt còn thứ tự cũ đã lưu; chưa đo chế độ tối) | #223 → #225 | L32 |
 | UI17 | Tiêu đề cột hết nháy: bỏ JS dời `<th>` theo sự kiện scroll (#210), tiêu đề `sticky` CSS trong khung bảng cuộn hai chiều; từ 768 px bảng lấp phần màn hình còn lại, phân trang ở đáy, một thanh cuộn dọc; dưới 768 px cuộn theo trang (sửa AC-LAY-06.7 → .12); chỉ client | `DONE` (CI xanh; điều phối đo 11 trang ở 1900×950, 1536×870, 375 px trên CSDL thật: tiêu đề đứng yên, cột ghim đúng, không cuộn chồng; production `ba76d0d`: Vị thế cuộn bảng 600 px tiêu đề giữ 295 px; Bảng điều khiển dư 8 px cuộn; toàn màn hình mới thử ở Tài khoản; chưa đo chế độ tối) | #226 | L32 |
+
+## L35. 27/11/2026: thu gọn khối ở 3 tab Báo cáo (PR #242), deploy `c66cc81`
+
+- Chủ dự án muốn có thêm chỗ cho dữ liệu khi toàn màn hình, chọn làm cả nhóm Báo cáo (ngày đóng băng code). Điều phối tự làm trên `feat/ui-thu-gon-bao-cao`.
+- `ui/Card` thêm `collapsible`, `summary`, `open`, `onOpenChange`: thân chỉ ẩn bằng `hidden` nên bộ lọc, biểu đồ giữ trạng thái. `AppLayout` đưa trạng thái toàn màn hình xuống trang qua `FullscreenContext`; `useCollapsibleOpen` đóng khi vào, mở khi thoát. Lịch nhập điều khiển từ ngoài để ẩn cả ô PO còn lại và về lưới 1 cột.
+- CI lần 1 đỏ: khóa i18n `hide`/`show` mới trùng khóa thanh bên, test AC-LAY-01.6 đếm theo tên khóa; đổi thành `foldBlock`/`unfoldBlock`, giữ nguyên test.
+- Chèn test bằng script lại làm mất dấu gạch chéo ngược trong regex (`s*`, `Cards+`); phát hiện khi đọc lại, sửa bằng Edit trước khi chạy test.
+- Còn lại: ở Theo dõi PO bộ lọc nhà máy dùng chung nằm trong khối Tóm tắt; khối gọn thì phải mở lại để đổi.
+- Deploy `c66cc81` (46009521090). Production bằng Admin User: Biến động dự báo 191 → 54 px ("6 lần nạp · So sánh 06/11 với 30/10"), Theo dõi PO 543 + 468 → 54 + 54 px, Lịch nhập 419 → 54 px và ô PO còn lại ẩn; Esc mở lại đủ.
