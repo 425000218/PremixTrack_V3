@@ -89,8 +89,8 @@ describe('AC-POS-01.2: lọc, tìm, sắp xếp, phân trang sau khi tính', () 
   const codes = (rows: { factoryCode: string; materialCode: string }[]) => rows.map((r) => `${r.factoryCode}/${r.materialCode}`);
 
   it('lọc theo mức: chỉ CRITICAL (4 cặp), chỉ NO_DEMAND (1 cặp)', async () => {
-    expect((await list(repo(), { user: admin, level: 'CRITICAL' })).items).toHaveLength(4);
-    expect(codes((await list(repo(), { user: admin, level: 'NO_DEMAND' })).items)).toEqual(['BD/3800208']);
+    expect((await list(repo(), { user: admin, level: ['CRITICAL'] })).items).toHaveLength(4);
+    expect(codes((await list(repo(), { user: admin, level: ['NO_DEMAND'] })).items)).toEqual(['BD/3800208']);
   });
 
   it('lọc theo nhà máy, Category, Nhóm, cờ', async () => {
@@ -129,7 +129,7 @@ describe('AC-POS-01.2: lọc, tìm, sắp xếp, phân trang sau khi tính', () 
     const page2 = await list(repo(), { user: admin, page: toPageRequest({ pageSize: '10', page: 1 }) });
     expect(page2.items).toHaveLength(10);
     expect(page2.meta).toEqual({ page: 1, pageSize: 10, totalItems: 10, totalPages: 1 });
-    const filtered = await list(repo(), { user: admin, level: 'CRITICAL', page: toPageRequest({ pageSize: '10' }) });
+    const filtered = await list(repo(), { user: admin, level: ['CRITICAL'], page: toPageRequest({ pageSize: '10' }) });
     expect(filtered.meta.totalItems).toBe(4);
   });
 });

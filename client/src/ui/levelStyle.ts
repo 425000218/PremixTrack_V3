@@ -25,9 +25,18 @@ export const LEVEL_ICON: Record<Level, readonly string[]> = {
   NO_DEMAND: ['CircleMinus'],
 };
 
-/** Bấm thẻ mức (LevelStrip): bấm mức đang chọn thì bỏ lọc (''), bấm mức khác thì chọn mức đó. Hàm thuần để test không cần React. */
-export function toggleLevel(current: string, level: Level): string {
-  return current === level ? '' : level;
+/**
+ * Bấm thẻ mức (LevelStrip, AC-POS-01.72): mức chưa chọn thì thêm vào lựa chọn, đang chọn thì bỏ. Kết quả luôn theo thứ tự LEVELS, nên cùng một
+ * lựa chọn cho cùng một URL bất kể thứ tự bấm. Hàm thuần để test không cần React.
+ */
+export function toggleLevel(current: readonly Level[], level: Level): Level[] {
+  return LEVELS.filter((l) => (l === level ? !current.includes(l) : current.includes(l)));
+}
+
+/** Chuỗi mức trên URL ("CRITICAL,WARNING") → danh sách mức theo thứ tự LEVELS, không trùng; giá trị lạ bị bỏ (server vẫn kiểm lại). */
+export function parseLevels(value: string | null | undefined): Level[] {
+  const wanted = (value ?? '').split(',').map((s) => s.trim());
+  return LEVELS.filter((l) => wanted.includes(l));
 }
 
 /**

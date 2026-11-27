@@ -252,19 +252,36 @@ export function MtdCell({ mtdKg, activeDays }: { mtdKg: number | null; activeDay
  * Tiêu hao/ngày (AC-POS-01.43): số chính là `dailyKg`; dòng phụ "Thực tế … · Kế hoạch …" in đậm số đang được dùng (số bằng `dailyKg`,
  * không tự so sánh để chọn: `boldDailySource`). Tooltip nhắc quy tắc BR-08.
  */
-export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg }: { dailyKg: number; actualDailyKg: number; stdDailyKg: number | null }) {
+export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg, wrapSub = false }: { dailyKg: number; actualDailyKg: number; stdDailyKg: number | null; /** Chỉ hàng tổng (AC-POS-01.74): cho "TT …" và "KH …" xuống hai dòng khi bảng chật; dòng dữ liệu giữ một dòng (AC-POS-01.59). */ wrapSub?: boolean }) {
   const { t, kg } = useDisplay();
   const c = t.position.page.col;
   const bold = boldDailySource(dailyKg, actualDailyKg, stdDailyKg);
   const num = (text: string, on: boolean) => (on ? <strong className="font-semibold text-fg">{text}</strong> : <>{text}</>);
+  const actual = (
+    <>
+      <abbr title={c.dailyActual} className="no-underline">{c.dailyActualShort}</abbr> {num(kg(actualDailyKg), bold === 'actual')}
+    </>
+  );
+  const plan = (
+    <>
+      <abbr title={c.dailyPlan} className="no-underline">{c.dailyPlanShort}</abbr> {num(kg(stdDailyKg), bold === 'plan')}
+    </>
+  );
   return (
     <TwoLine
       main={kg(dailyKg)}
       title={c.dailyHint}
       sub={
-        <>
-          <abbr title={c.dailyActual} className="no-underline">{c.dailyActualShort}</abbr> {num(kg(actualDailyKg), bold === 'actual')} · <abbr title={c.dailyPlan} className="no-underline">{c.dailyPlanShort}</abbr> {num(kg(stdDailyKg), bold === 'plan')}
-        </>
+        wrapSub ? (
+          <span className="flex flex-wrap justify-end gap-x-2">
+            <span className="whitespace-nowrap">{actual}</span>
+            <span className="whitespace-nowrap">{plan}</span>
+          </span>
+        ) : (
+          <>
+            {actual} · {plan}
+          </>
+        )
       }
     />
   );

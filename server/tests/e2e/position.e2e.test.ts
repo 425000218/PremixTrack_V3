@@ -48,6 +48,8 @@ const USERNAME: Record<Who, string> = {
 };
 
 let app: INestApplication;
+/** Dữ liệu thô của repository giả: ca "Có tồn khóa" thêm lệnh khóa tạm vào đây. */
+const repoPairs = fixturePairs();
 const tok = {} as Record<Who, string>;
 const http = () => request(app.getHttpServer());
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -72,7 +74,7 @@ beforeAll(async () => {
   auth.users.set(ID.noPosition, { ...base, user: { ...base.user, role: 'NO_POSITION', roleName: 'Không có vị thế', permissions: ['dashboard.view'] } });
 
   const assigned = (userId: number) => auth.users.get(userId)?.user.factoryIds ?? [];
-  const positions = new FakePositionRepository(undefined, undefined, assigned);
+  const positions = new FakePositionRepository(undefined, repoPairs, assigned);
 
   @Module({
     imports: [AppConfigModule, CommonModule, DatabaseModule],
@@ -193,6 +195,77 @@ describe('GET /position (US-POS-01)', () => {
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
     },
   );
+
+  const rowsOf = async (query: string) => (await http().get(`/api/v1/position?pageSize=all${query}`).set(bearer(tok.admin)).expect(200)).body.data as (Row & { blockedKg: number })[];
+  const idsOf = (rows: Row[]) => rows.map((r) => `${r.factoryCode}/${r.materialCode}`);
+
+  it('AC-POS-01.72: level=A,B trả cặp thuộc một trong hai mức (= hợp của từng mức); giá trị đơn vẫn chạy; tham số lặp cũng được', async () => {
+    const all = await rowsOf('');
+    const both = await rowsOf('&level=CRITICAL,WARNING');
+    expect(idsOf(both)).toEqual(idsOf(all.filter((r) => r.level === 'CRITICAL' || r.level === 'WARNING')));
+    expect(both).toHaveLength((await rowsOf('&level=CRITICAL')).length + (await rowsOf('&level=WARNING')).length);
+    expect((await rowsOf('&level=CRITICAL')).length).toBe(4);
+    expect(idsOf(await rowsOf('&level=CRITICAL&level=WARNING'))).toEqual(idsOf(both));
+    expect(idsOf(await rowsOf('&level=CRITICAL%2C%20WARNING')), 'có khoảng trắng sau dấu phẩy').toEqual(idsOf(both));
+  });
+
+  it.each(['level=CRITICAL,XANH', 'level=', 'level=,', 'level=critical', 'blocked=1', 'blocked=co', 'blocked=', 'blocked=true&blocked=false'])(
+    'AC-POS-01.72, AC-POS-01.73: giá trị lạ → 400 ở danh sách, hàng tổng, Excel: %s',
+    async (q) => {
+      for (const route of ['', '/summary', '/export']) {
+        const res = await http().get(`/api/v1/position${route}?${q}`).set(bearer(tok.admin)).expect(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      }
+    },
+  );
+
+  /** Thêm lệnh khóa 1 kg cho vài cặp của repository giả rồi trả lại như cũ (fixture đáp án không có lượng khóa). */
+  const withBlocks = async (keys: string[], run: () => Promise<void>) => {
+    const targets = repoPairs.filter((p) => keys.includes(`${p.factoryCode}/${p.materialCode}`));
+    expect(targets).toHaveLength(keys.length);
+    const before = targets.map((p) => p.blocks);
+    targets.forEach((p, i) => (p.blocks = [{ blockId: 9000 + i, blockedKg: 1, reason: 'Chờ kiểm nghiệm', startDate: '2026-10-01', endDate: null }]));
+    try {
+      await run();
+    } finally {
+      targets.forEach((p, i) => (p.blocks = before[i]));
+    }
+  };
+
+  it('AC-POS-01.73: blocked=true chỉ trả cặp blockedKg > 0, cộng dồn với level; blocked=false không lọc', async () => {
+    expect(await rowsOf('&blocked=true'), 'fixture chưa khóa gì').toEqual([]);
+    await withBlocks(['BD2/3300801', 'HG/3400225'], async () => {
+      const blocked = await rowsOf('&blocked=true');
+      expect(idsOf(blocked).sort()).toEqual(['BD2/3300801', 'HG/3400225']);
+      expect(blocked.every((r) => r.blockedKg > 0)).toBe(true);
+      expect(idsOf(await rowsOf('&blocked=true&level=CRITICAL'))).toEqual(['BD2/3300801']);
+      expect(await rowsOf('&blocked=false')).toHaveLength(10);
+    });
+  });
+
+  it('AC-POS-01.72, AC-POS-01.73: hàng tổng và file Excel cùng tập dòng với danh sách khi lọc nhiều mức và có tồn khóa', async () => {
+    await withBlocks(['BD2/3300801', 'HG/3400225', 'BD/3400701'], async () => {
+      const q = 'level=CRITICAL,WARNING&blocked=true';
+      const list = await rowsOf(`&${q}`);
+      expect(idsOf(list).sort()).toEqual(['BD2/3300801', 'HG/3400225']);
+      const sum = (await http().get(`/api/v1/position/summary?${q}`).set(bearer(tok.admin)).expect(200)).body.data as { rowCount: number; blockedKg: number; availableKg: number };
+      expect([sum.rowCount, sum.blockedKg]).toEqual([2, 2]);
+      expect(sum.availableKg).toBeCloseTo(list.reduce((t, r) => t + r.availableKg, 0), 2);
+      const file = await http()
+        .get(`/api/v1/position/export?${q}&columns=factoryCode,materialCode`)
+        .set(bearer(tok.admin))
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const wb = XLSX.read(file.body as Buffer, { type: 'buffer' });
+      const table = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: false });
+      expect(table.slice(2).map((r) => `${r[0]}/${r[1]}`)).toEqual(idsOf(list));
+    });
+  });
 
   it('AC-POS-01.1: ngày chốt chưa nạp → 404; ngày đã nạp → 200', async () => {
     const miss = await http().get('/api/v1/position?snapshotDate=2026-09-01').set(bearer(tok.admin)).expect(404);

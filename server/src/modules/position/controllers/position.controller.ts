@@ -17,6 +17,17 @@ import { SummarizePositionService } from '../services/summarize-position.service
 import type { PositionSummary } from '../domain/positionSummary.js';
 import type { PositionRow } from '../services/position-row.js';
 
+/** Ngày chốt và bộ lọc chung của danh sách, hàng tổng, file Excel: khai một chỗ để ba route luôn cùng tập dòng. */
+const filtersOf = ({ snapshotDate, factoryId, category, materialGroup, level, flag, blocked }: ListPositionQueryDto) => ({
+  snapshotDate,
+  factoryId,
+  category,
+  materialGroup,
+  level,
+  flag,
+  blocked,
+});
+
 @ApiTags('Vị thế tồn kho')
 @ApiBearerAuth()
 @ApiError(401, 'Chưa đăng nhập hoặc phiên không còn hiệu lực', 'UNAUTHORIZED')
@@ -35,7 +46,7 @@ export class PositionController {
   @ApiOperation({
     summary: 'Bảng vị thế: mỗi cặp (nhà máy, NL) đang theo dõi một dòng',
     description:
-      'Quyền position.view. Ngày chốt mặc định là ngày mới nhất đã nạp. Mọi đại lượng tính một lần ở domain (DOI, mức, ngày hết hàng); lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã và tên NL; sắp xếp; phân trang (all / 50 / 20 / 10) làm SAU khi tính. FACTORY chỉ thấy nhà máy được gán.',
+      'Quyền position.view. Ngày chốt mặc định là ngày mới nhất đã nạp. Mọi đại lượng tính một lần ở domain (DOI, mức, ngày hết hàng); lọc nhà máy, Category, Nhóm, mức (một hoặc nhiều), cờ, có tồn khóa; tìm mã và tên NL; sắp xếp; phân trang (all / 50 / 20 / 10) làm SAU khi tính. FACTORY chỉ thấy nhà máy được gán.',
   })
   @ApiListEnvelope(200, 'Dòng vị thế của trang + meta phân trang', PositionListRowView)
   @ApiError(400, 'Tham số không hợp lệ', 'VALIDATION_ERROR')
@@ -45,12 +56,7 @@ export class PositionController {
     const { items, meta } = await this.listPosition.execute({
       user: toAuthUser(user),
       page: toPageRequest(query),
-      snapshotDate: query.snapshotDate,
-      factoryId: query.factoryId,
-      category: query.category,
-      materialGroup: query.materialGroup,
-      level: query.level,
-      flag: query.flag,
+      ...filtersOf(query),
     });
     return paginated(items, meta);
   }
@@ -70,12 +76,7 @@ export class PositionController {
   async export(@CurrentUser() user: SessionUser, @Query() query: ExportPositionQueryDto, @Res() res: Response): Promise<void> {
     const file = await this.exportPosition.execute({
       user: toAuthUser(user),
-      snapshotDate: query.snapshotDate,
-      factoryId: query.factoryId,
-      category: query.category,
-      materialGroup: query.materialGroup,
-      level: query.level,
-      flag: query.flag,
+      ...filtersOf(query),
       search: query.search?.trim() || undefined,
       sort: query.sort,
       order: query.sort ? (query.order ?? 'asc') : 'asc',
@@ -104,12 +105,7 @@ export class PositionController {
       await this.summarizePosition.execute({
         user: toAuthUser(user),
         page: toPageRequest(query),
-        snapshotDate: query.snapshotDate,
-        factoryId: query.factoryId,
-        category: query.category,
-        materialGroup: query.materialGroup,
-        level: query.level,
-        flag: query.flag,
+        ...filtersOf(query),
       }),
     );
   }
