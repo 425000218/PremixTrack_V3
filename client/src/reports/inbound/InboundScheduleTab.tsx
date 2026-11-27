@@ -10,6 +10,7 @@ import { can } from '../../auth/authApi';
 import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../../catalog/catalogApi';
 import { weekLinkPath } from '../../delivery-plans/weekLink';
 import { useI18n } from '../../i18n';
+import { useCollapsibleOpen } from '../../layout/fullscreenContext';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../../ui/DataTable';
@@ -50,6 +51,7 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
   const canOpenPlan = can(user, 'delivery-plan.view');
 
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, pageSize: '50' });
+  const [chartOpen, setChartOpen] = useCollapsibleOpen();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -242,8 +244,17 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
 
       {report && (
         <>
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_16rem]">
-            <Card title={tr.chartTitle} band bodyClassName="p-4" busy={loading}>
+          <div className={`grid gap-3 ${chartOpen ? 'md:grid-cols-[minmax(0,1fr)_16rem]' : ''}`}>
+            <Card
+              collapsible
+              open={chartOpen}
+              onOpenChange={setChartOpen}
+              summary={tr.collapsed(fmt.kg(report.poRemainingKg), date(report.range.from), date(report.range.to))}
+              title={tr.chartTitle}
+              band
+              bodyClassName="p-4"
+              busy={loading}
+            >
               {hasChartData(chart) && chart ? (
                 <StackedBarChart title={tr.chartTitle} chart={chart} range={report.range} />
               ) : (
@@ -251,7 +262,8 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
               )}
               <p className="mt-2 text-xs text-fg-muted">{report.snapshotDate ? tr.note(date(report.snapshotDate)) : tr.noteNoSnapshot}</p>
             </Card>
-            <div className="flex flex-col gap-2">
+            {/* Thu gọn biểu đồ thì ẩn luôn ô PO còn lại bên cạnh; số kg đã nằm trong dòng tóm tắt (AC-ALL-06.34). */}
+            <div className="flex flex-col gap-2" hidden={!chartOpen}>
               <div className="flex items-center gap-3 rounded-card border border-line bg-surface-raised p-4 shadow-card">
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-tint text-primary">
                   <Boxes aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-5" />

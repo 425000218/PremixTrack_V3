@@ -17,6 +17,9 @@ export const vi = {
   detailTitle: 'Chi tiết PO còn lại',
   chartTitle: 'PO còn lại qua các ngày chốt theo nhà cung cấp',
   chartEmpty: 'Không có bản PO Pending trong khoảng xu hướng',
+  /** Dòng tóm tắt khi khối thu gọn (AC-ALL-06.34). */
+  summaryCollapsed: (n: string) => `${n} nhà cung cấp`,
+  chartCollapsed: (from: string, to: string) => `${from} – ${to}`,
   summaryCol: {
     supplier: 'Nhà cung cấp',
     supplierName: 'Tên NCC',
@@ -73,6 +76,8 @@ export const en: typeof vi = {
   detailTitle: 'Open PO lines',
   chartTitle: 'Remaining PO quantity by supplier across snapshot dates',
   chartEmpty: 'No PO Pending snapshots in the trend range',
+  summaryCollapsed: (n: string) => `${n} ${n === '1' ? 'supplier' : 'suppliers'}`,
+  chartCollapsed: (from: string, to: string) => `${from} – ${to}`,
   summaryCol: {
     supplier: 'Supplier',
     supplierName: 'Supplier name',

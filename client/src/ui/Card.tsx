@@ -1,7 +1,13 @@
 // Thẻ/khối phẳng (US-ALL-06, M3): viền `line`, không bóng. Tiêu đề dùng SectionTitle; `band` tô dải nền xanh nhạt (5%) cho phần đầu để phân khối.
-import type { ReactNode } from 'react';
+// `collapsible` (AC-ALL-06.34): nút ▾ cạnh tiêu đề thu gọn thân thẻ, khi thu gọn tiêu đề kèm dòng `summary` (vd. "So sánh 06/11 với 30/10") để vẫn biết
+// khối đang đặt gì; mặc định mở, tự thu gọn khi vào toàn màn hình (useCollapsibleOpen) để bảng bên dưới có thêm chỗ. Thân thẻ chỉ ẩn (hidden), không tháo,
+// nên trạng thái bên trong (biểu đồ, bảng) giữ nguyên khi mở lại.
+import { useId, type ReactNode } from 'react';
+import { useI18n } from '../i18n';
 import { SectionTitle } from '../layout/SectionTitle';
-import { CARD } from './styles';
+import { useCollapsibleOpen } from '../layout/fullscreenContext';
+import { Icon } from '../layout/navIcons';
+import { CARD, FOCUS_RING } from './styles';
 
 export function Card({
   title,
@@ -12,10 +18,14 @@ export function Card({
   bodyClassName = 'p-5',
   busy,
   compact = false,
+  collapsible = false,
+  summary,
+  open: openProp,
+  onOpenChange,
   children,
 }: {
   title?: ReactNode;
-  /** Nút/điều khiển đặt bên phải tiêu đề. */
+  /** Nút/điều khiển đặt bên phải tiêu đề (ẩn khi thẻ đang thu gọn). */
   actions?: ReactNode;
   band?: boolean;
   headingAs?: 'h1' | 'h2' | 'h3';
@@ -25,17 +35,56 @@ export function Card({
   busy?: boolean;
   /** Đệm tiêu đề gọn (khung trượt, AC-POS-01.29); đệm thân do `bodyClassName` quyết định. */
   compact?: boolean;
+  /** Cho thu gọn thân thẻ (AC-ALL-06.34). */
+  collapsible?: boolean;
+  /** Dòng tóm tắt hiện cạnh tiêu đề khi thẻ đang thu gọn. */
+  summary?: ReactNode;
+  /** Điều khiển từ ngoài (trang cần biết thẻ đang mở, vd. ẩn ô số liệu bên cạnh); bỏ trống thì thẻ tự giữ trạng thái. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
+  const [ownOpen, setOwnOpen] = useCollapsibleOpen();
+  const open = !collapsible || (openProp ?? ownOpen);
+  const bodyId = useId();
+  const toggle = () => {
+    const next = !open;
+    if (onOpenChange) onOpenChange(next);
+    else setOwnOpen(next);
+  };
   return (
     <section className={`${CARD} ${className}`} aria-busy={busy || undefined}>
-      {(title || actions) && (
-        <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t-card ${compact ? 'px-3 py-1.5' : 'px-5 py-3'} ${band ? 'border-b border-line bg-primary-soft' : 'pb-0'}`}>
-          {title ? <SectionTitle as={headingAs}>{title}</SectionTitle> : <span />}
-          {actions}
+      {(title || actions || collapsible) && (
+        <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t-card ${compact ? 'px-3 py-1.5' : 'px-5 py-3'} ${band ? `border-line bg-primary-soft ${open ? 'border-b' : 'rounded-b-card'}` : open ? 'pb-0' : ''}`}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {collapsible && <CollapseButton open={open} title={typeof title === 'string' ? title : ''} controls={bodyId} onClick={toggle} />}
+            {title ? <SectionTitle as={headingAs}>{title}</SectionTitle> : <span />}
+            {!open && summary && <span className="min-w-0 text-xs text-fg-muted" data-card-summary>{summary}</span>}
+          </div>
+          {open && actions}
         </div>
       )}
-      <div className={bodyClassName}>{children}</div>
+      <div id={bodyId} className={bodyClassName} hidden={!open}>
+        {children}
+      </div>
     </section>
+  );
+}
+
+function CollapseButton({ open, title, controls, onClick }: { open: boolean; title: string; controls: string; onClick: () => void }) {
+  const { t } = useI18n();
+  const label = open ? t.layout.collapse.foldBlock(title) : t.layout.collapse.unfoldBlock(title);
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-fg hover:bg-primary-tint hover:text-primary max-md:size-10 ${FOCUS_RING}`}
+    >
+      <Icon name="chevronDown" className={`size-4 transition-transform ${open ? '' : '-rotate-90'}`} />
+    </button>
   );
 }

@@ -310,7 +310,11 @@ export function ForecastChangesTab() {
       )}
 
       {versions.length > 0 && (
-        <Card title={m.versions.title} bodyClassName="flex flex-col gap-3 p-4" actions={<span className="flex gap-2"><Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button><Button size="sm" onClick={allVersions}>{m.versions.all}</Button></span>}>
+        <Card
+          collapsible
+          summary={m.versions.collapsed(fmt.int(selected.length), data?.compare ? m.compare.columnHint(dateLabel(data.compare.newVersion), dateLabel(data.compare.oldVersion)) : '')}
+          title={m.versions.title}
+          bodyClassName="flex flex-col gap-3 p-4" actions={<span className="flex gap-2"><Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button><Button size="sm" onClick={allVersions}>{m.versions.all}</Button></span>}>
           <div role="group" aria-label={m.versions.groupLabel} className="flex flex-wrap gap-1.5">
             {versionsOldFirst.map((v) => {
               const on = selected.includes(v.versionDate);

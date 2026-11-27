@@ -11,6 +11,8 @@ export const vi = {
     /** Mô tả đầy đủ có năm (tooltip): "Dự báo tháng 11/2026". */
     monthTitle: (month: string) => `Dự báo tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`,
     groupLabel: 'Chọn các lần nạp Forecast để hiển thị',
+    /** Dòng tóm tắt khi khối thu gọn (AC-ALL-06.34). */
+    collapsed: (n: string, compare: string) => (compare ? `${n} lần nạp · So sánh ${compare}` : `${n} lần nạp`),
   },
   compare: {
     title: 'So sánh',
@@ -71,6 +73,7 @@ export const en: typeof vi = {
     monthTag: (month: string) => `forecast M${Number(month.slice(5, 7))}`,
     monthTitle: (month: string) => `Forecast for ${month.slice(5, 7)}/${month.slice(0, 4)}`,
     groupLabel: 'Choose the Forecast imports to show',
+    collapsed: (n: string, compare: string) => (compare ? `${n} imports · Compare ${compare}` : `${n} imports`),
   },
   compare: {
     title: 'Compare',
