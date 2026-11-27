@@ -6,7 +6,7 @@ import { Lock, PackageCheck } from 'lucide-react';
 import { LevelBadge } from '../ui/LevelBadge';
 import { LEVEL_BADGE, LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
-import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation } from './positionApi';
+import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation, type UsagePaceStatus } from './positionApi';
 
 /** Màu khối theo mức (ô tổng quan, bản đồ nhiệt, chú giải): dùng chung bảng màu ba màu thương hiệu + xám của ui/levelStyle (AC-ALL-06.10). */
 export const LEVEL_CLASS: Record<AlertLevel, string> = LEVEL_SURFACE;
@@ -194,15 +194,39 @@ export function MaterialCell({ code, name, factory, factoryLabel }: { code: Reac
  * Ô "Dự báo tháng": số kg do server trả; chú thích nguồn nhỏ bên dưới khi dự báo lấy từ file chốt do người dùng chọn, và tooltip
  * "Dự báo theo file ngày … (mặc định / đã chọn)" (BR-55, AC-POS-01.20). Giao diện không tự chọn file hay tính lại.
  */
-export function ForecastCell({ kg, source, versionDate, progress }: { kg: string; source: 'DEFAULT' | 'SELECTED' | null; versionDate: string | null; progress?: string }) {
+export function ForecastCell({
+  kg,
+  source,
+  versionDate,
+  progress,
+  paceStatus = null,
+}: {
+  kg: string;
+  source: 'DEFAULT' | 'SELECTED' | null;
+  versionDate: string | null;
+  progress?: string;
+  /** AC-POS-01.69: trạng thái nhịp do server trả (BR-37); chỉ ABOVE (vượt nhịp quá 10 điểm) tô đỏ kèm ▲, còn lại màu thường. */
+  paceStatus?: UsagePaceStatus | null;
+}) {
   const { t, date } = useDisplay();
   const text = source === null || versionDate === null ? undefined : t.position.detail.usage.forecastSource[source](date(versionDate));
   if (text === undefined && progress === undefined) return <>{kg}</>;
+  const above = paceStatus === 'ABOVE';
   return (
     <div className="flex flex-col items-end leading-tight" title={text}>
       <span>{kg}</span>
       {/* AC-POS-01.51: dòng phụ "Ngưỡng 78.3%" (usageProgressPct do API trả, "—" khi không có). */}
-      {progress !== undefined && <span className="text-xs text-fg-muted">{progress}</span>}
+      {progress !== undefined && (
+        <span data-pace={paceStatus ?? undefined} className={`text-xs ${above ? 'font-semibold text-mc-critical-fg' : 'text-fg-muted'}`}>
+          {above && (
+            <>
+              <span aria-hidden="true">▲ </span>
+              <span className="sr-only">{t.position.page.pace.above}: </span>
+            </>
+          )}
+          {progress}
+        </span>
+      )}
       {source === 'SELECTED' && <span className="text-xs text-fg-muted">{t.position.page.col.forecastSelectedTag}</span>}
     </div>
   );

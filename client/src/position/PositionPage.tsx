@@ -24,7 +24,7 @@ import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
-import { exportColumnsOf, exportPosition, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow } from './positionApi';
+import { exportColumnsOf, exportPosition, getPositionSummary, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
 import { snapshotMonths, levelStripeClass } from './positionColumns';
 import { DailyCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, useDisplay } from './positionUi';
 
@@ -66,7 +66,8 @@ export function PositionPage() {
   const [dates, setDates] = useState<string[] | null>(null);
   const [optionsError, setOptionsError] = useState(false); // RS-14
   const [datesError, setDatesError] = useState<Failure | null>(null);
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'level' });
+  // Mặc định sắp theo nhà máy, cùng nhà máy theo mã NL (AC-POS-01.71, chủ dự án duyệt 27/11/2026; trước đó: mức nặng trước).
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'factoryCode' });
   const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params));
   const [factories, setFactories] = useState<Factory[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -149,6 +150,21 @@ export function PositionPage() {
     return () => controller.abort();
   }, [summaryQuery, hasData, canSummary, reloadKey]);
 
+  // Hàng tổng (AC-POS-01.70): GET /position/summary cùng bộ lọc và ô tìm của bảng, tính trên MỌI dòng khớp ở server (G3); đổi trang,
+  // sắp xếp không tải lại. Lỗi thì hàng tổng hiện "—" (bảng vẫn dùng được).
+  const totalsQuery = useMemo(() => toQueryString({ ...DEFAULT_TABLE_QUERY, search: query.search }, { ...filters }), [query.search, filters]);
+  const [totals, setTotals] = useState<PositionSummary | null>(null);
+  useEffect(() => {
+    if (!hasData) return;
+    const controller = new AbortController();
+    getPositionSummary(totalsQuery, controller.signal)
+      .then(setTotals)
+      .catch(() => {
+        if (!controller.signal.aborted) setTotals(null);
+      });
+    return () => controller.abort();
+  }, [totalsQuery, hasData, reloadKey]);
+
   /** Đổi một bộ lọc thì về trang 1. */
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -200,6 +216,10 @@ export function PositionPage() {
   const h = p.col.head;
   const kgOf = (m: number | undefined, y: number | undefined) => (m === undefined || y === undefined ? '(kg)' : `${p.col.monthTag(m, y)} (kg)`);
   const right = 'text-right whitespace-nowrap';
+  // Ô hàng tổng (AC-POS-01.70): số nguyên từ GET /position/summary, giao diện chỉ định dạng (G3); chưa có số (đang tải, lỗi) → "—".
+  const S = totals;
+  const sumKg = (pick: (s: PositionSummary) => number) => (S ? kg(pick(S)) : t.position.dash);
+  const narrowed = query.search.trim() !== '' || countActiveFilters(filters, ['snapshotDate']) > 0;
   const columns: Column<PositionRow>[] = [
     // 13 cột, tiêu đề hai dòng (AC-POS-01.48 → 01.53). Cột gộp vẫn sắp xếp được: khóa chính + khóa phụ (altSorts, menu ▾).
     {
@@ -212,6 +232,12 @@ export function PositionPage() {
         { sortKey: 'factoryCode', label: p.col.factory },
       ],
       pin: MATERIAL_CELL_WIDTH,
+      summary: (
+        <span className="flex flex-col leading-tight">
+          <span>{p.summary.rows(S ? String(S.rowCount) : t.position.dash)}</span>
+          <span className="text-xs font-normal text-fg-muted">{narrowed ? p.summary.filtered : p.summary.all}</span>
+        </span>
+      ),
       render: (r) => (
         <MaterialCell
           name={r.materialName}
@@ -235,10 +261,11 @@ export function PositionPage() {
         { sortKey: 'availableKg', label: p.col.availableShort },
       ],
       render: (r) => <SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg} />,
+      summary: S ? <SohCell soh={S.sohKg} blocked={S.blockedKg} available={S.availableKg} /> : t.position.dash,
       className: right,
     },
     // Ba cột tiêu hao, dự báo: tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
-    { key: 'prevMonthUsageKg', label: h.prevMonth.h1, label2: kgOf(mo?.prevMonth, mo?.prevYear), sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), className: right, defaultHidden: true },
+    { key: 'prevMonthUsageKg', label: h.prevMonth.h1, label2: kgOf(mo?.prevMonth, mo?.prevYear), sortKey: 'prevMonthUsageKg', render: (r) => kg(r.prevMonthUsageKg), summary: sumKg((s) => s.prevMonthUsageKg), className: right, defaultHidden: true },
     {
       key: 'mtdUsageKg',
       label: h.mtd.h1,
@@ -246,6 +273,7 @@ export function PositionPage() {
       sortKey: 'mtdUsageKg',
       altSorts: [{ sortKey: 'activeDays', label: p.col.activeDaysShort }],
       render: (r) => <MtdCell mtdKg={r.mtdUsageKg} activeDays={r.activeDays} />,
+      summary: sumKg((s) => s.mtdUsageKg),
       className: right,
       defaultHidden: true,
     },
@@ -261,10 +289,23 @@ export function PositionPage() {
           source={r.forecastSource}
           versionDate={r.forecastVersionDate}
           progress={p.col.progressLine(r.usageProgressPct === null ? t.position.dash : `${doi(r.usageProgressPct)}%`)}
+          paceStatus={r.usagePaceStatus}
         />
       ),
       className: right,
       defaultHidden: true,
+      // Ngưỡng % gộp = Σ MTD ÷ Σ nhu cầu tháng (server), tô đỏ khi vượt nhịp chuẩn quá 10 điểm như từng dòng (AC-POS-01.69).
+      summary: S ? (
+        <ForecastCell
+          kg={kg(S.forecastMonthKg)}
+          source={null}
+          versionDate={null}
+          progress={p.col.progressLine(S.usagePct === null ? t.position.dash : `${doi(S.usagePct)}%`)}
+          paceStatus={S.usagePaceStatus}
+        />
+      ) : (
+        t.position.dash
+      ),
     },
     {
       key: 'dailyKg',
@@ -276,6 +317,7 @@ export function PositionPage() {
         { sortKey: 'stdDailyKg', label: p.col.dailyPlan },
       ],
       render: (r) => <DailyCell dailyKg={r.dailyKg} actualDailyKg={r.actualDailyKg} stdDailyKg={r.stdDailyKg} />,
+      summary: S ? <DailyCell dailyKg={S.dailyKg} actualDailyKg={S.actualDailyKg} stdDailyKg={S.stdDailyKg} /> : t.position.dash,
       className: right,
     },
     {
@@ -285,13 +327,15 @@ export function PositionPage() {
       sortKey: 'doi',
       altSorts: [{ sortKey: 'stockoutDate', label: p.col.stockoutDate }],
       render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />,
+      // DOI gộp = Σ khả dụng ÷ Σ tiêu hao/ngày (server); không tô theo mức vì không phải một cặp.
+      summary: S ? <OrderByCell orderBy={doi(S.doi)} needBy={date(S.stockoutDate)} /> : t.position.dash,
       className: right,
     },
     // Thứ tự đi đường → giao 7 ngày → PO chưa giao → ngày được bảo vệ → đặt muộn nhất: theo trình tự kiểm hàng bù (AC-POS-01.53).
-    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), className: right },
-    { key: 'delivery7dKg', label: h.delivery7d.h1, label2: h.delivery7d.h2, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), className: right },
-    { key: 'poPendingKg', label: h.poPending.h1, label2: h.poPending.h2, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: right },
-    { key: 'coverDoi', label: h.cover.h1, label2: h.cover.h2, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), className: right },
+    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), summary: sumKg((s) => s.inTransitKg), className: right },
+    { key: 'delivery7dKg', label: h.delivery7d.h1, label2: h.delivery7d.h2, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), summary: sumKg((s) => s.delivery7dKg), className: right },
+    { key: 'poPendingKg', label: h.poPending.h1, label2: h.poPending.h2, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), summary: sumKg((s) => s.poPendingKg), className: right },
+    { key: 'coverDoi', label: h.cover.h1, label2: h.cover.h2, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), summary: S ? doi(S.coverDoi) : t.position.dash, className: right },
     {
       key: 'orderByDate',
       label: h.orderBy.h1,
@@ -299,6 +343,8 @@ export function PositionPage() {
       sortKey: 'orderByDate',
       altSorts: [{ sortKey: 'needByDate', label: p.col.needBy }],
       render: (r) => <OrderByCell orderBy={date(r.orderByDate)} needBy={date(r.needByDate)} missingTitle={r.orderByMissing ? t.position.projection.missing[r.orderByMissing] : undefined} />,
+      // Mốc sớm nhất trong các dòng = dòng gấp nhất (server).
+      summary: S ? <OrderByCell orderBy={date(S.earliestOrderByDate)} needBy={date(S.earliestNeedByDate)} /> : t.position.dash,
       className: right,
     },
     // Cuối bảng, khóa (không ẩn được): nhãn mức + chip cờ thu gọn.
@@ -471,11 +517,18 @@ export function PositionPage() {
                   counts={summary?.byLevel ?? null}
                   active={filters.level}
                   onChange={(level) => setFilter('level', level)}
-                  extra={summary && <StripStat label={p.levelStrip.blocked} value={`${kg(summary.blocked.kg)} kg`} hint={p.levelStrip.blockedHint} />}
+                  extra={
+                    <>
+                      {summary && <StripStat label={p.levelStrip.blocked} value={`${kg(summary.blocked.kg)} kg`} hint={p.levelStrip.blockedHint} />}
+                      {/* AC-POS-01.69: nhịp chuẩn của ngày chốt (BR-37) do server trả, làm mốc so cho Ngưỡng % từng dòng. */}
+                      {totals && <StripStat label={p.pace.label(date(totals.snapshotDate))} value={`${doi(totals.pacePct)}%`} hint={p.pace.hint} />}
+                    </>
+                  }
                 />
               }
               columns={columns}
               rowClassName={(r) => levelStripeClass(r.level)}
+              summaryLabel={p.summary.label}
               rows={rows}
               rowKey={(r) => `${r.factoryId}-${r.materialId}`}
               meta={meta}

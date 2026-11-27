@@ -34,16 +34,20 @@ export class ListPositionService {
   constructor(@Inject(LoadPositionRowsService) private readonly loader: LoadPositionRowsService) {}
 
   async execute(input: ListPositionInput): Promise<{ items: ListedPosition[]; meta: PageMeta; snapshotDate: string }> {
-    const { user, page } = input;
-    const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, withSchedule: true });
-    if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
+    const { page } = input;
+    const { rows: filtered, snapshotDate } = await this.filtered(input);
+    // Controller đã giới hạn sort theo POSITION_SORT_COLUMNS; mặc định: nhà máy rồi mã NL (AC-POS-01.71, chủ dự án duyệt 27/11/2026).
+    const sorted = sortRows(filtered, (page.sort as PositionSortColumn | undefined) ?? 'factoryCode', page.sort ? page.order : 'asc');
+    const { items } = paginateArray(sorted, page);
+    return { items, meta: buildPageMeta(page, sorted.length), snapshotDate };
+  }
 
+  /** Mọi dòng khớp bộ lọc và ô tìm (chưa sắp, chưa cắt trang). Dùng chung cho bảng và hàng tổng (GET /position/summary) để hai bên luôn cùng tập dòng. */
+  async filtered(input: ListPositionInput): Promise<{ rows: ListedPosition[]; snapshotDate: string }> {
+    const loaded = await this.loader.execute({ user: input.user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, withSchedule: true });
+    if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
     // Gắn hai mốc dự phóng trước khi lọc, sắp xếp để sắp theo "Cần hàng về trước", "Đặt muộn nhất" được trên cả danh sách.
     const listed = loaded.rows.map((r): ListedPosition => ({ ...r, ...(loaded.schedules.get(pairKey(r.factoryId, r.materialId)) ?? NO_SCHEDULE) }));
-    const filtered = filterRows(listed, { ...input, search: page.search });
-    // Controller đã giới hạn sort theo POSITION_SORT_COLUMNS; mặc định: mức nặng trước.
-    const sorted = sortRows(filtered, (page.sort as PositionSortColumn | undefined) ?? 'level', page.sort ? page.order : 'asc');
-    const { items } = paginateArray(sorted, page);
-    return { items, meta: buildPageMeta(page, sorted.length), snapshotDate: loaded.snapshotDate };
+    return { rows: filterRows(listed, { ...input, search: input.page.search }), snapshotDate: loaded.snapshotDate };
   }
 }

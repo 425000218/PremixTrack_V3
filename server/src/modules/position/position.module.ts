@@ -8,11 +8,12 @@ import { SqlPositionRepository } from './repositories/sql-position.repository.js
 import { ExportPositionService } from './services/export-position.service.js';
 import { GetPositionDetailService } from './services/get-position-detail.service.js';
 import { ListPositionService } from './services/list-position.service.js';
+import { SummarizePositionService } from './services/summarize-position.service.js';
 import { LoadPositionRowsService } from './services/load-position-rows.service.js';
 import { LoadSuggestionBasesService } from './services/load-suggestion-bases.service.js';
 import { ListSnapshotDatesService } from './services/list-snapshot-dates.service.js';
 
-export const POSITION_SERVICES: Provider[] = [{ provide: POSITION_WORKBOOK_BUILDER, useClass: XlsxPositionWorkbookBuilder }, ExportPositionService, LoadPositionRowsService, LoadSuggestionBasesService, ListPositionService, GetPositionDetailService, ListSnapshotDatesService];
+export const POSITION_SERVICES: Provider[] = [{ provide: POSITION_WORKBOOK_BUILDER, useClass: XlsxPositionWorkbookBuilder }, ExportPositionService, LoadPositionRowsService, LoadSuggestionBasesService, ListPositionService, SummarizePositionService, GetPositionDetailService, ListSnapshotDatesService];
 export const POSITION_CONTROLLERS = [PositionController];
 
 @Module({

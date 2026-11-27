@@ -143,6 +143,7 @@ export class PositionRowView {
   @ApiProperty({ type: PoAgeView, nullable: true, description: 'BR-19c: tuổi dòng PO trễ hạn nhận cũ nhất' }) poLateAge: PoAgeView | null;
   @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
   @ApiProperty({ type: UsageDeviationView, nullable: true, description: 'BR-51: có khi cặp mang cờ USAGE_DEVIATION' }) usageDeviation: UsageDeviationView | null;
+  @ApiProperty({ enum: ['ABOVE', 'ON_PACE', 'BELOW'], nullable: true, description: 'BR-37: Ngưỡng % so với nhịp ngày lịch của ngày chốt; ABOVE = cao hơn nhịp quá 10 điểm (giao diện tô đỏ); null khi không có Ngưỡng %' }) usagePaceStatus: 'ABOVE' | 'ON_PACE' | 'BELOW' | null;
 }
 
 /** Dòng của GET /position: thêm hai mốc dự phóng (BR-34a) để bảng hiện mà không gọi chi tiết từng cặp. */
@@ -239,4 +240,30 @@ export class ExportPositionQueryDto extends ListPositionQueryDto {
   @IsOptional()
   @IsIn(EXPORT_LANGS as unknown as string[], { message: `Ngôn ngữ chỉ là: ${EXPORT_LANGS.join(', ')}` })
   lang?: ExportLang;
+}
+
+/** Hàng tổng của bảng Vị thế (GET /position/summary, AC-POS-01.69 → .70): tính trên mọi dòng khớp bộ lọc và ô tìm. */
+export class PositionSummaryView {
+  @ApiProperty({ description: 'Ngày chốt đã dùng' }) snapshotDate: string;
+  @ApiProperty({ description: 'Số dòng khớp bộ lọc, ô tìm' }) rowCount: number;
+  @ApiProperty() sohKg: number;
+  @ApiProperty() blockedKg: number;
+  @ApiProperty() availableKg: number;
+  @ApiProperty() prevMonthUsageKg: number;
+  @ApiProperty() mtdUsageKg: number;
+  @ApiProperty() forecastMonthKg: number;
+  @ApiProperty() dailyKg: number;
+  @ApiProperty() actualDailyKg: number;
+  @ApiProperty() stdDailyKg: number;
+  @ApiProperty() inTransitKg: number;
+  @ApiProperty() delivery7dKg: number;
+  @ApiProperty() poPendingKg: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'Ngưỡng % gộp = Σ MTD ÷ Σ nhu cầu tháng × 100 (dòng có cả hai, nhu cầu > 0)' }) usagePct: number | null;
+  @ApiProperty({ description: 'BR-37: nhịp chuẩn = ngày của ngày chốt ÷ số ngày của tháng × 100' }) pacePct: number;
+  @ApiProperty({ enum: ['ABOVE', 'ON_PACE', 'BELOW'], nullable: true }) usagePaceStatus: 'ABOVE' | 'ON_PACE' | 'BELOW' | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'DOI gộp = Σ khả dụng ÷ Σ tiêu hao/ngày (dòng có tiêu hao/ngày > 0)' }) doi: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Ngày chốt + phần nguyên DOI gộp' }) stockoutDate: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Ngày được bảo vệ gộp = (Σ khả dụng + Σ đi đường + Σ PO) ÷ Σ tiêu hao/ngày' }) coverDoi: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Đặt muộn nhất sớm nhất trong các dòng' }) earliestOrderByDate: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Hàng về trước sớm nhất trong các dòng' }) earliestNeedByDate: string | null;
 }

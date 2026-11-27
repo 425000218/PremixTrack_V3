@@ -26,7 +26,7 @@ export function LevelStrip({
 }) {
   const { t, fmt } = useI18n();
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
       {LEVELS.map((level) => {
         const pressed = active === level;
         return (
