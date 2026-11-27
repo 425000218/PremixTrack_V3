@@ -104,14 +104,15 @@ const INTERACTIVE = 'a,button,input,select,textarea,label,summary';
 export function DataTable<T>(props: DataTableProps<T>) {
   const { rows, rowKey, meta, query, onQueryChange, onRowClick, selectedKey = null, loading = false } = props;
   const { t, fmt } = useI18n();
-  // Hàng tổng dính ngay dưới hàng tiêu đề: mép trên của nó = chiều cao hàng tiêu đề (đổi theo tiêu đề một/hai dòng, cỡ chữ), đo bằng ResizeObserver.
-  const headRowRef = useRef<HTMLTableRowElement>(null);
-  const [headRowH, setHeadRowH] = useState(0);
+  // Hàng tổng nằm TRÊN hàng tiêu đề như row 16 của Excel (chủ dự án yêu cầu 27/11/2026) và dính ở mép trên khung bảng; hàng tiêu đề dính
+  // ngay dưới nó: mép trên của tiêu đề = chiều cao hàng tổng (đổi theo số dòng chữ, cỡ chữ), đo bằng ResizeObserver.
+  const sumRowRef = useRef<HTMLTableRowElement>(null);
+  const [sumRowH, setSumRowH] = useState(0);
   const hasSummary = props.summaryLabel !== undefined;
   useLayoutEffect(() => {
-    const el = headRowRef.current;
+    const el = sumRowRef.current;
     if (!hasSummary || !el) return;
-    const measure = () => setHeadRowH(el.getBoundingClientRect().height);
+    const measure = () => setSumRowH(el.getBoundingClientRect().height);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -196,7 +197,25 @@ export function DataTable<T>(props: DataTableProps<T>) {
       <StickyTableFrame fill className="rounded-card border border-line bg-surface shadow-card">
         <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
           <thead className="text-primary">
-            <tr ref={headRowRef}>
+            {hasSummary && (
+              <tr ref={sumRowRef} data-summary-row aria-label={props.summaryLabel}>
+                {columns.map((c) => {
+                  const pin = pinned(c, true);
+                  return (
+                    <th
+                      key={c.key}
+                      scope="col"
+                      style={{ ...pin.style, top: 0 }}
+                      // Cùng nền đặc với hàng tiêu đề (một khối đầu bảng), chữ màu thường, đậm, số thẳng cột; vạch mảnh ngăn với hàng tiêu đề bên dưới.
+                      className={`border-b border-line px-3 py-1.5 align-top font-semibold tabular-nums text-fg ${pin.cls}`}
+                    >
+                      {c.summary}
+                    </th>
+                  );
+                })}
+              </tr>
+            )}
+            <tr>
               {columns.map((c) => {
                 const active = c.sortKey !== undefined && (query.sort === c.sortKey || (c.altSorts ?? []).some((a) => a.sortKey === query.sort));
                 const pin = pinned(c, true);
@@ -204,7 +223,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   <th
                     key={c.key}
                     scope="col"
-                    style={pin.style}
+                    style={hasSummary ? { ...pin.style, top: sumRowH } : pin.style}
                     className={`px-3 py-2 font-semibold ${pin.cls} ${c.headClassName ?? ''}`}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
@@ -238,24 +257,6 @@ export function DataTable<T>(props: DataTableProps<T>) {
                 );
               })}
             </tr>
-            {hasSummary && (
-              <tr data-summary-row aria-label={props.summaryLabel}>
-                {columns.map((c) => {
-                  const pin = pinned(c, true);
-                  return (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      style={{ ...pin.style, top: headRowH }}
-                      // Cùng nền đặc với hàng tiêu đề (một khối đầu bảng), chữ màu thường, đậm, số thẳng cột; vạch mảnh ngăn với hàng tiêu đề.
-                      className={`border-t border-line px-3 py-1.5 align-top font-semibold tabular-nums text-fg ${pin.cls}`}
-                    >
-                      {c.summary}
-                    </th>
-                  );
-                })}
-              </tr>
-            )}
           </thead>
           <tbody className={loading ? 'opacity-60' : undefined}>
             {rows.length === 0 ? (

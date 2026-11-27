@@ -126,10 +126,12 @@ describe('AC-POS-01.69, .70, .71: giao diện Vị thế (kiểm tĩnh)', () => 
     expect(read('ui/LevelStrip.tsx')).toContain('xl:grid-cols-7');
   });
 
-  it('hàng tổng: DataTable vẽ hàng dính dưới tiêu đề từ ô summary của cột; số lấy từ GET /position/summary, không tự cộng ở giao diện (G3)', () => {
+  it('hàng tổng: DataTable vẽ hàng TRÊN hàng tiêu đề (như row 16 Excel, chủ dự án 27/11/2026), dính mép trên, tiêu đề dính ngay dưới; số lấy từ GET /position/summary, không tự cộng ở giao diện (G3)', () => {
     const table = read('ui/DataTable.tsx');
-    expect(table).toContain('<tr data-summary-row aria-label={props.summaryLabel}>');
-    expect(table).toContain('style={{ ...pin.style, top: headRowH }}');
+    expect(table).toContain('<tr ref={sumRowRef} data-summary-row aria-label={props.summaryLabel}>');
+    expect(table).toContain('style={{ ...pin.style, top: 0 }}');
+    expect(table).toContain('style={hasSummary ? { ...pin.style, top: sumRowH } : pin.style}');
+    expect(table.indexOf('data-summary-row'), 'hàng tổng đứng trước hàng tiêu đề trong thead').toBeLessThan(table.indexOf('aria-sort={active'));
     expect(table).toContain('new ResizeObserver(measure)');
     const page = read('position/PositionPage.tsx');
     expect(page).toContain('getPositionSummary(totalsQuery, controller.signal)');
