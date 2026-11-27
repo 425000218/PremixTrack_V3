@@ -13,6 +13,8 @@ export const vi = {
   note: (date: string) => `Phiếu nhận cập nhật đến ngày chốt ${date}; sau ngày chốt là số kế hoạch, dự kiến.`,
   noteNoSnapshot: 'Chưa có dữ liệu nạp: mọi số liệu là kế hoạch, dự kiến.',
   rangeShown: (from: string, to: string, granularity: string) => `Đang xem ${from} – ${to}, kỳ ${granularity}`,
+  /** Dòng tóm tắt khi khối biểu đồ thu gọn (AC-ALL-06.34). */
+  collapsed: (kg: string, from: string, to: string) => `${from} – ${to} · PO còn lại ${kg} kg`,
   filter: {
     from: 'Từ ngày',
     to: 'Đến ngày',
@@ -62,6 +64,7 @@ export const en: typeof vi = {
   note: (date) => `Receipts are updated up to the cut-off date ${date}; after it the figures are planned or expected.`,
   noteNoSnapshot: 'No data imported yet: every figure is planned or expected.',
   rangeShown: (from, to, granularity) => `Showing ${from} – ${to}, ${granularity} periods`,
+  collapsed: (kg, from, to) => `${from} – ${to} · PO remaining ${kg} kg`,
   filter: {
     from: 'From',
     to: 'To',

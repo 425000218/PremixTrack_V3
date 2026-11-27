@@ -24,6 +24,7 @@ import { NotificationProvider, useNotifyState } from '../notifications/Notificat
 import { ScrollJumpButtons } from './ScrollJumpButtons';
 import { UserMenu } from './UserMenu';
 import { useMediaQuery } from './useMediaQuery';
+import { FullscreenContext } from './fullscreenContext';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 const ICON_BUTTON = `flex size-10 shrink-0 items-center justify-center rounded border border-line-strong text-fg hover:bg-surface-muted ${FOCUS_RING}`;
@@ -180,7 +181,9 @@ function AppFrame() {
           )}
           {/* key = đường dẫn: đổi màn thì dựng lại khối này và chạy hiệu ứng hiện dần (index.css). Giữ bố cục cột như <main> để các trang không đổi. */}
           <div key={pathname} className="page-enter flex min-w-0 flex-1 flex-col gap-4">
-            <Outlet />
+            <FullscreenContext.Provider value={fullscreen}>
+              <Outlet />
+            </FullscreenContext.Provider>
           </div>
         </main>
       </div>

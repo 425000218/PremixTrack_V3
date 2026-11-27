@@ -491,6 +491,23 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     }
   });
 
+  it('AC-ALL-06.34: Card thu gọn được (nút aria-expanded, dòng tóm tắt), tự thu gọn khi toàn màn hình; 3 tab Báo cáo dùng', () => {
+    const card = read('ui/Card.tsx');
+    expect(card).toContain('aria-expanded={open}');
+    expect(card).toContain('aria-controls={controls}');
+    expect(card).toContain('hidden={!open}');
+    expect(card).toContain('{!open && summary &&');
+    expect(card).toContain('useCollapsibleOpen()');
+    const ctx = read('layout/fullscreenContext.ts');
+    expect(ctx).toContain('useEffect(() => setOpen(!fullscreen), [fullscreen]);');
+    expect(read('layout/AppLayout.tsx')).toMatch(/<FullscreenContext\.Provider value=\{fullscreen\}>\s*<Outlet \/>/);
+    expect(source('reports/ForecastChangesTab.tsx')).toMatch(/<Card\s+collapsible\s+summary=/);
+    expect((source('reports/po/PoTrackingTab.tsx').match(/<Card collapsible summary=/g) ?? []).length).toBe(2);
+    const inbound = source('reports/inbound/InboundScheduleTab.tsx');
+    expect(inbound).toContain('open={chartOpen}');
+    expect(inbound).toContain('hidden={!chartOpen}');
+  });
+
   it('AC-ALL-06.19: StatusChip mỗi tông một biểu tượng riêng và luôn có nhãn chữ; màu chỉ qua vai ngữ nghĩa hoặc trung tính', async () => {
     const chip = read('ui/StatusChip.tsx');
     expect(chip).toContain('aria-hidden="true"');

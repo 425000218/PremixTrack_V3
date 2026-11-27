@@ -45,6 +45,10 @@ export const vi = {
     enter: 'Toàn màn hình',
     exit: 'Thoát toàn màn hình (Esc)',
   },
+  collapse: {
+    hide: (title: string) => `Thu gọn khối ${title}`,
+    show: (title: string) => `Mở rộng khối ${title}`,
+  },
   freshness: {
     chip: (date: string) => `Chốt: ${date}`,
     chipEmpty: 'Chưa có ngày chốt',
@@ -138,6 +142,10 @@ export const en: typeof vi = {
   fullscreen: {
     enter: 'Full screen',
     exit: 'Exit full screen (Esc)',
+  },
+  collapse: {
+    hide: (title: string) => `Collapse ${title}`,
+    show: (title: string) => `Expand ${title}`,
   },
   freshness: {
     chip: (date: string) => `Cutoff: ${date}`,
