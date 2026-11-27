@@ -52,3 +52,7 @@ Claude outputs/
 
 # Nguồn logo LHU: giữ trên máy, không commit (rà quyền dùng logo trường khi chuyển public)
 docs/references/logo-lhu/
+
+# Báo cáo tốt nghiệp (bản Word chủ dự án soạn ở gốc repo): giữ trên máy, không commit; ~$ là file khóa tạm của Word khi đang mở
+/Bao_cao_tot_nghiep_PremixTrack_V3.docx
+~$*.docx
