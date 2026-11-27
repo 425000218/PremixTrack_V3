@@ -143,11 +143,28 @@ describe('GET /position (US-POS-01)', () => {
     expect(detail.body.data.position.forecastSource).toBe('DEFAULT');
   });
 
-  it('AC-POS-01.1: danh sách đã sắp "mức nặng trước" theo mặc định; mặc định 20 dòng/trang', async () => {
+  it('AC-POS-01.1, AC-POS-01.71: mặc định sắp nhà máy rồi mã NL (chủ dự án duyệt 27/11/2026, trước là mức nặng trước); sort=level vẫn mức nặng trước; mặc định 20 dòng/trang', async () => {
     const res = await http().get('/api/v1/position').set(bearer(tok.planner)).expect(200);
     expect(res.body.meta).toEqual({ page: 1, pageSize: 20, totalItems: 10, totalPages: 1 });
-    expect((res.body.data as Row[])[0].level).toBe('CRITICAL');
-    expect((res.body.data as Row[]).at(-1)!.level).toBe('NO_DEMAND');
+    const keys = (res.body.data as Row[]).map((r) => [r.factoryCode, r.materialCode] as const);
+    const sorted = [...keys].sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi'));
+    expect(keys).toEqual(sorted);
+    const byLevel = await http().get('/api/v1/position?sort=level&order=asc').set(bearer(tok.planner)).expect(200);
+    expect((byLevel.body.data as Row[])[0].level).toBe('CRITICAL');
+    expect((byLevel.body.data as Row[]).at(-1)!.level).toBe('NO_DEMAND');
+  });
+
+  it('AC-POS-01.70: GET /position/summary cùng bộ lọc với danh sách: số dòng khớp meta, lọc mức thì tổng đổi theo; không token 401, thiếu quyền 403', async () => {
+    const all = await http().get('/api/v1/position/summary').set(bearer(tok.admin)).expect(200);
+    const list = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200);
+    expect(all.body.data.rowCount).toBe(list.body.meta.totalItems);
+    const sumAvailable = (list.body.data as Row[]).reduce((t, r) => t + r.availableKg, 0);
+    expect(all.body.data.availableKg).toBeCloseTo(sumAvailable, 2);
+    const critical = await http().get('/api/v1/position/summary?level=CRITICAL').set(bearer(tok.admin)).expect(200);
+    expect(critical.body.data.rowCount).toBe(4);
+    expect(typeof all.body.data.pacePct).toBe('number');
+    await http().get('/api/v1/position/summary').expect(401);
+    await http().get('/api/v1/position/summary').set(bearer(tok.noPosition)).expect(403);
   });
 
   it('AC-POS-01.2: lọc mức, nhà máy, cờ, tìm, sắp xếp, phân trang qua query', async () => {
