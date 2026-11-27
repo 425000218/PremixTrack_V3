@@ -1,7 +1,7 @@
 // DTO của GET /position, /position/detail, /position/snapshot-dates (F04a). Chỉ đọc: không có DTO ghi (nhu cầu sửa tay là F04b).
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsDateString, IsIn,IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import { MATERIAL_GROUPS, type MaterialGroup } from '../../master-data/ports.js';
 import { ALERT_LEVELS, type AlertLevel, type DataWarning } from '../domain/calculatePosition.js';
@@ -28,9 +28,14 @@ export const POSITION_FLAGS = [
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const sortMessage = { message: `Chỉ sắp xếp theo: ${POSITION_SORT_COLUMNS.join(', ')}` };
 const dateMessage = { message: 'snapshotDate phải là ngày YYYY-MM-DD' };
+const levelMessage = `Mức chỉ là: ${ALERT_LEVELS.join(', ')}`;
+/** "A,B" → ['A', 'B'] (bỏ khoảng trắng, mục rỗng); giá trị không phải chuỗi giữ nguyên để IsArray / IsIn báo lỗi. */
+const commaList = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.split(',').map((s) => s.trim()).filter((s) => s !== '') : value);
+/** Query "true" / "false" → boolean; giá trị khác giữ nguyên để IsBoolean báo lỗi. */
+const toBoolean = ({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value);
 
 export class ListPositionQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: POSITION_SORT_COLUMNS, default: 'level', description: 'Mặc định: mức nặng trước (CRITICAL → NO_DEMAND), cùng mức thì DOI thấp trước' })
+  @ApiPropertyOptional({ enum: POSITION_SORT_COLUMNS, default: 'factoryCode', description: 'Mặc định: theo nhà máy, cùng nhà máy theo mã NL (AC-POS-01.71)' })
   @IsOptional()
   @IsIn(POSITION_SORT_COLUMNS as unknown as string[], sortMessage)
   declare sort?: string;
@@ -59,15 +64,24 @@ export class ListPositionQueryDto extends PaginationQueryDto {
   @IsIn(MATERIAL_GROUPS as unknown as string[], { message: `Nhóm chỉ là: ${MATERIAL_GROUPS.join(', ')}` })
   materialGroup?: MaterialGroup;
 
-  @ApiPropertyOptional({ enum: ALERT_LEVELS })
+  @ApiPropertyOptional({ enum: ALERT_LEVELS, isArray: true, description: 'Một hoặc nhiều mức, cách nhau dấu phẩy (vd level=CRITICAL,WARNING): cặp thuộc một trong các mức (AC-POS-01.72)' })
   @IsOptional()
-  @IsIn(ALERT_LEVELS as unknown as string[], { message: `Mức chỉ là: ${ALERT_LEVELS.join(', ')}` })
-  level?: AlertLevel;
+  @Transform(commaList)
+  @IsArray()
+  @ArrayNotEmpty({ message: levelMessage })
+  @IsIn(ALERT_LEVELS as unknown as string[], { each: true, message: levelMessage })
+  level?: AlertLevel[];
 
   @ApiPropertyOptional({ enum: POSITION_FLAGS, description: 'Chỉ cặp có cờ này' })
   @IsOptional()
   @IsIn(POSITION_FLAGS as unknown as string[], { message: `Cờ chỉ là: ${POSITION_FLAGS.join(', ')}` })
   flag?: DataWarning;
+
+  @ApiPropertyOptional({ type: Boolean, description: 'true: chỉ cặp có tồn khóa (blockedKg > 0), khác cờ BLOCKED_EXCEEDS_SOH; false hoặc bỏ trống: không lọc (AC-POS-01.73)' })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean({ message: 'blocked chỉ là true hoặc false' })
+  blocked?: boolean;
 }
 
 export class PositionDetailQueryDto {

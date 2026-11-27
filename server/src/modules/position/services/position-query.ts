@@ -41,8 +41,11 @@ export interface PositionFilter {
   factoryId?: number;
   category?: string;
   materialGroup?: string;
-  level?: AlertLevel;
+  /** Cặp thuộc một trong các mức này (AC-POS-01.72); bỏ trống hoặc mảng rỗng = mọi mức. */
+  level?: readonly AlertLevel[];
   flag?: DataWarning;
+  /** true: chỉ cặp có tồn khóa, blockedKg > 0 (AC-POS-01.73). Chỉ lọc hiển thị, không đổi mức, DOI (BR-10). */
+  blocked?: boolean;
   search?: string;
 }
 
@@ -55,7 +58,8 @@ export function filterRows<T extends PositionRow>(rows: T[], f: PositionFilter):
       (f.factoryId === undefined || r.factoryId === f.factoryId) &&
       (f.category === undefined || lower(r.category) === lower(f.category)) &&
       (f.materialGroup === undefined || lower(r.materialGroup) === lower(f.materialGroup)) &&
-      (f.level === undefined || r.level === f.level) &&
+      (f.level === undefined || f.level.length === 0 || f.level.includes(r.level)) &&
+      (f.blocked !== true || r.blockedKg > 0) &&
       (f.flag === undefined || r.dataWarnings.includes(f.flag)) &&
       (search === null || lower(r.materialCode).includes(search) || lower(r.materialName).includes(search)),
   );

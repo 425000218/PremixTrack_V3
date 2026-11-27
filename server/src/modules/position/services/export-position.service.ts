@@ -22,8 +22,9 @@ export interface ExportPositionInput {
   factoryId?: number;
   category?: string;
   materialGroup?: string;
-  level?: AlertLevel;
+  level?: readonly AlertLevel[];
   flag?: DataWarning;
+  blocked?: boolean;
   search?: string;
   sort?: string;
   order: 'asc' | 'desc';

@@ -1,5 +1,6 @@
-// Dải thẻ mức nhấp được (AC-POS-01.14): 5 thẻ Nguy cấp / Cảnh báo / Cân đối / Tồn dư / Không nhu cầu, mỗi thẻ hiện số cặp và là nút bật/tắt
-// bộ lọc "Mức" (`aria-pressed`). Số do server tính (GET /dashboard/summary), thẻ không tự tính mức hay đếm lại (G3). `extra` là thẻ không nhấp (Tồn bị khóa).
+// Dải thẻ mức nhấp được (AC-POS-01.14, AC-POS-01.72): 5 thẻ Nguy cấp / Cảnh báo / Cân đối / Tồn dư / Không nhu cầu, mỗi thẻ hiện số cặp và là nút
+// thêm/bỏ mức đó khỏi bộ lọc "Mức" (chọn được nhiều mức, mỗi thẻ đang chọn `aria-pressed`). Số do server tính (GET /dashboard/summary), thẻ không
+// tự tính mức hay đếm lại (G3) và không đổi theo lựa chọn. `extra`: thẻ "Tồn bị khóa" (nút bật/tắt lọc, AC-POS-01.73) và thẻ thông tin không nhấp.
 // Màu (AC-POS-01.63): chip biểu tượng + tên mức theo TILE_CHIP của FE (LEVEL_TILE, token `mt-*` của brand.css: rose, hổ phách, lục, lam, xám); thẻ đang chọn viền `primary`.
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
@@ -8,6 +9,8 @@ import { LEVELS, LEVEL_TILE, toggleLevel, type Level } from './levelStyle';
 import { CARD_INTERACTIVE, FOCUS_RING } from './styles';
 
 const TILE = 'flex min-w-0 items-center gap-2 rounded-card border border-line bg-surface-raised px-3 py-1 text-left shadow-card';
+/** Thẻ bấm được; thẻ đang chọn viền và nền `primary`. */
+const toggleTile = (pressed: boolean) => `${TILE} ${CARD_INTERACTIVE} max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`;
 
 export function LevelStrip({
   label,
@@ -19,25 +22,18 @@ export function LevelStrip({
   label: string;
   /** Số cặp theo mức; null = chưa có (đang tải, lỗi hoặc không đủ quyền) → hiện "—". */
   counts: Record<Level, number> | null;
-  /** Mức đang lọc ('' = không lọc). */
-  active: string;
-  onChange: (level: string) => void;
+  /** Các mức đang lọc (rỗng = không lọc). */
+  active: readonly Level[];
+  onChange: (levels: Level[]) => void;
   extra?: ReactNode;
 }) {
   const { t, fmt } = useI18n();
   return (
     <div role="group" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
       {LEVELS.map((level) => {
-        const pressed = active === level;
+        const pressed = active.includes(level);
         return (
-          <button
-            key={level}
-            type="button"
-            data-level-tile={level}
-            aria-pressed={pressed}
-            onClick={() => onChange(toggleLevel(active, level))}
-            className={`${TILE} ${CARD_INTERACTIVE} max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`}
-          >
+          <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => onChange(toggleLevel(active, level))} className={toggleTile(pressed)}>
             <span className="flex min-w-0 flex-1 items-center">
               <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>
                 <LevelIcon level={level} className="size-3" />
@@ -53,12 +49,29 @@ export function LevelStrip({
   );
 }
 
-/** Thẻ thông tin không nhấp, cùng khung với thẻ mức (dùng cho "Tồn bị khóa"). */
+function StatText({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1 text-xs leading-tight text-fg-muted">{label}</span>
+      <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{value}</span>
+    </>
+  );
+}
+
+/** Thẻ thông tin không nhấp, cùng khung với thẻ mức (dùng cho "Nhịp chuẩn"). */
 export function StripStat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div data-strip-stat className={TILE} title={hint}>
-      <span className="min-w-0 flex-1 text-xs leading-tight text-fg-muted">{label}</span>
-      <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{value}</span>
+      <StatText label={label} value={value} />
     </div>
+  );
+}
+
+/** Thẻ số liệu bấm để bật/tắt một bộ lọc (dùng cho "Tồn bị khóa", AC-POS-01.73). `filterName` là tên bộ lọc, đọc kèm nhãn và số của thẻ. */
+export function StripToggle({ label, value, filterName, hint, pressed, onToggle }: { label: string; value: string; filterName: string; hint?: string; pressed: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" data-strip-toggle aria-pressed={pressed} aria-label={`${filterName}: ${label} ${value}`} title={hint} onClick={onToggle} className={toggleTile(pressed)}>
+      <StatText label={label} value={value} />
+    </button>
   );
 }

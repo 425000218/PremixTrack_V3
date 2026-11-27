@@ -21,8 +21,9 @@ export interface ListPositionInput {
   factoryId?: number;
   category?: string;
   materialGroup?: string;
-  level?: AlertLevel;
+  level?: readonly AlertLevel[];
   flag?: DataWarning;
+  blocked?: boolean;
 }
 
 /** Dòng của GET /position: dòng vị thế + hai mốc dự phóng. */

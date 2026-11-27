@@ -39,7 +39,7 @@ export const vi = {
     exporting: 'Đang xuất…',
     exportError: 'Không xuất được file Excel',
     exported: (name: string) => `Đã tải ${name}`,
-    levelStrip: { label: 'Lọc nhanh theo mức', blocked: 'Tồn bị khóa', blockedHint: 'Tổng kg đang khóa theo bộ lọc nhà máy, Category, Nhóm' },
+    levelStrip: { label: 'Lọc nhanh theo mức', blocked: 'Tồn bị khóa', blockedFilter: 'Có tồn khóa', blockedHint: 'Có tồn khóa: bấm để chỉ xem cặp đang có lượng khóa (bấm lại để bỏ). Số là tổng kg đang khóa theo bộ lọc nhà máy, Category, Nhóm' },
     /** AC-POS-01.69 → .70: ô nhịp chuẩn và hàng tổng. */
     pace: {
       label: (date: string) => `Nhịp chuẩn đến ${date}`,
@@ -71,6 +71,7 @@ export const vi = {
       category: 'Category',
       group: 'Nhóm',
       level: 'Mức',
+      levelCount: (n: string) => `${n} mức`,
       flag: 'Cờ dữ liệu',
     },
     col: {
@@ -421,7 +422,7 @@ export const en: typeof vi = {
     exporting: 'Exporting…',
     exportError: 'Could not export the Excel file',
     exported: (name: string) => `Downloaded ${name}`,
-    levelStrip: { label: 'Quick filter by level', blocked: 'Blocked stock', blockedHint: 'Total blocked kg for the selected factory, category and group' },
+    levelStrip: { label: 'Quick filter by level', blocked: 'Blocked stock', blockedFilter: 'Has blocked stock', blockedHint: 'Has blocked stock: click to show only pairs with a blocked quantity (click again to clear). The figure is the total blocked kg for the selected factory, category and group' },
     pace: {
       label: (date: string) => `Standard pace to ${date}`,
       hint: 'Day of the snapshot ÷ days in the month (BR-37). Usage % more than 10 points above the pace is shown in red ▲',
@@ -452,6 +453,7 @@ export const en: typeof vi = {
       category: 'Category',
       group: 'Group',
       level: 'Level',
+      levelCount: (n: string) => `${n} levels`,
       flag: 'Data flag',
     },
     col: {

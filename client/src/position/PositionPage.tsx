@@ -18,13 +18,15 @@ import { stepIndex } from '../ui/drawerKeys';
 import { PageHeader } from '../layout/PageHeader';
 import { Card } from '../ui/Card';
 import { countActiveFilters } from '../ui/filterCount';
-import { LevelStrip, StripStat } from '../ui/LevelStrip';
+import { LevelStrip, StripStat, StripToggle } from '../ui/LevelStrip';
+import { LEVELS, parseLevels } from '../ui/levelStyle';
+import { MultiSelect } from '../ui/MultiSelect';
 import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboardApi';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
-import { exportColumnsOf, exportPosition, getPositionSummary, LEVELS, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
+import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
 import { snapshotMonths, levelStripeClass } from './positionColumns';
 import { DailyCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, useDisplay } from './positionUi';
 
@@ -33,13 +35,18 @@ interface Filters {
   factoryId: string;
   category: string;
   materialGroup: string;
+  /** Các mức đang lọc, cách nhau dấu phẩy ('' = mọi mức), đúng dạng tham số `level` của API (AC-POS-01.72). */
   level: string;
   flag: string;
+  /** 'true': chỉ cặp có tồn khóa (AC-POS-01.73); '' = không lọc. */
+  blocked: string;
 }
 
-/** Bộ lọc mở sẵn từ Bảng điều khiển (UF-09): giá trị lạ bị bỏ, server vẫn kiểm lại. */
+/**
+ * Bộ lọc mở sẵn từ Bảng điều khiển (UF-09): giá trị lạ bị bỏ, server vẫn kiểm lại. `level`, `blocked` đọc lại mỗi khi URL đổi (URL là nơi
+ * giữ hai lựa chọn này, F5 và Back không mất); các ô còn lại chỉ lấy một lần lúc mở trang.
+ */
 function filtersFromUrl(params: URLSearchParams): Filters {
-  const level = params.get('level') ?? '';
   const flag = params.get('flag') ?? '';
   const group = params.get('materialGroup') ?? '';
   const factoryId = params.get('factoryId') ?? '';
@@ -48,8 +55,9 @@ function filtersFromUrl(params: URLSearchParams): Filters {
     factoryId: idOrEmpty(factoryId),
     category: params.get('category') ?? '',
     materialGroup: (MATERIAL_GROUPS as readonly string[]).includes(group) ? group : '',
-    level: (LEVELS as readonly string[]).includes(level) ? level : '',
+    level: parseLevels(params.get('level')).join(','),
     flag: (FLAG_OPTIONS as readonly string[]).includes(flag) ? flag : '',
+    blocked: params.get('blocked') === 'true' ? 'true' : '',
   };
 }
 
@@ -61,14 +69,17 @@ const failureOf = (err: unknown): Failure => ({ server: err instanceof ApiError 
 
 export function PositionPage() {
   const { user } = useAuth();
-  const { t, kg, doi, date } = useDisplay();
+  const { t, fmt, kg, doi, date } = useDisplay();
   const [params, setParams] = useSearchParams();
   const [dates, setDates] = useState<string[] | null>(null);
   const [optionsError, setOptionsError] = useState(false); // RS-14
   const [datesError, setDatesError] = useState<Failure | null>(null);
   // Mặc định sắp theo nhà máy, cùng nhà máy theo mã NL (AC-POS-01.71, chủ dự án duyệt 27/11/2026; trước đó: mức nặng trước).
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'factoryCode' });
-  const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params));
+  const [picked, setPicked] = useState<Filters>(() => filtersFromUrl(params));
+  const { level: urlLevel, blocked: urlBlocked } = filtersFromUrl(params);
+  const filters = useMemo<Filters>(() => ({ ...picked, level: urlLevel, blocked: urlBlocked }), [picked, urlLevel, urlBlocked]);
+  const levels = parseLevels(filters.level);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [rows, setRows] = useState<PositionRow[]>([]);
@@ -166,8 +177,16 @@ export function PositionPage() {
   }, [totalsQuery, hasData, reloadKey]);
 
   /** Đổi một bộ lọc thì về trang 1. */
-  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
-    setFilters((f) => ({ ...f, [key]: value }));
+  const setFilter = <K extends Exclude<keyof Filters, 'level' | 'blocked'>>(key: K, value: Filters[K]) => {
+    setPicked((f) => ({ ...f, [key]: value }));
+    setQuery((q) => ({ ...q, page: 1 }));
+  };
+  /** Mức và "Có tồn khóa" ghi lên URL (THAY mục lịch sử như `open`), rỗng thì gỡ tham số (AC-POS-01.72, .73). */
+  const setUrlFilter = (key: 'level' | 'blocked', value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
     setQuery((q) => ({ ...q, page: 1 }));
   };
 
@@ -317,7 +336,7 @@ export function PositionPage() {
         { sortKey: 'stdDailyKg', label: p.col.dailyPlan },
       ],
       render: (r) => <DailyCell dailyKg={r.dailyKg} actualDailyKg={r.actualDailyKg} stdDailyKg={r.stdDailyKg} />,
-      summary: S ? <DailyCell dailyKg={S.dailyKg} actualDailyKg={S.actualDailyKg} stdDailyKg={S.stdDailyKg} /> : t.position.dash,
+      summary: S ? <DailyCell dailyKg={S.dailyKg} actualDailyKg={S.actualDailyKg} stdDailyKg={S.stdDailyKg} wrapSub /> : t.position.dash,
       className: right,
     },
     {
@@ -412,14 +431,15 @@ export function PositionPage() {
       </Field>
       <Field label={p.filter.level} className="sm:w-24">
         {(c) => (
-          <Select {...c} value={filters.level} onChange={(e) => setFilter('level', e.target.value)}>
-          <option value="">{all}</option>
-          {LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {levelLabel(t, l)}
-            </option>
-          ))}
-          </Select>
+          <MultiSelect
+            {...c}
+            label={p.filter.level}
+            allLabel={all}
+            countLabel={(n) => p.filter.levelCount(fmt.int(n))}
+            options={LEVELS.map((l) => ({ value: l, label: levelLabel(t, l) }))}
+            selected={levels}
+            onChange={(next) => setUrlFilter('level', next.join(','))}
+          />
         )}
       </Field>
       <Field label={p.filter.flag} className="sm:w-28">
@@ -515,11 +535,19 @@ export function PositionPage() {
                 <LevelStrip
                   label={p.levelStrip.label}
                   counts={summary?.byLevel ?? null}
-                  active={filters.level}
-                  onChange={(level) => setFilter('level', level)}
+                  active={levels}
+                  onChange={(next) => setUrlFilter('level', next.join(','))}
                   extra={
                     <>
-                      {summary && <StripStat label={p.levelStrip.blocked} value={`${kg(summary.blocked.kg)} kg`} hint={p.levelStrip.blockedHint} />}
+                      {/* AC-POS-01.73: thẻ luôn có (thiếu quyền dashboard.view thì số "—") để bộ lọc đang bật luôn tắt được. */}
+                      <StripToggle
+                        label={p.levelStrip.blocked}
+                        value={summary ? `${kg(summary.blocked.kg)} kg` : t.position.dash}
+                        filterName={p.levelStrip.blockedFilter}
+                        hint={p.levelStrip.blockedHint}
+                        pressed={filters.blocked === 'true'}
+                        onToggle={() => setUrlFilter('blocked', filters.blocked === 'true' ? '' : 'true')}
+                      />
                       {/* AC-POS-01.69: nhịp chuẩn của ngày chốt (BR-37) do server trả, làm mốc so cho Ngưỡng % từng dòng. */}
                       {totals && <StripStat label={p.pace.label(date(totals.snapshotDate))} value={`${doi(totals.pacePct)}%`} hint={p.pace.hint} />}
                     </>
