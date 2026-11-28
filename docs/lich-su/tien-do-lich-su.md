@@ -1255,3 +1255,17 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (27/11/2026, giữ nguyên 
 | Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
 |---|---|---|---|---|
 | UI20 | Khối thu gọn được ở 3 tab Báo cáo (chủ dự án yêu cầu 27/11): `ui/Card` prop `collapsible` (nút ▾ `aria-expanded`, thân `hidden`, dòng tóm tắt từ số server trả), tự gọn khi toàn màn hình qua `layout/fullscreenContext.ts`; Biến động dự báo (khối Ngày nạp + So sánh), Theo dõi PO (Tóm tắt NCC, biểu đồ), Lịch nhập (biểu đồ + ô PO còn lại); AC-ALL-06.34. Toàn màn hình ở mọi màn có `PageHeader`: tiêu đề một dòng, nút thoát cùng hàng, đệm 24 → 8 px (AC-LAY-06.23, #244); chỉ client | `DONE` (CI xanh, `npm test` 4033 PASS; localhost và production `c66cc81` bằng Admin User: toàn màn hình 191 → 54 px, PO 543 + 468 → 54 + 54 px, Lịch nhập 419 → 54 px, Esc mở lại; #244 production `09f17d6` 1707×772: bảng Biến động dự báo 360 → 455 px, Vị thế 443 → 541 px, Người dùng 400 → 498 px, 1 nút thoát mỗi màn; chưa đo chế độ tối) | #242, #244 | L35 |
+
+## L36. 28/11/2026: Vị thế lọc nhiều mức và có tồn khóa (PR #253), deploy `32c8b7a`
+
+- Chủ dự án đề xuất bấm thẻ "Tồn bị khóa" để lọc và chọn nhiều mức; duyệt phương án có chỉnh (ô Mức cũng chọn nhiều). Lần đầu áp quy tắc mới: task có code giao phiên con (`vi-the-loc-nhieu-muc`, Sonnet, worktree riêng); điều phối review diff, CI, merge, deploy, kiểm production.
+- Phiên con: `level` thành danh sách (`level=A,B`, giá trị đơn cũ vẫn chạy, giá trị lạ 400), `blocked=true`; `filtersOf` gom bộ lọc cho ba route; `ui/MultiSelect.tsx` mới; URL giữ `level`, `blocked`. Chủ dự án đăng nhập trong khung Browser của phiên con (không chuyển mật khẩu).
+- Lỗi "cột ghim che tiêu đề SOH": đo thật cho thấy chỉ xảy ra khi khung bảng cuộn ngang (cột ghim che phần cuộn qua là đúng chức năng); ở 1707 px bảng tràn 9 px chỉ do dòng phụ "TT · KH" của hàng tổng, nên cho dòng này xuống hai dòng.
+- Còn lại (phiên con ghi): bộ lọc nhà máy, Category, Nhóm, Cờ chỉ đọc URL lúc mở trang, không ghi lại; Tab bàn phím tới nút tiêu đề khi đã cuộn ngang có thể nằm dưới cột ghim (hướng sửa `scroll-padding-left`).
+- Deploy `32c8b7a` (46088561383). Lần đầu kiểm production không được vì tiện ích Claude in Chrome chưa đăng nhập, còn dòng lệnh bị Cloudflare chuyển hướng 302; chủ dự án đăng nhập tiện ích rồi kiểm đủ (18 / 0 / 1 / 48 / 72 dòng).
+
+Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (28/11/2026, giữ nguyên văn):
+
+| Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
+|---|---|---|---|---|
+| UI21 | Vị thế theo mẫu row 16 file Combined Position South & North (chủ dự án duyệt 27/11): hàng tổng dính dưới tiêu đề, server tính trên mọi dòng khớp lọc/tìm (`GET /position/summary`, hàm thuần `summarizePositions`: Σ kg, Ngưỡng % gộp Σ MTD ÷ Σ nhu cầu, DOI và ngày bảo vệ gộp, mốc sớm nhất); ô Nhịp chuẩn và tô đỏ ▲ Ngưỡng % vượt nhịp quá 10 điểm (BR-37, chép `usageVsForecast` từ FE); mặc định sắp nhà máy rồi mã NL; AC-POS-01.69 → .71; không đổi SQL. Hàng tổng chuyển lên **trên** hàng tiêu đề như Excel, cả hai dính khi cuộn (#251) | `DONE` (`npm test` 4900 PASS, CI xanh; production `840da51` bằng Admin User: Σ 72 dòng, SOH 792.831, Ngưỡng gộp 80,9%, DOI gộp 22,1 → 17/12/2026, nhịp 83,3%, Ngưỡng 98,4% / 120% tô đỏ, 61,3% thường; tìm "Vitamin" → Σ 19 dòng khớp bảng; #251 production `122f2fd`: cuộn 300 px, hàng tổng dính mép trên, tiêu đề khít dưới ở 49 px; chưa đo chế độ tối) | #247, #251 | L35 |
