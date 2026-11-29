@@ -1,6 +1,6 @@
 // Tab "Biến động dự báo" của trang Báo cáo (F10, M15 bước B6, US-RPT-04, R4; làm lại 25/11/2026, Q-131, theo bản xem thử đã duyệt): bảng kiểu sheet
 // PV_COMPARE. Mỗi dòng là (nhà máy, nguyên liệu); mỗi cột là một LẦN NẠP Forecast (xuyên tháng, không còn ô chọn tháng); có đường biến động (sparkline) cũ → mới,
-// cột "So sánh" (%) và "Chênh (kg)" giữa "Bản mới" và "Bản trước", hàng "Tổng đang lọc" ở đầu bảng. Chênh, %, chip "Mới", tổng, lọc "có thay đổi / giảm", sắp xếp,
+// cột "So sánh" (%) và "Chênh (kg)" giữa "Bản mới" và "Bản trước", hàng tổng dính TRÊN hàng tiêu đề (AC-RPT-04.8, như bảng Vị thế). Chênh, %, chip "Mới", tổng, lọc "có thay đổi / giảm", sắp xếp,
 // phân trang Tất cả / 50 / 20 / 10 và phạm vi nhà máy đều do API xử lý; giao diện chỉ vẽ (AC-RPT-00.10). Tab chỉ đọc: không chọn file chốt (việc đó ở Nạp dữ liệu).
 // Dòng giảm: nền đỏ nhạt + ▼ đỏ; dòng tăng: ▲ xanh; luôn có chữ, dấu và mũi tên, không chỉ dựa vào màu.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +14,7 @@ import { Field, Select } from '../ui/Field';
 import { countActiveFilters } from '../ui/filterCount';
 import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING, INPUT } from '../ui/styles';
-import { getForecastChanges, type ForecastChangesData, type ForecastCompareRow, type ForecastCompareTotal, type ForecastComparison, type ForecastVersion } from './forecastApi';
+import { getForecastChanges, type ForecastChangesData, type ForecastCompareRow, type ForecastComparison, type ForecastVersion } from './forecastApi';
 import { sparkGeometry } from './forecastSparkline';
 
 interface Filters {
@@ -31,9 +31,6 @@ const REPORT_QUERY: TableQuery = { ...DEFAULT_TABLE_QUERY, pageSize: '50' };
 const TIME_ZONE = 'UTC'; // ngày nghiệp vụ YYYY-MM-DD: fmt.date giữ nguyên ngày, không đổi múi giờ
 const SPARK_W = 120;
 const SPARK_H = 30;
-
-/** Dòng của bảng: hàng tổng đứng đầu, rồi các dòng của trang. */
-type TableRow = { kind: 'TOTAL'; total: ForecastCompareTotal } | { kind: 'ROW'; row: ForecastCompareRow };
 
 /** Đường biến động: vẽ từ cũ (trái) sang mới (phải); lần nạp không có dòng thì không có điểm, đường đứt chỗ đó; rê chuột vào chấm hiện ngày nạp, tháng dự báo và kg. */
 function Sparkline({ cells, label, empty, describe }: { cells: (number | null)[]; label: string; empty: string; describe(index: number, kg: number): string }) {
@@ -186,25 +183,38 @@ export function ForecastChangesTab() {
   };
 
   const compared = new Set([data?.compare?.newVersion, data?.compare?.oldVersion]);
-  const columns: Column<TableRow>[] = [
+  const activeFilters = countActiveFilters({ factoryId: filters.factoryId, materialGroup: filters.materialGroup, category: filters.category, changedOnly: filters.changedOnly ? 'true' : '', decreasedOnly: filters.decreasedOnly ? 'true' : '' });
+  const filtered = query.search.trim() !== '' || activeFilters > 0;
+  // Hàng tổng (AC-RPT-04.8): `data.total` server đã tính trên mọi dòng khớp lọc/tìm, không theo trang; giao diện chỉ đặt từng số vào cột (G3).
+  // Không có dòng nào thì không vẽ hàng tổng.
+  const total = data && data.rows.length > 0 ? data.total : null;
+  const sparkline = (cells: (number | null)[]) => <Sparkline cells={cells} label={m.sparkLabel(selected.length)} empty={m.sparkNone} describe={describePoint} />;
+  const columns: Column<ForecastCompareRow>[] = [
     {
       key: 'material',
       label: m.col.material,
       sortKey: 'materialCode',
       altSorts: [{ sortKey: 'materialName', label: m.col.materialName }],
-      render: (r) => (r.kind === 'TOTAL' ? <span className="font-semibold">{m.total(fmt.int(r.total.rowCount))}</span> : <MaterialCell code={r.row.materialCode} name={r.row.materialName} />),
+      render: (r) => <MaterialCell code={r.materialCode} name={r.materialName} />,
+      summary: total && (
+        <span className="flex flex-col leading-tight">
+          <span>{m.summary.rows(fmt.int(total.rowCount))}</span>
+          <span className="text-xs font-normal text-fg-muted">{filtered ? m.summary.filtered : m.summary.all}</span>
+        </span>
+      ),
       className: 'min-w-48',
     },
-    { key: 'group', label: m.col.group, sortKey: 'materialGroup', altSorts: [{ sortKey: 'category', label: m.col.category }], render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap">{m.groups[r.row.materialGroup] ?? r.row.materialGroup}</span>) },
-    { key: 'factory', label: m.col.factory, sortKey: 'factoryCode', render: (r) => (r.kind === 'TOTAL' ? '' : <span className="whitespace-nowrap font-medium">{r.row.factoryCode}</span>) },
+    { key: 'group', label: m.col.group, sortKey: 'materialGroup', altSorts: [{ sortKey: 'category', label: m.col.category }], render: (r) => <span className="whitespace-nowrap">{m.groups[r.materialGroup] ?? r.materialGroup}</span> },
+    { key: 'factory', label: m.col.factory, sortKey: 'factoryCode', render: (r) => <span className="whitespace-nowrap font-medium">{r.factoryCode}</span> },
     // Cột ngày xếp cũ → mới từ trái sang phải (bản mới nhất sát cột "Biến động"); `i` vẫn là chỉ số trong `cells` (mới nhất trước).
-    ...columnDates.map<Column<TableRow>>(({ date, i }) => ({
+    ...columnDates.map<Column<ForecastCompareRow>>(({ date, i }) => ({
       key: `date:${date}`,
       dynamic: true, // khóa đổi theo lần nạp: không lưu thứ tự, không vào bộ chọn cột (ui/columns/columnPrefs.ts)
       label: dateLabel(date),
       label2: m.col.dateKg(m.versions.monthTag(monthOf(date))),
       sortKey: `date:${date}`,
-      render: (r) => cell((r.kind === 'TOTAL' ? r.total.cells : r.row.cells)[i]),
+      render: (r) => cell(r.cells[i]),
+      summary: total && cell(total.cells[i]),
       className: right,
       headClassName: compared.has(date) ? 'bg-primary! text-primary-fg!' : undefined,
     })),
@@ -213,14 +223,16 @@ export function ForecastChangesTab() {
       label: m.col.trend,
       label2: m.col.trendHint,
       sortKey: 'trend',
-      render: (r) => <Sparkline cells={r.kind === 'TOTAL' ? r.total.cells : r.row.cells} label={m.sparkLabel(selected.length)} empty={m.sparkNone} describe={describePoint} />,
+      render: (r) => sparkline(r.cells),
+      summary: total && sparkline(total.cells),
     },
     {
       key: 'comparePct',
       label: m.col.comparePct,
       label2: data?.compare ? m.compare.columnHint(dateLabel(data.compare.newVersion), dateLabel(data.compare.oldVersion)) : undefined,
       sortKey: 'comparePct',
-      render: (r) => compareCell(r.kind === 'TOTAL' ? r.total.compare : r.row.compare),
+      render: (r) => compareCell(r.compare),
+      summary: total && compareCell(total.compare),
       className: right,
       headClassName: 'bg-primary! text-primary-fg!',
     },
@@ -229,17 +241,14 @@ export function ForecastChangesTab() {
       label: m.col.diffKg,
       label2: m.col.diffHint,
       sortKey: 'diffKg',
-      render: (r) => diffCell(r.kind === 'TOTAL' ? r.total.compare : r.row.compare),
+      render: (r) => diffCell(r.compare),
+      summary: total && diffCell(total.compare),
       className: right,
       headClassName: 'bg-primary! text-primary-fg!',
     },
   ];
 
-  const rows: TableRow[] = data && data.rows.length > 0 ? [{ kind: 'TOTAL', total: data.total }, ...data.rows.map((row): TableRow => ({ kind: 'ROW', row }))] : [];
-  const rowClassName = (r: TableRow) => {
-    if (r.kind === 'TOTAL') return 'font-semibold border-b-2 border-primary odd:bg-primary-soft! even:bg-primary-soft!';
-    return r.row.compare.direction === 'DOWN' ? 'odd:bg-mc-critical-bg! even:bg-mc-critical-bg!' : '';
-  };
+  const rowClassName = (r: ForecastCompareRow) => (r.compare.direction === 'DOWN' ? 'odd:bg-mc-critical-bg! even:bg-mc-critical-bg!' : '');
 
   const all = <option value="">{m.filters.all}</option>;
   const filterControls = (
@@ -291,8 +300,6 @@ export function ForecastChangesTab() {
     </>
   );
 
-  const activeFilters = countActiveFilters({ factoryId: filters.factoryId, materialGroup: filters.materialGroup, category: filters.category, changedOnly: filters.changedOnly ? 'true' : '', decreasedOnly: filters.decreasedOnly ? 'true' : '' });
-  const filtered = query.search.trim() !== '' || activeFilters > 0;
   const emptyText = error ? m.emptyLoadFailed : filtered ? m.emptyFiltered : m.emptyNoData;
   const versionOption = (v: ForecastVersion) => (
     <option key={v.versionDate} value={v.versionDate}>
@@ -381,8 +388,9 @@ export function ForecastChangesTab() {
         activeFilterCount={activeFilters}
         columnsId="reports-forecast-changes"
         columns={columns}
-        rows={rows}
-        rowKey={(r) => (r.kind === 'TOTAL' ? 'TOTAL' : `${r.row.factoryId}|${r.row.materialId}`)}
+        summaryLabel={total ? m.summary.label : undefined}
+        rows={data?.rows ?? []}
+        rowKey={(r) => `${r.factoryId}|${r.materialId}`}
         rowClassName={rowClassName}
         meta={meta}
         query={query}

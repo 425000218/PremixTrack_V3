@@ -46,7 +46,13 @@ export const vi = {
     diffKg: 'Chênh (kg)',
     diffHint: 'mới − trước',
   },
-  total: (n: string) => `Tổng đang lọc · ${n} dòng`,
+  /** Hàng tổng trên tiêu đề (AC-RPT-04.8): chữ giống hàng tổng của bảng Vị thế. */
+  summary: {
+    label: 'Hàng tổng',
+    rows: (n: string) => `Σ ${n} dòng`,
+    filtered: 'đang lọc',
+    all: 'tất cả',
+  },
   chipNew: 'Mới',
   chipNewHint: 'Bản trước bằng 0 hoặc không có dòng: không tính %',
   up: 'tăng',
@@ -106,7 +112,12 @@ export const en: typeof vi = {
     diffKg: 'Change (kg)',
     diffHint: 'newer − earlier',
   },
-  total: (n: string) => `Filtered total · ${n} rows`,
+  summary: {
+    label: 'Totals row',
+    rows: (n: string) => `Σ ${n} ${n === '1' ? 'row' : 'rows'}`,
+    filtered: 'filtered',
+    all: 'all',
+  },
   chipNew: 'New',
   chipNewHint: 'The earlier import is 0 or has no row: no percentage',
   up: 'up',
