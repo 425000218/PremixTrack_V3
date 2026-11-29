@@ -1264,6 +1264,9 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (27/11/2026, giữ nguyên 
 - Còn lại (phiên con ghi): bộ lọc nhà máy, Category, Nhóm, Cờ chỉ đọc URL lúc mở trang, không ghi lại; Tab bàn phím tới nút tiêu đề khi đã cuộn ngang có thể nằm dưới cột ghim (hướng sửa `scroll-padding-left`).
 - Deploy `32c8b7a` (46088561383). Lần đầu kiểm production không được vì tiện ích Claude in Chrome chưa đăng nhập, còn dòng lệnh bị Cloudflare chuyển hướng 302; chủ dự án đăng nhập tiện ích rồi kiểm đủ (18 / 0 / 1 / 48 / 72 dòng).
 
+- 29/11: chủ dự án yêu cầu tab Gợi ý của Đề nghị mua có "Dùng số này" như FE (ảnh FE: Thiếu nguồn 28 ngày 60,000). Giao phiên con `de-nghi-mua-thieu-nguon`. Phiên con phát hiện số FE (TASK-045/048 C, giao đủ k × U) khác số bản 3 (Q-025 a, giao tối đa PO rồi dừng), hỏi Q-132; điều phối đề xuất B, chủ dự án chọn B: cách tính FE chỉ cho cột này. Hệ quả có chủ đích: app có hai số "thiếu nguồn" (HG 2300138 ngày chốt 25/11: cột Gợi ý 60.000, chi tiết Vị thế 36.194), chú thích trên bảng nói rõ. Lệch FE một ca: cặp không có NCC nào thì bản 3 cộng đủ 28 ngày (FE dừng ở lần thiếu đầu; làm như FE cần SP trả NCC mặc định BR-27d).
+- Deploy `eeaff5c` (46221209112); kiểm production lần đầu không được vì tiện ích Claude in Chrome mất kết nối, chủ dự án kết nối lại rồi kiểm đủ. Còn lại: bảng Gợi ý cuộn ngang ~97 px ở 1280 px khi đã chọn dòng (muốn vừa khít phải ẩn mặc định một cột, chờ chủ dự án quyết).
+
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (28/11/2026, giữ nguyên văn):
 
 | Bước | Nội dung | Trạng thái | PR | Mục lịch sử |
