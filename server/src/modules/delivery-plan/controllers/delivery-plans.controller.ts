@@ -1,14 +1,19 @@
 // Lớp 1: /api/v1/delivery-plans — xem lưới tuần, PO còn lại, lưu cả lưới (F07, đặc tả 5.7).
 // Chỉ nhận request, gọi service, trả gói phản hồi. Không SQL, không quy tắc nghiệp vụ. Quyền delivery-plan.view / .edit kiểm ở Guard;
 // phạm vi nhà máy (G5) kiểm ở service. GET /delivery-plans/suggestions (Đề xuất lịch giao, F04c) chỉ đọc, quyền delivery-plan.edit.
-import { Body, Controller, Get, Inject, Put, Query, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Put, Query, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ok, type ApiResult } from '../../../common/http/api-response.js';
 import { ApiEnvelope, ApiError, ApiListEnvelope } from '../../../common/http/swagger.js';
+import type { UploadedFileLike } from '../../../common/http/xlsx-upload.js';
+import { ValidationError } from '../../../common/errors.js';
 import { clientIp, CurrentUser, RequirePermission } from '../../auth/guards/auth.decorators.js';
 import { toAuthUser, type SessionUser } from '../../auth/ports.js';
-import { DeliveryPlanWeekView, GetPlanWeekQueryDto, PoOptionsQueryDto, PoOptionView, SavePlanWeekDto, SavePlanWeekView, SuggestionsQueryDto, SuggestPlanWeekView } from '../dto/delivery-plan.dto.js';
+import { DeliveryPlanWeekView, GetPlanWeekQueryDto, PoOptionsQueryDto, PoOptionView, SavePlanWeekDto, SavePlanWeekView, SaveSnapshotFields, SaveSnapshotUploadBody, SaveSnapshotView, SuggestionsQueryDto, SuggestPlanWeekView } from '../dto/delivery-plan.dto.js';
+import { MAX_SNAPSHOT_BYTES } from '../domain/snapshotExport.js';
+import { SaveSnapshotImageService, type SaveSnapshotImageResult } from '../services/save-snapshot-image.service.js';
 import { GetPlanWeekService } from '../services/get-plan-week.service.js';
 import { ListPoOptionsService, type PlanPoOption } from '../services/list-po-options.service.js';
 import type { DeliveryPlanWeek } from '../services/plan-week.js';
@@ -25,6 +30,7 @@ export class DeliveryPlansController {
     @Inject(ListPoOptionsService) private readonly listPoOptions: ListPoOptionsService,
     @Inject(SavePlanWeekService) private readonly saveWeek: SavePlanWeekService,
     @Inject(SuggestPlanWeekService) private readonly suggest: SuggestPlanWeekService,
+    @Inject(SaveSnapshotImageService) private readonly saveSnapshot: SaveSnapshotImageService,
   ) {}
 
   @Get()
@@ -93,5 +99,27 @@ export class DeliveryPlansController {
     const { lastUpdatedAt, ...grid } = body;
     const saved = await this.saveWeek.execute({ user, ipAddress: clientIp(req), body: { ...grid }, lastUpdatedAt: lastUpdatedAt ?? null });
     return ok(saved, saved.changedCells > 0 ? 'Đã lưu kế hoạch giao' : 'Không có thay đổi');
+  }
+
+  @Post('snapshots')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePermission('delivery-plan.view')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_SNAPSHOT_BYTES, files: 1, fields: 3 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: SaveSnapshotUploadBody })
+  @ApiOperation({
+    summary: 'Lưu một ảnh "Chụp lịch" vào thư mục máy chủ',
+    description:
+      'Quyền delivery-plan.view (như bản FE: ảnh chỉ gồm chuyến người dùng được xem). Ghi <SNAPSHOT_EXPORT_DIR>/<dd-mm-yyyy hôm nay>/lich-giao-<nhãn>-<yyyyMMdd>.png; trùng tên thêm -2, -3…, không ghi đè. Không ghi CSDL. Nhãn có dấu gạch chéo, gạch ngược, ".." hoặc ký tự cấm → 400; nội dung không phải PNG → 400; > 8 MB → 413. SNAPSHOT_EXPORT_DIR trống → 409. Trả đường dẫn tương đối.',
+  })
+  @ApiEnvelope(201, 'Đã lưu: thư mục ngày, tên file, đường dẫn tương đối', SaveSnapshotView)
+  @ApiError(400, 'Nhãn, weekStart hoặc ảnh không hợp lệ', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền delivery-plan.view', 'FORBIDDEN')
+  @ApiError(409, 'Máy chủ chưa bật thư mục lưu ảnh', 'CONFLICT')
+  @ApiError(413, 'Ảnh vượt 8 MB', 'PAYLOAD_TOO_LARGE')
+  @ApiError(424, 'Không ghi được vào thư mục máy chủ', 'FOLDER_UNAVAILABLE')
+  async snapshot(@UploadedFile() file: UploadedFileLike | undefined, @Body() body: SaveSnapshotFields): Promise<ApiResult<SaveSnapshotImageResult>> {
+    if (!file || file.size === 0) throw new ValidationError('Chưa có ảnh', [{ field: 'file', message: 'Chưa có ảnh' }]);
+    return ok(await this.saveSnapshot.execute({ label: body.label, weekStart: body.weekStart, content: file.buffer }), 'Đã lưu ảnh vào thư mục máy chủ');
   }
 }

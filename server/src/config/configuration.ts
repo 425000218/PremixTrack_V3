@@ -174,6 +174,11 @@ export interface AppConfig {
   erpIssues: ErpSourceIssue[];
   /** WEB_DIST_DIR: thư mục giao diện đã build (client/dist) để chính server phục vụ; null = không phục vụ (dev, test). Tương đối thì tính từ thư mục chạy server. */
   webDistDir: string | null;
+  /**
+   * SNAPSHOT_EXPORT_DIR: thư mục gốc lưu ảnh "Chụp lịch" ở máy chủ (AC-DEL-02.11, như EXPORT_DIR của bản FE); null = TẮT (mặc định),
+   * POST /delivery-plans/snapshots trả 409. Tương đối thì tính từ thư mục chạy server.
+   */
+  snapshotExportDir: string | null;
 }
 
 export const DEFAULT_IMPORT_RAW_DIR = 'storage/imports';
@@ -253,6 +258,7 @@ export function loadConfig(env: Env): AppConfig {
     erp: erpOf(env),
     erpIssues: erpIssuesOf(env),
     webDistDir: env.WEB_DIST_DIR?.trim() || null,
+    snapshotExportDir: env.SNAPSHOT_EXPORT_DIR?.trim() || null,
     database: {
       configured: host !== '' && user !== '' && password !== '',
       host,

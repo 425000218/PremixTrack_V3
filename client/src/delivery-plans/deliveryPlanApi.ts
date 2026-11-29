@@ -140,3 +140,20 @@ export async function getSuggestions(q: { weekStart: string; factoryId?: string;
   if (q.materialId) params.set('materialId', q.materialId);
   return (await apiGet<PlanSuggestions>(`/delivery-plans/suggestions?${params}`)).data;
 }
+
+export interface SavedSnapshot {
+  /** Thư mục ngày dd-mm-yyyy. */
+  folder: string;
+  fileName: string;
+  /** Đường dẫn tương đối trong thư mục lưu ảnh của máy chủ. */
+  path: string;
+}
+
+/** Lưu MỘT ảnh "Chụp lịch" vào thư mục máy chủ (AC-DEL-02.11, quyền xem). Tên file do server dựng từ nhãn + tuần; máy chủ chưa bật → 409. */
+export async function saveSnapshotImage(input: { label: string; weekStart: string; png: Blob }): Promise<SavedSnapshot> {
+  const form = new FormData();
+  form.set('label', input.label);
+  form.set('weekStart', input.weekStart);
+  form.set('file', input.png, 'snapshot.png');
+  return (await apiRequest<SavedSnapshot>('POST', '/delivery-plans/snapshots', { body: form })).data;
+}

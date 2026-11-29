@@ -3,21 +3,21 @@
 // loại hàng / nguyên liệu một ảnh, gom một ZIP. Chụp xong tự tick "Đã gửi" và khóa nút Chụp của đúng phạm vi + tuần đó tới khi bỏ tick; nhật ký tuần
 // (AC-DEL-02.9): lưu ở localStorage của trình duyệt này qua snapshotStore.ts (chủ dự án duyệt 29/11/2026, như FE), bị chặn thì báo và vẫn chụp được.
 // Ảnh CHỈ gồm chuyến ĐÃ LƯU: hộp thoại tự tải tuần từ server (quyền xem, đã lọc phạm vi nhà máy ở server, AC-DEL-02.6), không lấy từ lưới đang sửa nên
-// không có nháp hay ô chưa lưu (AC-DEL-02.2). Ảnh dựng ở trình duyệt, ứng dụng không gửi email.
+// không có nháp hay ô chưa lưu (AC-DEL-02.2). Ảnh dựng ở trình duyệt, ứng dụng không gửi email; ô "Lưu vào folder server" gửi từng ảnh lên POST /delivery-plans/snapshots (AC-DEL-02.11).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Copy, Download } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { held, heldLoadError, type Held } from '../purchase-requests/heldMessage';
+import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_INFO, ALERT_WARN } from '../ui/styles';
 import { supplierLabelText } from '../ui/supplierNames';
-import { getWeek, type PlanWeek } from './deliveryPlanApi';
+import { getWeek, saveSnapshotImage, type PlanWeek } from './deliveryPlanApi';
 import { downloadBlob } from './downloadBlob';
 import { tripsFromSaved, type Trip } from './planTrips';
 import { canvasToBlob, copyCanvas, drawSnapshot, waitForSnapshotFonts } from './snapshotCanvas';
-import { EXPORT_KINDS, exportZipName, filterSnapshotTrips, groupFileName, groupSnapshotTrips, snapshotCategories, type ExportKind, type SnapshotScopeFilter } from './snapshotGroups';
+import { EXPORT_KINDS, exportZipName, fileSafe, filterSnapshotTrips, groupFileName, groupSnapshotTrips, snapshotCategories, type ExportKind, type SnapshotScopeFilter } from './snapshotGroups';
 import { buildSnapshotModel, cleanNote, NOTE_MAX, snapshotFactories, snapshotRows, snapshotSuppliers } from './snapshotModel';
 import { browserStorage, isSent, logOfWeek, markSent, noteOf, scopeKey, setNote, unmarkSent, type SnapshotScope } from './snapshotStore';
 import { buildZip, zipTimeIn, type ZipEntry } from './zipStore';
@@ -51,6 +51,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   const [note, setNoteText] = useState('');
   const [image, setImage] = useState<{ key: string; url: string; canvas: HTMLCanvasElement; name: string } | null>(null);
   const [exportKind, setExportKind] = useState<ExportKind>('scope');
+  const [saveToServer, setSaveToServer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Held | null>(null);
   const [, bump] = useState(0);
@@ -204,7 +205,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
     }
   }
 
-  /** "Xuất theo": mỗi nhóm một ảnh, gom một ZIP (một nhóm thì tải PNG). Không đánh dấu "Đã gửi" (như FE). */
+  /** "Xuất theo": mỗi nhóm một ảnh, gom một ZIP (một nhóm thì tải PNG), hoặc lưu từng ảnh vào folder server (AC-DEL-02.11). Không đánh dấu "Đã gửi" (như FE). */
   async function exportAll() {
     if (!week || busy) return;
     if (groups.length === 0) return setNotice(held((m) => m.deliveryPlans.snap.noTrips));
@@ -212,12 +213,19 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
     try {
       const now = new Date();
       const files: ZipEntry[] = [];
+      let folder = '';
       for (const [i, g] of groups.entries()) {
         setNotice(held((m) => m.deliveryPlans.snap.exportProgress(fmt.int(i + 1), fmt.int(groups.length))));
         const scopeLine = [scopeText(g), g.material].filter(Boolean).join(' · ');
         const blob = await canvasToBlob(await makeCanvas(g.trips, scopeLine, now));
         if (!blob) throw new Error('empty');
-        files.push({ name: groupFileName(g.label, weekStart), data: new Uint8Array(await blob.arrayBuffer()) });
+        // AC-DEL-02.11: gửi từng ảnh lên máy chủ; nhãn đã làm sạch (server kiểm lại và tự dựng tên file, thư mục)
+        if (saveToServer) folder = (await saveSnapshotImage({ label: fileSafe(g.label).replace(/\.{2,}/g, '.'), weekStart, png: blob })).folder;
+        else files.push({ name: groupFileName(g.label, weekStart), data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      if (saveToServer) {
+        setNotice(held((m) => m.deliveryPlans.snap.savedToServer(fmt.int(groups.length), folder)));
+        return;
       }
       if (files.length === 1) {
         const only = files[0];
@@ -228,8 +236,9 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
         downloadBlob(buildZip(files, zipTimeIn(now, timeZone)), name);
         setNotice(held((m) => m.deliveryPlans.snap.exportedZip(fmt.int(files.length), name)));
       }
-    } catch {
-      setNotice(held((m) => m.deliveryPlans.snap.failed));
+    } catch (err) {
+      // Lỗi server (409 chưa bật thư mục, 424 không ghi được, 400…) hiện đúng thông báo server; còn lại báo chung
+      setNotice(heldError(err, (m) => m.deliveryPlans.snap.failed) ?? held((m) => m.deliveryPlans.snap.failed));
     } finally {
       setBusy(false);
     }
@@ -358,6 +367,10 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
                 </Select>
               )}
             </Field>
+            <label className="flex items-center gap-1.5 pb-2 text-sm font-medium" title={s.saveToServerHint}>
+              <input type="checkbox" className="size-4 accent-primary" checked={saveToServer} disabled={busy} onChange={(e) => setSaveToServer(e.target.checked)} />
+              {s.saveToServer}
+            </label>
             <Button className="sm:ml-auto" disabled={busy || groups.length === 0} onClick={() => void exportAll()}>
               <Download aria-hidden="true" className={ICON} />
               {s.exportButton(fmt.int(groups.length))}

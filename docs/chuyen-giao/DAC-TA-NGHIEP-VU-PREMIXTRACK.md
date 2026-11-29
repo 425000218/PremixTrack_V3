@@ -388,7 +388,7 @@ AC (từ TASK-036, đã đạt ở dự án cũ): AC-T36.01 quyền gọi API đ
 | Xuất Excel tuần | Lưới tuần đang thấy (gồm nháp, sửa chưa lưu) | Mỗi (dòng, ngày có lượng > 0) một chuyến; xếp theo ngày, NM, NL, NCC; dựng file ở trình duyệt | `ke-hoach-giao-<yyyyMMdd>.xlsx` |
 | Chụp lịch | Tuần, phạm vi NM · NCC · loại hàng ("Tất cả" được), ghi chú người chụp; "Xuất theo" phạm vi / NM / NCC / loại hàng / NL | Chỉ chuyến **đã lưu**; vẽ canvas nền trắng 7 cột, khối NCC trong ngày; bỏ tồn, mức, đã nhận, trạng thái chuyến, ghi chú dòng; ảnh một NCC không có NCC khác | Ảnh PNG; "Xuất theo" → mỗi nhóm một ảnh trong một ZIP; sao chép vào clipboard; chụp xong tự đánh dấu "Đã gửi" (khóa nút Chụp của phạm vi + tuần), nhật ký tuần |
 
-Không thêm API, SP, bảng; không gửi email, không lưu ảnh ở server. "Đã gửi", nhật ký và ghi chú lưu ở `localStorage` của trình duyệt (chủ dự án duyệt 29/11/2026, như bản FE; trước đó bản 3 không làm). Quyền: `delivery-plan.view` (Q-078).
+Không thêm SP, bảng; không gửi email. Ảnh lưu vào thư mục máy chủ chỉ khi tick "Lưu vào folder server" (`POST /delivery-plans/snapshots`, quyền xem, thư mục `SNAPSHOT_EXPORT_DIR`, mặc định tắt; chủ dự án duyệt 29/11/2026, như FE, AC-DEL-02.11). "Đã gửi", nhật ký và ghi chú lưu ở `localStorage` của trình duyệt (chủ dự án duyệt 29/11/2026, như bản FE; trước đó bản 3 không làm). Quyền: `delivery-plan.view` (Q-078).
 
 ### 5.8. F08 Đề nghị mua
 
