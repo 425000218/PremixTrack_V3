@@ -147,6 +147,24 @@ function takeFifo(slots: PoSlot[], kg: number): SuggestedLine[] {
 
 /** BR-36: các lần giao đề xuất trong [E, H]; d = 0 → không đề xuất. */
 export function suggestDeliveries(input: SuggestDeliveriesInput): SuggestionResult {
+  return walkSchedule(input);
+}
+
+/**
+ * Cùng nhịp mốc M, ngày G, số chuyến k của BR-36 nhưng mỗi lần giao luôn đủ k × U (PO còn lại lấy FIFO tới đâu hay tới đó), đi hết [E, H];
+ * trả tổng phần PO không đáp ứng (kg). CHỈ cho số "Thiếu nguồn 28 ngày" ở Gợi ý mua (Q-132, domain/sourceShortage28),
+ * không phải đề xuất lịch giao: lưới Kế hoạch giao, dự phóng tầng 2, Danh sách cần mua vẫn theo suggestDeliveries (Q-025).
+ */
+export function unmetFullLotKg(input: SuggestDeliveriesInput): number {
+  let total = 0;
+  walkSchedule(input, (kg) => {
+    total += kg;
+  });
+  return kg6(total);
+}
+
+/** Vòng duyệt dùng chung. Có onUnmet → giao đủ k × U, báo phần PO không đáp ứng ở từng lần giao, không dừng khi hết PO. */
+function walkSchedule(input: SuggestDeliveriesInput, onUnmet?: (kg: number) => void): SuggestionResult {
   const d = input.dailyKg;
   const unitKg = input.unit.unitKg;
   const none: SuggestionResult = { deliveries: [], shortage: null };
@@ -222,6 +240,14 @@ export function suggestDeliveries(input: SuggestDeliveriesInput): SuggestionResu
 
     const k = Math.ceil(kg6(needKg / unitKg));
     const available = remaining();
+    if (onUnmet) {
+      const fullKg = k * unitKg;
+      const fromPo = Math.min(available, fullKg);
+      takeFifo(slots, fromPo);
+      onUnmet(kg6(fullKg - fromPo));
+      suggested[g] += fullKg;
+      continue;
+    }
     const shortageAt = (missingAtG: number): SourceShortage => {
       const after = stocks();
       return { fromDate: addDays(c, g), kg: kg6(Math.max(L - after[hIdx], missingAtG)) };

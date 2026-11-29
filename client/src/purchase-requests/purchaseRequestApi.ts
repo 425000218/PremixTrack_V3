@@ -27,6 +27,8 @@ export interface Suggestion {
   transferInboundKg: number;
   suggestedKg: number;
   stockoutDate: string | null;
+  /** "Thiếu nguồn 28 ngày" (kg nguyên, server tính, Q-132); null = không thiếu. */
+  sourceShortageKg: number | null;
   supplierId: number | null;
   supplierName: string | null;
   /** Tên viết tắt NCC (Q-130); null = chưa có. */

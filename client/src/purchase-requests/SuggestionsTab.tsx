@@ -105,6 +105,11 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       return next;
     });
   }
+  /** Nút "Dùng số này": chọn dòng và điền số server trả vào ô Số lượng; các ô đã sửa khác giữ nguyên. */
+  function fillShortage(row: Suggestion, shortageKg: number) {
+    setCreateError(null);
+    setSelected((cur) => new Map(cur).set(keyOf(row), { ...(cur.get(keyOf(row)) ?? draftOf(row)), qty: String(shortageKg) }));
+  }
   function selectPage() {
     setCreateError(null);
     setSelected((cur) => {
@@ -214,7 +219,28 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
       ), className: 'text-right' },
     { key: 'poPendingKg', label: sg.col.poPending, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
     { key: 'sentKg', label: sg.col.sent, sortKey: 'sentKg', render: (r) => kg(r.sentKg), className: 'text-right whitespace-nowrap', minor: true, defaultHidden: true },
-    { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong>{kg(r.suggestedKg)}</strong>, className: 'text-right whitespace-nowrap' },
+    { key: 'suggestedKg', label: sg.col.suggested, sortKey: 'suggestedKg', render: (r) => <strong className="whitespace-nowrap">{kg(r.suggestedKg)}</strong>, className: 'text-right' },
+    {
+      key: 'sourceShortageKg',
+      label: sg.col.shortage28,
+      label2: sg.col.shortage28Line2,
+      sortKey: 'sourceShortageKg',
+      render: (r) => {
+        const shortageKg = r.sourceShortageKg;
+        if (shortageKg === null) return <span className="text-fg-muted">{t.position.dash}</span>;
+        return (
+          <span className="inline-flex flex-col items-end gap-1">
+            <span className="whitespace-nowrap text-warning">{kg(shortageKg)}</span>
+            {canCreate && (
+              <Button size="sm" className="whitespace-nowrap px-1.5! text-xs!" title={sg.useShortageTip} aria-label={sg.useShortageAria(whereOf(r))} onClick={() => fillShortage(r, shortageKg)}>
+                {sg.useShortage}
+              </Button>
+            )}
+          </span>
+        );
+      },
+      className: 'text-right',
+    },
     ...(canCreate
       ? [
           {
@@ -241,7 +267,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           {
             key: 'supplier',
             locked: true,
-            className: 'min-w-32',
+            className: 'min-w-20',
             label: pr.col.supplier,
             sortKey: 'supplierName',
             render: (r: Suggestion) => {
@@ -272,7 +298,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
           } satisfies Column<Suggestion>,
         ]
       : [
-          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <SupplierLabel name={r.supplierName} shortName={r.supplierShortName} className="line-clamp-2" /> : <span className="text-fg-muted">—</span>), className: 'min-w-32' },
+          { key: 'supplier', label: pr.col.supplier, sortKey: 'supplierName', render: (r: Suggestion) => (r.supplierName ? <SupplierLabel name={r.supplierName} shortName={r.supplierShortName} className="line-clamp-2" /> : <span className="text-fg-muted">—</span>), className: 'min-w-20' },
           { key: 'needBy', label: sg.col.needBy, sortKey: 'stockoutDate', render: (r: Suggestion) => date(r.needByDate), className: 'whitespace-nowrap' },
         ]),
   ];
@@ -346,6 +372,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
         {sg.help}
         {meta && rows[0] ? sg.snapshotNote(date(rows[0].snapshotDate)) : ''}
       </p>
+      <p className="text-sm text-fg-muted">{sg.shortageHelp}</p>
       {canCreate && (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={selected.size === 0 || busy} onClick={openConfirm}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
