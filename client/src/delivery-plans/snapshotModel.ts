@@ -1,6 +1,8 @@
-// Mô hình dữ liệu của ảnh "Chụp lịch" gửi một nhà cung cấp (US-DEL-02). Hàm thuần: nhận CHUYẾN ĐÃ LƯU (tripsFromSaved), lọc đúng một NCC (và tùy chọn
-// một nhà máy), trả về khối dữ liệu mà bộ vẽ canvas (snapshotCanvas.ts) vẽ. Quyền riêng tư (AC-DEL-02.3) được bảo đảm Ở ĐÂY: mỗi mục chỉ có 5 trường
-// (nhà máy, mã NL, tên NL, tấn, PO), được dựng tường minh nên không thể lọt tồn kho, mức cảnh báo, đã nhận/còn thiếu, ghi chú dòng hay NCC khác.
+// Mô hình dữ liệu của một ảnh "Chụp lịch" (US-DEL-02). Hàm thuần: nhận CHUYẾN ĐÃ LƯU (tripsFromSaved) đã lọc theo phạm vi hoặc nhóm (snapshotGroups.ts),
+// trả về khối dữ liệu mà bộ vẽ canvas (snapshotCanvas.ts) vẽ: 7 ngày, mỗi ngày các khối NCC (như lịch FE, TASK-050), mỗi khối các chuyến.
+// Quyền riêng tư (AC-DEL-02.3) được bảo đảm Ở ĐÂY: mỗi chuyến chỉ có 5 trường (nhà máy, mã NL, tên NL, tấn, PO), dựng tường minh nên không thể lọt tồn kho,
+// mức cảnh báo, đã nhận/còn thiếu, ghi chú dòng hay trạng thái chuyến (trạng thái Đủ/Một phần/Trễ suy ra từ số đã nhận nên KHÔNG vẽ, khác FE).
+// Ảnh chỉ có NCC thuộc nhóm đang chụp: ảnh cho NCC X (phạm vi hoặc nhóm "Theo NCC" = X) không có NCC khác.
 import type { Trip } from './planTrips';
 
 export interface SnapshotItem {
@@ -11,26 +13,38 @@ export interface SnapshotItem {
   poNumber: string | null;
 }
 
-export interface SnapshotDay {
-  iso: string;
-  /** 0 = Thứ 2 … 6 = CN. */
-  weekday: number;
+export interface SnapshotSupplierBlock {
+  supplierCode: string;
+  supplierName: string;
+  /** Tên viết tắt (Q-130) cho tiêu đề khối hẹp; null = dùng tên đầy đủ. */
+  shortName: string | null;
   tons: number;
   items: SnapshotItem[];
 }
 
+export interface SnapshotDay {
+  iso: string;
+  /** 0 = Thứ 2 … 6 = CN. */
+  weekday: number;
+  isToday: boolean;
+  tons: number;
+  /** Số chuyến trong ngày. */
+  trips: number;
+  suppliers: SnapshotSupplierBlock[];
+}
+
 export interface SnapshotModel {
-  supplierCode: string;
-  supplierName: string;
-  /** '' = mọi nhà máy của NCC. */
-  factoryCode: string;
+  /** Nhà máy có trong ảnh (chú giải), xếp theo mã. */
+  factories: string[];
+  /** NCC có trong ảnh (chú giải), xếp theo mã. */
+  suppliers: { code: string; name: string }[];
   days: SnapshotDay[];
   totalTons: number;
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-/** NCC có chuyến đã lưu (trong nhà máy đã chọn, '' = mọi nhà máy), xếp theo mã: danh sách chọn của hộp thoại, và danh sách ảnh của "Tải tất cả NCC" (AC-DEL-02.7). */
+/** NCC có chuyến đã lưu (trong nhà máy đã chọn, '' = mọi nhà máy), xếp theo mã: danh sách chọn "Nhà cung cấp" (AC-DEL-02.7). */
 export function snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string; shortName: string | null }[] {
   const map = new Map<string, { name: string; shortName: string | null }>();
   for (const t of saved) if (!factory || t.factoryCode === factory) map.set(t.supplierCode, { name: t.supplierName, shortName: t.supplierShortName });
@@ -40,25 +54,45 @@ export function snapshotSuppliers(saved: Trip[], factory: string): { code: strin
 /** Nhà máy có chuyến đã lưu, xếp theo mã. */
 export const snapshotFactories = (saved: Trip[]): string[] => [...new Set(saved.map((t) => t.factoryCode))].sort((a, b) => a.localeCompare(b));
 
-/** Dựng mô hình ảnh cho một NCC; null khi NCC không có chuyến đã lưu trong phạm vi (không có ảnh để chụp). */
-export function buildSnapshotModel(saved: Trip[], days: string[], supplierCode: string, factory: string): SnapshotModel | null {
-  const mine = saved.filter((t) => t.supplierCode === supplierCode && (!factory || t.factoryCode === factory));
-  if (mine.length === 0) return null;
+/** Số dòng kế hoạch (dòng lưới) có trong tập chuyến: ghi vào nhật ký "Đã gửi". */
+export const snapshotRows = (trips: Trip[]): number => new Set(trips.map((t) => t.lineKey)).size;
+
+/** Dựng mô hình ảnh cho một tập chuyến (đã lọc); null khi không có chuyến (không có ảnh để chụp). */
+export function buildSnapshotModel(trips: Trip[], days: string[], todayIso: string): SnapshotModel | null {
+  if (trips.length === 0) return null;
   const outDays: SnapshotDay[] = days.map((iso, weekday) => {
-    const items: SnapshotItem[] = mine
-      .filter((t) => t.day === weekday)
-      .sort((a, b) => a.factoryCode.localeCompare(b.factoryCode) || a.materialCode.localeCompare(b.materialCode) || (a.poNumber ?? '').localeCompare(b.poNumber ?? ''))
-      .map((t) => ({ factoryCode: t.factoryCode, materialCode: t.materialCode, materialName: t.materialName, tons: t.tons, poNumber: t.poNumber }));
-    return { iso, weekday, tons: round3(items.reduce((a, i) => a + i.tons, 0)), items };
+    const blocks = new Map<string, SnapshotSupplierBlock>();
+    for (const t of trips) {
+      if (t.day !== weekday) continue;
+      const b = blocks.get(t.supplierCode) ?? { supplierCode: t.supplierCode, supplierName: t.supplierName, shortName: t.supplierShortName, tons: 0, items: [] };
+      b.items.push({ factoryCode: t.factoryCode, materialCode: t.materialCode, materialName: t.materialName, tons: t.tons, poNumber: t.poNumber });
+      blocks.set(t.supplierCode, b);
+    }
+    const suppliers = [...blocks.values()]
+      .sort((a, b) => a.supplierCode.localeCompare(b.supplierCode))
+      .map((b) => ({
+        ...b,
+        tons: round3(b.items.reduce((a, i) => a + i.tons, 0)),
+        items: b.items.sort((a, c) => a.factoryCode.localeCompare(c.factoryCode) || a.materialCode.localeCompare(c.materialCode) || (a.poNumber ?? '').localeCompare(c.poNumber ?? '')),
+      }));
+    return {
+      iso,
+      weekday,
+      isToday: iso === todayIso,
+      tons: round3(suppliers.reduce((a, b) => a + b.tons, 0)),
+      trips: suppliers.reduce((a, b) => a + b.items.length, 0),
+      suppliers,
+    };
   });
-  return { supplierCode, supplierName: mine[0].supplierName, factoryCode: factory, days: outDays, totalTons: round3(outDays.reduce((a, d) => a + d.tons, 0)) };
+  const supplierNames = new Map<string, string>();
+  for (const t of trips) supplierNames.set(t.supplierCode, t.supplierName);
+  return {
+    factories: snapshotFactories(trips),
+    suppliers: [...supplierNames.entries()].map(([code, name]) => ({ code, name })).sort((a, b) => a.code.localeCompare(b.code)),
+    days: outDays,
+    totalTons: round3(outDays.reduce((a, d) => a + d.tons, 0)),
+  };
 }
-
-/** Tên file ảnh: `lich-giao-<mã NCC>-<yyyyMMdd của Thứ 2>.png` (AC-DEL-02.4); ký tự lạ trong mã NCC thành `_`. */
-export const snapshotFileName = (supplierCode: string, weekStart: string) => `lich-giao-${supplierCode.replace(/[^A-Za-z0-9._-]/g, '_')}-${weekStart.split('-').join('')}.png`;
-
-/** Tên file ZIP của "Tải tất cả NCC". */
-export const snapshotZipName = (weekStart: string) => `lich-giao-${weekStart.split('-').join('')}.zip`;
 
 /** Ghi chú người chụp: bỏ khoảng trắng hai đầu, tối đa 200 ký tự (AC-DEL-02.3). */
 export const NOTE_MAX = 200;

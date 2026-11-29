@@ -7,6 +7,7 @@
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Camera } from 'lucide-react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -24,6 +25,7 @@ import { applySuggestions, explainLines, type DraftLine } from './planDraft';
 import { exportPlanXlsx, planExportFileName } from './planExport';
 import { tripsFromDraft, type Trip } from './planTrips';
 import { SnapshotDialog } from './SnapshotDialog';
+import { browserStorage, sentCountOfWeek } from './snapshotStore';
 import { MonthView } from './MonthView';
 import { TripDialog } from './TripDialog';
 import { dm, WeekView } from './WeekView';
@@ -117,6 +119,12 @@ export function DeliveryPlanPage() {
   const [suggestion, setSuggestion] = useState<PlanSuggestions | null>(null);
   const [suggestNotes, setSuggestNotes] = useState<Held[]>([]);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
+  // Số phạm vi "Đã gửi" của tuần (AC-DEL-02.9, localStorage trình duyệt này); tăng tick khi hộp thoại đổi trạng thái để đọc lại
+  const [snapSentTick, setSnapSentTick] = useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- snapSentTick báo localStorage đã đổi (không phải state React)
+  const snapSentCount = useMemo(() => (week ? sentCountOfWeek(browserStorage(), week.weekStart) : 0), [week, snapSentTick]);
+  const snapCategoryOf = useMemo(() => new Map(materials.map((m) => [m.materialCode, m.category] as const)), [materials]);
+  const snapFactoryNames = useMemo(() => new Map(factories.map((f) => [f.factoryCode, f.factoryName] as const)), [factories]);
   const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   // US-DEL-03: chế độ xem nằm trên URL (`view`, Q-095 mặc định Tuần); nháp dùng chung giữa ba chế độ.
@@ -580,7 +588,9 @@ export function DeliveryPlanPage() {
               {dp.xlsx.button}
             </Button>
             <Button disabled={!week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId)} onClick={() => setSnapshotOpen(true)} title={dp.snap.buttonTitle}>
+              <Camera aria-hidden="true" className="size-4 shrink-0" />
               {dp.snap.button}
+              {snapSentCount > 0 && <span className="text-xs font-semibold text-success">{dp.snap.sentCount(fmt.int(snapSentCount))}</span>}
             </Button>
             {canEdit && mode !== 'month' && (
             <>
@@ -832,7 +842,22 @@ export function DeliveryPlanPage() {
           onClose={() => setOpenTrip(null)}
         />
       )}
-      {snapshotOpen && week && <SnapshotDialog weekStart={week.weekStart} todayIso={today} timeZone={timeZone} unsaved={dirty} onClose={() => setSnapshotOpen(false)} />}
+      {snapshotOpen && week && (
+        <SnapshotDialog
+          weekStart={week.weekStart}
+          todayIso={today}
+          timeZone={timeZone}
+          unsaved={dirty}
+          categoryOf={snapCategoryOf}
+          factoryNames={snapFactoryNames}
+          initial={{
+            factory: factories.find((f) => String(f.factoryId) === factoryId)?.factoryCode ?? '',
+            supplier: suppliers.find((x) => String(x.supplierId) === supplierId)?.supplierCode ?? '',
+          }}
+          onClose={() => setSnapshotOpen(false)}
+          onChanged={() => setSnapSentTick((n) => n + 1)}
+        />
+      )}
       {adding && (
         <AddLineDialog
           defaultFactoryId={factoryId}
