@@ -1,7 +1,7 @@
 // Lớp 3 (infrastructure): gọi ERP giả lập MOCK_SV bằng `fetch` có sẵn của Node (B3, AC-SUP-04.8 → .12).
 // Chống SSRF (AC-SUP-04.10): host, cổng, gốc đường dẫn chỉ lấy từ ERP_BASE_URL; mọi tham số được mã hóa qua URLSearchParams; KHÔNG theo redirect.
 // Khóa API (AC-SUP-04.11): chỉ ở header X-API-Key của lời gọi đi; mọi lỗi dùng thông báo chung, không kèm thân phản hồi, URL, hay khóa.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { FailedDependencyError, PayloadTooLargeError, ValidationError } from '../../../common/errors.js';
 import { hasZipSignature } from '../../../common/http/xlsx-upload.js';
 import type { ErpClientConfig, ErpConfig } from '../../../config/configuration.js';
@@ -107,6 +107,9 @@ export class ErpExportClient implements ErpExportPort {
     if (baseUrl === null || apiKey === null) throw new FailedDependencyError('Chưa cấu hình kết nối ERP', 'ERP_NOT_CONFIGURED');
     const url = new URL(baseUrl + API_PREFIX + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    // Mã tương quan mỗi lần gọi (AC-SUP-04.40): ERP ghi cùng mã vào nhật ký của nó, "Chi tiết kết nối" hiện mã này để đặt cạnh nhau.
+    const requestId = randomUUID();
+    rec.requestId = requestId;
     let res: Response;
     try {
       res = await this.fetchImpl(url.toString(), {
@@ -114,6 +117,7 @@ export class ErpExportClient implements ErpExportPort {
         redirect: 'manual', // không theo redirect sang bất kỳ đâu (Q-092)
         headers: {
           Accept: '*/*',
+          'X-Request-Id': requestId,
           ...(withKey ? { 'X-API-Key': apiKey } : {}),
           // Cloudflare Access Service Token: CHỈ nguồn có cấu hình, mọi lời gọi (kể cả /health); không bao giờ sang nguồn khác (AC-SUP-04.33).
           ...(this.config.cfAccess ? { 'CF-Access-Client-Id': this.config.cfAccess.clientId, 'CF-Access-Client-Secret': this.config.cfAccess.clientSecret } : {}),
@@ -181,9 +185,9 @@ export class ErpExportClient implements ErpExportPort {
   }
 }
 
-/** Hoàn tất bản ghi lời gọi: chỉ method, đường dẫn, mã HTTP, thời gian, kích thước (không header, không khóa, không thân). */
+/** Hoàn tất bản ghi lời gọi: chỉ method, đường dẫn, mã HTTP, thời gian, kích thước, mã tương quan (không khóa, không thân). */
 function finishRecord(rec: Partial<ErpCallRecord>, t0: number, size: number): ErpCallRecord {
-  return { method: 'GET', path: rec.path ?? '', status: rec.status ?? 0, ms: Math.round(performance.now() - t0), size };
+  return { method: 'GET', path: rec.path ?? '', status: rec.status ?? 0, ms: Math.round(performance.now() - t0), size, requestId: rec.requestId ?? '' };
 }
 
 /** Phản hồi do Cloudflare Access chặn (Q-104): 3xx tới host *.cloudflareaccess.com, hoặc 401/403 có content-type HTML. */

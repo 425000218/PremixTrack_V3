@@ -54,7 +54,7 @@ export class FakeErp implements ErpExportPort {
   }
   async list(date: string, trace?: ErpCallRecord[]) {
     this.calls.push(`list ${date}`);
-    trace?.push({ method: 'GET', path: `/api/erp/v1/exports?date=${date}`, status: 200, ms: 3, size: 300 });
+    trace?.push({ method: 'GET', path: `/api/erp/v1/exports?date=${date}`, status: 200, ms: 3, size: 300, requestId: '00000000-0000-4000-8000-000000000001' });
     const files = this.byDate.get(date) ?? [];
     const list = files.map((f): ErpExportEntry => ({ type: f.type, fileName: f.fileName, size: f.content.byteLength, sha256: sha256Hex(f.content) }));
     return this.editListing ? this.editListing(list) : list;
@@ -65,7 +65,7 @@ export class FakeErp implements ErpExportPort {
     const f = (this.byDate.get(date) ?? []).find((x) => x.type === type);
     if (!f) throw new FailedDependencyError('ERP trả lỗi', 'ERP_BAD_RESPONSE');
     if (sha256Hex(f.content) !== expected.sha256) throw new FailedDependencyError('File từ ERP bị hỏng (mã SHA-256 không khớp)', 'ERP_BAD_RESPONSE');
-    trace?.push({ method: 'GET', path: `/api/erp/v1/exports/file?date=${date}&type=${type}`, status: 200, ms: 5, size: f.content.byteLength, sha256: sha256Hex(f.content) });
+    trace?.push({ method: 'GET', path: `/api/erp/v1/exports/file?date=${date}&type=${type}`, status: 200, ms: 5, size: f.content.byteLength, requestId: '00000000-0000-4000-8000-000000000002', sha256: sha256Hex(f.content) });
     return f.content;
   }
 }

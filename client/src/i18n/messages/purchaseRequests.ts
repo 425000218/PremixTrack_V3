@@ -136,6 +136,41 @@ export const vi = {
     needByAria: (where: string) => `Ngày cần ${where}`,
   },
 
+  // Gửi đề nghị sang ERP giả lập (AC-SUP-07.21 → .30): V3 chỉ gửi thông tin, PO do người mua tạo ở ERP.
+  erp: {
+    title: 'ERP',
+    loading: 'Đang hỏi ERP…',
+    state: {
+      NOT_CONFIGURED: 'Chưa cấu hình ERP',
+      NOT_FOUND: 'ERP chưa có đề nghị này',
+      RECEIVED: 'ERP đã nhận, chờ người mua tạo PO',
+      PO_CREATED: (po: string | null) => (po ? `ERP đã có PO ${po}` : 'ERP đã có PO'),
+      UNKNOWN: 'Chưa rõ (ERP không trả lời hoặc lỗi)',
+    },
+    poHint: 'Đề nghị chuyển "Đã có PO" khi file PO Pending có PO ghi mã đề nghị (khớp PO như hiện nay).',
+    send: 'Gửi ERP',
+    sending: 'Đang gửi…',
+    correlation: (id: string) => `X-Request-Id: ${id}`,
+    outcome: {
+      SENT: 'ERP đã nhận đề nghị',
+      REPLAY: 'ERP đã có đề nghị này từ trước (không tạo trùng)',
+    },
+    errors: {
+      ERP_NOT_CONFIGURED: 'Chưa cấu hình ERP, đề nghị chưa gửi sang ERP.',
+      ERP_UNREACHABLE: 'Không kết nối được ERP, đề nghị chưa gửi sang ERP.',
+      ERP_TIMEOUT: 'ERP không trả lời kịp, chưa biết ERP đã nhận hay chưa. Bấm Gửi ERP lại sẽ không tạo trùng.',
+      ERP_AUTH_REJECTED: 'ERP từ chối khóa truy cập.',
+      ERP_GATEWAY_AUTH_REJECTED: 'Cổng bảo mật từ chối truy cập tới ERP.',
+      ERP_BAD_RESPONSE: 'ERP trả phản hồi không đúng với đề nghị.',
+      ERP_REJECTED: 'ERP từ chối nhận đề nghị.',
+      REQUEST_CODE_REUSED: 'ERP đã có đề nghị cùng mã nhưng khác nội dung, cần xử lý tay.',
+      ERP_INCOMPLETE_REQUEST: 'Đề nghị chưa có NCC hoặc ngày cần nên chưa gửi sang ERP.',
+      other: 'Lỗi khi gửi ERP.',
+    } as Record<string, string>,
+    summary: (sent: string, replay: string, failed: string) => `ERP: đã gửi ${sent}, đã có từ trước ${replay}, chưa gửi được ${failed}`,
+    failedLine: (code: string, reason: string) => `${code}: ${reason}`,
+  },
+
   detail: {
     steps: {
       title: 'Tiến trình đề nghị',
@@ -308,6 +343,40 @@ export const en: typeof vi = {
     qtyAria: (where: string) => `Request quantity ${where}`,
     supplierAria: (where: string) => `Supplier ${where}`,
     needByAria: (where: string) => `Need by ${where}`,
+  },
+
+  erp: {
+    title: 'ERP',
+    loading: 'Asking the ERP…',
+    state: {
+      NOT_CONFIGURED: 'The ERP is not configured',
+      NOT_FOUND: 'The ERP does not have this request',
+      RECEIVED: 'The ERP received it, waiting for the buyer to create a PO',
+      PO_CREATED: (po: string | null) => (po ? `The ERP has PO ${po}` : 'The ERP has a PO'),
+      UNKNOWN: 'Unknown (the ERP did not answer or failed)',
+    },
+    poHint: 'The request becomes "PO received" when the PO Pending file has a PO that mentions the request code (PO matching as today).',
+    send: 'Send to ERP',
+    sending: 'Sending…',
+    correlation: (id: string) => `X-Request-Id: ${id}`,
+    outcome: {
+      SENT: 'The ERP received the request',
+      REPLAY: 'The ERP already had this request (no duplicate)',
+    },
+    errors: {
+      ERP_NOT_CONFIGURED: 'The ERP is not configured, the request was not sent.',
+      ERP_UNREACHABLE: 'Could not reach the ERP, the request was not sent.',
+      ERP_TIMEOUT: 'The ERP did not answer in time, so it may or may not have the request. Sending again will not create a duplicate.',
+      ERP_AUTH_REJECTED: 'The ERP rejected the access key.',
+      ERP_GATEWAY_AUTH_REJECTED: 'The security gateway denied access to the ERP.',
+      ERP_BAD_RESPONSE: 'The ERP response does not match the request.',
+      ERP_REJECTED: 'The ERP refused the request.',
+      REQUEST_CODE_REUSED: 'The ERP already has this request code with different content and needs manual handling.',
+      ERP_INCOMPLETE_REQUEST: 'The request has no supplier or need date, so it was not sent to the ERP.',
+      other: 'Error while sending to the ERP.',
+    } as Record<string, string>,
+    summary: (sent: string, replay: string, failed: string) => `ERP: sent ${sent}, already there ${replay}, not sent ${failed}`,
+    failedLine: (code: string, reason: string) => `${code}: ${reason}`,
   },
 
   detail: {

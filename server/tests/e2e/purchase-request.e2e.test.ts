@@ -27,11 +27,11 @@ import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { POSITION_REPOSITORY, type PositionPairData } from '../../src/modules/position/ports.js';
 import { POSITION_SERVICES } from '../../src/modules/position/position.module.js';
 import { XlsxRequestWorkbookBuilder } from '../../src/modules/purchase-request/infrastructure/excel/request-workbook.js';
-import { PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
+import { ERP_PURCHASE_GATEWAY, PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
 import { PURCHASE_REQUEST_CONTROLLERS, PURCHASE_REQUEST_SERVICES } from '../../src/modules/purchase-request/purchase-request.module.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
 import { FakePurchaseNeedRepository } from '../support/purchaseNeedFakes.js';
-import { FakePurchaseRequestRepository, type FakeRequestPair } from '../support/purchaseRequestFakes.js';
+import { FakeErpPurchaseGateway, FakePurchaseRequestRepository, type FakeRequestPair } from '../support/purchaseRequestFakes.js';
 import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
@@ -45,6 +45,8 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 let app: INestApplication;
 let requests: FakePurchaseRequestRepository;
 let audit: RecordingAuditWriter;
+/** Cổng ERP đề nghị mua giả (AC-SUP-07.21 → .27); đặt lại trước mỗi ca dùng tới. */
+const erpGateway = new FakeErpPurchaseGateway();
 const tok = {} as Record<Who, string>;
 const http = () => request(app.getHttpServer());
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -123,6 +125,7 @@ beforeAll(async () => {
       { provide: AUTH_USER_REPOSITORY, useValue: auth },
       { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(6), assigned) },
       { provide: PURCHASE_REQUEST_REPOSITORY, useValue: requests },
+      { provide: ERP_PURCHASE_GATEWAY, useValue: erpGateway },
       { provide: PURCHASE_NEED_REPOSITORY, useValue: new FakePurchaseNeedRepository([], assigned) },
       { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
       { provide: POSITION_REPOSITORY, useValue: new FakePositionRepository(undefined, ALL_PAIRS, assigned) },
@@ -439,5 +442,62 @@ describe('POST /purchase-requests/export (AC-08.04)', () => {
     await http().post('/api/v1/purchase-requests/export').set(bearer(tok.planner)).send({}).expect(400);
     await http().post('/api/v1/purchase-requests/export').set(bearer(tok.planner)).send({ ids: [0] }).expect(400);
     await http().post('/api/v1/purchase-requests/export').set(bearer(tok.planner)).send({ ids: [1, 999999] }).expect(404);
+  });
+});
+
+describe('Gửi đề nghị mua sang ERP (AC-SUP-07.21 → .27)', () => {
+  const seedErp = (status: 'SENT' | 'CANCELLED' = 'SENT') =>
+    requests.seed(toRequestPair(P_151), { requestCode: `PR261005-${700 + requests.requests.length}`, requestDate: FAKE_C, requestedQtyKg: 400, needByDate: '2026-10-12', supplierId: 7, requestStatus: status });
+
+  it('AC-SUP-07.21, .22: POST tạo → 201, mỗi đề nghị kèm `erp`; ERP lỗi thì vẫn 201 và đề nghị đã ghi', async () => {
+    erpGateway.configured = true;
+    erpGateway.nextSend = { ok: false, code: 'ERP_UNREACHABLE', erpErrorCode: null, correlationId: null };
+    const before = requests.requests.length;
+    const res = await http()
+      .post('/api/v1/purchase-requests')
+      .set(bearer(tok.planner))
+      .send({ lines: [line(P_151, 500, { supplierId: 7, needByDate: '2026-10-12' })] })
+      .expect(201);
+    expect(requests.requests).toHaveLength(before + 1);
+    expect(res.body.data[0]).toMatchObject({ requestStatus: 'SENT', erp: { outcome: 'FAILED', code: 'ERP_UNREACHABLE', message: expect.stringContaining('Không kết nối được ERP') } });
+    expect(JSON.stringify(res.body)).not.toMatch(/127\.0\.0\.1|X-API-Key/i);
+  });
+
+  it('AC-SUP-07.26: POST /:id/erp gửi lại → 200 SENT rồi REPLAY (cùng mã không tạo trùng); 404; 409 khi không còn SENT', async () => {
+    erpGateway.configured = true;
+    const r = seedErp();
+    const first = await http().post(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok.planner)).expect(200);
+    expect(first.body.data).toMatchObject({ outcome: 'SENT', erp: { requestCode: r.requestCode, status: 'RECEIVED' } });
+    const again = await http().post(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok.planner)).expect(200);
+    expect(again.body.data.outcome).toBe('REPLAY');
+    await http().post('/api/v1/purchase-requests/999999/erp').set(bearer(tok.planner)).expect(404);
+    const cancelled = seedErp('CANCELLED');
+    await http().post(`/api/v1/purchase-requests/${cancelled.requestId}/erp`).set(bearer(tok.planner)).expect(409);
+  });
+
+  it('AC-SUP-07.25: GET /:id/erp → trạng thái phía ERP (NOT_FOUND, PO_CREATED kèm số PO, NOT_CONFIGURED); không đổi đề nghị trong V3', async () => {
+    erpGateway.configured = true;
+    const r = seedErp();
+    expect((await http().get(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok.admin)).expect(200)).body.data.state).toBe('NOT_FOUND');
+    erpGateway.received.set(r.requestCode, { requestCode: r.requestCode, status: 'PO_CREATED', poNo: 'PO-000777', receivedAt: null });
+    expect((await http().get(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok.planner)).expect(200)).body.data).toMatchObject({ state: 'PO_CREATED', poNo: 'PO-000777' });
+    expect(requests.requests.find((x) => x.requestId === r.requestId)!.requestStatus).toBe('SENT');
+    erpGateway.configured = false;
+    expect((await http().get(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok.planner)).expect(200)).body.data.state).toBe('NOT_CONFIGURED');
+    erpGateway.configured = true;
+  });
+
+  it('AC-SUP-07.29: chưa đăng nhập → 401; thiếu purchase-request.create không gửi được (403, không gọi ERP); thiếu .view không xem được trạng thái ERP', async () => {
+    const r = seedErp();
+    await http().get(`/api/v1/purchase-requests/${r.requestId}/erp`).expect(401);
+    await http().post(`/api/v1/purchase-requests/${r.requestId}/erp`).expect(401);
+    const sentBefore = erpGateway.sent.length;
+    for (const who of ['factory', 'viewer'] as const) {
+      await http().post(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok[who])).expect(403);
+    }
+    expect(erpGateway.sent).toHaveLength(sentBefore);
+    for (const who of ['factory', 'viewer'] as const) {
+      await http().get(`/api/v1/purchase-requests/${r.requestId}/erp`).set(bearer(tok[who])).expect(403);
+    }
   });
 });

@@ -90,6 +90,17 @@ describe('POST /transfer-orders', () => {
     expect(r).toMatchObject({ transactionDate: '2026-11-20', idempotentReplay: false, order: { transferNumber: 'HQ/TO/99000001', plannedShipDate: '2026-11-23' } });
   });
 
+  it('AC-SUP-04.40: mỗi lời gọi (POST và GET tra cứu) gửi một X-Request-Id dạng UUID mới', async () => {
+    const g = gateway();
+    await g.createTransferOrder(command);
+    handler = (_req, res) => json(res, 404, { code: 'NOT_FOUND' });
+    await g.findByRequestCode('TR261121-001');
+    const ids = calls.map((c) => c.headers['x-request-id']);
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it('AC-SUP-14.11: 200 replay trả cùng số TO và cờ idempotentReplay', async () => {
     handler = (_req, res) => json(res, 200, { ...created, idempotentReplay: true });
     expect((await gateway().createTransferOrder(command)).idempotentReplay).toBe(true);

@@ -98,7 +98,7 @@ export function SuggestionDetail({ row }: { row: Suggestion }) {
   );
 }
 
-export function RequestDetail({ request: r, status }: { request: PurchaseRequest; status: ReactNode }) {
+export function RequestDetail({ request: r, status, erp }: { request: PurchaseRequest; status: ReactNode; /** Mục trạng thái ERP (AC-SUP-07.25). */ erp?: ReactNode }) {
   const { t, kg, date, dateTime } = useDisplay();
   const pr = t.purchaseRequests;
   const dash = <span className="text-fg-muted">{t.position.dash}</span>;
@@ -120,6 +120,7 @@ export function RequestDetail({ request: r, status }: { request: PurchaseRequest
     <div className="flex flex-col gap-5">
       <RequestStepper request={r} />
       <DetailList items={items} />
+      {erp}
     </div>
   );
 }

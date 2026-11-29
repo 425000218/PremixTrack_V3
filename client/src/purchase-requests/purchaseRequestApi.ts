@@ -74,8 +74,8 @@ export function listRequests(queryString: string, signal?: AbortSignal): Promise
   return apiGet<PurchaseRequest[]>(`/purchase-requests?${queryString}`, signal);
 }
 
-export async function createRequests(lines: NewRequestLine[]): Promise<PurchaseRequest[]> {
-  return (await apiRequest<PurchaseRequest[]>('POST', '/purchase-requests', { body: { lines } })).data;
+export async function createRequests(lines: NewRequestLine[]): Promise<CreatedPurchaseRequest[]> {
+  return (await apiRequest<CreatedPurchaseRequest[]>('POST', '/purchase-requests', { body: { lines } })).data;
 }
 
 export async function changeRequestStatus(requestId: number, status: TargetStatus, poNumber: string | null): Promise<PurchaseRequest> {
@@ -94,4 +94,46 @@ export async function exportRequests(ids: number[]): Promise<string> {
   a.remove();
   URL.revokeObjectURL(url);
   return fileName;
+}
+
+// ---- Gửi đề nghị sang ERP giả lập (AC-SUP-07.21 → .30): server gọi ERP, giao diện chỉ hiện kết quả ----
+
+export type ErpSendOutcome = 'SENT' | 'REPLAY' | 'FAILED' | 'NOT_CONFIGURED' | 'INCOMPLETE';
+
+export interface ErpPurchaseRequest {
+  requestCode: string;
+  status: 'RECEIVED' | 'PO_CREATED';
+  poNo: string | null;
+  receivedAt: string | null;
+}
+
+export interface ErpSendResult {
+  outcome: ErpSendOutcome;
+  code: string | null;
+  message: string | null;
+  /** X-Request-Id của lần gọi, để đối chiếu nhật ký ERP. */
+  correlationId: string | null;
+  erp: ErpPurchaseRequest | null;
+}
+
+export type ErpViewState = 'NOT_CONFIGURED' | 'NOT_FOUND' | 'RECEIVED' | 'PO_CREATED' | 'UNKNOWN';
+
+export interface ErpStatusView {
+  state: ErpViewState;
+  poNo: string | null;
+  receivedAt: string | null;
+  correlationId: string | null;
+}
+
+/** Đề nghị vừa tạo kèm kết quả gửi ERP (server gửi sau khi tạo xong; ERP lỗi thì đề nghị vẫn đã tạo). */
+export type CreatedPurchaseRequest = PurchaseRequest & { erp?: ErpSendResult };
+
+export const isErpSent = (r: ErpSendResult) => r.outcome === 'SENT' || r.outcome === 'REPLAY';
+
+export async function getErpStatus(requestId: number, signal?: AbortSignal): Promise<ErpStatusView> {
+  return (await apiGet<ErpStatusView>(`/purchase-requests/${requestId}/erp`, signal)).data;
+}
+
+export async function sendToErp(requestId: number): Promise<ErpSendResult> {
+  return (await apiRequest<ErpSendResult>('POST', `/purchase-requests/${requestId}/erp`)).data;
 }

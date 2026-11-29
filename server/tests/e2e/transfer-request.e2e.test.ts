@@ -28,7 +28,7 @@ import { CONFIG_REPOSITORY, FACTORY_REPOSITORY } from '../../src/modules/master-
 import { GetSystemConfigService } from '../../src/modules/master-data/services/get-system-config.service.js';
 import { POSITION_REPOSITORY, type PositionPairData } from '../../src/modules/position/ports.js';
 import { POSITION_SERVICES } from '../../src/modules/position/position.module.js';
-import { PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
+import { ERP_PURCHASE_GATEWAY, PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY, REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
 import { XlsxRequestWorkbookBuilder } from '../../src/modules/purchase-request/infrastructure/excel/request-workbook.js';
 import { PURCHASE_REQUEST_CONTROLLERS, PURCHASE_REQUEST_SERVICES } from '../../src/modules/purchase-request/purchase-request.module.js';
 import { XlsxTransferWorkbookBuilder } from '../../src/modules/transfer-request/infrastructure/excel/transfer-workbook.js';
@@ -38,7 +38,7 @@ import { FakeAuthUserRepository, fakeUser, FakeClock, FakeRefreshTokenRepository
 import { FakeConfigRepository } from '../support/configFakes.js';
 import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, FakePositionRepository, fixturePairs } from '../support/positionFakes.js';
 import { FakePurchaseNeedRepository } from '../support/purchaseNeedFakes.js';
-import { FakePurchaseRequestRepository } from '../support/purchaseRequestFakes.js';
+import { FakeErpPurchaseGateway, FakePurchaseRequestRepository } from '../support/purchaseRequestFakes.js';
 import { FakeTransferRequestRepository, NotConfiguredErpGateway, TransferAwarePositionRepository, type FakeTrackedPair } from '../support/transferRequestFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
@@ -259,6 +259,7 @@ beforeAll(async () => {
       { provide: TRANSFER_WORKBOOK_BUILDER, useClass: XlsxTransferWorkbookBuilder },
       { provide: ERP_TRANSFER_GATEWAY, useValue: new NotConfiguredErpGateway() },
       { provide: PURCHASE_REQUEST_REPOSITORY, useValue: purchases },
+      { provide: ERP_PURCHASE_GATEWAY, useValue: Object.assign(new FakeErpPurchaseGateway(), { configured: false }) },
       { provide: PURCHASE_NEED_REPOSITORY, useValue: new FakePurchaseNeedRepository([], assigned) },
       { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
       { provide: POSITION_REPOSITORY, useValue: new TransferAwarePositionRepository(new FakePositionRepository(undefined, PAIRS, assigned), transfers) },

@@ -2,6 +2,7 @@
 // Chỉ ghi vào đúng nguồn ERP_WRITE_SOURCE; trống hoặc không khớp nguồn nào thì từ chối, không tự chọn nguồn khác (mặc định an toàn).
 // Chống SSRF như client đọc (AC-SUP-04.10): host lấy từ cấu hình, mã đề nghị phải đúng dạng rồi mới vào đường dẫn, KHÔNG theo redirect.
 // Khóa chỉ ở header; lớp này không ghi log, mọi lỗi dùng thông báo chung theo mã: không kèm URL, khóa hay thân phản hồi của ERP.
+import { randomUUID } from 'node:crypto';
 import type { ErpConfig, ErpSourceConfig } from '../../../config/configuration.js';
 import { isAccessBlock, isTimeout, type FetchLike } from '../../import/infrastructure/erp-export-client.js';
 import { erpFailure, ErpRejectedError, parseErpTransactionDate, parseErpTransferOrder, type ErpTransferOrder } from '../domain/erpTransfer.js';
@@ -87,6 +88,8 @@ export class HttpErpTransferGateway implements ErpTransferGateway {
         headers: {
           Accept: 'application/json',
           'X-API-Key': apiKey,
+          // Mã tương quan mỗi lần gọi (AC-SUP-04.40): khớp với nhật ký của ERP khi demo.
+          'X-Request-Id': randomUUID(),
           ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
           ...(cfAccess ? { 'CF-Access-Client-Id': cfAccess.clientId, 'CF-Access-Client-Secret': cfAccess.clientSecret } : {}),
         },

@@ -6,6 +6,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination.js';
 import { ALERT_LEVELS } from '../../position/domain/calculatePosition.js';
+import { ERP_PURCHASE_STATUSES, ERP_SEND_OUTCOMES, ERP_VIEW_STATES } from '../domain/erpPurchaseRequest.js';
 import { MAX_CREATE_LINES, PO_NUMBER_MAX_LENGTH, REQUEST_STATUSES, TARGET_STATUSES, type RequestStatus } from '../domain/requestRules.js';
 import { REQUEST_SORT_COLUMNS } from '../ports.js';
 import { SUGGESTION_SORT_COLUMNS } from '../services/suggestion-query.js';
@@ -153,4 +154,34 @@ export class SuggestionView {
   @ApiProperty({ type: String, nullable: true }) supplierName: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
   @ApiProperty({ type: String, format: 'date', description: 'Ngày cần điền sẵn: ngày dự kiến hết hàng, sớm hơn hôm nay thì hôm nay' }) needByDate: string;
+}
+
+/** Đề nghị phía ERP (hợp đồng MOCK_SV). */
+export class ErpPurchaseRequestView {
+  @ApiProperty({ example: 'PR261129-001' }) requestCode: string;
+  @ApiProperty({ enum: ERP_PURCHASE_STATUSES }) status: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Số PO người mua đã tạo trên ERP' }) poNo: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Thời điểm ERP nhận (chuỗi ISO của ERP)' }) receivedAt: string | null;
+}
+
+/** Kết quả gửi một đề nghị sang ERP (AC-SUP-07.21 → .24, .26). */
+export class ErpSendResultView {
+  @ApiProperty({ enum: ERP_SEND_OUTCOMES, description: 'SENT vừa nhận · REPLAY ERP đã có từ trước · FAILED chưa gửi được · NOT_CONFIGURED · INCOMPLETE thiếu NCC/ngày cần' }) outcome: string;
+  @ApiProperty({ type: String, nullable: true, example: 'ERP_TIMEOUT' }) code: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Thông báo tiếng Việt chung theo mã (không kèm URL, khóa, thân phản hồi ERP)' }) message: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'X-Request-Id của lần gọi, để đối chiếu nhật ký ERP' }) correlationId: string | null;
+  @ApiProperty({ type: ErpPurchaseRequestView, nullable: true }) erp: ErpPurchaseRequestView | null;
+}
+
+/** Đề nghị vừa tạo kèm kết quả gửi ERP. */
+export class CreatedPurchaseRequestView extends PurchaseRequestView {
+  @ApiProperty({ type: ErpSendResultView }) erp: ErpSendResultView;
+}
+
+/** Trạng thái phía ERP ở khung chi tiết (AC-SUP-07.25). */
+export class ErpStatusViewDto {
+  @ApiProperty({ enum: ERP_VIEW_STATES, description: 'NOT_CONFIGURED · NOT_FOUND ERP chưa có · RECEIVED đã nhận · PO_CREATED đã có PO · UNKNOWN lỗi hoặc quá giờ' }) state: string;
+  @ApiProperty({ type: String, nullable: true }) poNo: string | null;
+  @ApiProperty({ type: String, nullable: true }) receivedAt: string | null;
+  @ApiProperty({ type: String, nullable: true }) correlationId: string | null;
 }

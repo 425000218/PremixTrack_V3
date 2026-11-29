@@ -2,6 +2,7 @@
 // Dữ liệu là THÔ như SP trả về. Lượng gợi ý tính ở position/domain/suggestPurchaseQty từ kết quả vị thế (G3, DEC-04), không ở SP.
 import type { PageRequest } from '../../common/pagination/pagination.js';
 import type { AuditActor } from '../auth/ports.js';
+import type { ErpPurchaseRequest, ErpPurchaseRequestBody } from './domain/erpPurchaseRequest.js';
 import type { NeedStatus } from './domain/needRules.js';
 import type { NewRequestLine, RequestStatus } from './domain/requestRules.js';
 
@@ -140,3 +141,22 @@ export interface PurchaseNeedRepository {
 }
 
 export const PURCHASE_NEED_REPOSITORY = Symbol('PurchaseNeedRepository');
+
+// ---- Gửi đề nghị mua sang ERP giả lập MOCK_SV (AC-SUP-07.21 → .30): best-effort, không lưu trạng thái gửi trong CSDL ----
+
+/** Kết quả một lời gọi ERP; cổng không ném lỗi, mọi lỗi thành `ok: false` với mã chung (không kèm URL, khóa, thân phản hồi). */
+export type ErpPurchaseCall<T> =
+  | { ok: true; value: T; correlationId: string }
+  /** correlationId null khi không gọi (chưa cấu hình, mã sai dạng). erpErrorCode: mã lỗi của ERP khi ERP từ chối 4xx. */
+  | { ok: false; code: string; erpErrorCode: string | null; correlationId: string | null };
+
+export interface ErpPurchaseGateway {
+  /** Có nguồn ghi ERP_WRITE_SOURCE hợp lệ không. */
+  isConfigured(): boolean;
+  /** POST /purchase-requests: 201 → replay=false, 200 idempotentReplay → replay=true; 409 → REQUEST_CODE_REUSED. */
+  send(body: ErpPurchaseRequestBody, timeoutMs?: number): Promise<ErpPurchaseCall<{ request: ErpPurchaseRequest; replay: boolean }>>;
+  /** GET /requests/{mã} với timeout ngắn: null = ERP chưa có (404). */
+  find(requestCode: string): Promise<ErpPurchaseCall<ErpPurchaseRequest | null>>;
+}
+
+export const ERP_PURCHASE_GATEWAY = Symbol('ErpPurchaseGateway');

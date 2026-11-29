@@ -21,7 +21,7 @@ let other: Server;
 let erpUrl = '';
 let otherHits = 0;
 let handler: Handler = () => undefined;
-const seen: { url: string; key: string | undefined }[] = [];
+const seen: { url: string; key: string | undefined; requestId: string | undefined }[] = [];
 
 function listen(s: Server): Promise<string> {
   return new Promise((resolve) => s.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(s.address() as AddressInfo).port}`)));
@@ -34,7 +34,7 @@ const closeServer = (s: Server) =>
 
 beforeAll(async () => {
   erp = createServer((req, res) => {
-    seen.push({ url: req.url ?? '', key: req.headers['x-api-key'] as string | undefined });
+    seen.push({ url: req.url ?? '', key: req.headers['x-api-key'] as string | undefined, requestId: req.headers['x-request-id'] as string | undefined });
     handler(req, res);
   });
   other = createServer((_req, res) => {
@@ -230,6 +230,22 @@ describe('AC-SUP-04.12: giới hạn cỡ, timeout, file bất thường', () =>
   });
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+describe('AC-SUP-04.40: mã tương quan X-Request-Id', () => {
+  it('AC-SUP-04.40: mỗi lời gọi (kể cả /health) gửi một UUID mới; nhật ký lời gọi ghi đúng mã đã gửi', async () => {
+    const c = client();
+    const trace: ErpCallRecord[] = [];
+    await c.health();
+    const list = await c.list(DATE, trace);
+    await c.download(DATE, 'ON_HAND', list[0], trace);
+    expect(seen).toHaveLength(3);
+    for (const s of seen) expect(s.requestId).toMatch(UUID_RE);
+    expect(new Set(seen.map((s) => s.requestId)).size).toBe(3);
+    expect(trace.map((r) => r.requestId)).toEqual([seen[1].requestId, seen[2].requestId]);
+  });
+});
+
 describe('AC-SUP-04.28: nhật ký lời gọi (chi tiết kết nối)', () => {
   it('AC-SUP-04.28: ghi phương thức, đường dẫn đầy đủ kèm query, mã HTTP, ms, kích thước, SHA-256 (chỉ tải file) theo thứ tự gọi', async () => {
     const c = client();
@@ -243,7 +259,7 @@ describe('AC-SUP-04.28: nhật ký lời gọi (chi tiết kết nối)', () => 
     expect(trace[1]).toMatchObject({ method: 'GET', path: `/api/erp/v1/exports/file?date=${DATE}&type=ON_HAND`, status: 200, size: XLSX_BYTES.byteLength, sha256: XLSX_SHA });
     for (const r of trace) {
       expect(Number.isInteger(r.ms) && r.ms >= 0).toBe(true);
-      expect(Object.keys(r).sort()).toEqual(r.sha256 ? ['method', 'ms', 'path', 'sha256', 'size', 'status'] : ['method', 'ms', 'path', 'size', 'status']);
+      expect(Object.keys(r).sort()).toEqual(r.sha256 ? ['method', 'ms', 'path', 'requestId', 'sha256', 'size', 'status'] : ['method', 'ms', 'path', 'requestId', 'size', 'status']);
     }
   });
 
