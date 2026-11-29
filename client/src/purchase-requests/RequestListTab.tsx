@@ -18,6 +18,7 @@ import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { RequestDetail } from './DetailPanels';
+import { ErpStatusSection } from './ErpStatusSection';
 import { RequestStepDots } from './RequestStepper';
 
 const STATUS_CLASS: Record<RequestStatus, string> = {
@@ -33,11 +34,14 @@ function StatusChip({ status }: { status: RequestStatus }) {
 }
 
 export function RequestListTab({
+  canCreate,
   canStatus,
   canExport,
   reloadToken,
   onNotice,
 }: {
+  /** purchase-request.create: nút "Gửi ERP" trong khung chi tiết (AC-SUP-07.26). */
+  canCreate: boolean;
   canStatus: boolean;
   canExport: boolean;
   /** Đổi giá trị này để tải lại danh sách (vừa tạo đề nghị ở tab Gợi ý). */
@@ -292,7 +296,7 @@ export function RequestListTab({
             ) : undefined
           }
         >
-          <RequestDetail request={detail} status={<StatusChip status={detail.requestStatus} />} />
+          <RequestDetail request={detail} status={<StatusChip status={detail.requestStatus} />} erp={<ErpStatusSection request={detail} canSend={canCreate} />} />
         </Drawer>
       )}
       {changing && (

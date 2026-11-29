@@ -28,6 +28,8 @@ export interface ErpCallRecord {
   status: number;
   ms: number;
   size: number;
+  /** Mã tương quan đã gửi ở header X-Request-Id (UUID, AC-SUP-04.40); ERP ghi cùng mã vào nhật ký của nó. */
+  requestId: string;
   /** Chỉ lời gọi tải file. */
   sha256?: string;
 }

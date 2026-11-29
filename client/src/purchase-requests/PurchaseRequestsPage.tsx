@@ -11,7 +11,8 @@ import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { held, heldError, type Held } from './heldMessage';
 import { NeedListTab } from './NeedListTab';
-import { exportRequests, type PurchaseRequest } from './purchaseRequestApi';
+import { erpResultText } from './ErpStatusSection';
+import { exportRequests, isErpSent, type CreatedPurchaseRequest } from './purchaseRequestApi';
 import { RequestListTab } from './RequestListTab';
 import { SuggestionsTab } from './SuggestionsTab';
 import { Button } from '../ui/Button';
@@ -32,7 +33,7 @@ export function PurchaseRequestsPage() {
   const [params, setParams] = useSearchParams();
   const tab: TabKey = TABS.some((k) => k === params.get('tab')) ? (params.get('tab') as TabKey) : 'suggestions';
   const [notice, setNotice] = useState<Held | null>(null);
-  const [created, setCreated] = useState<PurchaseRequest[]>([]);
+  const [created, setCreated] = useState<CreatedPurchaseRequest[]>([]);
   const [exportError, setExportError] = useState<Held | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -66,7 +67,10 @@ export function PurchaseRequestsPage() {
       )}
       {created.length > 0 && (
         <div role="status" className={`${ALERT_OK} flex flex-wrap items-center justify-between gap-2`}>
-          <span>{p.created(fmt.int(created.length), created.map((r) => r.requestCode).join(', '))}</span>
+          <span className="flex flex-col gap-1">
+            <span>{p.created(fmt.int(created.length), created.map((r) => r.requestCode).join(', '))}</span>
+            <CreatedErpSummary created={created} />
+          </span>
           {canExport && (
             <Button onClick={exportCreated}>{p.exportCreated}</Button>
           )}
@@ -96,6 +100,7 @@ export function PurchaseRequestsPage() {
       ) : (
         <TabPanel idPrefix="pr" id="list">
           <RequestListTab
+            canCreate={canCreate}
             canStatus={canStatus}
             canExport={canExport}
             reloadToken={reloadToken}
@@ -107,5 +112,27 @@ export function PurchaseRequestsPage() {
         </TabPanel>
       )}
     </section>
+  );
+}
+
+/** Kết quả gửi ERP của các đề nghị vừa tạo (AC-SUP-07.21 → .24): đếm đã gửi / đã có / chưa gửi được, kèm lý do từng mã chưa gửi. */
+function CreatedErpSummary({ created }: { created: CreatedPurchaseRequest[] }) {
+  const { t, fmt } = useI18n();
+  const e = t.purchaseRequests.erp;
+  const withErp = created.filter((r) => r.erp !== undefined);
+  if (withErp.length === 0) return null;
+  const count = (pred: (r: CreatedPurchaseRequest) => boolean) => fmt.int(withErp.filter(pred).length);
+  const failed = withErp.filter((r) => !isErpSent(r.erp!));
+  return (
+    <span className="text-sm" data-testid="pr-created-erp">
+      {e.summary(
+        count((r) => r.erp!.outcome === 'SENT'),
+        count((r) => r.erp!.outcome === 'REPLAY'),
+        fmt.int(failed.length),
+      )}
+      {failed.length > 0 && (
+        <span className="block text-xs">{failed.map((r) => e.failedLine(r.requestCode, erpResultText(t, r.erp!))).join(' · ')}</span>
+      )}
+    </span>
   );
 }

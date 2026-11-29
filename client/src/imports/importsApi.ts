@@ -199,6 +199,8 @@ export interface ErpCall {
   status: number;
   ms: number;
   size: number;
+  /** X-Request-Id đã gửi (AC-SUP-04.40), để đặt cạnh nhật ký của ERP. */
+  requestId: string;
   sha256?: string;
 }
 

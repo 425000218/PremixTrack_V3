@@ -28,13 +28,13 @@ import { AUTH_USER_REPOSITORY, LOGIN_ATTEMPT_STORE, PASSWORD_HASHER, TOKEN_REVOC
 import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { POSITION_REPOSITORY, type PositionPairData } from '../../src/modules/position/ports.js';
 import { POSITION_SERVICES } from '../../src/modules/position/position.module.js';
-import { PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY } from '../../src/modules/purchase-request/ports.js';
+import { ERP_PURCHASE_GATEWAY, PURCHASE_NEED_REPOSITORY, PURCHASE_REQUEST_REPOSITORY } from '../../src/modules/purchase-request/ports.js';
 import { PURCHASE_REQUEST_CONTROLLERS, PURCHASE_REQUEST_SERVICES } from '../../src/modules/purchase-request/purchase-request.module.js';
 import { REQUEST_WORKBOOK_BUILDER } from '../../src/modules/purchase-request/ports.js';
 import { XlsxRequestWorkbookBuilder } from '../../src/modules/purchase-request/infrastructure/excel/request-workbook.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
 import { FakePurchaseNeedRepository, type FakeNeedPair } from '../support/purchaseNeedFakes.js';
-import { FakePurchaseRequestRepository } from '../support/purchaseRequestFakes.js';
+import { FakeErpPurchaseGateway, FakePurchaseRequestRepository } from '../support/purchaseRequestFakes.js';
 import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
@@ -109,6 +109,7 @@ beforeAll(async () => {
       { provide: FACTORY_REPOSITORY, useValue: new FakeFactoryRepository(fakeFactories(6), assigned) },
       { provide: PURCHASE_NEED_REPOSITORY, useValue: needs },
       { provide: PURCHASE_REQUEST_REPOSITORY, useValue: new FakePurchaseRequestRepository([], [], assigned) },
+      { provide: ERP_PURCHASE_GATEWAY, useValue: Object.assign(new FakeErpPurchaseGateway(), { configured: false }) },
       { provide: REQUEST_WORKBOOK_BUILDER, useClass: XlsxRequestWorkbookBuilder },
       { provide: POSITION_REPOSITORY, useValue: new FakePositionRepository(undefined, ALL, assigned) },
       { provide: AppClock, useValue: new FakeClock(Date.parse(`${FAKE_C}T03:00:00Z`)) },

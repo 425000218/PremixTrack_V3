@@ -13,7 +13,7 @@ import { ALERT_ERROR } from '../ui/styles';
 import { SupplierLabel } from '../ui/SupplierLabel';
 import { supplierLabelText } from '../ui/supplierNames';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
-import { createRequests, listSuggestions, type PurchaseRequest, type Suggestion } from './purchaseRequestApi';
+import { createRequests, listSuggestions, type CreatedPurchaseRequest, type Suggestion } from './purchaseRequestApi';
 import { Button } from '../ui/Button';
 import { ConfirmCreateDialog } from './ConfirmCreateDialog';
 import type { SummaryLine } from './createSummary';
@@ -32,7 +32,7 @@ const keyOf = (r: Pick<Suggestion, 'factoryId' | 'materialId'>) => `${r.factoryI
 const draftOf = (row: Suggestion): Draft => ({ row, qty: String(row.suggestedKg), supplierId: row.supplierId === null ? '' : String(row.supplierId), needBy: row.needByDate });
 const whereOf = (r: Pick<Suggestion, 'factoryCode' | 'materialCode'>) => `${r.factoryCode} ${r.materialCode}`;
 
-export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; onCreated(created: PurchaseRequest[]): void }) {
+export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; onCreated(created: CreatedPurchaseRequest[]): void }) {
   const { t, fmt, kg, doi, date } = useDisplay();
   const pr = t.purchaseRequests;
   const sg = pr.suggestions;

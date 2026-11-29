@@ -4,7 +4,8 @@
 import type { AuditEntry } from '../../src/common/audit/audit-writer.js';
 import type { AuditActor } from '../../src/modules/auth/ports.js';
 import { generateRequestCode, nextSequence, codePrefix, type NewRequestLine, type RequestStatus } from '../../src/modules/purchase-request/domain/requestRules.js';
-import type { CreatedRequest, PurchaseRequestRecord, PurchaseRequestRepository, RequestListFilter } from '../../src/modules/purchase-request/ports.js';
+import type { ErpPurchaseRequest, ErpPurchaseRequestBody } from '../../src/modules/purchase-request/domain/erpPurchaseRequest.js';
+import type { CreatedRequest, ErpPurchaseCall, ErpPurchaseGateway, PurchaseRequestRecord, PurchaseRequestRepository, RequestListFilter } from '../../src/modules/purchase-request/ports.js';
 import { sqlThrow } from './userAdminFakes.js';
 
 export interface FakeRequestPair {
@@ -191,5 +192,52 @@ export class FakePurchaseRequestRepository implements PurchaseRequestRepository 
       detail: JSON.stringify({ old, new: { requestStatus: status, matchedPONumber: poNumber } }),
       ipAddress: actor.ipAddress,
     });
+  }
+}
+
+/**
+ * Cổng ERP đề nghị mua giả (AC-SUP-07.21 → .27): `configured = false` mô phỏng ERP_WRITE_SOURCE trống; `next` đặt trước kết quả lời gọi.
+ * Ghi lại mọi thân gửi để test kiểm map trường; mặc định trả 201 RECEIVED như hợp đồng MOCK_SV.
+ */
+export class FakeErpPurchaseGateway implements ErpPurchaseGateway {
+  readonly sent: ErpPurchaseRequestBody[] = [];
+  readonly lookups: string[] = [];
+  configured = true;
+  /** Kết quả ép cho lần gửi tới; null = nhận bình thường (lần đầu 201, các lần sau cùng mã 200 replay). */
+  nextSend: ErpPurchaseCall<{ request: ErpPurchaseRequest; replay: boolean }> | null = null;
+  /** Gửi ném lỗi bất thường (kiểm service không để lọt). */
+  throwOnSend = false;
+  /** Kết quả tra cứu; mặc định đọc từ các đề nghị đã nhận. */
+  nextFind: ErpPurchaseCall<ErpPurchaseRequest | null> | null = null;
+  readonly received = new Map<string, ErpPurchaseRequest>();
+  private seq = 0;
+
+  isConfigured(): boolean {
+    return this.configured;
+  }
+
+  async send(body: ErpPurchaseRequestBody): Promise<ErpPurchaseCall<{ request: ErpPurchaseRequest; replay: boolean }>> {
+    if (!this.configured) return { ok: false, code: 'ERP_NOT_CONFIGURED', erpErrorCode: null, correlationId: null };
+    if (this.throwOnSend) throw new Error('lỗi bất thường của cổng');
+    this.sent.push(body);
+    const correlationId = `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`;
+    if (this.nextSend) {
+      const forced = this.nextSend;
+      this.nextSend = null;
+      return { ...forced, correlationId };
+    }
+    const existing = this.received.get(body.requestCode);
+    if (existing) return { ok: true, value: { request: existing, replay: true }, correlationId };
+    const request: ErpPurchaseRequest = { requestCode: body.requestCode, status: 'RECEIVED', poNo: null, receivedAt: '2026-10-23T03:00:00Z' };
+    this.received.set(body.requestCode, request);
+    return { ok: true, value: { request, replay: false }, correlationId };
+  }
+
+  async find(requestCode: string): Promise<ErpPurchaseCall<ErpPurchaseRequest | null>> {
+    if (!this.configured) return { ok: false, code: 'ERP_NOT_CONFIGURED', erpErrorCode: null, correlationId: null };
+    this.lookups.push(requestCode);
+    const correlationId = `00000000-0000-4000-9000-${String(++this.seq).padStart(12, '0')}`;
+    if (this.nextFind) return { ...this.nextFind, correlationId };
+    return { ok: true, value: this.received.get(requestCode) ?? null, correlationId };
   }
 }

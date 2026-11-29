@@ -32,7 +32,7 @@ Nguồn `erp-offline` ở trên trỏ tới `erp-offline.invalid`: tên miền `
 - Muốn demo **ERP chậm** (424 `ERP_TIMEOUT`) thì dùng một địa chỉ nhận kết nối nhưng không trả lời (ví dụ một cổng mở không có dịch vụ trả lời) và chờ `ERP_TIMEOUT_MS` (mặc định 15000 ms).
 
 ## 4. "Chi tiết kết nối" (chỉ ADMIN)
-Sau khi xem trước hoặc ghi từ ERP, tài khoản có `system-config.edit` (ADMIN) thấy mục gập "Chi tiết kết nối": địa chỉ gốc của nguồn và các lời gọi vừa chạy (phương thức, đường dẫn đầy đủ kèm query, mã HTTP, ms, kích thước, SHA-256). Tài khoản khác (ví dụ PLANNER) vẫn lấy và nạp được nhưng không thấy mục này, và phản hồi API không có trường `connection`. Không có khóa, header hay nội dung trả về.
+Sau khi xem trước hoặc ghi từ ERP, tài khoản có `system-config.edit` (ADMIN) thấy mục gập "Chi tiết kết nối": địa chỉ gốc của nguồn và các lời gọi vừa chạy (phương thức, đường dẫn đầy đủ kèm query, mã HTTP, ms, kích thước, **X-Request-Id**, SHA-256). Tài khoản khác (ví dụ PLANNER) vẫn lấy và nạp được nhưng không thấy mục này, và phản hồi API không có trường `connection`. Không có khóa, header hay nội dung trả về.
 
 ## 5. Kiểm nhanh sau khi sửa `.env`
 1. Đăng nhập ADMIN, mở Nạp dữ liệu → tab "Bộ ngày chốt": thấy ô chọn nguồn (từ 2 nguồn).
@@ -87,3 +87,27 @@ ERP_WRITE_SOURCE=erp-mock
 - Demo mất kết nối: đổi biến này sang `erp-offline` rồi khởi động lại server; trỏ lại nguồn thật và bấm Đồng ý lại sẽ không tạo TO trùng.
 - Tắt nhanh tính năng: xóa biến này rồi khởi động lại server (plan `TASK-tao-to` mục 12).
 - Timeout dùng chung `ERP_TIMEOUT_MS`. V3 không theo redirect, khóa chỉ nằm ở header `X-API-Key`, log và nhật ký không ghi URL, khóa hay thân phản hồi của ERP.
+
+## 9. Mã tương quan `X-Request-Id` (AC-SUP-04.40)
+Mọi lời gọi V3 → ERP (đọc file, `/health`, ghi TO, gửi và tra đề nghị mua) gửi header `X-Request-Id` là một UUID mới cho mỗi lời gọi. MOCK_SV ghi cùng mã vào nhật ký request/response của nó, nên khi demo đặt hai bên cạnh nhau:
+- Nạp từ ERP: mục "Chi tiết kết nối" (mục 4) có cột X-Request-Id cạnh đường dẫn, mã HTTP, ms.
+- Đề nghị mua: khung chi tiết hiện X-Request-Id của lần tra hoặc gửi gần nhất; nhật ký hệ thống (`purchase-request.erp-send`) ghi mã của mỗi lần gửi.
+- Không ghi khóa, không ghi thân phản hồi.
+
+## 10. Gửi đề nghị mua sang ERP (AC-SUP-07.21 → .30)
+V3 **chỉ gửi thông tin** đề nghị để người mua tạo PO trên ERP; V3 không tạo PO và không tự chuyển đề nghị sang "Đã có PO". PO về V3 qua file PO Pending (ghi mã đề nghị ở ghi chú PO) và khớp như cũ (BR-27b, BR-27a).
+
+Hợp đồng đã chốt với MOCK_SV (29/11/2026, dùng nguồn ghi ở mục 8):
+- `POST /api/erp/v1/purchase-requests`, header `X-API-Key`, `X-Request-Id`, thân `{ requestCode, site, vendorAccount, lines: [{ itemCode, qty }], needDate, note? }` với site = mã nhà máy, vendorAccount = mã NCC, itemCode = mã NL, qty = số kg, needDate = ngày cần (`YYYY-MM-DD`).
+  - 201 `{ request: { requestCode, status: "RECEIVED", receivedAt, site, vendorAccount, lines, needDate, poNo: null } }`.
+  - Cùng mã, cùng nội dung → 200 `idempotentReplay: true` (V3 hiện "đã có từ trước").
+  - Cùng mã, khác nội dung → 409 `REQUEST_CODE_REUSED` (V3 hiện "cần xử lý tay").
+  - Lỗi: JSON `{ error, code, details? }`.
+- `GET /api/erp/v1/requests/{PR…}` → `{ request: { …, status: "RECEIVED" | "PO_CREATED", poNo } }`; không có → 404.
+
+Cách V3 dùng:
+- Bấm "Xác nhận tạo" ở tab Gợi ý: đề nghị tạo trong V3 như cũ (SP, transaction không đổi), **sau đó** server gửi từng đề nghị sang ERP song song, mỗi lời gọi tối đa 5 s (hoặc `ERP_TIMEOUT_MS` nếu nhỏ hơn). Thông báo "Đã tạo" kèm dòng "ERP: đã gửi …, đã có từ trước …, chưa gửi được …" và lý do từng mã. ERP lỗi, quá giờ hay chưa cấu hình thì đề nghị **vẫn đã tạo**.
+- Đề nghị thiếu NCC hoặc ngày cần: không gửi (ERP bắt buộc hai trường này), hiện lý do.
+- Khung chi tiết đề nghị (tab Danh sách đề nghị) hỏi ERP trạng thái (timeout ~3 s): "ERP chưa có", "ERP đã nhận", "ERP đã có PO xxx", "Chưa rõ" (lỗi, quá giờ) hoặc "Chưa cấu hình ERP". Người có `purchase-request.create` thấy nút **Gửi ERP** khi đề nghị đang SENT và ERP chưa có (hoặc chưa rõ); gửi lại cùng mã không tạo trùng.
+- Không lưu trạng thái gửi trong CSDL (không đổi schema): trạng thái luôn hỏi ERP lúc mở khung chi tiết.
+- `ERP_WRITE_SOURCE` trống: không gửi, hiện "Chưa cấu hình ERP"; tạo đề nghị vẫn bình thường.
