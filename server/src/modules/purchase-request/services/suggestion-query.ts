@@ -31,6 +31,8 @@ export interface SuggestionRow {
   /** max(0, baseKg − poPendingKg − sentKg − transferInboundKg − plannedTransferInKg − inTransitKg) (BR-25a, BR-62, Q-110); chỉ trả dòng > 0. */
   suggestedKg: number;
   stockoutDate: string | null;
+  /** "Thiếu nguồn 28 ngày" (kg nguyên): phần PO còn lại không đáp ứng của mọi lần giao k × U trong C+1 … C+28; null = không thiếu (Q-132; khác số thiếu nguồn BR-36). */
+  sourceShortageKg: number | null;
   /** NCC điền sẵn = NCC của dòng PO Pending gần nhất của cặp (BR-27d); null khi chưa có. */
   supplierId: number | null;
   supplierName: string | null;
@@ -51,6 +53,7 @@ export const SUGGESTION_SORT_COLUMNS = [
   'sentKg',
   'suggestedKg',
   'stockoutDate',
+  'sourceShortageKg',
   'supplierName',
 ] as const;
 export type SuggestionSortColumn = (typeof SUGGESTION_SORT_COLUMNS)[number];

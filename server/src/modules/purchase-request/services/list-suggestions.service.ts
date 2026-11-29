@@ -38,7 +38,7 @@ export class ListSuggestionsService {
 
   async execute(input: ListSuggestionsInput): Promise<{ items: SuggestionRow[]; meta: PageMeta }> {
     const { user, page } = input;
-    const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, materialId: input.materialId });
+    const loaded = await this.loader.execute({ user, snapshotDate: input.snapshotDate, factoryId: input.factoryId, materialId: input.materialId, withSourceShortage: true });
     if (loaded === null) throw new NotFoundError(NO_SNAPSHOT_YET);
 
     // Tổng đề nghị SENT theo cặp (BR-25a). Số đề nghị đang chờ nhỏ nên lấy hết một lần.
@@ -99,6 +99,7 @@ export class ListSuggestionsService {
         inTransitKg: r.inTransitKg,
         suggestedKg: s.suggestedKg,
         stockoutDate: r.stockoutDate,
+        sourceShortageKg: loaded.sourceShortages.get(key) ?? null,
         supplierId: supplier?.supplierId ?? null,
         supplierName: supplier?.supplierName ?? null,
         supplierShortName: supplier?.supplierShortName ?? null,

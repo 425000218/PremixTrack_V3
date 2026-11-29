@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** F08 đã code ở bước 11 (26/10/2026; route đúng như mục 3, không đổi); F08b: **đã duyệt ngày 27/10/2026 (chủ dự án; Q-027, Q-028 `CONFIRMED`)** và đã code ở bước 15 (27/10/2026: bảng, quyền, 3 SP đã chạy `test:db` 235/235; API `/purchase-needs`; tab "Danh sách cần mua"; nút ở lưới F07). Nguồn: đặc tả 5.8, 5.9, 6.4. F08b (bước 15) cắt đầu tiên khi trễ.
 
 ## 1. Story và AC
-SUP-07 (F08, bước 11); SUP-10 (F08b, bước 15, đã duyệt 27/10/2026). AC: `AC-SUP-07.1 → .4`, `AC-SUP-10.1 → .3`.
+SUP-07 (F08, bước 11); SUP-10 (F08b, bước 15, đã duyệt 27/10/2026). AC: `AC-SUP-07.1 → .4`, `AC-SUP-10.1 → .3`. Bổ sung 29/11/2026 (Q-132): `AC-SUP-07.17 → .20` cột "Thiếu nguồn 28 ngày" và nút "Dùng số này" ở tab Gợi ý (cách tính riêng của cột, `position/domain/sourceShortage28.ts`).
 
 ## 2. Flow
 UF-08 (đề nghị mua); UF-14 (danh sách cần mua, F08b).

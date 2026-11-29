@@ -7,8 +7,9 @@ import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
 import { plannedTransferTotalKg, projectStock } from '../domain/projectStock.js';
+import { sourceShortage28Kg } from '../domain/sourceShortage28.js';
 import { POSITION_REPOSITORY, type LastSupplier, type PositionRepository } from '../ports.js';
-import { projectionInputOf, scheduleOf, type PositionSchedule } from './pair-projection.js';
+import { projectionInputOf, scheduleOf, suggestionBaseOf, type PositionSchedule } from './pair-projection.js';
 import { buildPosition, type PositionRow } from './position-row.js';
 import { resolveSnapshotDate } from './resolve-snapshot-date.js';
 
@@ -23,6 +24,8 @@ export interface LoadPositionRowsInput {
   materialId?: number;
   /** true: chạy thêm dự phóng 28 ngày cho từng cặp để có mốc cần hàng về trước, đặt muộn nhất (bảng vị thế). Bảng điều khiển không cần. */
   withSchedule?: boolean;
+  /** true: tính thêm số "Thiếu nguồn 28 ngày" của từng cặp (chỉ Gợi ý mua cần, Q-132). */
+  withSourceShortage?: boolean;
 }
 
 export interface LoadedPositionRows {
@@ -30,6 +33,8 @@ export interface LoadedPositionRows {
   rows: PositionRow[];
   /** Mốc dự phóng của từng cặp, khóa `${factoryId}|${materialId}`; có khi input.withSchedule. */
   schedules: ReadonlyMap<string, PositionSchedule>;
+  /** "Thiếu nguồn 28 ngày" (kg nguyên), khóa `${factoryId}|${materialId}`; null = không thiếu; có khi input.withSourceShortage (Q-132). */
+  sourceShortages: ReadonlyMap<string, number | null>;
   /** Cấu hình chung (CriticalDays, WarningDays...) dùng tính ở ngày chốt này: gợi ý mua (F08) dùng lại, không đọc lần hai. */
   config: SystemConfig;
   /** NCC của dòng PO Pending gần nhất của từng cặp, khóa `${factoryId}|${materialId}` (BR-27d); null khi cặp chưa có. */
@@ -77,6 +82,10 @@ export class LoadPositionRowsService {
     if (input.withSchedule) {
       visible.forEach((p, i) => schedules.set(pairKey(p.factoryId, p.materialId), scheduleOf(projectStock(projectionInputOf(snapshotDate, snapshot.config, p, rows[i])))));
     }
-    return { snapshotDate, rows, schedules, config: snapshot.config, lastSuppliers, transferInbound, plannedTransferIn, plannedTransferOut };
+    const sourceShortages = new Map<string, number | null>();
+    if (input.withSourceShortage) {
+      visible.forEach((p, i) => sourceShortages.set(pairKey(p.factoryId, p.materialId), sourceShortage28Kg(suggestionBaseOf(snapshotDate, snapshot.config, p, rows[i]))));
+    }
+    return { snapshotDate, rows, schedules, sourceShortages, config: snapshot.config, lastSuppliers, transferInbound, plannedTransferIn, plannedTransferOut };
   }
 }

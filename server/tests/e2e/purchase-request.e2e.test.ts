@@ -219,6 +219,17 @@ describe('GET /purchase-requests/suggestions (AC-SUP-07.1, AC-08.01 → AC-08.03
     expect(row).toMatchObject({ poPendingKg: 400, suggestedKg: 600 });
   });
 
+  // C = Thứ 2 05/10, d = 100, mức an toàn 700 = một chuyến U. Tồn 690, không PO: giao 06, 10, 17, 24, 31/10 = 5 × 700 = 3.500 (tính tay).
+  it('AC-SUP-07.17: trả sourceShortageKg theo cặp (không PO 3.500; PO 400 → 3.100); sắp xếp và lọc nhà máy được', async () => {
+    type Row = Suggestion & { sourceShortageKg: number | null };
+    const rows = (await suggestions('planner')) as Row[];
+    expect(rows.find((r) => r.materialCode === 'PR-DOI69')).toMatchObject({ suggestedKg: 1000, sourceShortageKg: 3500 });
+    expect(rows.find((r) => r.materialCode === 'PR-PO')).toMatchObject({ suggestedKg: 600, sourceShortageKg: 3100 });
+    const hg = (await suggestions('admin', `&factoryId=${FAKE_FACTORY_IDS.HG}&sort=sourceShortageKg&order=desc`)) as Row[];
+    expect(hg.map((r) => r.materialCode).sort()).toEqual(['PR-DOI149', 'PR-PO']);
+    expect(hg.map((r) => r.sourceShortageKg)).toEqual(hg.map((r) => r.sourceShortageKg).sort((x, y) => y! - x!));
+  });
+
   it('AC-SUP-07.11: NCC điền sẵn = NCC của dòng PO Pending gần nhất (null khi chưa có); ngày cần = ngày hết hàng, không sớm hơn hôm nay', async () => {
     const rows = await suggestions('planner');
     const a = rows.find((r) => r.materialCode === 'PR-DOI69')!;

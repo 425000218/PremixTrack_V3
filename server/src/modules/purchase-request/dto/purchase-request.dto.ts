@@ -148,6 +148,7 @@ export class SuggestionView {
   @ApiProperty({ description: 'Hàng đang đi đường đến cặp (BR-20, Q-110)' }) inTransitKg: number;
   @ApiProperty({ description: 'max(0, baseKg − poPendingKg − sentKg − transferInboundKg − plannedTransferInKg − inTransitKg) (BR-25a, BR-62, Q-110); chỉ trả dòng > 0' }) suggestedKg: number;
   @ApiProperty({ type: String, format: 'date', nullable: true }) stockoutDate: string | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Thiếu nguồn 28 ngày (kg nguyên): phần PO còn lại không đáp ứng nếu mọi lần giao trong C+1 … C+28 đủ k × U (Q-132); cách tính riêng của cột này, khác lượng BR-25 và số thiếu nguồn BR-36; null = không thiếu' }) sourceShortageKg: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'NCC điền sẵn (NCC của dòng PO Pending gần nhất)' }) supplierId: number | null;
   @ApiProperty({ type: String, nullable: true }) supplierName: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
