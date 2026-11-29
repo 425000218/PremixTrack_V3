@@ -19,6 +19,9 @@ const ALLOWED_KEYS = ['premixtrack_language', 'premixtrack_theme'];
 const ALLOWED_PREFIXES = ['premixtrack_cols', 'premixtrack_sidebar'];
 const COLUMNS_DIR = path.join(clientSrc, 'ui', 'columns');
 const SIDEBAR_DIR = path.join(clientSrc, 'layout', 'sidebar');
+/** Hai khóa thứ năm (chủ dự án duyệt 29/11/2026, AC-DEL-02.9, như bản FE): "Đã gửi" và ghi chú của Chụp lịch; CHỈ ở đúng một file delivery-plans/snapshotStore.ts. */
+const SNAPSHOT_KEYS = ['premixtrack_delivery_snapshot_notes', 'premixtrack_delivery_snapshots'];
+const SNAPSHOT_STORE_FILE = path.join(clientSrc, 'delivery-plans', 'snapshotStore.ts');
 /** Chỉ bốn thư mục này được nhắc tới localStorage. */
 const LOCAL_STORAGE_DIRS = [path.join(clientSrc, 'i18n'), path.join(clientSrc, 'theme'), COLUMNS_DIR, SIDEBAR_DIR];
 
@@ -37,7 +40,7 @@ function code(text: string): string {
 
 /** File có nằm trong thư mục được phép dùng localStorage không (so theo đường dẫn đầy đủ, không so tiền tố chuỗi). */
 function mayUseLocalStorage(file: string): boolean {
-  return LOCAL_STORAGE_DIRS.some((dir) => file.startsWith(dir + path.sep));
+  return LOCAL_STORAGE_DIRS.some((dir) => file.startsWith(dir + path.sep)) || file === SNAPSHOT_STORE_FILE;
 }
 
 /** Mọi mẫu cấm ở MỌI file kể cả i18n/, theme/. */
@@ -82,6 +85,8 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
     expect(mayUseLocalStorage(path.join(clientSrc, 'ui', 'DataTable.tsx'))).toBe(false); // chỉ thư mục columns/, không cả ui/
     expect(mayUseLocalStorage(path.join(clientSrc, 'i18n-extra', 'x.ts'))).toBe(false); // không khớp theo tiền tố chuỗi
     expect(mayUseLocalStorage(path.join(clientSrc, 'themes', 'x.ts'))).toBe(false);
+    expect(mayUseLocalStorage(SNAPSHOT_STORE_FILE)).toBe(true);
+    expect(mayUseLocalStorage(path.join(clientSrc, 'delivery-plans', 'SnapshotDialog.tsx'))).toBe(false); // chỉ đúng một file, không cả thư mục
   });
 
   it('AC-ALL-04.7: tự kiểm — bắt được khóa lạ và hằng khóa lạ', () => {
@@ -93,7 +98,7 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
   it.each(files.map((f) => [path.relative(clientSrc, f), f]))('%s', (_rel, file) => {
     const text = code(readFileSync(file, 'utf8'));
     for (const [name, re] of ALWAYS_FORBIDDEN) expect(text, name).not.toMatch(re);
-    if (!mayUseLocalStorage(file)) expect(text, 'localStorage chỉ được dùng trong client/src/i18n/, theme/, ui/columns/ và layout/sidebar/').not.toMatch(LOCAL_STORAGE);
+    if (!mayUseLocalStorage(file)) expect(text, 'localStorage chỉ được dùng trong client/src/i18n/, theme/, ui/columns/, layout/sidebar/ và delivery-plans/snapshotStore.ts').not.toMatch(LOCAL_STORAGE);
     expect(text, 'localStorage.clear/key/length').not.toMatch(LOCAL_STORAGE_ENUMERATION);
   });
 
@@ -102,7 +107,7 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
     const inColumns = (f: string) => f.startsWith(COLUMNS_DIR + path.sep);
     // Hai khóa cố định của i18n/ và theme/; ui/columns/ có họ khóa riêng nên xét riêng ở dưới.
     const inSidebar = (f: string) => f.startsWith(SIDEBAR_DIR + path.sep);
-    const fixedKeyFiles = allowedFiles.filter((f) => !inColumns(f) && !inSidebar(f));
+    const fixedKeyFiles = allowedFiles.filter((f) => !inColumns(f) && !inSidebar(f) && f !== SNAPSHOT_STORE_FILE);
 
     it('mọi hằng *_STORAGE_KEY ở i18n/ và theme/ có giá trị thuộc đúng hai khóa', () => {
       const constants = fixedKeyFiles.flatMap((f) => keyConstants(code(readFileSync(f, 'utf8'))));
@@ -149,9 +154,20 @@ describe('client/src không lưu token ra bộ nhớ bền của trình duyệt'
       }
     });
 
+    it('AC-DEL-02.9: delivery-plans/snapshotStore.ts chỉ dùng đúng hai khóa Chụp lịch (qua hằng STORE_KEY, NOTE_KEY), không khóa nào khác', () => {
+      const text = code(readFileSync(SNAPSHOT_STORE_FILE, 'utf8'));
+      expect([...text.matchAll(/['"`](premixtrack[^'"`]*)['"`]/g)].map((m) => m[1]).sort()).toEqual(SNAPSHOT_KEYS);
+      expect(new Set(storageCallKeys(text))).toEqual(new Set(['STORE_KEY', 'NOTE_KEY']));
+      for (const k of ALLOWED_KEYS) expect(text).not.toContain(k);
+    });
+
     it('mọi chuỗi premixtrack_… ở toàn client/src là một trong hai khóa cố định hoặc họ khóa cột (không khóa lạ trá hình)', () => {
       for (const file of files) {
         for (const m of code(readFileSync(file, 'utf8')).matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)) {
+          if (SNAPSHOT_KEYS.includes(m[1])) {
+            expect(file, `${m[1]} chỉ được ở delivery-plans/snapshotStore.ts`).toBe(SNAPSHOT_STORE_FILE);
+            continue;
+          }
           expect([...ALLOWED_KEYS, ...ALLOWED_PREFIXES], `${path.relative(clientSrc, file)}: ${m[1]}`).toContain(m[1]);
           if (m[1] === 'premixtrack_cols') expect(inColumns(file), `${m[1]} chỉ được ở ui/columns/`).toBe(true);
           if (m[1] === 'premixtrack_sidebar') expect(inSidebar(file), `${m[1]} chỉ được ở layout/sidebar/`).toBe(true);
@@ -184,7 +200,7 @@ describe('AC-ALL-05.3, .5: client/public/theme-init.js và client/index.html', (
     const keys = new Set<string>();
     const texts = [...sourceFiles(clientSrc).map((f) => readFileSync(f, 'utf8')), themeInit, indexHtml];
     for (const text of texts) for (const m of code(text).matchAll(/['"`](premixtrack_[A-Za-z0-9_]*)['"`]/g)) keys.add(m[1]);
-    expect([...keys].sort()).toEqual([...ALLOWED_KEYS, ...ALLOWED_PREFIXES].sort());
+    expect([...keys].sort()).toEqual([...ALLOWED_KEYS, ...ALLOWED_PREFIXES, ...SNAPSHOT_KEYS].sort());
   });
 
   it('theme-init.js không dùng sessionStorage, cookie, IndexedDB, Cache Storage; không ghi (chỉ đọc), không clear/key/length', () => {

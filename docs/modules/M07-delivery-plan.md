@@ -39,8 +39,8 @@ Lưu lưới: **tóm tắt** (số ô đổi, tổng cũ → mới theo kg) vì 
 
 ## Đề xuất xuất Excel và chụp lịch gửi NCC (chủ dự án duyệt 14/11/2026)
 
-- Story, AC: US-DEL-01 (`AC-DEL-01.1` → `.4`), US-DEL-02 (`AC-DEL-02.1` → `.7`); đặc tả 1.3.5 mục 5.7.
-- Chỉ giao diện (`client/src/delivery-plans/`): chép từ bản FE `planExport.ts` (hàm `planExportRows` kèm test), `snapshotCanvas.ts`, `zipStore.ts`; dựng lại hộp thoại theo khung bản 3 (#100). Bỏ `snapshotStore.ts` ("Đã gửi" trong `localStorage`) vì `AC-ALL-07.4`.
+- Story, AC: US-DEL-01 (`AC-DEL-01.1` → `.4`), US-DEL-02 (`AC-DEL-02.1` → `.10`); đặc tả 1.3.5 mục 5.7.
+- Chỉ giao diện (`client/src/delivery-plans/`): chép từ bản FE `planExport.ts` (hàm `planExportRows` kèm test), `snapshotCanvas.ts`, `zipStore.ts`; dựng lại hộp thoại theo khung bản 3 (#100). 29/11/2026 (chủ dự án duyệt, như FE): thêm `snapshotGroups.ts` (phạm vi 3 chiều, "Xuất theo") và `snapshotStore.ts` ("Đã gửi", nhật ký, ghi chú trong `localStorage`, hai khóa `premixtrack_delivery_snapshot*`, chốt chặn `clientTokenStorage.test.ts` cho phép đúng file này), `AC-DEL-02.8` → `.10`.
 - Không thêm API, SP, bảng, quyền (`delivery-plan.view`, Q-078). Audit: không.
 - Test phải có: dựng chuyến từ `PlanLine`, xếp thứ tự, nháp có trạng thái "Nháp"; chụp lịch chỉ lấy chuyến đã lưu và đúng một NCC; ZIP đúng số ảnh; ảnh không chứa tồn, mức, ghi chú dòng.
 

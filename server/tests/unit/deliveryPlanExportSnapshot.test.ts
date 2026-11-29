@@ -70,12 +70,50 @@ interface Labels {
   weekdays: string[];
   status: Record<Status, string>;
 }
-interface Model {
+interface Block {
   supplierCode: string;
   supplierName: string;
-  factoryCode: string;
-  days: { iso: string; weekday: number; tons: number; items: Record<string, unknown>[] }[];
+  shortName: string | null;
+  tons: number;
+  items: Record<string, unknown>[];
+}
+interface Model {
+  factories: string[];
+  suppliers: { code: string; name: string }[];
+  days: { iso: string; weekday: number; isToday: boolean; tons: number; trips: number; suppliers: Block[] }[];
   totalTons: number;
+}
+type ExportKind = 'scope' | 'factory' | 'supplier' | 'category' | 'material';
+interface Scope {
+  factory: string;
+  supplier: string;
+  category: string;
+}
+interface GroupsModule {
+  EXPORT_KINDS: ExportKind[];
+  filterSnapshotTrips(trips: Trip[], scope: Scope, categoryOf: (code: string) => string): Trip[];
+  snapshotCategories(trips: Trip[], categoryOf: (code: string) => string): string[];
+  groupSnapshotTrips(kind: ExportKind, trips: Trip[], scope: Scope, categoryOf: (code: string) => string): (Scope & { label: string; material: string; trips: Trip[] })[];
+  fileSafe(label: string): string;
+  groupFileName(label: string, weekStart: string): string;
+  exportZipName(kind: ExportKind, weekStart: string): string;
+}
+interface SnapScope extends Scope {
+  weekStart: string;
+}
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+interface StoreModule {
+  isSent(st: StorageLike | null, scope: SnapScope): boolean;
+  markSent(st: StorageLike | null, scope: SnapScope, rows: number, now: Date): boolean;
+  unmarkSent(st: StorageLike | null, scope: SnapScope): boolean;
+  sentCountOfWeek(st: StorageLike | null, weekStart: string): number;
+  logOfWeek(st: StorageLike | null, weekStart: string): ({ scope: SnapScope; sent: boolean; at: string; rows: number })[];
+  noteOf(st: StorageLike | null, scope: SnapScope): string;
+  setNote(st: StorageLike | null, scope: SnapScope, text: string): void;
+  browserStorage(): StorageLike | null;
 }
 interface TripsModule {
   tripStatus(dayIso: string, todayIso: string, planned: number, received: number, unsaved: boolean): Status;
@@ -91,9 +129,8 @@ interface ExportModule {
 interface ModelModule {
   snapshotSuppliers(saved: Trip[], factory: string): { code: string; name: string; shortName: string | null }[];
   snapshotFactories(saved: Trip[]): string[];
-  buildSnapshotModel(saved: Trip[], days: string[], supplierCode: string, factory: string): Model | null;
-  snapshotFileName(supplierCode: string, weekStart: string): string;
-  snapshotZipName(weekStart: string): string;
+  buildSnapshotModel(trips: Trip[], days: string[], todayIso: string): Model | null;
+  snapshotRows(trips: Trip[]): number;
   cleanNote(s: string): string;
   NOTE_MAX: number;
 }
@@ -117,9 +154,12 @@ const trips = await load<TripsModule>('planTrips.ts');
 const exporter = await load<ExportModule>('planExport.ts');
 const snap = await load<ModelModule>('snapshotModel.ts');
 const zip = await load<ZipModule>('zipStore.ts');
+const groups = await load<GroupsModule>('snapshotGroups.ts');
+const store = await load<StoreModule>('snapshotStore.ts');
 
 const DAYS = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25'];
 const TODAY = '2026-10-21'; // Thứ 4
+const NO_SCOPE: Scope = { factory: '', supplier: '', category: '' };
 const labels: Labels = {
   sheet: 'S',
   headers: ['H1', 'H2'],
@@ -311,6 +351,8 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
     planLine({ supplierId: 3, supplierCode: 'S3', supplierName: 'NCC Ba', planned: [null, null, null, null, null, null, null] }),
   ];
   const saved = trips.tripsFromSaved(lines, DAYS, TODAY);
+  const cat = () => '';
+  const of = (sc: Partial<Scope>) => groups.filterSnapshotTrips(saved, { ...NO_SCOPE, ...sc }, cat);
 
   it('AC-DEL-02.2: chuyến đã lưu lấy từ dữ liệu server: không có ô nháp, số đã nhận là số server trả', () => {
     expect(saved).toHaveLength(4); // 2 + 1 + 1 chuyến
@@ -322,37 +364,60 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
     expect(snap.snapshotSuppliers(saved, '').map((s) => s.code)).toEqual(['S1', 'S2']); // S3 không có chuyến
     expect(snap.snapshotSuppliers(saved, 'BD').map((s) => s.code)).toEqual(['S1']);
     expect(snap.snapshotFactories(saved)).toEqual(['BD', 'HG']);
-    expect(snap.buildSnapshotModel(saved, DAYS, 'S3', '')).toBeNull();
-    expect(snap.buildSnapshotModel(saved, DAYS, 'S2', 'BD')).toBeNull();
+    expect(snap.buildSnapshotModel(groups.filterSnapshotTrips(saved, { factory: '', supplier: 'S3', category: '' }, cat), DAYS, TODAY)).toBeNull();
+    expect(snap.buildSnapshotModel(groups.filterSnapshotTrips(saved, { factory: 'BD', supplier: 'S2', category: '' }, cat), DAYS, TODAY)).toBeNull();
     expect(snap.snapshotSuppliers([], '')).toEqual([]);
   });
 
-  it('AC-DEL-02.1: ảnh một NCC có 7 cột Thứ 2 → CN, mỗi chuyến đủ nhà máy, mã + tên NL, tấn, PO; mỗi cột có tổng tấn', () => {
-    const m = snap.buildSnapshotModel(saved, DAYS, 'S1', '')!;
+  it('AC-DEL-02.1: ảnh NCC S1 có 7 cột Thứ 2 → CN, khối NCC, mỗi chuyến đủ nhà máy, mã + tên NL, tấn, PO; mỗi cột có số chuyến, tổng tấn, HÔM NAY', () => {
+    const m = snap.buildSnapshotModel(of({ supplier: 'S1' }), DAYS, TODAY)!;
     expect(m.days.map((d) => d.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(m.days[0].items).toEqual([{ factoryCode: 'HG', materialCode: 'NL-A', materialName: 'Nguyên liệu A', tons: 2, poNumber: 'PO1' }]);
+    expect(m.days[0].suppliers).toEqual([
+      { supplierCode: 'S1', supplierName: 'NCC Một', shortName: null, tons: 2, items: [{ factoryCode: 'HG', materialCode: 'NL-A', materialName: 'Nguyên liệu A', tons: 2, poNumber: 'PO1' }] },
+    ]);
     // Thứ 4: BD trước HG; BD không PO
-    expect(m.days[2].items.map((i) => [i.factoryCode, i.tons, i.poNumber])).toEqual([
+    expect(m.days[2].suppliers[0].items.map((i) => [i.factoryCode, i.tons, i.poNumber])).toEqual([
       ['BD', 1, null],
       ['HG', 3.5, 'PO1'],
     ]);
     expect(m.days.map((d) => d.tons)).toEqual([2, 0, 4.5, 0, 0, 0, 0]); // 3,5 + 1 = 4,5
+    expect(m.days.map((d) => d.trips)).toEqual([1, 0, 2, 0, 0, 0, 0]);
+    expect(m.days.map((d) => d.isToday)).toEqual([false, false, true, false, false, false, false]); // TODAY = Thứ 4
     expect(m.totalTons).toBe(6.5);
-    expect(m.days[6].items).toEqual([]); // Chủ nhật trống → "Không giao"
+    expect(m.days[6].suppliers).toEqual([]); // Chủ nhật trống → "Không giao hàng"
+    expect(m.factories).toEqual(['BD', 'HG']); // chú giải chip nhà máy
+    expect(m.suppliers).toEqual([{ code: 'S1', name: 'NCC Một' }]);
   });
 
-  it('AC-DEL-02.3: ảnh NCC X không chứa NCC khác, ghi chú dòng, đã nhận, còn thiếu; mục chỉ có 5 trường', () => {
-    const m = snap.buildSnapshotModel(saved, DAYS, 'S1', '')!;
+  it('AC-DEL-02.3: ảnh NCC X không chứa NCC khác, ghi chú dòng, đã nhận, còn thiếu, trạng thái chuyến; mục chỉ có 5 trường', () => {
+    const m = snap.buildSnapshotModel(of({ supplier: 'S1' }), DAYS, TODAY)!;
     const text = JSON.stringify(m);
-    for (const forbidden of ['NCC Hai', 'S2', 'ghi chú nội bộ', 'XYZ', 'received', 'short', 'stock', 'note', 'status']) expect(text).not.toContain(forbidden);
-    for (const d of m.days) for (const it of d.items) expect(Object.keys(it).sort()).toEqual(['factoryCode', 'materialCode', 'materialName', 'poNumber', 'tons']);
+    for (const forbidden of ['NCC Hai', 'S2', 'ghi chú nội bộ', 'XYZ', 'received', '"short"', 'stock', 'note', 'status', 'late', 'partial']) expect(text).not.toContain(forbidden);
+    for (const d of m.days) for (const b of d.suppliers) for (const it of b.items) expect(Object.keys(it).sort()).toEqual(['factoryCode', 'materialCode', 'materialName', 'poNumber', 'tons']);
+  });
+
+  it('AC-DEL-02.3, AC-DEL-02.8: xuất theo NCC thì mỗi ảnh chỉ có đúng một NCC', () => {
+    for (const g of groups.groupSnapshotTrips('supplier', saved, NO_SCOPE, cat)) {
+      const m = snap.buildSnapshotModel(g.trips, DAYS, TODAY)!;
+      expect(m.suppliers.map((s) => s.code)).toEqual([g.supplier]);
+      expect(m.days.flatMap((d) => d.suppliers.map((b) => b.supplierCode)).every((c) => c === g.supplier)).toBe(true);
+    }
   });
 
   it('AC-DEL-02.1: chọn thêm một nhà máy thì ảnh chỉ có chuyến nhà máy đó', () => {
-    const m = snap.buildSnapshotModel(saved, DAYS, 'S1', 'BD')!;
-    expect(m.factoryCode).toBe('BD');
-    expect(m.days.flatMap((d) => d.items.map((i) => i.factoryCode))).toEqual(['BD']);
+    const m = snap.buildSnapshotModel(of({ factory: 'BD', supplier: 'S1' }), DAYS, TODAY)!;
+    expect(m.factories).toEqual(['BD']);
+    expect(m.days.flatMap((d) => d.suppliers.flatMap((b) => b.items.map((i) => i.factoryCode)))).toEqual(['BD']);
     expect(m.totalTons).toBe(1);
+  });
+
+  it('AC-DEL-02.1: khối NCC dùng tên viết tắt khi có (Q-130); ảnh nhiều NCC xếp khối theo mã', () => {
+    const withShort = trips.tripsFromSaved([planLine({ supplierCode: 'S9', supplierName: 'Công ty Chín', supplierShortName: 'Chín', planned: [1, null, null, null, null, null, null] }), ...lines], DAYS, TODAY);
+    const m = snap.buildSnapshotModel(withShort, DAYS, TODAY)!;
+    expect(m.days[0].suppliers.map((b) => [b.supplierCode, b.shortName])).toEqual([
+      ['S1', null],
+      ['S9', 'Chín'],
+    ]);
   });
 
   it('AC-DEL-02.3: ghi chú người chụp cắt khoảng trắng và tối đa 200 ký tự', () => {
@@ -362,9 +427,170 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
   });
 
   it('AC-DEL-02.4: tên file lich-giao-<mã NCC>-<yyyyMMdd>.png, ký tự lạ trong mã thành _', () => {
-    expect(snap.snapshotFileName('S1', '2026-10-19')).toBe('lich-giao-S1-20261019.png');
-    expect(snap.snapshotFileName('A/B C', '2026-10-19')).toBe('lich-giao-A_B_C-20261019.png');
-    expect(snap.snapshotZipName('2026-10-19')).toBe('lich-giao-20261019.zip');
+    expect(groups.groupFileName('S1', '2026-10-19')).toBe('lich-giao-S1-20261019.png');
+    expect(groups.groupFileName('A/B C', '2026-10-19')).toBe('lich-giao-A_B_C-20261019.png');
+    expect(groups.exportZipName('supplier', '2026-10-19')).toBe('lich-giao-supplier-20261019.zip');
+  });
+
+  it('AC-DEL-02.9: số dòng ghi vào nhật ký = số dòng kế hoạch có chuyến trong phạm vi', () => {
+    expect(snap.snapshotRows(of({ supplier: 'S1' }))).toBe(2); // NL-A (2 chuyến) + NL-B
+    expect(snap.snapshotRows(saved)).toBe(3);
+  });
+});
+
+describe('US-DEL-02: phạm vi và "Xuất theo" (AC-DEL-02.8, snapshotGroups.ts)', () => {
+  const lines = [
+    planLine({ supplierCode: 'S1', supplierName: 'NCC Một', factoryCode: 'HG', materialCode: 'NL-A', materialName: 'Vitamin A', planned: [2, null, null, null, null, null, null] }),
+    planLine({ supplierCode: 'S1', supplierName: 'NCC Một', factoryCode: 'BD', materialCode: 'NL-B', materialName: 'Khoáng B', planned: [null, 1, null, null, null, null, null] }),
+    planLine({ supplierCode: 'S2', supplierName: 'NCC Hai', factoryCode: 'HG', materialCode: 'NL-C', materialName: 'Không loại', planned: [null, null, 3, null, null, null, null] }),
+  ];
+  const saved = trips.tripsFromSaved(lines, DAYS, TODAY);
+  const categories = new Map([
+    ['NL-A', 'Vitamin'],
+    ['NL-B', 'Khoáng'],
+  ]);
+  const cat = (code: string) => categories.get(code) ?? '';
+
+  it('AC-DEL-02.8: lọc ba chiều nhà máy · NCC · loại hàng, rỗng = tất cả', () => {
+    expect(groups.filterSnapshotTrips(saved, NO_SCOPE, cat)).toHaveLength(3);
+    expect(groups.filterSnapshotTrips(saved, { factory: 'HG', supplier: '', category: '' }, cat).map((t) => t.materialCode)).toEqual(['NL-A', 'NL-C']);
+    expect(groups.filterSnapshotTrips(saved, { factory: 'HG', supplier: 'S1', category: '' }, cat).map((t) => t.materialCode)).toEqual(['NL-A']);
+    expect(groups.filterSnapshotTrips(saved, { factory: '', supplier: '', category: 'Khoáng' }, cat).map((t) => t.materialCode)).toEqual(['NL-B']);
+    expect(groups.filterSnapshotTrips(saved, { factory: 'BD', supplier: 'S2', category: '' }, cat)).toEqual([]);
+    expect(groups.snapshotCategories(saved, cat)).toEqual(['Khoáng', 'Vitamin']); // NL-C không có loại: không vào danh sách
+  });
+
+  it('AC-DEL-02.8: "Một ảnh theo bộ lọc" = đúng một nhóm, nhãn theo phạm vi; không có chuyến thì không có nhóm', () => {
+    expect(groups.groupSnapshotTrips('scope', saved, NO_SCOPE, cat).map((g) => [g.label, g.trips.length])).toEqual([['tat-ca', 3]]);
+    const only = groups.groupSnapshotTrips('scope', saved.slice(0, 1), { factory: 'HG', supplier: 'S1', category: 'Vitamin' }, cat);
+    expect(only.map((g) => g.label)).toEqual(['HG-S1-Vitamin']);
+    // chỉ chọn NCC: nhãn = mã NCC → tên file đúng AC-DEL-02.4
+    expect(groups.groupSnapshotTrips('scope', saved.slice(0, 2), { factory: '', supplier: 'S1', category: '' }, cat)[0].label).toBe('S1');
+    expect(groups.groupSnapshotTrips('scope', [], NO_SCOPE, cat)).toEqual([]);
+    expect(groups.groupSnapshotTrips('factory', [], NO_SCOPE, cat)).toEqual([]);
+  });
+
+  it('AC-DEL-02.8: theo nhà máy / NCC / loại hàng / nguyên liệu: mỗi nhóm một ảnh, xếp theo nhãn, giữ phạm vi đang lọc', () => {
+    const by = (k: ExportKind, scope = NO_SCOPE) => groups.groupSnapshotTrips(k, groups.filterSnapshotTrips(saved, scope, cat), scope, cat);
+    expect(by('factory').map((g) => [g.label, g.factory, g.trips.length])).toEqual([
+      ['BD', 'BD', 1],
+      ['HG', 'HG', 2],
+    ]);
+    expect(by('supplier').map((g) => [g.label, g.supplier, g.trips.length])).toEqual([
+      ['S1', 'S1', 2],
+      ['S2', 'S2', 1],
+    ]);
+    expect(by('category').map((g) => [g.label, g.category])).toEqual([
+      ['khac', ''],
+      ['Khoáng', 'Khoáng'],
+      ['Vitamin', 'Vitamin'],
+    ]);
+    expect(by('material').map((g) => [g.label, g.material])).toEqual([
+      ['NL-A', 'NL-A Vitamin A'],
+      ['NL-B', 'NL-B Khoáng B'],
+      ['NL-C', 'NL-C Không loại'],
+    ]);
+    // giữ phạm vi: lọc NM HG rồi xuất theo NCC → nhóm mang factory HG
+    expect(by('supplier', { factory: 'HG', supplier: '', category: '' }).map((g) => [g.label, g.factory, g.trips.length])).toEqual([
+      ['S1', 'HG', 1],
+      ['S2', 'HG', 1],
+    ]);
+    expect(groups.EXPORT_KINDS).toEqual(['scope', 'factory', 'supplier', 'category', 'material']);
+  });
+
+  it('AC-DEL-02.8: tên file ổn định, bỏ dấu, chặn ký tự cấm và dấu chấm đầu', () => {
+    expect(groups.fileSafe('Khoáng')).toBe('Khoang');
+    expect(groups.fileSafe('Đường & muối')).toBe('Duong___muoi');
+    expect(groups.fileSafe('../../etc/passwd')).toBe('__.._etc_passwd');
+    expect(groups.fileSafe('a\\b:c*?"<>|')).toBe('a_b_c______');
+    expect(groups.fileSafe('')).toBe('_');
+    expect(groups.fileSafe('x'.repeat(100))).toHaveLength(60);
+    expect(groups.groupFileName('Khoáng', '2026-10-19')).toBe('lich-giao-Khoang-20261019.png');
+    expect(groups.exportZipName('category', '2026-10-19')).toBe('lich-giao-category-20261019.zip');
+    // gọi hai lần cho cùng kết quả (thứ tự file ổn định)
+    expect(groups.groupSnapshotTrips('material', saved, NO_SCOPE, cat).map((g) => g.label)).toEqual(groups.groupSnapshotTrips('material', [...saved].reverse(), NO_SCOPE, cat).map((g) => g.label));
+  });
+});
+
+describe('US-DEL-02: "Đã gửi" và nhật ký (AC-DEL-02.9, snapshotStore.ts chép test FE)', () => {
+  const memory = (): StorageLike & { data: Map<string, string> } => {
+    const data = new Map<string, string>();
+    return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+  };
+  const scope = (over: Partial<SnapScope> = {}): SnapScope => ({ weekStart: '2026-10-19', factory: 'BD', supplier: '', category: '', ...over });
+  const NOW = new Date('2026-10-20T08:00:00Z');
+
+  it('AC-DEL-02.9: chụp xong đánh dấu đã gửi và còn sau khi đọc lại', () => {
+    const st = memory();
+    expect(store.isSent(st, scope())).toBe(false);
+    expect(store.markSent(st, scope(), 5, NOW)).toBe(true);
+    expect(store.isSent(st, scope())).toBe(true);
+  });
+
+  it('AC-DEL-02.9: khóa theo đúng phạm vi + tuần, phạm vi khác chưa gửi', () => {
+    const st = memory();
+    store.markSent(st, scope(), 5, NOW);
+    expect(store.isSent(st, scope({ factory: 'HG' }))).toBe(false);
+    expect(store.isSent(st, scope({ category: 'Vitamin' }))).toBe(false);
+    expect(store.isSent(st, scope({ weekStart: '2026-10-26' }))).toBe(false);
+  });
+
+  it('AC-DEL-02.9: bỏ tick mở khóa nhưng giữ nhật ký', () => {
+    const st = memory();
+    store.markSent(st, scope(), 5, NOW);
+    expect(store.unmarkSent(st, scope())).toBe(true);
+    expect(store.isSent(st, scope())).toBe(false);
+    expect(store.logOfWeek(st, '2026-10-19')).toHaveLength(1);
+    expect(store.sentCountOfWeek(st, '2026-10-19')).toBe(0);
+  });
+
+  it('AC-DEL-02.9: đếm và nhật ký theo tuần, mới nhất trước', () => {
+    const st = memory();
+    store.markSent(st, scope(), 5, NOW);
+    store.markSent(st, scope({ supplier: 'VL00007' }), 2, new Date('2026-10-20T09:00:00Z'));
+    store.markSent(st, scope({ weekStart: '2026-10-26' }), 1, NOW);
+    expect(store.sentCountOfWeek(st, '2026-10-19')).toBe(2);
+    const log = store.logOfWeek(st, '2026-10-19');
+    expect(log.map((e) => e.scope.supplier)).toEqual(['VL00007', '']);
+    expect(log[0]).toMatchObject({ sent: true, rows: 2, at: '2026-10-20T09:00:00.000Z', scope: { weekStart: '2026-10-19', factory: 'BD', category: '' } });
+  });
+
+  it('AC-DEL-02.9: storage lỗi hoặc không có: không ném, coi như chưa gửi, markSent trả false (giao diện báo storageBlocked)', () => {
+    const broken: StorageLike = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(store.isSent(broken, scope())).toBe(false);
+    expect(store.markSent(broken, scope(), 1, NOW)).toBe(false);
+    expect(store.isSent(null, scope())).toBe(false);
+    expect(store.markSent(null, scope(), 1, NOW)).toBe(false);
+    expect(() => store.setNote(broken, scope(), 'x')).not.toThrow();
+    expect(store.noteOf(broken, scope())).toBe('');
+    expect(store.logOfWeek(broken, '2026-10-19')).toEqual([]);
+    expect(store.browserStorage()).toBeNull(); // chạy ở Node: không có window
+  });
+
+  it('AC-DEL-02.9: dữ liệu hỏng trong storage bị bỏ qua (kể cả mục sai dạng)', () => {
+    const st = memory();
+    st.setItem('premixtrack_delivery_snapshots', '{not json');
+    expect(store.isSent(st, scope())).toBe(false);
+    expect(store.markSent(st, scope(), 1, NOW)).toBe(true);
+    st.setItem('premixtrack_delivery_snapshots', JSON.stringify({ '2026-10-19|BD||': { sent: true }, '2026-10-19|HG||': { sent: true, at: 'x', rows: 1 }, '2026-10-19|||': 'rác' }));
+    expect(store.logOfWeek(st, '2026-10-19')).toEqual([]);
+    expect(store.isSent(st, scope())).toBe(false);
+  });
+
+  it('AC-DEL-02.9: ghi chú nhớ theo phạm vi, lưu riêng với trạng thái "Đã gửi"', () => {
+    const st = memory();
+    store.setNote(st, scope(), 'giao cổng 2');
+    expect(store.noteOf(st, scope())).toBe('giao cổng 2');
+    expect(store.noteOf(st, scope({ factory: 'HG' }))).toBe('');
+    expect(store.isSent(st, scope())).toBe(false);
+    expect([...st.data.keys()].sort()).toEqual(['premixtrack_delivery_snapshot_notes']);
   });
 });
 
@@ -449,16 +675,42 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
       .split('\n')
       .filter((l) => !l.trim().startsWith('//'))
       .join('\n');
-  const newFiles = ['SnapshotDialog.tsx', 'snapshotCanvas.ts', 'snapshotModel.ts', 'planTrips.ts', 'planExport.ts', 'zipStore.ts', 'downloadBlob.ts'];
+  const newFiles = ['SnapshotDialog.tsx', 'snapshotCanvas.ts', 'snapshotModel.ts', 'snapshotGroups.ts', 'snapshotStore.ts', 'planTrips.ts', 'planExport.ts', 'zipStore.ts', 'downloadBlob.ts'];
 
-  it('AC-DEL-02.6: không dùng localStorage/sessionStorage, không gửi email, không gọi API lưu ảnh', () => {
+  // Sửa 29/11/2026 (chủ dự án duyệt, như FE): AC-DEL-02.6 bỏ phần cấm "Đã gửi"/localStorage; localStorage CHỈ được đụng ở snapshotStore.ts (AC-DEL-02.9).
+  it('AC-DEL-02.6, AC-DEL-02.9: localStorage chỉ ở snapshotStore.ts; không sessionStorage/indexedDB, không gửi email, không gọi API ghi', () => {
     for (const f of newFiles) {
       const text = code(f);
-      expect(text, f).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+      expect(text, f).not.toMatch(/sessionStorage|indexedDB/);
+      if (f !== 'snapshotStore.ts') expect(text, f).not.toMatch(/localStorage/);
       expect(text, f).not.toMatch(/mailto:|apiRequest\(|\bfetch\(/);
     }
     // hộp thoại chỉ đọc tuần đã lưu (GET), không có hàm ghi nào ngoài tải file
     expect(code('SnapshotDialog.tsx')).not.toMatch(/saveWeek|'PUT'|'POST'/);
+    // mọi chỗ đụng storage trong snapshotStore.ts nằm trong try/catch: đếm try ≥ số lần gọi getItem/setItem/localStorage
+    const st = code('snapshotStore.ts');
+    const touches = (st.match(/\.getItem\(|\.setItem\(|window\.localStorage/g) ?? []).length;
+    expect((st.match(/\btry \{/g) ?? []).length).toBeGreaterThanOrEqual(touches - 1); // readAll/readNotes gói getItem + parse trong một try
+  });
+
+  it('AC-DEL-02.9: chụp xong tự tick "Đã gửi", nút Chụp khóa khi đã gửi, chặn lưu thì báo storageBlocked; nhật ký tuần có ô bỏ tick', () => {
+    const dialog = code('SnapshotDialog.tsx');
+    expect(dialog).toMatch(/const saved = markSent\(storage, snapScope, rows, now\)/);
+    expect(dialog).toContain('storageBlocked');
+    expect(dialog).toMatch(/disabled=\{locked \|\| busy/); // nút Chụp
+    expect(dialog).toContain('logOfWeek(storage, weekStart)');
+    expect(dialog).toContain('unmarkSent(storage, sc)');
+    expect(code('DeliveryPlanPage.tsx')).toContain('sentCountOfWeek(browserStorage(), week.weekStart)');
+  });
+
+  it('AC-DEL-02.10: nút có icon lucide (Camera, Copy, Download); canvas có chú giải, HÔM NAY, Chủ nhật, khối NCC, KHÔNG vẽ trạng thái chuyến', () => {
+    const dialog = code('SnapshotDialog.tsx');
+    expect(dialog).toContain("import { Camera, Copy, Download } from 'lucide-react'");
+    for (const icon of ['<Camera', '<Copy', '<Download']) expect(dialog).toContain(icon);
+    const canvas = code('snapshotCanvas.ts');
+    for (const label of ['labels.factoryLegend', 'labels.supplierLegend', 'labels.today', 'labels.sunday', 'labels.unit', 'labels.footer', 'labels.trips(day.trips)', 'b.shortName']) expect(canvas).toContain(label);
+    expect(canvas).not.toMatch(/status|received|short\b|statusText/);
+    expect(code('snapshotModel.ts')).not.toMatch(/\.status|\.received|\.note\b/);
   });
 
   it('AC-DEL-02.7: ảnh chỉ vẽ sau khi phông chữ đã tải (document.fonts.ready) và nền trắng', () => {
