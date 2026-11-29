@@ -144,8 +144,8 @@ describe('AC-RPT-04.1, .2, .4 (25/11/2026): cột ngày cũ → mới và chú t
 
   it('AC-RPT-04.1: cột ngày xếp cũ → mới (đảo `selected` khi hiển thị, `cells` giữ nguyên chỉ số) nên bản mới nhất sát cột "Biến động"', () => {
     expect(tab).toMatch(/const columnDates = selected\.map\(\(date, i\) => \(\{ date, i \}\)\)\.reverse\(\);/);
-    expect(tab).toContain('...columnDates.map<Column<TableRow>>(({ date, i }) => ({');
-    expect(tab).toMatch(/cells\)\[i\]/);
+    expect(tab).toContain('...columnDates.map<Column<ForecastCompareRow>>(({ date, i }) => ({');
+    expect(tab).toContain('render: (r) => cell(r.cells[i]),');
     expect(tab).toContain("headClassName: compared.has(date)"); // tiêu đề hai cột đang so vẫn theo ngày, không theo vị trí
   });
 
@@ -155,5 +155,32 @@ describe('AC-RPT-04.1, .2, .4 (25/11/2026): cột ngày cũ → mới và chú t
     expect((tab.match(/versionsOldFirst\.map\(versionOption\)/g) ?? []).length).toBe(2);
     expect(tab).toMatch(/order-2 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.oldVersion\}/);
     expect(tab).toMatch(/order-4 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.newVersion\}/);
+  });
+});
+
+describe('AC-RPT-04.8: hàng tổng dính trên tiêu đề (kiểm tĩnh)', () => {
+  const tab = noComments(read('reports/ForecastChangesTab.tsx'));
+
+  it('AC-RPT-04.8: không còn dòng tổng trong thân bảng; thân bảng chỉ là các dòng của trang', () => {
+    expect(tab).not.toMatch(/'TOTAL'|TableRow|r\.kind/);
+    expect(tab).toContain('rows={data?.rows ?? []}');
+    expect(tab).toContain('rowKey={(r) => `${r.factoryId}|${r.materialId}`}');
+    expect(read('i18n/messages/reportsForecast.ts')).not.toMatch(/Tổng đang lọc ·|Filtered total/);
+  });
+
+  it('AC-RPT-04.8: bật hàng tổng của DataTable (vẽ trước tiêu đề, dính mép trên) khi có dòng', () => {
+    expect(tab).toContain('const total = data && data.rows.length > 0 ? data.total : null;');
+    expect(tab).toContain('summaryLabel={total ? m.summary.label : undefined}');
+  });
+
+  it('AC-RPT-04.8: ô tổng lấy từ data.total: số dòng + đang lọc/tất cả, cột lần nạp, đường biến động, So sánh, Chênh; Nhóm và Nhà máy trống', () => {
+    expect(tab).toContain('m.summary.rows(fmt.int(total.rowCount))');
+    expect(tab).toContain('{filtered ? m.summary.filtered : m.summary.all}');
+    expect(tab).toContain("const filtered = query.search.trim() !== '' || activeFilters > 0;");
+    expect(tab).toContain('summary: total && cell(total.cells[i]),');
+    expect(tab).toContain('summary: total && sparkline(total.cells),');
+    expect(tab).toContain('summary: total && compareCell(total.compare),');
+    expect(tab).toContain('summary: total && diffCell(total.compare),');
+    expect((tab.match(/summary: total &&/g) ?? []).length, 'đúng năm khai báo: Mã NL, cột lần nạp, Biến động, So sánh, Chênh').toBe(5);
   });
 });
