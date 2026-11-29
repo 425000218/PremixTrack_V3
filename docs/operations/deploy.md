@@ -12,7 +12,7 @@ Trạng thái: **kế hoạch** (02/11/2026); workflow `deploy.yml` đã viết 
 | Điểm | FE | Bản 3 | Hệ quả |
 |---|---|---|---|
 | Phục vụ giao diện | Express phục vụ `dist` | **Server NestJS chưa phục vụ file tĩnh**; `client/` là Vite build riêng (`client/dist`) | Cần một cách phục vụ giao diện (mục 3, quyết định D1) |
-| Biến cấu hình | `DB_SERVER`, `API_PORT`, `WEB_DIST_DIR`, `STORAGE_RAW_DIR` | `PORT`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ENCRYPT`, `DB_TRUST_SERVER_CERTIFICATE`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_TTL_DAYS`, `COOKIE_SECURE`, `TRUST_PROXY`, `APP_TIMEZONE`, `IMPORT_RAW_DIR` (xem `server/.env.example`) | Đặt tên biến theo bản 3, không chép biến FE |
+| Biến cấu hình | `DB_SERVER`, `API_PORT`, `WEB_DIST_DIR`, `STORAGE_RAW_DIR` | `PORT`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ENCRYPT`, `DB_TRUST_SERVER_CERTIFICATE`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_TTL_DAYS`, `COOKIE_SECURE`, `TRUST_PROXY`, `APP_TIMEZONE`, `IMPORT_RAW_DIR`, `SNAPSHOT_EXPORT_DIR` (ảnh Chụp lịch, trống = tắt) (xem `server/.env.example`) | Đặt tên biến theo bản 3, không chép biến FE |
 | Cơ sở dữ liệu | `PremixTrackDB` | `PremixTrack_V3`; server **từ chối** chạy với `PremixTrackDB` và `PremixTrack_DB` | Không dùng lại `.env` của FE |
 | Đăng nhập | Token trong phản hồi | Access token 15 phút trong bộ nhớ + **cookie refresh `pt_refresh` HttpOnly, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` mặc định bật khi `NODE_ENV=production`** | Giao diện và API **phải cùng origin** và đi qua HTTPS, nếu không cookie không gửi |
 | Địa chỉ IP người dùng | không dùng | giới hạn đăng nhập 5 lần/15 phút theo IP, nhật ký có IP | `TRUST_PROXY` phải đúng số lớp proxy (mục 6) |

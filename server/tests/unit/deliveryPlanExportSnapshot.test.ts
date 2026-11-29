@@ -685,7 +685,7 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
       if (f !== 'snapshotStore.ts') expect(text, f).not.toMatch(/localStorage/);
       expect(text, f).not.toMatch(/mailto:|apiRequest\(|\bfetch\(/);
     }
-    // hộp thoại chỉ đọc tuần đã lưu (GET), không có hàm ghi nào ngoài tải file
+    // hộp thoại chỉ đọc tuần đã lưu (GET); hàm ghi DUY NHẤT là lưu ảnh vào folder server (AC-DEL-02.11, sửa 29/11/2026), không ghi kế hoạch
     expect(code('SnapshotDialog.tsx')).not.toMatch(/saveWeek|'PUT'|'POST'/);
     // mọi chỗ đụng storage trong snapshotStore.ts nằm trong try/catch: đếm try ≥ số lần gọi getItem/setItem/localStorage
     const st = code('snapshotStore.ts');
@@ -734,5 +734,16 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
     const page = code('DeliveryPlanPage.tsx');
     expect(page).not.toMatch(/delivery-plan\.export/);
     expect(code('SnapshotDialog.tsx')).toContain('getWeek(');
+  });
+
+  it('AC-DEL-02.11: "Lưu vào folder server" gọi đúng POST /delivery-plans/snapshots (multipart), chỉ khi tick; nhãn gửi đã làm sạch', () => {
+    const dialog = code('SnapshotDialog.tsx');
+    expect([...dialog.matchAll(/from '\.\/deliveryPlanApi'/g)]).toHaveLength(1);
+    expect(dialog).toMatch(/import \{ getWeek, saveSnapshotImage, type PlanWeek \} from '\.\/deliveryPlanApi'/);
+    expect(dialog).toMatch(/if \(saveToServer\) folder = \(await saveSnapshotImage\(\{ label: fileSafe\(g\.label\)/);
+    expect(dialog).toContain('useState(false)'); // mặc định không tick
+    const api = code('deliveryPlanApi.ts');
+    expect(api).toContain("apiRequest<SavedSnapshot>('POST', '/delivery-plans/snapshots', { body: form })");
+    expect(api).toContain("form.set('file', input.png, 'snapshot.png')");
   });
 });

@@ -224,3 +224,26 @@ export class SuggestPlanWeekView {
   @ApiProperty({ format: 'date', description: 'H = Chủ nhật của tuần' }) horizonDate: string;
   @ApiProperty({ type: [PairSuggestionView], description: 'Chỉ cặp có lần giao trong tuần, trước tuần hoặc thiếu nguồn' }) pairs: PairSuggestionView[];
 }
+
+/** Trường ngoài file của POST /delivery-plans/snapshots (multipart; AC-DEL-02.11). Quy tắc nhãn, Thứ 2, PNG kiểm ở service. */
+export class SaveSnapshotFields {
+  @ApiProperty({ example: 'VL00007', description: 'Nhãn nhóm (mã NCC, mã nhà máy, loại hàng, mã NL…): chữ, số, dấu cách, . _ -; 1 → 60 ký tự' })
+  @IsString()
+  @MaxLength(60)
+  label!: string;
+
+  @ApiProperty({ format: 'date', description: 'Thứ 2 của tuần trên ảnh, YYYY-MM-DD' })
+  @IsDateString({ strict: true }, dateMessage('weekStart'))
+  weekStart!: string;
+}
+
+export class SaveSnapshotUploadBody extends SaveSnapshotFields {
+  @ApiProperty({ type: 'string', format: 'binary', description: 'Ảnh PNG (chữ ký PNG thật), tối đa 8 MB' })
+  file!: unknown;
+}
+
+export class SaveSnapshotView {
+  @ApiProperty({ example: '29-11-2026', description: 'Thư mục ngày lưu dd-mm-yyyy' }) folder!: string;
+  @ApiProperty({ example: 'lich-giao-VL00007-20261123.png', description: 'Tên file thật; trùng thì thêm -2, -3…' }) fileName!: string;
+  @ApiProperty({ example: '29-11-2026/lich-giao-VL00007-20261123.png', description: 'Đường dẫn TƯƠNG ĐỐI trong thư mục lưu ảnh' }) path!: string;
+}

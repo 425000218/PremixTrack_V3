@@ -86,3 +86,15 @@ export interface DeliveryPlanRepository {
 }
 
 export const DELIVERY_PLAN_REPOSITORY = Symbol('DeliveryPlanRepository');
+
+/**
+ * Cổng ghi ảnh "Chụp lịch" ra thư mục máy chủ (AC-DEL-02.11; infrastructure/local-snapshot-image-store.ts). Không ghi CSDL.
+ * `dayFolder`, `baseName` do Service dựng từ dữ liệu đã làm sạch; bộ lưu vẫn kiểm lại đường dẫn nằm trong thư mục gốc.
+ * Trả tên file thật (trùng tên thì -2, -3…, không ghi đè).
+ */
+export interface SnapshotImageStore {
+  save(dayFolder: string, baseName: string, png: Uint8Array): Promise<string>;
+}
+
+/** null = SNAPSHOT_EXPORT_DIR trống (tính năng tắt). */
+export const SNAPSHOT_IMAGE_STORE = Symbol('SnapshotImageStore');
