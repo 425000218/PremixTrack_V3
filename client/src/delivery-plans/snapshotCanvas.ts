@@ -2,11 +2,11 @@
 // chip nhà máy và NCC có trong ảnh, lịch tuần 7 cột (số chuyến + tổng tấn mỗi ngày, nhãn HÔM NAY), trong ngày là các KHỐI NCC, trong khối là thẻ chuyến
 // (chip nhà máy, mã + tên NL, tấn, PO); ghi chú người chụp và chân ảnh ở dưới.
 // Gọn (AC-DEL-02.12, 30/11/2026): ngày không có chuyến (cả Chủ nhật) để trống, không ghi chữ; ảnh chỉ MỘT NCC (`snapshotLayout`) bỏ khối NCC và dòng số chuyến
-// vì NCC đã ghi ở đầu ảnh, thẻ chuyến đặt thẳng dưới tiêu đề ngày.
+// vì NCC đã ghi ở đầu ảnh, thẻ chuyến đặt thẳng dưới tiêu đề ngày. Ngày không có chuyến cũng không ghi "0 t", "0 chuyến" (AC-DEL-02.13, `snapshotDaySummary`).
 // Khác FE (AC-DEL-02.3): KHÔNG vẽ vạch/chữ trạng thái từng chuyến (Đủ, Một phần, Trễ suy ra từ số đã nhận) và chỉ một màu chip nhà máy (bản 3 chưa có bảng
 // màu nhà máy). Luôn NỀN TRẮNG, màu cố định đọc từ --snapshot-* (brand.css). Chỉ nhận SnapshotModel nên không có tồn kho, mức, đã nhận/còn thiếu, ghi chú dòng.
 // Không đọc đồng hồ: thời điểm chụp nằm trong `labels.footer` do nơi gọi truyền vào. Phải gọi `waitForSnapshotFonts` TRƯỚC khi vẽ (AC-DEL-02.7).
-import { snapshotLayout, type SnapshotModel } from './snapshotModel';
+import { snapshotDaySummary, snapshotLayout, type SnapshotModel } from './snapshotModel';
 
 export interface SnapshotLabels {
   title: string;
@@ -256,16 +256,20 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
     ctx.textAlign = 'right';
     ctx.fillText(labels.ddmm(day.iso), x + CW - 12, top + 26);
     ctx.textAlign = 'left';
-    if (layout.tripCount) {
+    // Ngày không có chuyến: không vẽ số chuyến, không vẽ "0 t" (AC-DEL-02.13)
+    const summary = snapshotDaySummary(layout, day);
+    if (summary.tripCount) {
       ctx.fillStyle = C.muted;
       ctx.font = `400 12px ${FONT}`;
       ctx.fillText(labels.trips(day.trips), x + 12, top + 50);
     }
-    ctx.fillStyle = C.ink;
-    ctx.font = `700 13px ${FONT}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`${labels.tons(day.tons)} t`, x + CW - 12, top + 50);
-    ctx.textAlign = 'left';
+    if (summary.tons) {
+      ctx.fillStyle = C.ink;
+      ctx.font = `700 13px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${labels.tons(day.tons)} t`, x + CW - 12, top + 50);
+      ctx.textAlign = 'left';
+    }
 
     // Ngày không có chuyến (cả Chủ nhật): để trống, không ghi chữ (AC-DEL-02.12)
     let y = top + 64;
