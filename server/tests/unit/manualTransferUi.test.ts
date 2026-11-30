@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../client/src/api/client.js';
 import { en, vi } from '../../../client/src/i18n/messages/transferRequests.js';
 import type { ManualTransferFactory, ManualTransferOptions } from '../../../client/src/transfers/transferRequestApi.js';
-import { canCreateTransferRequest, classifyManualFailure, manualBlock, manualRoute, pairCreatedPath } from '../../../client/src/transfers/transferRequestLogic.js';
+import { canCreateTransferRequest, classifyManualFailure, manualBlock, manualRoute, manualTrackingHint, pairCreatedPath, TRACKED_PAIRS_PATH } from '../../../client/src/transfers/transferRequestLogic.js';
 
 const client = path.resolve(__dirname, '../../../client/src');
 const read = (file: string) => readFileSync(path.join(client, file), 'utf8').replace(/\r\n/g, '\n');
@@ -27,6 +27,7 @@ const factory = (factoryId: number, factoryCode: string, capKg: number): ManualT
   capKg,
   surplusKg: 3000,
   warningReserveKg: 1500,
+  noStock: false,
 });
 const options = (over: Partial<ManualTransferOptions> = {}): ManualTransferOptions => ({
   snapshotDate: '2026-11-20',
@@ -72,6 +73,41 @@ describe('Chọn chiều và nhà máy (AC-SUP-15.1, .2, .4, .11)', () => {
   it('AC-SUP-15.11: nhà máy có trần 0 vẫn hiện trong danh sách nhưng không chọn được ở chiều Nhận về', () => {
     expect(dialog).toMatch(/const closed = direction === 'IN' && f\.capKg === 0;/);
     expect(dialog).toMatch(/<option key=\{f\.factoryId\} value=\{f\.factoryId\} disabled=\{closed\}>/);
+  });
+});
+
+describe('Chỉ đường bật theo dõi cặp (BR-71, Q-133 phương án A, AC-SUP-15.28, .29)', () => {
+  const planner = { permissions: ['transfer-request.create', 'catalog.view', 'factory-material.edit'], factoryScope: 'ALL' };
+  const noEdit = { permissions: ['transfer-request.create', 'catalog.view'], factoryScope: 'ALL' };
+  const editNoCatalog = { permissions: ['transfer-request.create', 'factory-material.edit'], factoryScope: 'ALL' };
+
+  it('AC-SUP-15.28: chiều Chuyển đi luôn có câu chỉ đường, kể cả khi danh sách có nhà máy; chiều Nhận về có nhà máy thì không', () => {
+    expect(manualTrackingHint(planner, 'OUT', null)).toEqual({ linkTo: TRACKED_PAIRS_PATH });
+    expect(manualTrackingHint(planner, 'OUT', { kind: 'ZERO_CAP', factoryCode: 'D' })).toEqual({ linkTo: TRACKED_PAIRS_PATH });
+    expect(manualTrackingHint(planner, 'IN', null)).toBeNull();
+    expect(manualTrackingHint(planner, 'IN', { kind: 'ZERO_CAP', factoryCode: null })).toBeNull();
+  });
+
+  it('AC-SUP-15.28: danh sách nhà máy còn lại rỗng → có câu chỉ đường ở cả hai chiều', () => {
+    const block = manualBlock(options({ partners: [] }), 'IN');
+    expect(manualTrackingHint(planner, 'IN', block)).toEqual({ linkTo: TRACKED_PAIRS_PATH });
+    expect(manualTrackingHint(planner, 'OUT', block)).toEqual({ linkTo: TRACKED_PAIRS_PATH });
+  });
+
+  it('AC-SUP-15.29: link tới Danh mục › Cặp theo dõi chỉ khi có factory-material.edit và catalog.view; thiếu thì chỉ có câu, không link', () => {
+    expect(TRACKED_PAIRS_PATH).toBe('/catalog?tab=pairs');
+    expect(manualTrackingHint(noEdit, 'OUT', null)).toEqual({ linkTo: null });
+    expect(manualTrackingHint(editNoCatalog, 'OUT', null)).toEqual({ linkTo: null });
+    expect(manualTrackingHint(null, 'OUT', null)).toEqual({ linkTo: null });
+    expect(dialog).toMatch(/trackingHint\.linkTo && \(\s*<Link to=\{trackingHint\.linkTo\}/);
+  });
+
+  it('AC-SUP-15.28: câu VI/EN nêu hai đường (bật ở Danh mục, thêm vào Plant Items rồi nạp lại Master Data); không nhắc thao tác chưa có ở bản 3', () => {
+    expect(vi.manual.trackingHint).toContain('Danh mục › Cặp theo dõi');
+    expect(vi.manual.trackingHint).toContain('nạp lại Master Data');
+    expect(en.manual.trackingHint).toContain('Catalog › Tracked pairs');
+    expect(en.manual.trackingHint).toContain('re-import Master Data');
+    expect(vi.manual.trackingHint).not.toMatch(/tick/i);
   });
 });
 

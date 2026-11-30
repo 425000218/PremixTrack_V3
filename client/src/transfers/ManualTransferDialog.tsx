@@ -2,14 +2,15 @@
 // Mọi số (trần, dư, mức giữ, còn lại) do server trả; giao diện không tính và không tự quyết điều kiện xác nhận (G3, AC-SUP-15.24): bước cảnh báo chỉ mở khi server
 // trả 400 có `confirmBelowWarning`. Lỗi cất theo loại rồi dịch lúc vẽ để đổi VI/EN vẫn đúng; dữ liệu đã nhập được giữ khi có lỗi.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
-import { ALERT_ERROR, ALERT_INFO, ALERT_WARN } from '../ui/styles';
+import { ALERT_ERROR, ALERT_INFO, ALERT_WARN, FOCUS_RING } from '../ui/styles';
 import { createManualTransferRequest, getManualTransferOptions, type ManualDirection, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
-import { classifyManualFailure, manualBlock, manualRoute, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
+import { classifyManualFailure, manualBlock, manualRoute, manualTrackingHint, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
 
 export interface ManualTransferPair {
   factoryId: number;
@@ -88,6 +89,7 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
 
   const route = manualRoute(options, direction, partnerId);
   const block = manualBlock(options, direction);
+  const trackingHint = manualTrackingHint(user, direction, block);
   const kg = parseRequestedKg(kgText);
   const needBy = parseNeedByDate(dateText);
   const kgError = kgText.trim() !== '' && kg === null ? m.kgInvalid : null;
@@ -270,6 +272,17 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
               </Select>
             )}
           </Field>
+        )}
+
+        {trackingHint && (
+          <p className="text-xs text-fg-muted">
+            {m.trackingHint}{' '}
+            {trackingHint.linkTo && (
+              <Link to={trackingHint.linkTo} onClick={onClose} className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`}>
+                {m.trackingLink}
+              </Link>
+            )}
+          </p>
         )}
 
         <dl className="grid grid-cols-1 gap-x-3 gap-y-1 rounded-control border border-line p-2 text-sm sm:grid-cols-2">
