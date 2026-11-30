@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Field, Select } from '../ui/Field';
+import { RoleChip } from '../ui/RoleChip';
 import { StatusChip } from '../ui/StatusChip';
 import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { DeleteUserDialog, FactoriesDialog, ResetPasswordDialog, UserFormDialog } from './UserDialogs';
@@ -26,15 +27,6 @@ type DialogState =
   | { kind: 'delete'; user: UserAccount };
 
 type Message = { kind: 'ok' | 'error'; text: string };
-
-// Chip vai trò (AC-ADM-01.5): bốn vai trò gốc mỗi vai một màu nền nhạt theo token, vai trò tự tạo ở "Phân quyền" dùng màu trung tính.
-// Chỉ để nhận diện nhanh; chữ trong chip là tên vai trò do server trả, mã vai trò ở tooltip, nên không phân biệt chỉ bằng màu.
-const ROLE_CHIP: Record<string, string> = {
-  ADMIN: 'border-primary bg-primary-tint text-primary',
-  PLANNER: 'border-info bg-info-soft text-info-soft-fg',
-  FACTORY: 'border-success bg-success-soft text-success-soft-fg',
-};
-const ROLE_CHIP_OTHER = 'border-line-strong bg-surface-muted text-fg';
 
 /** Chữ cái đầu cho avatar: cùng cách với avatar ở thanh trên (layout/UserMenu.tsx: ký tự đầu họ tên); họ tên rỗng thì lấy tên đăng nhập. */
 function initialOf(u: Pick<UserAccount, 'fullName' | 'username'>): string {
@@ -166,9 +158,9 @@ export function UsersPage() {
       label: t.users.col.role,
       sortKey: 'role',
       render: (u) => (
-        <span title={`${u.roleName} (${u.role})`} className={`inline-block whitespace-nowrap rounded-chip border px-2 py-0.5 text-xs font-medium ${ROLE_CHIP[u.role] ?? ROLE_CHIP_OTHER}`}>
+        <RoleChip roleCode={u.role} title={`${u.roleName} (${u.role})`}>
           {u.roleName}
-        </span>
+        </RoleChip>
       ),
     },
     {

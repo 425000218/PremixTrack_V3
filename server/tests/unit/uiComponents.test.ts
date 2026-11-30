@@ -543,11 +543,11 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(source('roles/RolesPage.tsx')).toMatch(/<StatusChip tone="info"/);
   });
 
-  it('AC-ALL-06.20: ma trận quyền: ô tick có biểu tượng (✓ / gạch ngang) cộng nhãn chữ sr-only, cuộn ngang trong khung có nhãn và focus được', () => {
+  it('AC-ALL-06.20: ma trận quyền: ô tick có biểu tượng (✓ / gạch ngang) cộng nhãn chữ đọc được (role="img" + aria-label, sửa 30/11/2026 AC-ADM-04.11), cuộn ngang trong khung có nhãn và focus được', () => {
     const text = source('roles/RolesPage.tsx');
-    expect(text).toContain('sr-only');
-    expect(text).toContain('t.roles.matrix.granted');
-    expect(text).toContain('t.roles.matrix.notGranted');
+    expect(text).toMatch(/role="img"\s+aria-label=\{text\}/);
+    expect(text).toContain('m.granted');
+    expect(text).toContain('m.notGranted');
     expect(text).toMatch(/M5 12\.5l4\.5 4\.5L19 7\.5/); // dấu tích
     // Khung cuộn ngang nay là StickyTableFrame (có overflow-x-auto bên trong), vẫn focus được và có vai trò vùng.
     expect(text).toMatch(/<StickyTableFrame[^>]*tabIndex=\{0\}[^>]*role="region"/);
@@ -638,10 +638,93 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
       const text = page();
       expect(text).toMatch(/aria-hidden="true"\s+className=\{`flex size-8 shrink-0 items-center justify-center rounded-pill /);
       expect(text).toContain('{initialOf(u)}');
-      expect(text).toMatch(/ROLE_CHIP\[u\.role\] \?\? ROLE_CHIP_OTHER/);
-      expect(text).toMatch(/title=\{`\$\{u\.roleName\} \(\$\{u\.role\}\)`\}/);
+      expect(text).toMatch(/<RoleChip roleCode=\{u\.role\} title=\{`\$\{u\.roleName\} \(\$\{u\.role\}\)`\}>/);
+      expect(text).not.toContain('const ROLE_CHIP'); // bảng màu chung ở ui/RoleChip.tsx (AC-ADM-04.10)
       expect(text).toMatch(/rounded-chip border border-line-strong bg-surface-muted px-1\.5 text-xs font-medium/);
       expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+    });
+  });
+
+  // Màn Phân quyền cùng phong cách lưới Tài khoản (yêu cầu chủ dự án 30/11/2026); không đổi quyền, API.
+  describe('AC-ADM-04.10: lưới Vai trò gọn', () => {
+    const page = () => source('roles/RolesPage.tsx');
+
+    it('AC-ADM-04.10: chip vai trò dùng chung một bảng màu (ui/RoleChip.tsx) cho cả Tài khoản và Phân quyền, chỉ token', () => {
+      const chip = source('ui/RoleChip.tsx');
+      expect(chip).toContain("ADMIN: 'border-primary bg-primary-tint text-primary'");
+      expect(chip).toContain("export const ROLE_CHIP_OTHER = 'border-line-strong bg-surface-muted text-fg'");
+      expect(rawCount(chip)).toBe(0);
+      expect(chip).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      for (const f of ['users/UsersPage.tsx', 'roles/RolesPage.tsx']) expect(source(f), f).toContain("from '../ui/RoleChip'");
+      expect(page()).toMatch(/<RoleChip roleCode=\{r\.roleCode\} title=\{r\.roleName\}>/);
+    });
+
+    it('AC-ADM-04.10: Phạm vi là chip có biểu tượng + chữ; Số quyền, Số người căn phải dạng số', () => {
+      const text = page();
+      expect(text).toMatch(/const Icon = scope === 'ALL' \? Globe : Factory;/);
+      expect(text).toMatch(/<ScopeChip scope=\{r\.factoryScope\} label=\{t\.roles\.scope\[r\.factoryScope\]\} \/>/);
+      expect(text).toMatch(/key: 'permissions', label: t\.roles\.col\.permissionCount, className: 'text-right tabular-nums'/);
+      expect(text).toMatch(/key: 'userCount', label: t\.roles\.col\.userCount, sortKey: 'userCount', className: 'text-right tabular-nums'/);
+    });
+
+    it('AC-ADM-04.10: Thao tác là nút biểu tượng có aria-label kèm mã vai trò và title; Xóa ghostDanger mở hộp xác nhận; không còn nút đỏ đặc', () => {
+      const text = page();
+      expect(text).toMatch(/aria-label=\{t\.roles\.actionAria\(label, r\.roleCode\)\} title=\{label\}/);
+      expect(text).toMatch(/<Icon aria-hidden="true" className="size-4" \/>/);
+      expect(text).toMatch(/iconAction\(r, t\.roles\.delete, Trash2, \(\) => setDialog\(\{ kind: 'delete', role: r \}\), true\)/);
+      expect(text).toMatch(/variant=\{danger \? 'ghostDanger' : 'ghost'\}/);
+      expect(text).not.toContain('variant="danger"');
+      expect(text).toContain("dialog?.kind === 'delete' && <DeleteRoleDialog");
+      expect(read('i18n/messages/roles.ts').match(/actionAria: \(action: string, roleCode: string\)/g)?.length, 'VI và EN').toBe(2);
+    });
+
+    it('AC-ADM-04.10: quy tắc giữ nguyên: vai trò hệ thống (kể cả ADMIN) hoặc thiếu role.manage chỉ có nút Xem, không có Xóa', () => {
+      const text = page();
+      expect(text).toContain('const editable = (r: RoleView) => canManage && !r.isSystem;');
+      expect(text).toMatch(/\{editable\(r\)\s*\? iconAction\(r, t\.roles\.edit, Pencil,[^\n]*\n\s*: iconAction\(r, t\.roles\.view, Eye,/);
+      expect(text).toMatch(/\{editable\(r\) && iconAction\(r, t\.roles\.delete, Trash2/);
+      expect(text).toContain("const canManage = can(me, 'role.manage');");
+    });
+
+    it('AC-ADM-04.10: vẫn đủ tìm kiếm, lọc Phạm vi, sắp xếp, phân trang DataTable, nút Tạo vai trò và ba thẻ số', () => {
+      const text = page();
+      expect(text).toContain('searchPlaceholder={t.roles.searchPlaceholder}');
+      expect(text).toContain('<Field label={t.roles.scopeFilter}>');
+      for (const k of ['roleCode', 'roleName', 'factoryScope', 'userCount']) expect(text, k).toContain(`sortKey: '${k}'`);
+      expect(text).toMatch(/<DataTable[\s\S]*meta=\{meta\}[\s\S]*onQueryChange=\{setQuery\}/);
+      expect(text).toContain('{t.roles.createAction}');
+      expect(text.match(/<StatCard /g)?.length).toBe(3);
+    });
+  });
+
+  describe('AC-ADM-04.11: ma trận quyền dễ đọc', () => {
+    const page = () => source('roles/RolesPage.tsx');
+
+    it('AC-ADM-04.11: tiêu đề cột vai trò có nền token (dính, không lộ dòng dưới), ô góc dính hai chiều trên ô tiêu đề và cột quyền', () => {
+      const text = page();
+      expect(text).toMatch(/<th key=\{r\.roleCode\} scope="col" className="bg-primary-tint /);
+      expect(text).toMatch(/<th scope="col" className="sticky left-0 z-30 /);
+      expect(text).toMatch(/<th scope="row" title=\{p\.code\} className="sticky left-0 z-10 /);
+      expect(text).toMatch(/<StickyTableFrame[^>]*tabIndex=\{0\}[^>]*role="region"/);
+    });
+
+    it('AC-ADM-04.11: dòng tiêu đề nhóm đếm số quyền (nhãn dính trái); tiêu đề vai trò có chip mã và số quyền đang có / tổng', () => {
+      const text = page();
+      expect(text).toMatch(/<span className="sticky left-0 inline-flex items-center gap-2 px-3">/);
+      expect(text).toContain('m.groupCount(fmt.int(props.permissions.length))');
+      expect(text).toMatch(/<RoleChip roleCode=\{r\.roleCode\}>\{r\.roleCode\}<\/RoleChip>/);
+      expect(text).toContain('t.roles.matrix.roleCount(');
+      const msgs = read('i18n/messages/roles.ts');
+      expect(msgs.match(/groupCount: \(n: string\)/g)?.length).toBe(2);
+      expect(msgs.match(/roleCount: \(n: string, total: string\)/g)?.length).toBe(2);
+    });
+
+    it('AC-ADM-04.11: ô có/không có quyền: hình khác nhau (✓ / gạch), nhãn đọc được kèm vai trò + quyền ở aria-label và title, không chỉ bằng màu; mã quyền ở dòng phụ', () => {
+      const text = page();
+      expect(text).toContain("const text = `${r.roleCode} · ${p.label}: ${on ? m.granted : m.notGranted}`;");
+      expect(text).toMatch(/role="img"\s+aria-label=\{text\}\s+title=\{text\}/);
+      expect(text).toContain("d={on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M7 12h10'}");
+      expect(text).toContain('<code className="block break-all text-xs text-fg-muted">{p.code}</code>');
     });
   });
 
