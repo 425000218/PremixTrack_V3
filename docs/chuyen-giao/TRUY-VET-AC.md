@@ -174,6 +174,8 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-15.25 | G2, G3, G7, Q-120 | `unit/transferRequestSqlContract.test.ts` "AC-SUP-15.25"; `unit/sqlGuards.test.ts`; `db/transferRequest.db.test.ts` "AC-SUP-15.25" (chủ dự án chạy `test:db` 344 PASS) | Đạt |
 | SUP-15.26 | BR-71, G3, Q-133 | `unit/manualTransferDomain.test.ts` "AC-SUP-15.26" (5 ca: không SOH, khả dụng 0, âm, 1 kg, mẫu); `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.26" | Đạt |
 | SUP-15.27 | BR-71, BR-72, Q-133 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.27" (201 tới nhà máy không có số tồn; 501 kg → 400 tối đa 500) | Đạt |
+| SUP-15.28 | BR-71, BR-31, Q-133 | `unit/manualTransferUi.test.ts` "AC-SUP-15.28" (3 ca: chiều Chuyển đi luôn hiện, danh sách rỗng hiện cả hai chiều, nội dung VI/EN) | Đạt |
+| SUP-15.29 | G5, Q-133 | `unit/manualTransferUi.test.ts` "AC-SUP-15.29" (link chỉ khi có `factory-material.edit` + `catalog.view`) | Đạt |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |

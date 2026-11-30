@@ -154,6 +154,18 @@ export function manualRoute(options: ManualTransferOptions, direction: ManualDir
 
 export type ManualBlock = { kind: 'NO_PARTNER' } | { kind: 'ZERO_CAP'; factoryCode: string | null };
 
+/** Danh mục, tab "Cặp theo dõi" (bật theo dõi cặp, US-SUP-02). */
+export const TRACKED_PAIRS_PATH = '/catalog?tab=pairs';
+
+/**
+ * Câu chỉ đường bật theo dõi cặp (BR-71 giữ nguyên, Q-133 phương án A, AC-SUP-15.28, .29): chỉ nhà máy đang theo dõi nguyên liệu mới nhận được.
+ * Hiện ở chiều Chuyển đi, và ở cả hai chiều khi không có nhà máy còn lại. Link tới Danh mục cặp chỉ khi có `factory-material.edit` và `catalog.view`.
+ */
+export function manualTrackingHint(user: Actor | null, direction: ManualDirection, block: ManualBlock | null): { linkTo: string | null } | null {
+  if (direction !== 'OUT' && block?.kind !== 'NO_PARTNER') return null;
+  return { linkTo: has(user, 'factory-material.edit') && has(user, 'catalog.view') ? TRACKED_PAIRS_PATH : null };
+}
+
 /** Lý do khóa hộp Chuyển hàng (AC-SUP-15.4, .11): không có nhà máy còn lại, hoặc bên cho có trần 0 do server trả. */
 export function manualBlock(options: ManualTransferOptions, direction: ManualDirection): ManualBlock | null {
   if (options.partners.length === 0) return { kind: 'NO_PARTNER' };
