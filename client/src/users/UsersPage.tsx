@@ -1,6 +1,7 @@
 // Màn hình "Tài khoản" (F01b, plan TASK-B02): danh sách có phân trang, sắp xếp, lọc vai trò / trạng thái / nhà máy, tìm;
 // tạo, sửa, khóa, gán nhà máy, đặt lại mật khẩu, xóa. Nút ẩn theo quyền chỉ để gọn giao diện; server kiểm lại mọi thao tác
 // (quyền, A7, không tự thao tác trên tài khoản mình).
+import { Factory, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
@@ -25,6 +26,20 @@ type DialogState =
   | { kind: 'delete'; user: UserAccount };
 
 type Message = { kind: 'ok' | 'error'; text: string };
+
+// Chip vai trò (AC-ADM-01.5): bốn vai trò gốc mỗi vai một màu nền nhạt theo token, vai trò tự tạo ở "Phân quyền" dùng màu trung tính.
+// Chỉ để nhận diện nhanh; chữ trong chip là tên vai trò do server trả, mã vai trò ở tooltip, nên không phân biệt chỉ bằng màu.
+const ROLE_CHIP: Record<string, string> = {
+  ADMIN: 'border-primary bg-primary-tint text-primary',
+  PLANNER: 'border-info bg-info-soft text-info-soft-fg',
+  FACTORY: 'border-success bg-success-soft text-success-soft-fg',
+};
+const ROLE_CHIP_OTHER = 'border-line-strong bg-surface-muted text-fg';
+
+/** Chữ cái đầu cho avatar: cùng cách với avatar ở thanh trên (layout/UserMenu.tsx: ký tự đầu họ tên); họ tên rỗng thì lấy tên đăng nhập. */
+function initialOf(u: Pick<UserAccount, 'fullName' | 'username'>): string {
+  return (u.fullName.trim() || u.username).charAt(0).toUpperCase();
+}
 
 export function UsersPage() {
   const { user: me } = useAuth();
@@ -107,30 +122,71 @@ export function UsersPage() {
   const canTouch = (u: UserAccount) => actorIsAdmin || u.role !== 'ADMIN';
   const isSelf = (u: UserAccount) => u.userId === me?.userId;
 
+  // Nút biểu tượng ở cột Thao tác (AC-ADM-01.5): nhãn đầy đủ ở aria-label + title (tooltip), kèm tên đăng nhập để trình đọc màn hình phân biệt dòng.
+  // Thao tác nguy hiểm (Đặt lại mật khẩu, Xóa) dùng `ghostDanger`: vẫn đỏ cảnh báo, vẫn qua hộp xác nhận như trước.
+  const iconAction = (u: UserAccount, label: string, Icon: typeof Pencil, onClick: () => void, danger = false) => {
+    const full = t.users.actionAria(label, u.username);
+    return (
+      <Button size="sm" variant={danger ? 'ghostDanger' : 'ghost'} className="px-1.5!" aria-label={full} title={label} onClick={onClick}>
+        <Icon aria-hidden="true" className="size-4" />
+      </Button>
+    );
+  };
+
   const columns: Column<UserAccount>[] = [
-    { key: 'username', label: t.users.col.username, sortKey: 'username', render: (u) => <span className="font-medium">{u.username}</span> },
     {
-      key: 'fullName',
-      label: t.users.col.fullName,
-      sortKey: 'fullName',
+      // Ô người dùng gộp (kiểu FE gọn hơn): avatar chữ cái đầu, họ tên, dòng phụ tên đăng nhập · email. Sắp xếp theo tên đăng nhập hoặc họ tên.
+      key: 'user',
+      label: t.users.col.user,
+      sortKey: 'username',
+      altSorts: [{ sortKey: 'fullName', label: t.users.col.fullName }],
       render: (u) => (
-        <div>
-          {u.fullName}
-          {u.email && <div className="text-xs text-fg-muted">{u.email}</div>}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className={`flex size-8 shrink-0 items-center justify-center rounded-pill text-sm font-bold ${u.isActive ? 'bg-primary-tint text-primary' : 'bg-surface-muted text-fg-muted'}`}
+          >
+            {initialOf(u)}
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 font-medium">
+              <span className="truncate">{u.fullName}</span>
+              {isSelf(u) && <span className="shrink-0 rounded-chip border border-line-strong px-1 text-xs font-normal text-fg-muted">{t.users.you}</span>}
+            </div>
+            <div className="max-w-64 truncate text-xs text-fg-muted" title={u.email ? `${u.username} · ${u.email}` : u.username}>
+              <span className="font-mono">{u.username}</span>
+              {u.email && ` · ${u.email}`}
+            </div>
+          </div>
         </div>
       ),
     },
-    { key: 'role', label: t.users.col.role, sortKey: 'role', render: (u) => <span className="block max-w-40">{`${u.roleName} (${u.role})`}</span> },
+    {
+      key: 'role',
+      label: t.users.col.role,
+      sortKey: 'role',
+      render: (u) => (
+        <span title={`${u.roleName} (${u.role})`} className={`inline-block whitespace-nowrap rounded-chip border px-2 py-0.5 text-xs font-medium ${ROLE_CHIP[u.role] ?? ROLE_CHIP_OTHER}`}>
+          {u.roleName}
+        </span>
+      ),
+    },
     {
       key: 'factories',
       label: t.users.col.factories,
       render: (u) =>
         u.factoryScope === 'ALL' ? (
-          <span className="text-fg-muted">{t.users.allFactories}</span>
+          <span className="whitespace-nowrap text-xs text-fg-muted">{t.users.allFactories}</span>
         ) : u.factoryIds.length === 0 ? (
           <StatusChip tone="warning">{t.users.unassigned}</StatusChip>
         ) : (
-          u.factoryIds.map((id) => factoryLabel.get(id) ?? `#${id}`).join(', ')
+          <span className="flex flex-wrap gap-1">
+            {u.factoryIds.map((id) => (
+              <span key={id} className="whitespace-nowrap rounded-chip border border-line-strong bg-surface-muted px-1.5 text-xs font-medium">
+                {factoryLabel.get(id) ?? `#${id}`}
+              </span>
+            ))}
+          </span>
         ),
     },
     {
@@ -143,27 +199,15 @@ export function UsersPage() {
       key: 'actions',
       label: t.users.col.actions,
       render: (u) => (
-        <div className="flex max-w-48 flex-wrap gap-1">
+        <div className="flex flex-nowrap items-center gap-0.5">
           {can(me, 'user.update') && canTouch(u) && (
             <>
-              <Button size="sm" onClick={() => setDialog({ kind: 'edit', user: u })}>
-                {t.users.action.edit}
-              </Button>
-              <Button size="sm" onClick={() => setDialog({ kind: 'factories', user: u })}>
-                {t.users.action.assignFactories}
-              </Button>
-              {!isSelf(u) && (
-                <Button size="sm" onClick={() => setDialog({ kind: 'password', user: u })}>
-                  {t.users.action.resetPassword}
-                </Button>
-              )}
+              {iconAction(u, t.users.action.edit, Pencil, () => setDialog({ kind: 'edit', user: u }))}
+              {iconAction(u, t.users.action.assignFactories, Factory, () => setDialog({ kind: 'factories', user: u }))}
+              {!isSelf(u) && iconAction(u, t.users.action.resetPassword, KeyRound, () => setDialog({ kind: 'password', user: u }), true)}
             </>
           )}
-          {can(me, 'user.delete') && canTouch(u) && !isSelf(u) && (
-            <Button size="sm" variant="danger" onClick={() => setDialog({ kind: 'delete', user: u })}>
-              {t.users.action.delete}
-            </Button>
-          )}
+          {can(me, 'user.delete') && canTouch(u) && !isSelf(u) && iconAction(u, t.users.action.delete, Trash2, () => setDialog({ kind: 'delete', user: u }), true)}
         </div>
       ),
     },

@@ -11,12 +11,15 @@ export const vi = {
   locked: 'Đã khóa',
   allFactories: 'Mọi nhà máy',
   unassigned: 'Chưa gán',
+  you: 'Bạn',
+  actionAria: (action: string, username: string) => `${action} · ${username}`,
   filter: {
     role: 'Vai trò',
     status: 'Trạng thái',
     factory: 'Nhà máy',
   },
   col: {
+    user: 'Người dùng',
     username: 'Tên đăng nhập',
     fullName: 'Họ tên',
     role: 'Vai trò',
@@ -110,12 +113,15 @@ export const en: typeof vi = {
   locked: 'Locked',
   allFactories: 'All factories',
   unassigned: 'Not assigned',
+  you: 'You',
+  actionAria: (action: string, username: string) => `${action} · ${username}`,
   filter: {
     role: 'Role',
     status: 'Status',
     factory: 'Factory',
   },
   col: {
+    user: 'User',
     username: 'Username',
     fullName: 'Full name',
     role: 'Role',

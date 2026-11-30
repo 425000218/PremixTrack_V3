@@ -579,9 +579,70 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(logo).toContain('object-contain');
   });
 
-  it('AC-ALL-06.23: bảng Tài khoản bó nhóm nút Thao tác trong bề rộng tối đa để vừa 1280px không cuộn ngang (nút vẫn bọc dòng)', () => {
-    expect(read('users/UsersPage.tsx')).toMatch(/flex max-w-48 flex-wrap gap-1/);
-    expect(read('users/UsersPage.tsx')).toContain('block max-w-40');
+  it('AC-ALL-06.23: bảng Tài khoản vừa 1280px không cuộn ngang: Thao tác là hàng nút biểu tượng không bọc dòng (sửa 30/11/2026, AC-ADM-01.5)', () => {
+    const page = source('users/UsersPage.tsx');
+    expect(page).toMatch(/flex flex-nowrap items-center gap-0\.5/);
+    expect(page).not.toMatch(/flex max-w-48 flex-wrap/);
+  });
+
+  // Lưới Tài khoản gọn (yêu cầu chủ dự án 30/11/2026): ô người dùng gộp, chip vai trò/nhà máy, nút biểu tượng có nhãn; không đổi quyền, API.
+  describe('AC-ADM-01.5: lưới Tài khoản gọn', () => {
+    const page = () => source('users/UsersPage.tsx');
+
+    it('AC-ADM-01.5: mọi nút thao tác trong hàng là nút biểu tượng có aria-label (kèm tên đăng nhập) và tooltip title; biểu tượng aria-hidden', () => {
+      const text = page();
+      expect(text).toMatch(/aria-label=\{full\} title=\{label\}/);
+      expect(text).toMatch(/const full = t\.users\.actionAria\(label, u\.username\)/);
+      expect(text).toMatch(/<Icon aria-hidden="true" className="size-4" \/>/);
+      // Bốn thao tác đều đi qua iconAction, không còn nút chữ trong hàng
+      for (const [label, icon] of [['edit', 'Pencil'], ['assignFactories', 'Factory'], ['resetPassword', 'KeyRound'], ['delete', 'Trash2']]) {
+        expect(text, label).toMatch(new RegExp(`iconAction\\(u, t\\.users\\.action\\.${label}, ${icon},`));
+      }
+      expect(text).not.toMatch(/\{t\.users\.action\.(?:edit|assignFactories|resetPassword|delete)\}\s*<\/Button>/);
+      expect(read('i18n/messages/users.ts').match(/actionAria: \(action: string, username: string\)/g)?.length, 'VI và EN').toBe(2);
+    });
+
+    it('AC-ADM-01.5: Đặt lại mật khẩu và Xóa dùng biến thể ghostDanger (màu cảnh báo, không nút đỏ đặc) và vẫn mở hộp xác nhận', () => {
+      const text = page();
+      expect(text).toMatch(/iconAction\(u, t\.users\.action\.resetPassword, KeyRound, \(\) => setDialog\(\{ kind: 'password', user: u \}\), true\)/);
+      expect(text).toMatch(/iconAction\(u, t\.users\.action\.delete, Trash2, \(\) => setDialog\(\{ kind: 'delete', user: u \}\), true\)/);
+      expect(text).toMatch(/variant=\{danger \? 'ghostDanger' : 'ghost'\}/);
+      expect(text).not.toContain('variant="danger"');
+      expect(read('ui/styles.ts')).toMatch(/BUTTON_GHOST_DANGER = `\$\{BUTTON_BASE\} border-transparent text-danger hover:bg-danger-soft/);
+      // Hộp xác nhận giữ nguyên
+      expect(text).toContain("dialog?.kind === 'password' && <ResetPasswordDialog");
+      expect(text).toContain("dialog?.kind === 'delete' && (");
+    });
+
+    it('AC-ADM-01.5: quy tắc ẩn nút giữ nguyên: tài khoản của chính mình (vd. admin) không có Đặt lại mật khẩu, Xóa; A7 và mã quyền như cũ', () => {
+      const text = page();
+      expect(text).toMatch(/\{can\(me, 'user\.update'\) && canTouch\(u\) && \(/);
+      expect(text).toMatch(/\{!isSelf\(u\) && iconAction\(u, t\.users\.action\.resetPassword/);
+      expect(text).toMatch(/\{can\(me, 'user\.delete'\) && canTouch\(u\) && !isSelf\(u\) && iconAction\(u, t\.users\.action\.delete/);
+      expect(text).toContain("const canTouch = (u: UserAccount) => actorIsAdmin || u.role !== 'ADMIN';");
+    });
+
+    it('AC-ADM-01.5: vẫn đủ tìm kiếm, ba bộ lọc, sắp xếp (tên đăng nhập, họ tên, vai trò, trạng thái), phân trang DataTable và nút Tạo tài khoản', () => {
+      const text = page();
+      expect(text).toContain('searchPlaceholder={t.users.searchPlaceholder}');
+      for (const f of ['role', 'status', 'factory']) expect(text, f).toContain(`filterSelect(t.users.filter.${f},`);
+      expect(text).toMatch(/sortKey: 'username',\s*altSorts: \[\{ sortKey: 'fullName'/);
+      expect(text).toContain("sortKey: 'role'");
+      expect(text).toContain("sortKey: 'isActive'");
+      expect(text).toMatch(/<DataTable[\s\S]*meta=\{meta\}[\s\S]*onQueryChange=\{setQuery\}/);
+      expect(read('ui/DataTable.tsx')).toContain("PAGE_SIZES = ['all', '50', '20', '10']");
+      expect(text).toContain("can(me, 'user.create') ? <Button variant=\"primary\"");
+    });
+
+    it('AC-ADM-01.5: ô người dùng có avatar chữ cái (aria-hidden), vai trò và nhà máy là chip theo token, không mã màu mới', () => {
+      const text = page();
+      expect(text).toMatch(/aria-hidden="true"\s+className=\{`flex size-8 shrink-0 items-center justify-center rounded-pill /);
+      expect(text).toContain('{initialOf(u)}');
+      expect(text).toMatch(/ROLE_CHIP\[u\.role\] \?\? ROLE_CHIP_OTHER/);
+      expect(text).toMatch(/title=\{`\$\{u\.roleName\} \(\$\{u\.role\}\)`\}/);
+      expect(text).toMatch(/rounded-chip border border-line-strong bg-surface-muted px-1\.5 text-xs font-medium/);
+      expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+    });
   });
 
   it('AC-ALL-06.24: nhãn cột/bộ lọc Category và Vendor Group của Danh mục đi qua i18n, không viết cứng trong CatalogPage', () => {

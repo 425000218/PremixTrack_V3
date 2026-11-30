@@ -30,6 +30,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | ADM-01.2 | đặc tả 5.1 (AC-01.05) | Test thật: `e2e/users.e2e.test.ts` "AC-01.05: FACTORY không có nhà máy → 400" | |
 | ADM-01.3 | đặc tả 3.3 (A7) | Test thật: `e2e/users.e2e.test.ts` "A7: USER_ADMIN tạo tài khoản vai trò ADMIN → 403" | |
 | ADM-01.4 | đặc tả 5.1, `.skill/skill.md` mục 8 | Test thật: `e2e/users.e2e.test.ts` "GET /users (AC-01b.L1, L2)" | |
+| ADM-01.5 | Yêu cầu chủ dự án 30/11/2026; AC-ALL-06.18, AC-ALL-06.23 | Test thật: `unit/uiComponents.test.ts` nhóm "AC-ADM-01.5: lưới Tài khoản gọn" (nút biểu tượng có aria-label + title, ghostDanger cho Đặt lại mật khẩu/Xóa, quy tắc ẩn nút, đủ lọc/sắp xếp/phân trang, chip theo token) | Đo trình duyệt (API giả): 1280 không cuộn ngang (926 = 926), dòng cao 53px, dòng admin 2 nút; Tối 110 phần tử chữ/nút 0 dưới ngưỡng; 375 trang không cuộn ngang, nút 40px. Ảnh `docs/playwright-mcp/tai-khoan-luoi-*.png` |
 | ADM-02.1 | đặc tả 3.3 (A6) | Test thật: `e2e/users.e2e.test.ts` "A6: khóa tài khoản đang đăng nhập → request kế tiếp 401" | |
 | ADM-02.2 | đặc tả 3.4 | Test thật: `e2e/users.e2e.test.ts` "tự khóa / tự đổi vai trò → 403" | |
 | ADM-02.3 | đặc tả 3.3 (D3) | Test thật: `e2e/users.e2e.test.ts` "đã có dữ liệu → 409…"; `db/users.db.test.ts` | |
@@ -585,7 +586,7 @@ Test tĩnh: `unit/uiComponents.test.ts` (thêm bốn ca AC-ALL-06.22 đến .25;
 | Story, AC | Test | Bằng chứng (04/11/2026) | Trạng thái |
 |---|---|---|---|
 | ALL-06.22 | `unit/uiComponents.test.ts` (khung cao theo bản logo cao hơn). TVT đo: vị trí form đăng nhập Sáng = Tối (448,99 ở 1280; 560,99 ở 768; 451,39 ở 375) × VI/EN | `ui-sau-qa-dangnhap-*.jpg` | `ĐÃ CÓ` |
-| ALL-06.23 | `unit/uiComponents.test.ts`. TVT `/users` 1280: scrollWidth = clientWidth = 958 (trước 1126/1118) ở VI/EN × Sáng/Tối; 768 và 375 cuộn trong khung, trang không cuộn ngang | `ui-sau-qa-taikhoan-sang-vi-1280.jpg` | `ĐÃ CÓ` |
+| ALL-06.23 | `unit/uiComponents.test.ts` (sửa 30/11/2026: hàng nút biểu tượng không bọc, AC-ADM-01.5; đo lại 1280: 926 = 926). TVT `/users` 1280: scrollWidth = clientWidth = 958 (trước 1126/1118) ở VI/EN × Sáng/Tối; 768 và 375 cuộn trong khung, trang không cuộn ngang | `ui-sau-qa-taikhoan-sang-vi-1280.jpg` | `ĐÃ CÓ` |
 | ALL-06.24 | `unit/uiComponents.test.ts`; `i18nMessages`, `noHardcodedVietnamese` xanh. TVT: nhãn Category ở bộ lọc, cột (VI/EN) | quét `client/src`: hết nhãn Anh cứng (còn tên riêng ở DailySetTab) | `ĐÃ CÓ` (tên tiếng Việt: chờ chủ dự án) |
 | ALL-06.25, ALL-06.14 | `unit/uiComponents.test.ts`. TVT hộp Tạo tài khoản × 3 độ rộng × VI/EN × Sáng/Tối: nút × 40×40, ô đầu cách thanh 16px (trước: thanh bị đẩy xuống 20px, đè 4px lên ô đầu), đóng bằng Esc | `ui-sau-qa-hop-tao-toi-vi-375.jpg` | `ĐÃ CÓ` |
 | ALL-06.7, ALL-07.16 | TVT cùng ma trận: 0 phần tử chữ dưới 4,5:1, trang không cuộn ngang, 0 yêu cầu ngoài origin | đo 24 trạng thái | `ĐÃ CÓ` |

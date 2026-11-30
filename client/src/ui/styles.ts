@@ -21,6 +21,9 @@ export const BUTTON_PRIMARY = `${BUTTON_BASE} border-primary bg-primary font-sem
 /** Nút trơn: chỉ chữ xanh, có nền khi rê chuột. Dành cho thao tác phụ trong hàng, thanh công cụ. */
 export const BUTTON_GHOST = `${BUTTON_BASE} border-transparent text-primary hover:bg-primary-tint`;
 
+/** Nút trơn nguy hiểm: chữ/biểu tượng màu `danger`, nền đỏ nhạt khi rê chuột. Dành cho thao tác nguy hiểm dạng biểu tượng trong hàng bảng (Đặt lại mật khẩu, Xóa ở màn Tài khoản, AC-ADM-01.5): vẫn nhận ra bằng màu cảnh báo mà không chiếm chỗ như nút đỏ đặc. */
+export const BUTTON_GHOST_DANGER = `${BUTTON_BASE} border-transparent text-danger hover:bg-danger-soft hover:text-danger-soft-fg`;
+
 /** Nút nguy hiểm (xóa…): màu ngữ nghĩa `danger`, không phải đỏ thương hiệu. */
 export const BUTTON_DANGER = `${BUTTON_BASE} border-danger bg-danger font-semibold text-danger-fg shadow-card hover:-translate-y-px hover:border-danger-hover hover:bg-danger-hover hover:shadow-lift`;
 

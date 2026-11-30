@@ -1,9 +1,9 @@
-// Nút dùng chung (US-ALL-06, M3): 4 kiểu, 2 cỡ, trạng thái đang xử lý. Lớp màu nằm ở styles.ts; ở đây chỉ ghép.
+// Nút dùng chung (US-ALL-06, M3): 5 kiểu (thêm `ghostDanger` 30/11/2026, AC-ADM-01.5), 2 cỡ, trạng thái đang xử lý. Lớp màu nằm ở styles.ts; ở đây chỉ ghép.
 // Đang xử lý (`loading`) = khóa nút + `aria-busy` + vòng quay; nhãn giữ nguyên nên không cần chuỗi mới. Mặc định type="button" để nút trong form không tự gửi.
 import type { ButtonHTMLAttributes } from 'react';
-import { BUTTON, BUTTON_DANGER, BUTTON_GHOST, BUTTON_PRIMARY } from './styles';
+import { BUTTON, BUTTON_DANGER, BUTTON_GHOST, BUTTON_GHOST_DANGER, BUTTON_PRIMARY } from './styles';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghostDanger';
 export type ButtonSize = 'sm' | 'md';
 
 export const BUTTON_VARIANT: Record<ButtonVariant, string> = {
@@ -11,6 +11,7 @@ export const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   secondary: BUTTON,
   ghost: BUTTON_GHOST,
   danger: BUTTON_DANGER,
+  ghostDanger: BUTTON_GHOST_DANGER,
 };
 
 // `sm` thu chiều cao ở màn rộng; ở màn hẹp styles.ts vẫn giữ ≥ 40px.
