@@ -9,7 +9,8 @@ import { can } from '../auth/authApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
 import { Button } from '../ui/Button';
-import { KeyRound, LayoutGrid, ShieldCheck } from 'lucide-react';
+import { Eye, Factory, Globe, KeyRound, LayoutGrid, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { RoleChip } from '../ui/RoleChip';
 import { Card } from '../ui/Card';
 import { StatCard } from '../ui/StatCard';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
@@ -25,19 +26,26 @@ type DialogState = { kind: 'create' } | { kind: 'open'; role: RoleView } | { kin
 type Message = { kind: 'ok' | 'error'; text: string };
 type Tab = 'roles' | 'matrix';
 
+// Ma trận quyền chỉ xem (AC-ADM-04.11): tiêu đề cột vai trò dính trên (CSS của StickyTableFrame), cột tên quyền dính trái,
+// ô giao hai chiều dính cả hai (z-30, trên ô tiêu đề z-20 và ô ghim thân z-10). Mỗi nhóm quyền có dòng tiêu đề kèm số quyền;
+// tiêu đề cột vai trò có chip mã và số quyền vai trò đang có. Ô có/không có quyền: biểu tượng khác hình + aria-label đọc được + tooltip.
 function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: RoleView[] }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
+  const codes = new Set(catalog.permissions.map((p) => p.code));
   return (
     <StickyTableFrame className="relative rounded-card border border-line" tabIndex={0} role="region" aria-label={t.roles.matrix.regionLabel}>
       <table className="w-full min-w-max text-left text-sm">
         <thead className="bg-primary-tint text-primary">
           <tr>
-            <th scope="col" className="sticky left-0 z-20 bg-primary-tint px-3 py-2 font-semibold">
+            <th scope="col" className="sticky left-0 z-30 border-r border-line bg-primary-tint px-3 py-2 align-bottom font-semibold">
               {t.roles.matrix.permission}
             </th>
             {roles.map((r) => (
-              <th key={r.roleCode} scope="col" className="px-3 py-2 text-center font-semibold" title={r.roleName}>
-                {r.roleCode}
+              <th key={r.roleCode} scope="col" className="bg-primary-tint px-2 py-2 text-center align-bottom font-semibold" title={`${r.roleName} (${r.roleCode})`}>
+                <RoleChip roleCode={r.roleCode}>{r.roleCode}</RoleChip>
+                <span className="mt-1 block text-xs font-normal tabular-nums text-fg-muted">
+                  {t.roles.matrix.roleCount(fmt.int(r.permissions.filter((c) => codes.has(c)).length), fmt.int(codes.size))}
+                </span>
               </th>
             ))}
           </tr>
@@ -53,28 +61,38 @@ function MatrixTab({ catalog, roles }: { catalog: PermissionCatalog; roles: Role
 }
 
 function MatrixGroup(props: { label: string; permissions: PermissionCatalog['permissions']; roles: RoleView[] }) {
-  const { t } = useI18n();
+  const { t, fmt } = useI18n();
+  const m = t.roles.matrix;
   return (
     <>
       <tr className="border-t border-line bg-primary-soft">
-        <th scope="rowgroup" colSpan={props.roles.length + 1} className="px-3 py-1.5 text-left text-xs font-bold uppercase tracking-wide text-primary">
-          {props.label}
+        <th scope="rowgroup" colSpan={props.roles.length + 1} className="px-0 py-1.5 text-left text-xs font-bold uppercase tracking-wide text-primary">
+          {/* Nhãn nhóm dính trái để khi cuộn ngang vẫn thấy đang ở nhóm nào. */}
+          <span className="sticky left-0 inline-flex items-center gap-2 px-3">
+            {props.label}
+            <span className="rounded-chip border border-primary px-1.5 font-semibold normal-case tracking-normal tabular-nums">{m.groupCount(fmt.int(props.permissions.length))}</span>
+          </span>
         </th>
       </tr>
       {props.permissions.map((p) => (
-        <tr key={p.code} className="border-t border-line">
-          <th scope="row" className="sticky left-0 z-10 w-56 min-w-40 max-w-56 whitespace-normal border-r border-line bg-surface px-3 py-1.5 text-left font-normal max-md:w-40">
+        <tr key={p.code} className="border-t border-line hover:bg-primary-tint">
+          <th scope="row" title={p.code} className="sticky left-0 z-10 w-56 min-w-40 max-w-56 whitespace-normal border-r border-line bg-surface px-3 py-1.5 text-left font-normal max-md:w-40">
             {p.label} <code className="block break-all text-xs text-fg-muted">{p.code}</code>
           </th>
           {props.roles.map((r) => {
             const on = r.permissions.includes(p.code);
+            const text = `${r.roleCode} · ${p.label}: ${on ? m.granted : m.notGranted}`;
             return (
-              <td key={r.roleCode} className="px-3 py-1.5 text-center">
-                <span className={`inline-flex items-center justify-center ${on ? 'text-success-soft-fg' : 'text-fg-muted'}`}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <td key={r.roleCode} className="px-2 py-1.5 text-center">
+                <span
+                  role="img"
+                  aria-label={text}
+                  title={text}
+                  className={`inline-flex size-6 items-center justify-center rounded-chip border ${on ? 'border-success bg-success-soft text-success-soft-fg' : 'border-transparent text-fg-muted'}`}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d={on ? 'M5 12.5l4.5 4.5L19 7.5' : 'M7 12h10'} />
                   </svg>
-                  <span className="sr-only">{on ? t.roles.matrix.granted : t.roles.matrix.notGranted}</span>
                 </span>
               </td>
             );
@@ -82,6 +100,17 @@ function MatrixGroup(props: { label: string; permissions: PermissionCatalog['per
         </tr>
       ))}
     </>
+  );
+}
+
+// Chip phạm vi: cùng màu trung tính, phân biệt bằng biểu tượng + chữ (Globe: mọi nhà máy, Factory: chỉ nhà máy được gán).
+function ScopeChip({ scope, label }: { scope: RoleView['factoryScope']; label: string }) {
+  const Icon = scope === 'ALL' ? Globe : Factory;
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-chip border border-line-strong bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg">
+      <Icon aria-hidden="true" className="size-3 shrink-0" />
+      {label}
+    </span>
   );
 }
 
@@ -159,36 +188,56 @@ export function RolesPage() {
     setReloadKey((k) => k + 1);
   }
 
+  // Nút biểu tượng ở cột Thao tác (AC-ADM-04.10): nhãn đầy đủ ở aria-label (kèm mã vai trò) + title. Xóa dùng `ghostDanger`, vẫn qua hộp xác nhận.
+  const iconAction = (r: RoleView, label: string, Icon: typeof Pencil, onClick: () => void, danger = false) => (
+    <Button size="sm" variant={danger ? 'ghostDanger' : 'ghost'} className="px-1.5!" aria-label={t.roles.actionAria(label, r.roleCode)} title={label} onClick={onClick}>
+      <Icon aria-hidden="true" className="size-4" />
+    </Button>
+  );
+  /** Vai trò hệ thống (kể cả ADMIN) hoặc người không có role.manage: chỉ xem, không xóa (server vẫn chặn, A4). */
+  const editable = (r: RoleView) => canManage && !r.isSystem;
+
   const columns: Column<RoleView>[] = [
-    { key: 'roleCode', label: t.roles.col.code, sortKey: 'roleCode', render: (r) => <span className="font-medium">{r.roleCode}</span> },
+    {
+      key: 'roleCode',
+      label: t.roles.col.code,
+      sortKey: 'roleCode',
+      render: (r) => (
+        <RoleChip roleCode={r.roleCode} title={r.roleName}>
+          {r.roleCode}
+        </RoleChip>
+      ),
+    },
     {
       key: 'roleName',
       label: t.roles.col.name,
       sortKey: 'roleName',
       render: (r) => (
-        <div>
-          {r.roleName}
-          {r.isSystem && <StatusChip tone="info" className="ml-2">{t.roles.system}</StatusChip>}
-          {r.description && <div className="text-xs text-fg-muted">{r.description}</div>}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 font-medium">
+            <span className="truncate">{r.roleName}</span>
+            {r.isSystem && <StatusChip tone="info">{t.roles.system}</StatusChip>}
+          </div>
+          {r.description && (
+            <div className="max-w-80 truncate text-xs text-fg-muted" title={r.description}>
+              {r.description}
+            </div>
+          )}
         </div>
       ),
     },
-    { key: 'factoryScope', label: t.roles.col.scope, sortKey: 'factoryScope', render: (r) => t.roles.scope[r.factoryScope] },
-    { key: 'permissions', label: t.roles.col.permissionCount, render: (r) => fmt.int(r.permissions.length) },
-    { key: 'userCount', label: t.roles.col.userCount, sortKey: 'userCount', render: (r) => fmt.int(r.userCount) },
+    { key: 'factoryScope', label: t.roles.col.scope, sortKey: 'factoryScope', render: (r) => <ScopeChip scope={r.factoryScope} label={t.roles.scope[r.factoryScope]} /> },
+    { key: 'permissions', label: t.roles.col.permissionCount, className: 'text-right tabular-nums', render: (r) => fmt.int(r.permissions.length) },
+    { key: 'userCount', label: t.roles.col.userCount, sortKey: 'userCount', className: 'text-right tabular-nums', render: (r) => fmt.int(r.userCount) },
     {
       key: 'actions',
       label: t.roles.col.actions,
       render: (r) => (
-        <div className="flex flex-wrap gap-1">
-          <Button size="sm" onClick={() => setDialog({ kind: 'open', role: r })}>
-            {canManage && !r.isSystem ? t.roles.edit : t.roles.view}
-          </Button>
-          {canManage && !r.isSystem && (
-            <Button size="sm" variant="danger" onClick={() => setDialog({ kind: 'delete', role: r })}>
-              {t.roles.delete}
-            </Button>
-          )}
+        <div className="flex flex-nowrap items-center gap-0.5">
+          {editable(r)
+            ? iconAction(r, t.roles.edit, Pencil, () => setDialog({ kind: 'open', role: r }))
+            : iconAction(r, t.roles.view, Eye, () => setDialog({ kind: 'open', role: r }))}
+          {editable(r) && iconAction(r, t.roles.delete, Trash2, () => setDialog({ kind: 'delete', role: r }), true)}
         </div>
       ),
     },

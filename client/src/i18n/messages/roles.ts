@@ -36,11 +36,14 @@ export const vi = {
   edit: 'Sửa',
   view: 'Xem',
   delete: 'Xóa',
+  actionAria: (action: string, roleCode: string) => `${action} · ${roleCode}`,
   matrix: {
     regionLabel: 'Ma trận quyền theo vai trò, cuộn ngang để xem hết',
     permission: 'Quyền',
     granted: 'Có quyền',
     notGranted: 'Không có quyền',
+    groupCount: (n: string) => `${n} quyền`,
+    roleCount: (n: string, total: string) => `${n}/${total} quyền`,
   },
   form: {
     createTitle: 'Tạo vai trò',
@@ -115,11 +118,14 @@ export const en: typeof vi = {
   edit: 'Edit',
   view: 'View',
   delete: 'Delete',
+  actionAria: (action: string, roleCode: string) => `${action} · ${roleCode}`,
   matrix: {
     regionLabel: 'Permission matrix by role, scroll sideways to see all',
     permission: 'Permission',
     granted: 'Granted',
     notGranted: 'Not granted',
+    groupCount: (n: string) => `${n} ${n === '1' ? 'permission' : 'permissions'}`,
+    roleCount: (n: string, total: string) => `${n}/${total} permissions`,
   },
   form: {
     createTitle: 'Create role',
