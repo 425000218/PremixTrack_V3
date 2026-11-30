@@ -112,7 +112,7 @@ describe('AC-LAY-06.8: bảng lấp phần màn hình còn lại, một thanh cu
   it('từ 768px khung app cao bằng màn hình (md:h-dvh), trang cuộn trong <main> (md:overflow-y-auto, md:min-h-0); dưới 768px cuộn theo trang', () => {
     expect(layout).toContain('flex min-h-screen md:h-dvh md:overflow-hidden');
     expect(layout).toMatch(/<main className="[^"]*md:min-h-0 md:overflow-y-auto[^"]*" data-app-scroll>/);
-    expect(layout).toContain('bg-page-glow md:min-h-0');
+    expect(layout).toContain('flex-col md:min-h-0" data-fullscreen'); // D2: không còn bg-page-glow
   });
   it('khung bảng fill: flex-1, thấp nhất 22,5rem (md:min-h-90), trần dự phòng theo dvh; overflow-auto từ 768px, chỉ overflow-x-auto dưới 768px', () => {
     expect(frame).toContain('md:min-h-90 md:flex-1');

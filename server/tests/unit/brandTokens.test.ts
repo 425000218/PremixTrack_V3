@@ -122,31 +122,26 @@ describe('brand.css: mã màu chỉ ở một file (AC-ALL-06.3)', () => {
     expect(offenders).toEqual([]);
   });
 
-  // Ngoại lệ DUY NHẤT (sửa 18/11/2026, chủ dự án duyệt, AC-ALL-06.27): quầng sáng nền `--page-glow` trong brand.css (một bản sáng, một bản tối).
-  // Mọi gradient khác, kể cả `radial-gradient` ở chỗ khác trong brand.css hay lớp `bg-gradient-*` ở .tsx, vẫn cấm.
-  const GLOW_DECLARATION = /--page-glow:\s*radial-gradient\([^;]*;/g;
-  // Ngoại lệ thứ hai (25/11/2026, chủ dự án duyệt A4, AC-ALL-01.7): nền nửa trái màn Đăng nhập `--login-hero`, đúng MỘT khai báo linear-gradient.
+  // Quầng sáng nền `--page-glow` đã BỎ (D2, chủ dự án duyệt 30/11/2026, sửa AC-ALL-06.27): không còn là ngoại lệ, không còn biến hay lớp `bg-page-glow`.
+  // Ngoại lệ (25/11/2026, chủ dự án duyệt A4, AC-ALL-01.7): nền nửa trái màn Đăng nhập `--login-hero`, đúng MỘT khai báo linear-gradient.
   const HERO_DECLARATION = /--login-hero:\s*linear-gradient\([^;]*;/g;
-  // Ngoại lệ thứ ba (26/11/2026, chủ dự án duyệt, AC-DEL-03.16): gạch chéo cột Chủ nhật `--weekend-hatch`, đúng MỘT khai báo repeating-linear-gradient.
+  // Ngoại lệ (26/11/2026, chủ dự án duyệt, AC-DEL-03.16): gạch chéo cột Chủ nhật `--weekend-hatch`, đúng MỘT khai báo repeating-linear-gradient.
   const WEEKEND_DECLARATION = /--weekend-hatch:\s*repeating-linear-gradient\([^;]*;/g;
-  it('AC-ALL-06.1: không gradient (CSS lẫn lớp Tailwind) ở client, trừ quầng sáng nền --page-glow (AC-ALL-06.27)', () => {
+  it('AC-ALL-06.1, AC-ALL-06.27 (D2): không gradient (CSS lẫn lớp Tailwind) ở client trừ nền Đăng nhập và gạch Chủ nhật; không còn quầng sáng --page-glow', () => {
     const GRADIENT = /gradient|\bbg-(?:linear|radial|conic)-/i;
     expect(GRADIENT.test('bg-gradient-to-r')).toBe(true);
     expect(GRADIENT.test('background: linear-gradient(red, blue)')).toBe(true);
     expect(GRADIENT.test('bg-linear-to-r')).toBe(true); // Tailwind 4 đặt tên gradient là bg-linear-*, bg-radial-*, bg-conic-*
     expect(GRADIENT.test('bg-primary text-fg')).toBe(false);
     const offenders = scannedFiles()
-      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8')).replace(GLOW_DECLARATION, '').replace(HERO_DECLARATION, '').replace(WEEKEND_DECLARATION, '')))
+      .filter((file) => GRADIENT.test(stripComments(readFileSync(file, 'utf8')).replace(HERO_DECLARATION, '').replace(WEEKEND_DECLARATION, '')))
       .map(rel);
     expect(offenders).toEqual([]);
-    // Ngoại lệ chỉ đúng hai khai báo (sáng, tối), mỗi bản là radial-gradient của MỘT màu primary pha trong suốt, tối đa 15%.
-    const glows = stripComments(brandRaw).match(GLOW_DECLARATION) ?? [];
-    expect(glows.length, 'một bản sáng và một bản tối').toBe(2);
-    for (const g of glows) {
-      expect(g).toMatch(/color-mix\(in srgb, var\(--primary\) (?:\d|1[0-5])%, transparent\)/);
-      expect(g).toContain('transparent 70%');
-    }
-    expect(GLOW_DECLARATION.test('--page-glow: linear-gradient(red, blue);')).toBe(false); // tự kiểm: chỉ radial
+    // D2: quầng sáng nền không còn ở đâu trong client (biến, lớp tiện ích, chỗ dùng).
+    const glowUsers = scannedFiles()
+      .filter((file) => /page-glow/.test(stripComments(readFileSync(file, 'utf8'))))
+      .map(rel);
+    expect(glowUsers).toEqual([]);
     // AC-ALL-01.7: nền màn Đăng nhập đúng một khai báo, chỉ pha từ ba biến thương hiệu (không hex, không tên màu).
     const heroes = stripComments(brandRaw).match(HERO_DECLARATION) ?? [];
     expect(heroes.length).toBe(1);

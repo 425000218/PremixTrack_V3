@@ -322,9 +322,9 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     }
   });
 
-  it('AC-ALL-06.16: đầu trang dùng PageHeader (vạch xanh bên trái), mỗi thẻ chính dùng Card có SectionTitle', () => {
+  it('AC-ALL-06.16: đầu trang dùng PageHeader (không còn vạch xanh bên trái, AC-ALL-06.38), mỗi thẻ chính dùng Card có SectionTitle', () => {
     const header = read('layout/PageHeader.tsx');
-    expect(header).toContain('border-l-4 border-primary');
+    expect(header).not.toMatch(/border-l-4|border-primary/);
     expect(header).toContain('<h1');
     for (const f of ['dashboard/DashboardPage.tsx', 'position/PositionPage.tsx', 'blocks/BlocksPage.tsx', 'delivery-plans/DeliveryPlanPage.tsx', 'purchase-requests/PurchaseRequestsPage.tsx', 'transfers/TransferListPage.tsx', 'transfers/TransferDetailPage.tsx']) {
       expect(read(f), f).toContain('<PageHeader');
@@ -483,8 +483,11 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
 
   it('AC-ALL-06.33: Tabs kiểu nút gộp: khung ôm nền nhạt, tab chọn nổi (nền bề mặt, bóng token, chữ đậm), không còn gạch chân; 7 màn dùng chung', () => {
     const tabs = read('ui/Tabs.tsx');
-    expect(tabs).toContain('className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1"');
-    expect(tabs).toContain("selected ? 'border-line bg-surface font-semibold text-primary shadow-card'");
+    expect(tabs).toContain('className="relative inline-flex w-fit max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1"');
+    // Khối nổi của tab chọn là thanh chỉ báo trượt (AC-ALL-06.37); chưa đo được thì nút tự tô khối nổi như cũ.
+    expect(tabs).toContain('className="tab-indicator pointer-events-none absolute top-0 left-0 rounded-chip border border-line bg-surface shadow-card"');
+    expect(tabs).toContain("'border-transparent font-semibold text-primary'");
+    expect(tabs).toContain("'border-line bg-surface font-semibold text-primary shadow-card'");
     expect(tabs).not.toMatch(/border-b-2|rounded-t-control/);
     for (const f of ['catalog/CatalogPage.tsx', 'dashboard/DashboardPage.tsx', 'imports/ImportPage.tsx', 'purchase-requests/PurchaseRequestsPage.tsx', 'reports/ReportsPage.tsx', 'roles/RolesPage.tsx', 'transfers/TransferListPage.tsx']) {
       expect(source(f), f).toMatch(/<Tabs\b/);
@@ -495,7 +498,7 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     const card = read('ui/Card.tsx');
     expect(card).toContain('aria-expanded={open}');
     expect(card).toContain('aria-controls={controls}');
-    expect(card).toContain('hidden={!open}');
+    expect(card).toContain('hidden={!open && !moving}'); // ẩn hẳn sau 200ms chuyển động gập (AC-ALL-06.36)
     expect(card).toContain('{!open && summary &&');
     expect(card).toContain('useCollapsibleOpen()');
     const ctx = read('layout/fullscreenContext.ts');
@@ -520,7 +523,7 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     const layout = read('layout/AppLayout.tsx');
     expect(layout).toContain('{fullscreen && exitClaims === 0 && (');
     expect(layout).toMatch(/<FullscreenExitContext\.Provider value=\{fullscreenExit\}>\s*<Outlet \/>/);
-    expect(layout).toContain('className="group/app flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0" data-fullscreen={fullscreen || undefined}');
+    expect(layout).toContain('className="group/app flex min-w-0 flex-1 flex-col md:min-h-0" data-fullscreen={fullscreen || undefined}');
     expect(layout).toMatch(/<main className="[^"]*gap-4 px-4 py-6[^"]*group-data-\[fullscreen\]\/app:gap-2 group-data-\[fullscreen\]\/app:py-2" data-app-scroll>/);
     expect(layout).toContain('className="page-enter flex min-w-0 flex-1 flex-col gap-4 group-data-[fullscreen]/app:gap-2"');
   });
@@ -818,7 +821,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
   it('AC-ALL-06.14: hiệu ứng trượt của Drawer chỉ khi không chọn giảm chuyển động và không dùng transform (hộp thoại fixed bên trong vẫn phủ cả màn hình)', () => {
     const css = read('index.css');
     expect(css).toContain('@media (prefers-reduced-motion: no-preference)');
-    const block = css.slice(css.indexOf('@keyframes drawer-in'));
+    // Chỉ khối của Drawer (tới keyframes kế tiếp); transform ở chỗ khác do AC-ALL-06.35 (uiNenChung.test.ts) kiểm: chỉ thanh chỉ báo tab.
+    const block = css.slice(css.indexOf('@keyframes drawer-in'), css.indexOf('@keyframes page-in'));
     expect(block).toContain('left: 2rem');
     expect(block).not.toMatch(/transform|forwards/);
     expect(read('ui/Drawer.tsx')).toContain('drawer-in');

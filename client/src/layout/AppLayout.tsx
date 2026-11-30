@@ -123,7 +123,7 @@ function AppFrame() {
     <div className="flex min-h-screen md:h-dvh md:overflow-hidden">
       {isMd && !fullscreen && <Sidebar items={navItems} mode={sidebarMode} counts={navCounts} />}
       {/* data-fullscreen: cờ cho biến thể group-data-[fullscreen]/app (đệm, khoảng cách gọn khi toàn màn hình, AC-LAY-06.23). */}
-      <div className="group/app flex min-w-0 flex-1 flex-col bg-page-glow md:min-h-0" data-fullscreen={fullscreen || undefined}>
+      <div className="group/app flex min-w-0 flex-1 flex-col md:min-h-0" data-fullscreen={fullscreen || undefined}>
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
             ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}

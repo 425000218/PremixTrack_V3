@@ -66,9 +66,9 @@ describe('một nơi cấu hình thương hiệu (AC-ALL-06.28)', () => {
 });
 
 describe('khung trang, biểu tượng, chuyển động (AC-ALL-06.29 → .31)', () => {
-  it('AC-ALL-06.29: nền trang có quầng sáng (bg-page-glow) và đổi màn hiện dần (page-enter theo đường dẫn)', () => {
+  it('AC-ALL-06.29 (sửa D2 30/11/2026): nền trang phẳng, không quầng sáng (bỏ bg-page-glow); đổi màn hiện dần (page-enter theo đường dẫn)', () => {
     const app = read('layout/AppLayout.tsx');
-    expect(app).toContain('bg-page-glow');
+    expect(app).not.toContain('page-glow');
     expect(app).toContain('key={pathname}');
     expect(app).toContain('page-enter');
     expect(read('index.css')).toMatch(/\.page-enter \{\s*animation: page-in/);
