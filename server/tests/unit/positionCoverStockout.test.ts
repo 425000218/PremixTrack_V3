@@ -102,9 +102,9 @@ describe('AC-POS-01.75, AC-POS-01.76: giao diện bảng Vị thế', () => {
   it('AC-POS-01.76: Giao 7 ngày khác 0 chữ token success (có cả sáng và tối), có title; tiêu đề ghi "chỉ xem" và có title', () => {
     const ui = read('position/positionUi.tsx');
     const cell = ui.slice(ui.indexOf('export function Delivery7dCell'));
-    expect(cell).toContain('if (deliveryKg === 0) return <>{kg(deliveryKg)}</>;');
+    expect(cell).toContain("className={zeroTone('delivery7d', deliveryKg)}"); // xanh lá khi khác 0 (AC-POS-01.77 chọn lớp)
     expect(cell).toContain('title={t.position.page.col.delivery7dHint}');
-    expect(cell).toContain('text-success');
+    expect(read('position/zeroTone.ts')).toContain("DELIVERY_PLANNED = 'font-medium text-success'");
     expect(cell, 'không mã màu mới').not.toMatch(/#[0-9a-f]{3,6}|text-(green|emerald)-/i);
     const brand = read('theme/brand.css');
     expect(brand.match(/--success: #/g)?.length, 'token success có ở chế độ sáng và tối').toBeGreaterThanOrEqual(2);
