@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkManualTransfer,
   donorCapKg,
+  hasNoStock,
   manualAuditContext,
   manualDonorFigures,
   needsBelowWarningConfirmation,
@@ -59,6 +60,19 @@ describe('Trần BR-72 (AC-SUP-15.3, .5, .7, .11)', () => {
     ['Không nhu cầu', 800, 0, 800, 800],
   ])('AC-SUP-15.3: mức %s, tồn %d, tiêu hao %d → trần %d, dư %d', (_level, available, daily, cap, surplus) => {
     expect(manualDonorFigures(plain(available, daily))).toMatchObject({ capKg: cap, surplusKg: surplus });
+  });
+});
+
+describe('Nhãn chưa có tồn của nhà máy nhận (BR-71, AC-SUP-15.26)', () => {
+  it.each([
+    ['không có số tồn ở ngày chốt', D({ hasStock: false, availableKg: 0 }), true],
+    ['có dòng tồn nhưng tồn khả dụng 0', D({ availableKg: 0 }), true],
+    ['tồn khả dụng âm (bị chặn quá tồn)', D({ availableKg: -20 }), true],
+    ['còn 1 kg', D({ availableKg: 1 }), false],
+    ['số liệu mẫu 5.000 kg', D(), false],
+  ])('AC-SUP-15.26: %s → noStock = %s', (_name, donor, expected) => {
+    expect(hasNoStock(donor)).toBe(expected);
+    expect(manualDonorFigures(donor).noStock).toBe(expected);
   });
 });
 

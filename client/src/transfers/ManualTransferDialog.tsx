@@ -259,10 +259,11 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
                 <option value="">{m.choosePartner}</option>
                 {options.partners.map((f) => {
                   const closed = direction === 'IN' && f.capKg === 0; // AC-SUP-15.11: vẫn hiện kèm số 0 nhưng không chọn được
+                  // AC-SUP-15.26: chiều Chuyển đi, nhà máy nhận chưa có tồn vẫn chọn được, chỉ gắn nhãn theo cờ server trả (G3)
                   const name = f.factoryName ? `${f.factoryCode} — ${f.factoryName}` : f.factoryCode;
                   return (
                     <option key={f.factoryId} value={f.factoryId} disabled={closed}>
-                      {direction === 'IN' ? `${name} · ${m.partnerCap(fmt.int(f.capKg))}` : name}
+                      {direction === 'IN' ? `${name} · ${m.partnerCap(fmt.int(f.capKg))}` : f.noStock ? `${name} · ${m.partnerNoStock}` : name}
                     </option>
                   );
                 })}

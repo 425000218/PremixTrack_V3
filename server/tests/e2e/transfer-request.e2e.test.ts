@@ -809,6 +809,12 @@ describe('Chuyển hàng từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)', ()
       expect((await options('planner', DN, M.ZERO)).partners).toEqual([expect.objectContaining({ factoryCode: 'BD', hasStock: false, capKg: 0 })]);
     });
 
+    it('AC-SUP-15.26: chiều Chuyển đi, nhà máy nhận chưa có tồn vẫn có trong danh sách, kèm cờ noStock do server trả', async () => {
+      const data = await options('planner', DN, M.ZERO);
+      expect(data.partners).toEqual([expect.objectContaining({ factoryCode: 'BD', noStock: true })]);
+      expect(data.viewed).toMatchObject({ factoryCode: 'DN', noStock: false });
+    });
+
     it('AC-SUP-15.13: cặp đang xem không được theo dõi → 404; AC-SUP-15.20: không nhận ngày chốt từ client → 400', async () => {
       await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${HG}&materialId=${M.P}`).set(bearer(tok.planner)).expect(404);
       await http().get(`/api/v1/transfer-requests/manual-options?factoryId=${BD}&materialId=${M.P}&snapshotDate=2026-10-01`).set(bearer(tok.planner)).expect(400);
@@ -879,6 +885,14 @@ describe('Chuyển hàng từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)', ()
       await manual('planner', out(M.LN, 800)).expect(201);
       const low = await manual('planner', { factoryId: DN, partnerFactoryId: BD, direction: 'OUT', materialId: M.P, requestedQtyKg: 1 }).expect(400);
       expect(detail(low)).toMatchObject({ remainingKg: '499', warningReserveKg: '1500' });
+    });
+
+    it('AC-SUP-15.27: chuyển đi tới nhà máy nhận chưa có tồn (BD không có số tồn) → 201; bên cho vẫn kiểm trần BR-72', async () => {
+      const toBd = { factoryId: DN, partnerFactoryId: BD, direction: 'OUT', materialId: M.ZERO, confirmBelowWarning: true };
+      const over = await manual('planner', { ...toBd, requestedQtyKg: 501 }).expect(400);
+      expect(detail(over).maxKg).toBe('500');
+      const res = await manual('planner', { ...toBd, requestedQtyKg: 100 }).expect(201);
+      expect(res.body.data).toMatchObject({ fromFactoryCode: 'DN', toFactoryCode: 'BD', requestedQtyKg: 100, requestStatus: 'SENT' });
     });
 
     it('AC-SUP-15.11: trần 0 → 1 kg bị từ chối, tối đa 0 kg', async () => {

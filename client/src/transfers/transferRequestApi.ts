@@ -147,6 +147,8 @@ export interface ManualTransferFactory {
   capKg: number;
   surplusKg: number;
   warningReserveKg: number;
+  /** Server trả: chưa có tồn (không có số tồn ở ngày chốt hoặc tồn khả dụng ≤ 0); chỉ để gắn nhãn (AC-SUP-15.26). */
+  noStock: boolean;
 }
 
 export interface ManualTransferOptions {

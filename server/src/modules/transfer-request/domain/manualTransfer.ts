@@ -41,10 +41,17 @@ export interface ManualDonorFigures {
   /** dư(D) theo công thức BR-60, không lọc NO_DEMAND. */
   surplusKg: number;
   warningReserveKg: number;
+  /** Nhãn "Chưa có tồn" ở danh sách nhà máy nhận (AC-SUP-15.26). Bên nhận không cần có tồn (BR-71). */
+  noStock: boolean;
+}
+
+/** Chưa có tồn: không có dòng On Hand ở ngày chốt (BR-15c) hoặc tồn khả dụng (BR-03) ≤ 0. Chỉ để hiển thị, không chặn chọn làm nơi nhận. */
+export function hasNoStock(donor: DonorFacts): boolean {
+  return !donor.hasStock || donor.availableKg <= 0;
 }
 
 export function manualDonorFigures(donor: DonorFacts): ManualDonorFigures {
-  return { capKg: donorCapKg(donor), surplusKg: donorSurplusKg(donor), warningReserveKg: shown(warningReserveKg(donor)) };
+  return { capKg: donorCapKg(donor), surplusKg: donorSurplusKg(donor), warningReserveKg: shown(warningReserveKg(donor)), noStock: hasNoStock(donor) };
 }
 
 export interface ManualImpact {
