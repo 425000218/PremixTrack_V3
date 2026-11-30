@@ -67,7 +67,8 @@ describe('AC-POS-01.39, AC-POS-01.53: 13 cột; cột 1 cố định; Mức · C
   it('Đi đường → Giao 7 ngày → PO chưa giao → Ngày được bảo vệ → Đặt muộn nhất (nhãn VI: "Lịch giao 7N" đổi thành "Giao 7 ngày")', () => {
     const order = specsOfPage().map((s) => s.key);
     expect(order.slice(7, 12)).toEqual(['inTransitKg', 'delivery7dKg', 'poPendingKg', 'coverDoi', 'orderByDate']);
-    expect(msg).toContain("delivery7d: { h1: 'Giao 7 ngày', h2: '(kg)' }");
+    // AC-POS-01.76 (30/11/2026): dòng 2 ghi "chỉ xem" để ý nghĩa của chữ xanh không chỉ nằm ở màu.
+    expect(msg).toContain("delivery7d: { h1: 'Giao 7 ngày', h2: '(kg, chỉ xem)' }");
   });
 });
 

@@ -7,6 +7,7 @@ import { LevelBadge } from '../ui/LevelBadge';
 import { LEVEL_BADGE, LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation, type UsagePaceStatus } from './positionApi';
+import { zeroTone } from './zeroTone';
 
 /** Màu khối theo mức (ô tổng quan, bản đồ nhiệt, chú giải): dùng chung bảng màu ba màu thương hiệu + xám của ui/levelStyle (AC-ALL-06.10). */
 export const LEVEL_CLASS: Record<AlertLevel, string> = LEVEL_SURFACE;
@@ -148,7 +149,8 @@ export function SohCell({ soh, blocked, available }: { soh: number | null; block
   const availableText = c.availableKgLabel(kgText(fmt, available));
   return (
     <div className="flex flex-col items-end leading-tight">
-      <span>{kgText(fmt, soh)}</span>
+      {/* AC-POS-01.77: SOH = 0 đỏ đậm (tín hiệu hết hàng); khóa = 0 không hiện chip nên không cần làm mờ. */}
+      <span className={zeroTone('soh', soh) || undefined}>{kgText(fmt, soh)}</span>
       {showChips && (
         <span className="mt-0.5 flex items-center gap-1">
           <span data-testid="soh-blocked" title={blockedText} className={`${SOH_CHIP} border-warning/40 bg-warning-soft text-warning-soft-fg`}>
@@ -170,6 +172,37 @@ export function SohCell({ soh, blocked, available }: { soh: number | null; block
 /** Ô "Đặt muộn nhất" gộp "Hàng về trước" (AC-POS-01.52): ngày đặt muộn nhất đậm ở trên (tooltip lý do thiếu), mốc hàng về trước ở dòng phụ. */
 export function OrderByCell({ orderBy, needBy, missingTitle }: { orderBy: string; needBy: string; missingTitle?: string }) {
   return <TwoLine main={<strong className="font-semibold">{orderBy}</strong>} sub={needBy} title={missingTitle} />;
+}
+
+/**
+ * Ô "Ngày được bảo vệ" + dòng phụ "Hết hàng (tính cả PO)" (AC-POS-01.75), cùng dáng dòng phụ ngày hết hàng của cột DOI.
+ * Cả hai số do server trả (`coverDoi`, `coverStockoutDate`); không tự cộng ngày (G3). Trống thì "—" như DOI.
+ */
+export function CoverCell({ coverDays, coverStockoutDate }: { coverDays: number | null; coverStockoutDate: string | null }) {
+  const { t, doi, date } = useDisplay();
+  const shown = date(coverStockoutDate);
+  return <TwoLine main={doi(coverDays)} sub={shown} title={coverStockoutDate === null ? undefined : t.position.page.col.coverStockoutLabel(shown)} />;
+}
+
+/**
+ * Ô "Giao 7 ngày" (AC-POS-01.76): số khác 0 chữ xanh lá (token `success`, đúng cả sáng và tối) để nhận ra đây là lịch giao chỉ để xem,
+ * không cộng vào DOI hay số ngày được bảo vệ (BR-16a). Không chỉ dựa vào màu: tiêu đề cột ghi "chỉ xem" và ô có `title` nêu ý nghĩa.
+ */
+export function Delivery7dCell({ deliveryKg }: { deliveryKg: number }) {
+  const { t, kg } = useDisplay();
+  // AC-POS-01.77: số 0 mờ (vẫn "0").
+  if (deliveryKg === 0) return <span className={zeroTone('delivery7d', 0)}>{kg(0)}</span>;
+  return (
+    <span data-testid="delivery7d-planned" title={t.position.page.col.delivery7dHint} className={zeroTone('delivery7d', deliveryKg)}>
+      {kg(deliveryKg)}
+    </span>
+  );
+}
+
+/** Ô kg của nguồn hàng bù (Đi đường, PO chưa giao; AC-POS-01.77): đúng 0 thì chữ mờ nét thường, vẫn hiện "0"; khác 0 giữ như cũ. */
+export function SupplyKgCell({ value }: { value: number }) {
+  const { kg } = useDisplay();
+  return <span className={zeroTone('supply', value) || undefined}>{kg(value)}</span>;
 }
 
 /** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới (1 dòng, cắt bằng …, đủ tên ở title) nên ô cao đúng 2 dòng chữ (AC-POS-01.7, AC-POS-01.10, AC-POS-01.11). */
