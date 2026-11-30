@@ -1,13 +1,15 @@
 // Thẻ/khối phẳng (US-ALL-06, M3): viền `line`, không bóng. Tiêu đề dùng SectionTitle; `band` tô dải nền xanh nhạt (5%) cho phần đầu để phân khối.
 // `collapsible` (AC-ALL-06.34): nút ▾ cạnh tiêu đề thu gọn thân thẻ, khi thu gọn tiêu đề kèm dòng `summary` (vd. "So sánh 06/11 với 30/10") để vẫn biết
 // khối đang đặt gì; mặc định mở, tự thu gọn khi vào toàn màn hình (useCollapsibleOpen) để bảng bên dưới có thêm chỗ. Thân thẻ chỉ ẩn (hidden), không tháo,
-// nên trạng thái bên trong (biểu đồ, bảng) giữ nguyên khi mở lại.
+// nên trạng thái bên trong (biểu đồ, bảng) giữ nguyên khi mở lại. Gập/mở trượt 200ms bằng lưới 0fr ↔ 1fr (UI-1, AC-ALL-06.36), tắt khi giảm chuyển động.
+// `band` (dải đầu nền xanh nhạt) mặc định TẮT; UI-1 (chủ dự án duyệt 30/11/2026) chốt chỉ bật khi trang có nhiều khối cần phân biệt; các màn rà lại ở UI-2 → UI-8.
 import { useId, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { SectionTitle } from '../layout/SectionTitle';
 import { useCollapsibleOpen } from '../layout/fullscreenContext';
 import { Icon } from '../layout/navIcons';
 import { CARD, FOCUS_RING } from './styles';
+import { useCollapseMotion } from './useCollapseMotion';
 
 export function Card({
   title,
@@ -64,10 +66,28 @@ export function Card({
           {open && actions}
         </div>
       )}
-      <div id={bodyId} className={bodyClassName} hidden={!open}>
+      {collapsible ? (
+        <CollapseBody open={open} bodyId={bodyId} bodyClassName={bodyClassName}>
+          {children}
+        </CollapseBody>
+      ) : (
+        <div id={bodyId} className={bodyClassName}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Thân thẻ thu gọn được: lưới `.collapse-grid` co/giãn 200ms (AC-ALL-06.36); hết chuyển động mới `hidden` (AC-ALL-06.34 giữ nguyên). */
+function CollapseBody({ open, bodyId, bodyClassName, children }: { open: boolean; bodyId: string; bodyClassName: string; children: ReactNode }) {
+  const moving = useCollapseMotion(open);
+  return (
+    <div className="collapse-grid" data-collapsed={!open || undefined} data-moving={moving || undefined}>
+      <div id={bodyId} className={bodyClassName} hidden={!open && !moving}>
         {children}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -84,7 +104,7 @@ function CollapseButton({ open, title, controls, onClick }: { open: boolean; tit
       onClick={onClick}
       className={`inline-flex size-7 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-fg hover:bg-primary-tint hover:text-primary max-md:size-10 ${FOCUS_RING}`}
     >
-      <Icon name="chevronDown" className={`size-4 transition-transform ${open ? '' : '-rotate-90'}`} />
+      <Icon name="chevronDown" className={`size-4 transition-transform duration-200 ease-out ${open ? '' : '-rotate-90'}`} />
     </button>
   );
 }

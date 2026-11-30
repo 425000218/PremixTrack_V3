@@ -333,22 +333,16 @@
   --shadow-stuck: 0 6px 6px -6px color-mix(in srgb, var(--paper-dark) 80%, transparent);
 }
 
-/* Quầng sáng nền: NGOẠI LỆ DUY NHẤT của quy tắc "không gradient" (AC-ALL-06.27; test brandTokens kiểm đúng một chỗ này).
-   Một vệt xanh rất nhẹ (tối đa 13%) ở góc trên phải vùng nội dung, nên tương phản của chữ nằm trên đó không đổi đáng kể. */
+/* Màu bắt đầu của hiệu ứng "hàng vừa cập nhật" (`@keyframes row-flash` ở index.css, UI-1, AC-ALL-06.35): nền nhấn vàng thương hiệu 35% trên bề mặt.
+   Khai một lần ở :root; vì `--highlight`, `--surface` đổi theo `:root.dark` trên cùng phần tử nên bản tối tự đúng. Không xanh lá. */
 :root {
-  --page-glow: radial-gradient(60rem 22rem at 85% -6rem, color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%);
+  --row-flash: color-mix(in srgb, var(--highlight) 35%, var(--surface));
 }
 
-:root.dark {
-  --page-glow: radial-gradient(60rem 22rem at 85% -6rem, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%);
-}
+/* Quầng sáng nền `--page-glow` đã bỏ (D2, chủ dự án duyệt 30/11/2026, sửa AC-ALL-06.27): màu trang trí, không mang nghĩa. Nền trang là `page` đặc.
+   Ngoại lệ còn lại của quy tắc "không gradient": nền Đăng nhập và gạch chéo Chủ nhật bên dưới. */
 
-@utility bg-page-glow {
-  background-image: var(--page-glow);
-  background-repeat: no-repeat;
-}
-
-/* Nền nửa trái màn Đăng nhập (AC-ALL-01.7), ngoại lệ thứ HAI của quy tắc "không gradient", chủ dự án duyệt 25/11/2026 (đề xuất A4).
+/* Nền nửa trái màn Đăng nhập (AC-ALL-01.7), ngoại lệ của quy tắc "không gradient", chủ dự án duyệt 25/11/2026 (đề xuất A4).
    Xanh LHU đậm → đỏ đô đậm, chỉ pha từ --brand-blue, --brand-red và mực --ink (không màu mới); một bản dùng cho cả hai chủ đề vì nền luôn tối
    và chữ luôn sáng (--ink-dark): tương phản chữ trên nền ≥ 7:1. Ô thống kê là lớp mực mờ đặt trên nền đó. */
 :root {
@@ -365,7 +359,7 @@
   background-color: var(--login-hero-tile);
 }
 
-/* Gạch chéo nhạt của cột Chủ nhật ở lưới tuần Kế hoạch giao (AC-DEL-03.16), ngoại lệ thứ BA của quy tắc "không gradient", chủ dự án duyệt 26/11/2026.
+/* Gạch chéo nhạt của cột Chủ nhật ở lưới tuần Kế hoạch giao (AC-DEL-03.16), ngoại lệ của quy tắc "không gradient", chủ dự án duyệt 26/11/2026.
    Vạch 1px pha từ --fg (7%) và trong suốt, nên theo cả sáng và tối bằng MỘT khai báo; không màu mới, đặt dưới chữ nên không đổi tương phản đáng kể. */
 :root {
   --weekend-hatch: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--fg) 7%, transparent) 5px 6px);

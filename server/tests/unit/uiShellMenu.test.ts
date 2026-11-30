@@ -204,11 +204,10 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     expect(css).toContain('--color-utility-bar-fg: var(--utility-bar-fg)');
   });
 
-  it('AC-ALL-07.14: SectionTitle chữ xanh primary, ô vuông đặc primary aria-hidden, không màu thô', () => {
+  it('AC-ALL-07.14 (sửa D1 30/11/2026): SectionTitle chữ thường đậm màu chữ chính fg, cỡ text-sm; không chấm/ô vuông, không in hoa, không xanh primary; không màu thô', () => {
     const code = noComments(readFileSync(path.join(layoutDir, 'SectionTitle.tsx'), 'utf8'));
-    expect(code).toContain('text-primary');
-    expect(code).toContain('bg-primary');
-    expect(code).toContain('aria-hidden="true"');
+    expect(code).toContain('text-sm font-bold text-fg');
+    expect(code).not.toMatch(/\buppercase\b|\btracking-wide\b|text-primary|bg-primary|aria-hidden/);
     expect(code).not.toMatch(/slate-|sky-|text-highlight|#[0-9a-fA-F]{3,8}/);
   });
 

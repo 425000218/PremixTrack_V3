@@ -1,6 +1,6 @@
-// Tiêu đề mục theo ảnh chuẩn của trang LHU (US-ALL-07, AC-ALL-07.14): chữ xanh `primary`, đậm, in hoa, ô vuông đặc 8px (góc 4px) phía trước.
-// Màu chỉ qua token: Sáng xanh `#274F9D` (7,80:1 trên trắng), Tối xanh sáng `#8FAEEA` (7,97:1 trên nền tối). Ô vuông trang trí nên aria-hidden.
-// Dùng trong Card, Dialog và trang "Tài khoản của tôi"; các trang còn lại chuyển ở M4.
+// Tiêu đề mục (US-ALL-07, AC-ALL-07.14 sửa theo D1, chủ dự án duyệt 30/11/2026): chữ thường (không in hoa), đậm, cỡ `text-sm`, màu chữ chính `fg`
+// (token trung tính), không chấm hay ô vuông trang trí. Xanh `primary` để dành cho thứ bấm được và trạng thái đang chọn, không dùng cho tiêu đề.
+// Dùng trong Card, Dialog và trang "Tài khoản của tôi".
 import type { ReactNode, Ref } from 'react';
 
 export function SectionTitle({
@@ -20,9 +20,8 @@ export function SectionTitle({
   tabIndex?: number;
 }) {
   return (
-    <Tag id={id} ref={headingRef} tabIndex={tabIndex} className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-primary ${className}`}>
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-sm bg-primary" />
-      <span className="min-w-0">{children}</span>
+    <Tag id={id} ref={headingRef} tabIndex={tabIndex} className={`min-w-0 text-sm font-bold text-fg ${className}`}>
+      {children}
     </Tag>
   );
 }

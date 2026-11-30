@@ -1,4 +1,5 @@
-// Đầu trang chung của nhóm trang vị thế (M4a, US-ALL-06): tiêu đề trang (h1) + mô tả, vạch xanh `primary` bên trái làm dấu nhận diện; nút hành động đặt bên phải.
+// Đầu trang chung (M4a, US-ALL-06): tiêu đề trang (h1) + mô tả; nút hành động đặt bên phải. UI-1 (chủ dự án duyệt 30/11/2026, AC-ALL-06.38):
+// bỏ vạch xanh bên trái (trang trí); mô tả tối đa MỘT dòng, dài thì cắt "…" và có `title` để rê chuột đọc đủ (chỉ khi mô tả là chuỗi).
 // Chỉ dùng tên vai trò của brand.css. Tiêu đề từng khối bên dưới dùng SectionTitle (qua Card).
 // Toàn màn hình (AC-LAY-06.23): một dòng gọn (tiêu đề nhỏ, ẩn mô tả) và nút "Thoát toàn màn hình" nằm cùng hàng, thay hàng nút thoát riêng của AppLayout,
 // để bảng dữ liệu bên dưới được thêm chiều cao.
@@ -17,7 +18,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
 
   if (compact && fsExit) {
     return (
-      <header className="flex flex-wrap items-center justify-between gap-2 border-l-4 border-primary pl-3">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-base font-bold">{title}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
@@ -27,10 +28,14 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
     );
   }
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 border-l-4 border-primary pl-3">
-      <div className="min-w-0">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-64">
         <h1 className="text-xl font-bold">{title}</h1>
-        {subtitle && <p className="text-sm text-fg-muted">{subtitle}</p>}
+        {subtitle && (
+          <p className="truncate text-sm text-fg-muted" title={typeof subtitle === 'string' ? subtitle : undefined}>
+            {subtitle}
+          </p>
+        )}
       </div>
       {actions}
     </header>

@@ -6,6 +6,17 @@
    không theo prefers-color-scheme trực tiếp, để Sáng/Tối chọn tay ghi đè được máy. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Token chuyển động (UI-1, AC-ALL-06.35): một nguồn cho đường cong và thời lượng. `static` để biến luôn có trong :root dù không lớp Tailwind nào dùng.
+   Ghi đè `--ease-out`/`--ease-in-out` mặc định của Tailwind, nên lớp `ease-out` sẵn có cũng theo token. Chỉ dùng khi trạng thái đổi
+   (chọn tab, gập mở, hàng vừa lưu, đang tải): 120–320ms, không nảy; mọi thứ tắt dưới prefers-reduced-motion (khối cuối file). */
+@theme static {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -41,7 +52,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .drawer-in {
-    animation: drawer-in 180ms ease-out;
+    animation: drawer-in 180ms var(--ease-out);
   }
 }
 
@@ -53,7 +64,7 @@
 }
 
 .page-enter {
-  animation: page-in 260ms ease-out both;
+  animation: page-in 260ms var(--ease-out) both;
 }
 
 /* Thông báo nổi: hiện dần (chỉ đổi độ mờ, không dùng phép biến đổi như hiệu ứng đổi màn); chỉ chạy khi người dùng không chọn giảm chuyển động (AC-LAY-06.15). */
@@ -65,8 +76,80 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .toast-in {
-    animation: toast-in 200ms ease-out both;
+    animation: toast-in 200ms var(--ease-out) both;
   }
+}
+
+/* Hàng vừa cập nhật (UI-1, AC-ALL-06.35): nền nhấn vàng thương hiệu (35%, token `--row-flash` ở brand.css) mờ dần về trong suốt trong 1400ms, chạy một lần.
+   Đặt `row-flash` lên <tr> (tô từng ô, vì ô có nền riêng) hoặc lên khối bất kỳ. Không xanh lá; chỉ đổi màu nền, không dịch chuyển. */
+@keyframes row-flash {
+  from {
+    background-color: var(--row-flash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  tr.row-flash > td,
+  .row-flash:not(tr) {
+    animation: row-flash 1400ms var(--ease-out) both;
+  }
+}
+
+/* Khung chờ khi đang tải (UI-1, AC-ALL-06.35): khối nền `line` nhấp nháy bằng độ mờ 900ms, lặp qua lại.
+   KHÔNG dùng gradient (quy tắc "không gradient", test brandTokens). Phần tử `.skeleton` nên kèm aria-hidden; vùng chứa đặt aria-busy. */
+@keyframes skel-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.skeleton {
+  display: block;
+  min-height: 0.625rem;
+  border-radius: var(--radius-chip);
+  background-color: var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skel-pulse 900ms var(--ease-in-out) infinite alternate;
+  }
+}
+
+/* Gập/mở (UI-1, AC-ALL-06.36): lưới một hàng 1fr ↔ 0fr, 200ms, không cần đo chiều cao. Card `collapsible` dùng (ui/useCollapseMotion.ts giữ thân hiện
+   trong lúc đóng rồi mới `hidden`). Con chỉ cắt phần tràn khi đang đóng hoặc đang chuyển, nên lúc mở menu thả xuống, tiêu đề cột dính bên trong không bị cắt.
+   Tên lớp có chữ "grid" để quy tắc "bảng lấp màn hình" cuối file không đổi nó thành flex; quy tắc đó có dòng riêng cho khối này. */
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-base) var(--ease-out);
+}
+
+.collapse-grid[data-collapsed] {
+  grid-template-rows: 0fr;
+}
+
+.collapse-grid > * {
+  min-height: 0;
+}
+
+.collapse-grid:is([data-collapsed], [data-moving]) > * {
+  overflow: hidden;
+}
+
+/* Thanh chỉ báo tab trượt (ui/Tabs.tsx, UI-1, AC-ALL-06.37): chỉ chuyển vị trí và cỡ, 200ms. transform đặt trên chính thanh (không có con),
+   không trên phần tử cha nào, nên hộp thoại `fixed` mở trong panel tab vẫn phủ cả màn hình. Lần đo đầu không trượt (chưa có `data-ready`). */
+.tab-indicator[data-ready] {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out);
 }
 
 /* Người dùng chọn giảm chuyển động: tắt mọi hiệu ứng chuyển, hiện dần và thanh bên trượt (AC-ALL-06.31). 0,01ms thay vì `none` để sự kiện `transitionend`/`animationend` vẫn chạy. */
@@ -103,6 +186,10 @@
   .page-enter :is(div, section, article, form):has(.table-fill):not([hidden], .flex-row, [class*='grid']) {
     display: flex;
     flex-direction: column;
+    flex: 1 1 0%;
+  }
+  /* Khối gập/mở (.collapse-grid) giữ lưới nhưng vẫn giãn theo cha: hàng 1fr kéo thân thẻ cao theo, chuỗi flex tới bảng không đứt. */
+  .page-enter .collapse-grid:has(.table-fill) {
     flex: 1 1 0%;
   }
 }
