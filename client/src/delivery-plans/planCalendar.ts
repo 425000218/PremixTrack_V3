@@ -80,6 +80,27 @@ export function groupDay<T extends Trip>(trips: T[], day: number): DayGroup<T>[]
     .sort((a, b) => cmp(a.supplierCode, b.supplierCode));
 }
 
+/**
+ * Ngày đã qua (AC-DEL-03.17): ngày `iso` trước "hôm nay" của màn (`todayIn(timeZone)`, G9). Chỉ để tô màu cột, không đổi trạng thái chuyến.
+ * Hai ngày đều dạng `yyyy-MM-dd` nên so chuỗi là so ngày; hôm nay không phải ngày đã qua.
+ */
+export const isPastDay = (iso: string, todayIso: string): boolean => iso !== '' && todayIso !== '' && iso < todayIso;
+
+export type PoLabel = { kind: 'po'; text: string; full: string } | { kind: 'later' };
+
+/**
+ * Nhãn PO gọn cho thẻ chuyến và lưới (AC-DEL-03.17, .18). Không PO → `later` (giao diện ghi "PO bổ sung sau", như nút
+ * "Thêm lịch giao (PO bổ sung sau)" của AC-SUP-06.10). Số PO bắt đầu bằng `<mã nhà máy>/` thì bỏ phần đó vì chip nhà máy đứng ngay cạnh
+ * (VL2 + `VL2/PO/000013250` → VL2 + `PO/000013250`); `full` luôn giữ số đầy đủ cho `title` và trình đọc màn hình, nên không mất thông tin.
+ */
+export function poLabel(poNumber: string | null | undefined, factoryCode: string): PoLabel {
+  const full = poNumber?.trim() ?? '';
+  if (full === '') return { kind: 'later' };
+  const prefix = `${factoryCode}/`;
+  const rest = factoryCode !== '' && full.startsWith(prefix) ? full.slice(prefix.length) : '';
+  return { kind: 'po', text: rest !== '' ? rest : full, full };
+}
+
 /** Số chuyến và tổng tấn theo từng ngày (0 → 6), chỉ cộng số hiển thị. */
 export function dayCounts(trips: Trip[]): { count: number[]; tons: number[] } {
   const count = Array<number>(7).fill(0);

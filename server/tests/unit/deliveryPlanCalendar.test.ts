@@ -320,3 +320,71 @@ describe('AC-DEL-03.15 → .16: thanh lưu nổi, cột Chủ nhật và hôm na
     expect((m.match(/floatBar:/g) ?? []).length).toBe(2);
   });
 });
+
+// 30/11/2026, chủ dự án yêu cầu: tab Tuần ngày đã qua tô nhạt màu báo động, bỏ chip "Trễ", thẻ gọn; tab Bảng NCC ngắn + PO rõ.
+describe('AC-DEL-03.17 → .18: ngày đã qua, nhãn PO, thẻ tuần gọn, lưới Bảng (client)', () => {
+  const pc = m as unknown as {
+    isPastDay(iso: string, today: string): boolean;
+    poLabel(po: string | null | undefined, factory: string): { kind: 'po'; text: string; full: string } | { kind: 'later' };
+  };
+  const week = fs.readFileSync(path.join(clientDir, 'WeekView.tsx'), 'utf8');
+  const weekCode = week.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8').replace(/\/\/.*$/gm, '').replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '');
+  const msgs = fs.readFileSync(path.resolve(__dirname, '../../../client/src/i18n/messages/deliveryPlans.ts'), 'utf8');
+
+  it('AC-DEL-03.17.1: isPastDay — trước hôm nay là đã qua; hôm nay, tương lai, chuỗi rỗng thì không', () => {
+    // hôm nay 29/11/2026 (Chủ nhật): T2 23/11 → T7 28/11 đã qua, CN 29/11 là hôm nay.
+    expect(pc.isPastDay('2026-11-23', '2026-11-29')).toBe(true);
+    expect(pc.isPastDay('2026-11-28', '2026-11-29')).toBe(true);
+    expect(pc.isPastDay('2026-11-29', '2026-11-29')).toBe(false);
+    expect(pc.isPastDay('2026-11-30', '2026-11-29')).toBe(false);
+    // qua năm: 31/12/2025 < 01/01/2026
+    expect(pc.isPastDay('2025-12-31', '2026-01-01')).toBe(true);
+    expect(pc.isPastDay('', '2026-11-29')).toBe(false);
+    expect(pc.isPastDay('2026-11-23', '')).toBe(false);
+  });
+
+  it('AC-DEL-03.17.2: poLabel — bỏ tiền tố "<nhà máy>/" khi trùng chip nhà máy, giữ số đầy đủ ở full', () => {
+    expect(pc.poLabel('VL2/PO/000013250', 'VL2')).toEqual({ kind: 'po', text: 'PO/000013250', full: 'VL2/PO/000013250' });
+    expect(pc.poLabel('BD/PO/000014240', 'BD')).toEqual({ kind: 'po', text: 'PO/000014240', full: 'BD/PO/000014240' });
+    // tiền tố khác nhà máy (BD1 ≠ BD): giữ nguyên, không cắt nhầm "BD" khỏi "BD1/…"
+    expect(pc.poLabel('BD1/PO/000013250', 'BD')).toEqual({ kind: 'po', text: 'BD1/PO/000013250', full: 'BD1/PO/000013250' });
+    // số PO chỉ bằng tiền tố → không để trống
+    expect(pc.poLabel('BD/', 'BD')).toEqual({ kind: 'po', text: 'BD/', full: 'BD/' });
+    expect(pc.poLabel('  HG/PO/1 ', 'HG')).toEqual({ kind: 'po', text: 'PO/1', full: 'HG/PO/1' });
+  });
+
+  it('AC-DEL-03.17.3: chuyến chưa có PO (null, rỗng, khoảng trắng) → "PO bổ sung sau" (VI/EN)', () => {
+    expect(pc.poLabel(null, 'BD')).toEqual({ kind: 'later' });
+    expect(pc.poLabel(undefined, 'BD')).toEqual({ kind: 'later' });
+    expect(pc.poLabel('   ', 'BD')).toEqual({ kind: 'later' });
+    expect((msgs.match(/poLater: 'PO bổ sung sau'/g) ?? []).length).toBe(2);
+    expect((msgs.match(/poLater: 'PO to follow'/g) ?? []).length).toBe(2);
+    expect(weekCode).toMatch(/c\.poLater/);
+    expect(weekCode).not.toMatch(/c\.noPo/);
+  });
+
+  it('AC-DEL-03.17.4: tab Tuần không còn chip/cờ "Trễ" (late không có nhãn trên thẻ, không trong chú giải)', () => {
+    expect(weekCode).toMatch(/const TAGGED: TripStatus\[\] = \['draft', 'done', 'partial'\]/);
+    expect(weekCode).not.toMatch(/StatusChip tone=\{STATUS_TONE\[trip\.status\]\}/);
+    expect(weekCode).not.toMatch(/ORDER\.map/);
+    expect(weekCode).not.toMatch(/'late'\s*\]/);
+  });
+
+  it('AC-DEL-03.17.5: ngày đã qua tô bằng token --danger-soft (không mã màu tự đặt), từ isPastDay; hôm nay thắng', () => {
+    expect(weekCode).toMatch(/const past = isPastDay\(iso, todayIso\)/);
+    expect(weekCode).toMatch(/if \(today\)[\s\S]*if \(past\) return 'border-danger\/25 bg-danger-soft'/);
+    expect(weekCode).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/);
+    expect(weekCode).not.toMatch(/new Date\(|Date\.now\(/);
+  });
+
+  it('AC-DEL-03.18: lưới Bảng hiện tên NCC ngắn (SupplierLabel) và PO qua poLabel, không còn g.noPo', () => {
+    expect(page).toMatch(/const po = poLabel\(line\.poNumber, line\.factoryCode\)/);
+    expect(page).toMatch(/<SupplierLabel name=\{line\.supplierName \|\| line\.supplierCode\} shortName=\{line\.supplierShortName\} \/>/);
+    expect(page).toMatch(/\{g\.poLater\}/);
+    expect(page).not.toMatch(/line\.poNumber \? g\.po\(line\.poNumber\) : g\.noPo/);
+    // hai dòng phụ Đã nhận, Còn thiếu vẫn còn (giữ chức năng)
+    expect(page).toMatch(/\{g\.received\}<\/td>/);
+    expect(page).toMatch(/\{g\.short\}<\/td>/);
+  });
+});

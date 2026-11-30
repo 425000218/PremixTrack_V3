@@ -29,7 +29,9 @@ import { browserStorage, sentCountOfWeek } from './snapshotStore';
 import { MonthView } from './MonthView';
 import { TripDialog } from './TripDialog';
 import { dm, WeekView } from './WeekView';
-import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
+import { SupplierLabel } from '../ui/SupplierLabel';
+import { supplierLabelText } from '../ui/supplierNames';
+import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, poLabel, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
 import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
 import { Button } from '../ui/Button';
@@ -905,6 +907,8 @@ function PlanRows({
   const g = t.deliveryPlans.grid;
   const tons = (v: number) => fmt.dec(v, 3);
   const muted = 'text-xs text-fg-muted';
+  // Hai dòng phụ "Đã nhận", "Còn thiếu" (AC-DEL-03.18): chữ nhỏ, sát dòng chính để mỗi dòng lưới gọn hơn; số vẫn do server trả (G3).
+  const sub = 'text-[11px] leading-4 text-fg-muted';
   const plannedTotal = line.cells.reduce((s, c) => s + (Number(c.trim().replace(',', '.')) || 0), 0);
   const receivedTotal = line.received.reduce((s, v) => s + v, 0);
   const shortOk = line.short !== null && shortVisible;
@@ -913,10 +917,14 @@ function PlanRows({
   // Dòng được tô: ô dính trái phải đặc (đè nội dung cuộn bên dưới) nên dùng màu nền đặc của theme + vạch vàng; các ô còn lại phủ nhẹ màu nhấn.
   const mark = highlighted ? 'bg-primary-tint! border-l-highlight!' : '';
   const todayCol = (d: number) => (d === todayIndex ? 'bg-primary-tint' : d === SUNDAY_INDEX ? SUNDAY_HATCH : '');
+  const po = poLabel(line.poNumber, line.factoryCode);
+  const poFull = po.kind === 'po' ? g.po(po.full) : g.poLater;
+  const poShort = po.kind === 'po' ? po.text : g.poLater;
+  const supplierTitle = `${line.supplierCode} · ${line.supplierName}`;
   return (
     <>
       <tr className={`group ${highlighted ? 'bg-highlight/20' : ''}`} data-line-key={line.key}>
-        <td className={`${COL1} ${mark} ${draftEdge} border-t border-line px-3 py-2 align-top`}>
+        <td className={`${COL1} ${mark} ${draftEdge} border-t border-line px-3 py-1.5 align-top`}>
           {/* Mã + chip nhà máy một dòng, tên NL hai dòng, tooltip đủ tên (AC-SUP-06.8; nợ UI 06/11: tên bị cắt). */}
           <div className="flex items-center gap-1.5 font-semibold">
             <span title={`${t.deliveryPlans.filter.factory}: ${line.factoryCode}`} className="shrink-0 whitespace-nowrap rounded-chip border border-line-strong px-1 text-xs font-normal text-fg-muted">
@@ -930,19 +938,27 @@ function PlanRows({
           <div className={`${muted} line-clamp-2 leading-tight`} title={`${line.materialCode} — ${line.materialName}`}>
             {line.materialName}
           </div>
-          {/* Chỉ ở md (768–1023px): COL2 ẩn nên NCC · PO · ghi chú gộp thành dòng phụ của cột dính duy nhất. */}
-          <div className={`${muted} hidden truncate max-xl:block`} title={line.supplierName}>
-            {[line.supplierCode, line.poNumber ? g.po(line.poNumber) : g.noPo, line.note].filter(Boolean).join(' · ')}
+          {/* Dưới xl (<1280px): COL2 ẩn nên NCC (tên ngắn) · PO · ghi chú gộp thành dòng phụ của cột dính duy nhất. */}
+          {/* Hai dòng ngắn (NCC, rồi PO · ghi chú) để số PO không bị cắt ở cột 144px (đo 375px). */}
+          <div className="hidden truncate max-xl:block text-xs font-semibold text-primary" title={supplierTitle}>
+            {supplierLabelText({ name: line.supplierName || line.supplierCode, shortName: line.supplierShortName })}
+          </div>
+          <div className={`${muted} hidden truncate max-xl:block tabular-nums ${po.kind === 'later' ? 'italic text-warning-soft-fg' : ''}`} title={`${poFull}${line.note ? ` · ${line.note}` : ''}`}>
+            {[poShort, line.note].filter(Boolean).join(' · ')}
           </div>
         </td>
-        <td className={`${COL2} xl:z-[1] border-t border-line px-3 py-2 align-top`}>
-          <div className="truncate" title={line.supplierName}>
-            {line.supplierCode}
-            {line.supplierShortName && <span className="font-normal text-fg-muted"> · {line.supplierShortName}</span>}
+        <td className={`${COL2} xl:z-[1] border-t border-line px-2 py-1.5 align-top`}>
+          {/* AC-DEL-03.18: tên NCC ngắn (Q-130), PO bỏ tiền tố nhà máy đã có ở chip cột trái; số đầy đủ ở title. */}
+          <div className="truncate text-xs font-semibold text-primary" title={supplierTitle}>
+            <SupplierLabel name={line.supplierName || line.supplierCode} shortName={line.supplierShortName} />
           </div>
-          <div className={`${muted} truncate`} title={line.poNumber ? g.po(line.poNumber) : undefined}>
-            {line.poNumber ? g.po(line.poNumber) : g.noPo}
-          </div>
+          {po.kind === 'po' ? (
+            <div className="truncate text-xs font-medium tabular-nums" title={poFull}>
+              {po.text}
+            </div>
+          ) : (
+            <div className="mt-0.5 w-fit max-w-full truncate rounded-chip bg-warning-soft px-1 text-[11px] font-medium italic text-warning-soft-fg">{g.poLater}</div>
+          )}
           {line.note && (
             <div className={`${muted} truncate`} title={line.note}>
               {line.note}
@@ -978,35 +994,35 @@ function PlanRows({
             </td>
           );
         })}
-        <td className="border-t border-line px-2 py-2 text-right align-top font-semibold">{tons(plannedTotal)}</td>
+        <td className="border-t border-line px-2 py-1.5 text-right align-top font-semibold">{tons(plannedTotal)}</td>
         {editable && (
-          <td className={`${ACT} border-t border-line py-2 align-top`}>
+          <td className={`${ACT} border-t border-line py-1 align-top`}>
             <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={() => onRemove((rows) => rows.filter((r) => r.key !== line.key))}>
               {g.remove}
             </Button>
           </td>
         )}
       </tr>
-      <tr className={`${muted} ${highlighted ? 'bg-highlight/20' : ''}`}>
-        <td className={`${COL1} ${mark} ${draftEdge} px-3 pb-1`}>{g.received}</td>
+      <tr className={`${sub} ${highlighted ? 'bg-highlight/20' : ''}`}>
+        <td className={`${COL1} ${mark} ${draftEdge} px-3`}>{g.received}</td>
         <td className={`${COL2} xl:z-[1]`} />
         {line.received.map((v, d) => (
-          <td key={d} className={`px-2 pb-1 text-right ${todayCol(d)}`}>
+          <td key={d} className={`px-2 text-right ${todayCol(d)}`}>
             {v === 0 ? '' : tons(v)}
           </td>
         ))}
-        <td className="px-2 pb-1 text-right">{tons(receivedTotal)}</td>
+        <td className="px-2 text-right">{tons(receivedTotal)}</td>
         {editable && <td className={ACT} />}
       </tr>
-      <tr className={`${muted} ${highlighted ? 'bg-highlight/20' : ''}`}>
-        <td className={`${COL1} ${mark} ${draftEdge} px-3 pb-2`}>{g.short}</td>
+      <tr className={`${sub} ${highlighted ? 'bg-highlight/20' : ''}`}>
+        <td className={`${COL1} ${mark} ${draftEdge} px-3 pb-1.5`}>{g.short}</td>
         <td className={`${COL2} xl:z-[1]`} />
         {line.cells.map((_, d) => (
-          <td key={d} className={`px-2 pb-2 text-right ${todayCol(d)} ${shortOk && line.short![d] < 0 ? 'text-warning' : ''}`}>
+          <td key={d} className={`px-2 pb-1.5 text-right ${todayCol(d)} ${shortOk && line.short![d] < 0 ? 'text-warning' : ''}`}>
             {shortOk && line.short![d] !== 0 ? tons(line.short![d]) : ''}
           </td>
         ))}
-        <td className="px-2 pb-2 text-right">{shortOk ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
+        <td className="px-2 pb-1.5 text-right">{shortOk ? tons(line.short!.reduce((s, v) => s + v, 0)) : '—'}</td>
         {editable && <td className={ACT} />}
       </tr>
     </>
