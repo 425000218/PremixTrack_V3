@@ -133,6 +133,7 @@ interface ModelModule {
   snapshotRows(trips: Trip[]): number;
   cleanNote(s: string): string;
   NOTE_MAX: number;
+  snapshotLayout(model: { suppliers: { code: string; name: string }[] }): { supplierBlocks: boolean; tripCount: boolean };
 }
 interface ZipTime {
   year: number;
@@ -384,7 +385,7 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
     expect(m.days.map((d) => d.trips)).toEqual([1, 0, 2, 0, 0, 0, 0]);
     expect(m.days.map((d) => d.isToday)).toEqual([false, false, true, false, false, false, false]); // TODAY = Thứ 4
     expect(m.totalTons).toBe(6.5);
-    expect(m.days[6].suppliers).toEqual([]); // Chủ nhật trống → "Không giao hàng"
+    expect(m.days[6].suppliers).toEqual([]); // Chủ nhật trống → cột để trống (AC-DEL-02.12)
     expect(m.factories).toEqual(['BD', 'HG']); // chú giải chip nhà máy
     expect(m.suppliers).toEqual([{ code: 'S1', name: 'NCC Một' }]);
   });
@@ -409,6 +410,25 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
     expect(m.factories).toEqual(['BD']);
     expect(m.days.flatMap((d) => d.suppliers.flatMap((b) => b.items.map((i) => i.factoryCode)))).toEqual(['BD']);
     expect(m.totalTons).toBe(1);
+  });
+
+  it('AC-DEL-02.12: ảnh một NCC (lọc NCC hoặc xuất theo NCC) không vẽ thanh khối NCC và dòng số chuyến', () => {
+    expect(snap.snapshotLayout(snap.buildSnapshotModel(of({ supplier: 'S1' }), DAYS, TODAY)!)).toEqual({ supplierBlocks: false, tripCount: false });
+    for (const g of groups.groupSnapshotTrips('supplier', saved, NO_SCOPE, cat)) expect(snap.snapshotLayout(snap.buildSnapshotModel(g.trips, DAYS, TODAY)!)).toEqual({ supplierBlocks: false, tripCount: false });
+    // Lọc nhà máy HG nhưng "Tất cả NCC": HG có S1 (Thứ 2, Thứ 4) và S2 (Thứ 3) → nhiều NCC
+    expect(snap.snapshotLayout(snap.buildSnapshotModel(of({ factory: 'HG' }), DAYS, TODAY)!)).toEqual({ supplierBlocks: true, tripCount: true });
+  });
+
+  it('AC-DEL-02.12: phạm vi "Tất cả NCC" chỉ còn một NCC (nhà máy BD chỉ có S1) cũng là ảnh một NCC', () => {
+    const m = snap.buildSnapshotModel(of({ factory: 'BD' }), DAYS, TODAY)!;
+    expect(m.suppliers.map((s) => s.code)).toEqual(['S1']);
+    expect(snap.snapshotLayout(m)).toEqual({ supplierBlocks: false, tripCount: false });
+  });
+
+  it('AC-DEL-02.12: ảnh nhiều NCC giữ thanh khối NCC và dòng số chuyến như trước', () => {
+    const m = snap.buildSnapshotModel(of({}), DAYS, TODAY)!;
+    expect(m.suppliers.map((s) => s.code)).toEqual(['S1', 'S2']);
+    expect(snap.snapshotLayout(m)).toEqual({ supplierBlocks: true, tripCount: true });
   });
 
   it('AC-DEL-02.1: khối NCC dùng tên viết tắt khi có (Q-130); ảnh nhiều NCC xếp khối theo mã', () => {
@@ -708,9 +728,20 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
     expect(dialog).toContain("import { Camera, Copy, Download } from 'lucide-react'");
     for (const icon of ['<Camera', '<Copy', '<Download']) expect(dialog).toContain(icon);
     const canvas = code('snapshotCanvas.ts');
-    for (const label of ['labels.factoryLegend', 'labels.supplierLegend', 'labels.today', 'labels.sunday', 'labels.unit', 'labels.footer', 'labels.trips(day.trips)', 'b.shortName']) expect(canvas).toContain(label);
+    for (const label of ['labels.factoryLegend', 'labels.supplierLegend', 'labels.today', 'labels.unit', 'labels.footer', 'labels.trips(day.trips)', 'b.shortName']) expect(canvas).toContain(label);
     expect(canvas).not.toMatch(/status|received|short\b|statusText/);
     expect(code('snapshotModel.ts')).not.toMatch(/\.status|\.received|\.note\b/);
+  });
+
+  it('AC-DEL-02.12: ngày không có chuyến (cả Chủ nhật) để trống: canvas không còn nhãn trống, i18n bỏ hai khóa; khối NCC và số chuyến theo snapshotLayout', () => {
+    const canvas = code('snapshotCanvas.ts');
+    expect(canvas).not.toMatch(/emptyDay|labels\.sunday|sundayInk|italic/);
+    expect(canvas).toContain('const layout = snapshotLayout(model)');
+    expect(canvas).toMatch(/if \(layout\.supplierBlocks\) \{[\s\S]*?roundRect\(ctx, x \+ 8, y, CW - 16, BLOCK_H, 6\)/);
+    expect(canvas).toMatch(/if \(layout\.tripCount\) \{[\s\S]*?labels\.trips\(day\.trips\)/);
+    const i18n = fs.readFileSync(path.join(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
+    expect(i18n).not.toMatch(/canvasEmptyDay|canvasSunday/);
+    expect(code('SnapshotDialog.tsx')).not.toMatch(/canvasEmptyDay|canvasSunday/);
   });
 
   it('AC-DEL-02.7: ảnh chỉ vẽ sau khi phông chữ đã tải (document.fonts.ready) và nền trắng', () => {
