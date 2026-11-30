@@ -10,6 +10,8 @@ import { FOCUS_RING } from './styles';
 export interface TabItem<K extends string> {
   id: K;
   label: ReactNode;
+  /** Tên đọc cho trình đọc màn hình khi nhãn có ký hiệu (ví dụ số bước); nên chứa chữ đang hiện. */
+  ariaLabel?: string;
 }
 
 export const tabDomId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
@@ -41,6 +43,7 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
             role="tab"
             id={tabDomId(idPrefix, tab.id)}
             aria-selected={selected}
+            aria-label={tab.ariaLabel}
             aria-controls={panelDomId(idPrefix, tab.id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}

@@ -1,5 +1,5 @@
-// Màn hình "Đề nghị mua" (F08, US-SUP-07, UF-08): tab Gợi ý (chọn dòng, sửa lượng, tạo) và tab Danh sách đề nghị (lọc, đổi trạng thái,
-// xuất Excel). Nút Tạo, Đổi trạng thái, Xuất Excel chỉ hiện khi có purchase-request.create / .status / .export (ADMIN chỉ xem);
+// Màn hình "Đề nghị mua" (F08, US-SUP-07, UF-08): ba tab đánh số theo quy trình (purchaseTabs.ts): ① Danh sách cần mua, ② Gợi ý (mặc định;
+// chọn dòng, sửa lượng, tạo), ③ Danh sách đề nghị (lọc, đổi trạng thái, xuất Excel). Nút Tạo, Đổi trạng thái, Xuất Excel chỉ hiện khi có purchase-request.create / .status / .export (ADMIN chỉ xem);
 // server vẫn kiểm lại từng API. Tab đang mở giữ trên URL (?tab=). Chữ qua t, số qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -11,14 +11,12 @@ import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { held, heldError, type Held } from './heldMessage';
 import { NeedListTab } from './NeedListTab';
+import { activePurchaseTab, purchaseTabParams, purchaseTabStep, visiblePurchaseTabs, type PurchaseTab } from './purchaseTabs';
 import { erpResultText } from './ErpStatusSection';
 import { exportRequests, isErpSent, type CreatedPurchaseRequest } from './purchaseRequestApi';
 import { RequestListTab } from './RequestListTab';
 import { SuggestionsTab } from './SuggestionsTab';
 import { Button } from '../ui/Button';
-
-const ALL_TABS = ['suggestions', 'list', 'needs'] as const;
-type TabKey = (typeof ALL_TABS)[number];
 
 export function PurchaseRequestsPage() {
   const { user } = useAuth();
@@ -29,16 +27,16 @@ export function PurchaseRequestsPage() {
   const canExport = can(user, 'purchase-request.export');
   const canNeedView = can(user, 'purchase-need.view');
   const canNeedEdit = can(user, 'purchase-need.edit');
-  const TABS = ALL_TABS.filter((k) => k !== 'needs' || canNeedView);
+  const tabs = visiblePurchaseTabs(canNeedView);
   const [params, setParams] = useSearchParams();
-  const tab: TabKey = TABS.some((k) => k === params.get('tab')) ? (params.get('tab') as TabKey) : 'suggestions';
+  const tab = activePurchaseTab(params.get('tab'), tabs);
   const [notice, setNotice] = useState<Held | null>(null);
   const [created, setCreated] = useState<CreatedPurchaseRequest[]>([]);
   const [exportError, setExportError] = useState<Held | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  function openTab(key: TabKey) {
-    setParams(key === 'suggestions' ? {} : { tab: key }, { replace: true });
+  function openTab(key: PurchaseTab) {
+    setParams(purchaseTabParams(key), { replace: true });
     setNotice(null);
   }
 
@@ -58,7 +56,24 @@ export function PurchaseRequestsPage() {
     <section className="flex flex-col gap-4">
       <PageHeader title={p.title} subtitle={p.subtitle} />
 
-      <Tabs label={p.tabList} idPrefix="pr" active={tab} onChange={openTab} tabs={TABS.map((k) => ({ id: k, label: p.tabs[k] }))} />
+      <Tabs
+        label={p.tabList}
+        idPrefix="pr"
+        active={tab}
+        onChange={openTab}
+        tabs={tabs.map((k) => ({
+          id: k,
+          ariaLabel: p.tabStep(purchaseTabStep(k), p.tabs[k]),
+          label: (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-flex size-5 shrink-0 items-center justify-center rounded-pill border border-current text-xs font-semibold">
+                {purchaseTabStep(k)}
+              </span>
+              {p.tabs[k]}
+            </span>
+          ),
+        }))}
+      />
 
       {notice && (
         <div role="status" className={ALERT_OK}>

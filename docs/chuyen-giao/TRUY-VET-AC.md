@@ -360,6 +360,9 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-07.28 | AC-SUP-04.10, AC-SUP-14.8 | Test thật: `unit/erpPurchaseGateway.test.ts` AC-SUP-07.28 (nguồn, redirect, cỡ, mã sai dạng, phản hồi sai, timeout) | |
 | SUP-07.29 | G5, A6 | Test thật: `e2e/purchase-request.e2e.test.ts` AC-SUP-07.29 (401, 403, không gọi ERP) | |
 | SUP-07.30 | US-ALL-04 | Test tĩnh: `unit/purchaseRequestErpUi.test.ts` AC-SUP-07.30 | Ảnh VI/EN ở mô tả PR (nếu kiểm được trên localhost) |
+| SUP-07.31 | Đặc tả 5.8, 5.9; US-ALL-06 | Test thật: `unit/purchaseTabs.test.ts` AC-SUP-07.31 (thứ tự, số bước, quyền, nhãn VI/EN, aria-label) | Ảnh 1280, 375 px (dữ liệu giả) ở mô tả PR |
+| SUP-07.32 | US-ALL-06 | Test thật: `unit/purchaseTabs.test.ts` AC-SUP-07.32 (mặc định, `?tab=`, menu) | |
+| SUP-07.33 | US-ALL-06 | Test tĩnh: `unit/purchaseTabs.test.ts` AC-SUP-07.33 (wrap, 40 px) | Đo trên trình duyệt ở mô tả PR |
 | LOC-02.1 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.1 (khóa 2.000 kg trên SOH 8.170 → khả dụng 6.170, DOI giảm, mức BALANCED → WARNING qua `/position`; nhật ký old/new BR-53); `unit/blockServices.test.ts`; `db/blocks.db.test.ts` (cần chạy `test:db`) | Giao diện đã kiểm bằng Playwright 26/10/2026 (mục 3p của `docs/lich-su/tien-do-lich-su.md`) |
 | LOC-02.2 | BR-28 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.2 (EndDate = ngày chốt: hết hiệu lực tại C, còn tại C−1; cùng ngày bắt đầu được; thiếu hoặc sai ngày → 400); domain `unit/blockRules.test.ts`; `db/blocks.db.test.ts` | |
 | LOC-02.3 | BR-28a | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.3 (vượt SOH → 400 kèm 4231 kg, chưa có SOH → 400); `unit/blockServices.test.ts` (184,8 tấn − 66 − 33 → tối đa 85,8 tấn); `unit/blockSqlContract.test.ts`; `unit/blockDialogValidation.test.ts` (chữ lỗi VI/EN của hộp thoại, số kg tối đa định dạng 4,828); `db/blocks.db.test.ts` (PASS) | **Hai lệnh khóa cạnh tranh thật (hai kết nối): NOT_RUN** (G8: test ghi chỉ trong transaction) |
