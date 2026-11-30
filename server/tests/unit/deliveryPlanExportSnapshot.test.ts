@@ -134,6 +134,7 @@ interface ModelModule {
   cleanNote(s: string): string;
   NOTE_MAX: number;
   snapshotLayout(model: { suppliers: { code: string; name: string }[] }): { supplierBlocks: boolean; tripCount: boolean };
+  snapshotDaySummary(layout: { supplierBlocks: boolean; tripCount: boolean }, day: { trips: number }): { tripCount: boolean; tons: boolean };
 }
 interface ZipTime {
   year: number;
@@ -429,6 +430,30 @@ describe('US-DEL-02: ảnh lịch gửi NCC', () => {
     const m = snap.buildSnapshotModel(of({}), DAYS, TODAY)!;
     expect(m.suppliers.map((s) => s.code)).toEqual(['S1', 'S2']);
     expect(snap.snapshotLayout(m)).toEqual({ supplierBlocks: true, tripCount: true });
+  });
+
+  it('AC-DEL-02.13: ảnh nhiều NCC: ngày có chuyến ghi số chuyến + tổng tấn; ngày 0 chuyến (cả Chủ nhật) không "0 chuyến", không "0 t"', () => {
+    const m = snap.buildSnapshotModel(of({}), DAYS, TODAY)!;
+    const layout = snap.snapshotLayout(m);
+    // S1: Thứ 2 (2 t), Thứ 4 (3,5 + 1); S2: Thứ 3 (7 t) → Thứ 5 → CN trống
+    expect(m.days.map((d) => snap.snapshotDaySummary(layout, d))).toEqual([
+      { tripCount: true, tons: true },
+      { tripCount: true, tons: true },
+      { tripCount: true, tons: true },
+      { tripCount: false, tons: false },
+      { tripCount: false, tons: false },
+      { tripCount: false, tons: false },
+      { tripCount: false, tons: false },
+    ]);
+  });
+
+  it('AC-DEL-02.13: ảnh một NCC: ngày có chuyến chỉ ghi tổng tấn; ngày 0 chuyến không ghi gì (kể cả HÔM NAY trống)', () => {
+    const m = snap.buildSnapshotModel(of({ supplier: 'S1' }), DAYS, TODAY)!;
+    const layout = snap.snapshotLayout(m);
+    expect(m.days.map((d) => snap.snapshotDaySummary(layout, d).tons)).toEqual([true, false, true, false, false, false, false]);
+    expect(m.days.every((d) => !snap.snapshotDaySummary(layout, d).tripCount)).toBe(true);
+    // Ngày trống mà là HÔM NAY: vẫn không ghi tổng tấn (nhãn HÔM NAY, viền vẫn vẽ ở canvas)
+    expect(snap.snapshotDaySummary(layout, { trips: 0 })).toEqual({ tripCount: false, tons: false });
   });
 
   it('AC-DEL-02.1: khối NCC dùng tên viết tắt khi có (Q-130); ảnh nhiều NCC xếp khối theo mã', () => {
@@ -738,10 +763,19 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
     expect(canvas).not.toMatch(/emptyDay|labels\.sunday|sundayInk|italic/);
     expect(canvas).toContain('const layout = snapshotLayout(model)');
     expect(canvas).toMatch(/if \(layout\.supplierBlocks\) \{[\s\S]*?roundRect\(ctx, x \+ 8, y, CW - 16, BLOCK_H, 6\)/);
-    expect(canvas).toMatch(/if \(layout\.tripCount\) \{[\s\S]*?labels\.trips\(day\.trips\)/);
+    // Số chuyến theo layout.tripCount qua snapshotDaySummary (AC-DEL-02.13)
+    expect(canvas).toMatch(/if \(summary\.tripCount\) \{[\s\S]*?labels\.trips\(day\.trips\)/);
     const i18n = fs.readFileSync(path.join(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
     expect(i18n).not.toMatch(/canvasEmptyDay|canvasSunday/);
     expect(code('SnapshotDialog.tsx')).not.toMatch(/canvasEmptyDay|canvasSunday/);
+  });
+
+  it('AC-DEL-02.13: canvas chỉ vẽ tổng tấn ngày khi snapshotDaySummary cho phép; tổng tuần ở đầu ảnh giữ nguyên', () => {
+    const canvas = code('snapshotCanvas.ts');
+    expect(canvas).toContain('const summary = snapshotDaySummary(layout, day)');
+    expect(canvas).toMatch(/if \(summary\.tons\) \{[\s\S]*?labels\.tons\(day\.tons\)/);
+    expect(canvas.match(/labels\.tons\(day\.tons\)/g)).toHaveLength(1); // không còn chỗ nào vẽ tổng tấn ngày ngoài nhánh trên
+    expect(canvas).toContain('labels.total');
   });
 
   it('AC-DEL-02.7: ảnh chỉ vẽ sau khi phông chữ đã tải (document.fonts.ready) và nền trắng', () => {

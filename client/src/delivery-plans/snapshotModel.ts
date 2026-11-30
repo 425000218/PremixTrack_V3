@@ -109,6 +109,15 @@ export function snapshotLayout(model: Pick<SnapshotModel, 'suppliers'>): Snapsho
   return { supplierBlocks: many, tripCount: many };
 }
 
+/**
+ * Tiêu đề một ngày vẽ gì dưới thứ/ngày (AC-DEL-02.13, chủ dự án 30/11/2026): ngày không có chuyến để trống hẳn, không "0 t" và không "0 chuyến" ở mọi kiểu ảnh;
+ * ngày có chuyến luôn có tổng tấn, có số chuyến khi ảnh nhiều NCC (`snapshotLayout`).
+ */
+export function snapshotDaySummary(layout: SnapshotLayout, day: Pick<SnapshotDay, 'trips'>): { tripCount: boolean; tons: boolean } {
+  const has = day.trips > 0;
+  return { tripCount: has && layout.tripCount, tons: has };
+}
+
 /** Ghi chú người chụp: bỏ khoảng trắng hai đầu, tối đa 200 ký tự (AC-DEL-02.3). */
 export const NOTE_MAX = 200;
 export const cleanNote = (s: string) => s.trim().slice(0, NOTE_MAX);
