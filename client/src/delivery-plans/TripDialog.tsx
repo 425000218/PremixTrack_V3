@@ -20,7 +20,7 @@ export function TripDialog({ trip, days, canEdit, onMove, onClose }: { trip: Tri
     [d.supplier, `${trip.supplierCode} · ${trip.supplierName}${trip.supplierShortName ? ` (${trip.supplierShortName})` : ''}`],
     [d.factory, trip.factoryCode],
     [d.material, `${trip.materialCode} · ${trip.materialName}`],
-    [d.po, trip.poNumber ?? c.noPo],
+    [d.po, trip.poNumber ?? c.poLater],
     [d.day, `${weekdays[trip.day]} ${dm(days[trip.day] ?? '')}`],
     [d.planned, tons(trip.tons)],
     [d.received, tons(trip.received)],
