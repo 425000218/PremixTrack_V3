@@ -87,6 +87,7 @@ describe('AC-POS-01.70: summarizePositions, đáp án tính tay', () => {
       // DOI chỉ trên dòng có tiêu hao/ngày: (900 + 300) ÷ (20 + 10) = 40; 25/11 + 40 ngày = 04/01/2027. 50 kg của dòng NO_DEMAND không cộng vào.
       doi: 40, stockoutDate: '2027-01-04',
       coverDoi: 48.3, // (1200 + 50 + 200) ÷ 30 = 48,33
+      coverStockoutDate: '2027-01-12', // AC-POS-01.75: 25/11 + 48 ngày (phần nguyên của 48,33) = 12/01/2027
       earliestOrderByDate: '2026-11-28', earliestNeedByDate: '2026-12-05',
     });
   });
@@ -100,7 +101,7 @@ describe('AC-POS-01.70: summarizePositions, đáp án tính tay', () => {
   });
 
   it('không dòng nào (lọc ra rỗng) → tổng 0, tỷ lệ, DOI, mốc rỗng; nhịp vẫn có', () => {
-    expect(summarizePositions([], '2026-11-25')).toMatchObject({ rowCount: 0, sohKg: 0, usagePct: null, pacePct: 83.3, usagePaceStatus: null, doi: null, stockoutDate: null, coverDoi: null, earliestOrderByDate: null });
+    expect(summarizePositions([], '2026-11-25')).toMatchObject({ rowCount: 0, sohKg: 0, usagePct: null, pacePct: 83.3, usagePaceStatus: null, doi: null, stockoutDate: null, coverDoi: null, coverStockoutDate: null, earliestOrderByDate: null });
   });
 });
 

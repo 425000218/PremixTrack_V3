@@ -25,6 +25,7 @@ const COLUMNS = {
   doi: { source: 'number', vi: 'DOI (ngày)', en: 'DOI (days)' },
   stockoutDate: { source: 'date', vi: 'Ngày hết hàng', en: 'Stockout date' },
   coverDoi: { source: 'number', vi: 'Ngày được bảo vệ', en: 'Days covered' },
+  coverStockoutDate: { source: 'date', vi: 'Hết hàng (tính cả PO)', en: 'Stockout incl. PO' },
   needByDate: { source: 'date', vi: 'Cần hàng về trước', en: 'Needed by' },
   orderByDate: { source: 'date', vi: 'Đặt muộn nhất', en: 'Order by' },
   sohKg: { source: 'number', vi: 'SOH (kg)', en: 'SOH (kg)' },
@@ -52,6 +53,7 @@ export const DEFAULT_EXPORT_COLUMNS: readonly ExportColumnKey[] = [
   'doi',
   'stockoutDate',
   'coverDoi',
+  'coverStockoutDate',
   'needByDate',
   'orderByDate',
   'sohKg',
@@ -117,6 +119,7 @@ export interface ExportableRow {
   doi: number | null;
   stockoutDate: string | null;
   coverDoi: number | null;
+  coverStockoutDate: string | null;
   needByDate: string | null;
   orderByDate: string | null;
   sohKg: number;

@@ -172,6 +172,30 @@ export function OrderByCell({ orderBy, needBy, missingTitle }: { orderBy: string
   return <TwoLine main={<strong className="font-semibold">{orderBy}</strong>} sub={needBy} title={missingTitle} />;
 }
 
+/**
+ * Ô "Ngày được bảo vệ" + dòng phụ "Hết hàng (tính cả PO)" (AC-POS-01.75), cùng dáng dòng phụ ngày hết hàng của cột DOI.
+ * Cả hai số do server trả (`coverDoi`, `coverStockoutDate`); không tự cộng ngày (G3). Trống thì "—" như DOI.
+ */
+export function CoverCell({ coverDays, coverStockoutDate }: { coverDays: number | null; coverStockoutDate: string | null }) {
+  const { t, doi, date } = useDisplay();
+  const shown = date(coverStockoutDate);
+  return <TwoLine main={doi(coverDays)} sub={shown} title={coverStockoutDate === null ? undefined : t.position.page.col.coverStockoutLabel(shown)} />;
+}
+
+/**
+ * Ô "Giao 7 ngày" (AC-POS-01.76): số khác 0 chữ xanh lá (token `success`, đúng cả sáng và tối) để nhận ra đây là lịch giao chỉ để xem,
+ * không cộng vào DOI hay số ngày được bảo vệ (BR-16a). Không chỉ dựa vào màu: tiêu đề cột ghi "chỉ xem" và ô có `title` nêu ý nghĩa.
+ */
+export function Delivery7dCell({ deliveryKg }: { deliveryKg: number }) {
+  const { t, kg } = useDisplay();
+  if (deliveryKg === 0) return <>{kg(deliveryKg)}</>;
+  return (
+    <span data-testid="delivery7d-planned" title={t.position.page.col.delivery7dHint} className="font-medium text-success">
+      {kg(deliveryKg)}
+    </span>
+  );
+}
+
 /** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới (1 dòng, cắt bằng …, đủ tên ở title) nên ô cao đúng 2 dòng chữ (AC-POS-01.7, AC-POS-01.10, AC-POS-01.11). */
 export const MATERIAL_CELL_WIDTH = 248;
 export function MaterialCell({ code, name, factory, factoryLabel }: { code: ReactNode; name: string; factory: string; factoryLabel: string }) {

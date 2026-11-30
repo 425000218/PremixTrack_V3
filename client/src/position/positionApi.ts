@@ -78,6 +78,8 @@ export interface PositionRow {
   poPendingKg: number;
   receivedAfterKg: number;
   coverDoi: number | null;
+  /** AC-POS-01.75: ngày chốt + phần nguyên số ngày được bảo vệ, server tính (G3). */
+  coverStockoutDate: string | null;
   poLateAge: PoAge | null;
   dataWarnings: PositionFlag[];
   usageDeviation: UsageDeviation | null;
@@ -151,6 +153,8 @@ export interface PositionSummary {
   doi: number | null;
   stockoutDate: string | null;
   coverDoi: number | null;
+  /** AC-POS-01.75: ngày chốt + phần nguyên số ngày được bảo vệ, server tính (G3). */
+  coverStockoutDate: string | null;
   earliestOrderByDate: string | null;
   earliestNeedByDate: string | null;
 }
@@ -224,6 +228,8 @@ const EXPORT_KEYS_OF_COLUMN: Record<string, string[]> = {
   orderByDate: ['orderByDate', 'needByDate'],
   // AC-POS-01.45: cột gộp xuất từng trường riêng mà file Excel có (server chưa xuất actualDailyKg, stdDailyKg, activeDays: không thêm ở bước này).
   doi: ['doi', 'stockoutDate'],
+  // AC-POS-01.75: cột "Ngày được bảo vệ" có dòng phụ "Hết hàng (tính cả PO)", file Excel ghi hai cột.
+  coverDoi: ['coverDoi', 'coverStockoutDate'],
   level: ['level', 'dataWarnings'],
 };
 
@@ -234,7 +240,7 @@ export function exportColumnsOf(visibleKeys: readonly string[]): string[] {
   return out;
 }
 const EXPORT_COLUMN_KEYS = new Set([
-  'factoryCode', 'materialCode', 'materialName', 'level', 'doi', 'stockoutDate', 'coverDoi', 'needByDate', 'orderByDate', 'sohKg', 'blockedKg', 'availableKg',
+  'factoryCode', 'materialCode', 'materialName', 'level', 'doi', 'stockoutDate', 'coverDoi', 'coverStockoutDate', 'needByDate', 'orderByDate', 'sohKg', 'blockedKg', 'availableKg',
   'dailyKg', 'inTransitKg', 'poPendingKg', 'usageProgressPct', 'delivery7dKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings',
 ]);
 

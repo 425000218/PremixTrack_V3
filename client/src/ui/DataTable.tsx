@@ -42,6 +42,8 @@ export interface Column<T> extends ColumnSpec {
   label: string;
   /** Dòng thứ hai của tiêu đề (AC-POS-01.49); có thì tiêu đề hai dòng, ngắt sau `label` (không `nowrap` cả cụm). Bộ chọn cột ghi `label label2`. */
   label2?: string;
+  /** Chú thích của cột, hiện làm `title` của ô tiêu đề (AC-POS-01.76). Không thay chữ thấy được: ý nghĩa chính vẫn phải nằm ở `label` / `label2`. */
+  headTitle?: string;
   /** Có thì bấm tiêu đề để sắp xếp theo tên cột này (API kiểm danh sách cột cho phép). */
   sortKey?: string;
   /** Cột gộp nhiều thông tin (vd. Mã NL + Tên NL + Nhà máy): thêm các nút sắp xếp theo khóa khác, đặt cạnh tiêu đề. */
@@ -225,6 +227,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     scope="col"
                     style={hasSummary ? { ...pin.style, top: sumRowH } : pin.style}
                     className={`px-3 py-2 font-semibold ${pin.cls} ${c.headClassName ?? ''}`}
+                    title={c.headTitle}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {c.sortKey ? (

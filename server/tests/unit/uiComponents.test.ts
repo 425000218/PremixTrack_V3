@@ -1003,8 +1003,8 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const pos = read('position/PositionPage.tsx');
     // Ngưỡng % vẫn tắt mặc định; Lịch giao 7N nay thuộc bộ Gọn (AC-POS-01.47) nên hiện mặc định.
     expect(pos).toMatch(/key: 'forecastMonthKg',[\s\S]{0,400}altSorts: \[\{ sortKey: 'usageProgressPct'/);
-    expect(pos).toMatch(/key: 'delivery7dKg', label: [^\n]*sortKey: 'delivery7dKg'/);
-    expect(pos).not.toMatch(/key: 'delivery7dKg'[^\n]*defaultHidden/);
+    expect(pos).toMatch(/key: 'delivery7dKg',[\s\S]{0,200}sortKey: 'delivery7dKg'/); // AC-POS-01.76: khai báo cột nhiều dòng
+    expect(pos).not.toMatch(/key: 'delivery7dKg',[^}]*defaultHidden/);
     expect(pos).toContain('r.usageProgressPct === null ? t.position.dash');
     const msg = read('i18n/messages/position.ts');
     for (const label of ["progress: 'Ngưỡng %'", "delivery7d: 'Lịch giao 7N (kg)'", "progress: 'Usage %'", "delivery7d: '7-day deliveries (kg)'"]) expect(msg).toContain(label);

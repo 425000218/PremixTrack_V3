@@ -154,6 +154,7 @@ export class PositionRowView {
   @ApiProperty() poPendingKg: number;
   @ApiProperty() receivedAfterKg: number;
   @ApiProperty({ type: Number, nullable: true, description: 'BR-16a: chỉ hiển thị' }) coverDoi: number | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Hết hàng tính cả PO = ngày chốt + phần nguyên số ngày được bảo vệ (AC-POS-01.75); chỉ hiển thị' }) coverStockoutDate: string | null;
   @ApiProperty({ type: PoAgeView, nullable: true, description: 'BR-19c: tuổi dòng PO trễ hạn nhận cũ nhất' }) poLateAge: PoAgeView | null;
   @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
   @ApiProperty({ type: UsageDeviationView, nullable: true, description: 'BR-51: có khi cặp mang cờ USAGE_DEVIATION' }) usageDeviation: UsageDeviationView | null;
@@ -278,6 +279,7 @@ export class PositionSummaryView {
   @ApiProperty({ type: Number, nullable: true, description: 'DOI gộp = Σ khả dụng ÷ Σ tiêu hao/ngày (dòng có tiêu hao/ngày > 0)' }) doi: number | null;
   @ApiProperty({ type: String, nullable: true, description: 'Ngày chốt + phần nguyên DOI gộp' }) stockoutDate: string | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Ngày được bảo vệ gộp = (Σ khả dụng + Σ đi đường + Σ PO) ÷ Σ tiêu hao/ngày' }) coverDoi: number | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Ngày chốt + phần nguyên số ngày được bảo vệ gộp (AC-POS-01.75)' }) coverStockoutDate: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Đặt muộn nhất sớm nhất trong các dòng' }) earliestOrderByDate: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Hàng về trước sớm nhất trong các dòng' }) earliestNeedByDate: string | null;
 }

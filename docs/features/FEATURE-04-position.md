@@ -42,7 +42,7 @@ Mọi vai trò xem; FACTORY chỉ nhà máy được gán.
 | level, thresholds | BR-10, BR-11, BR-12 (qua `resolveThresholds` của FEATURE-02) |
 | inTransitKg | BR-20 |
 | poPendingKg | Tổng `RemainingQtyKg` của PO Pending **đúng bản ngày chốt C** (chủ dự án chốt 09/10/2026), không phân biệt `DocType` (BR-19b, TASK-024); chưa nạp PO Pending của C → 0 và cờ `MISSING_PO_PENDING`; có dòng trễ hạn → cờ `PO_OVERDUE` (BR-19c) |
-| receivedAfterKg, coverDoi | Phiếu nhận có ngày nhận sau C: chỉ hiển thị (BR-16). `coverDoi` = (tồn khả dụng + đi đường + PO + PAG) ÷ tiêu hao/ngày, chỉ hiển thị (BR-16a) |
+| receivedAfterKg, coverDoi | Phiếu nhận có ngày nhận sau C: chỉ hiển thị (BR-16). `coverDoi` = (tồn khả dụng + đi đường + PO + PAG) ÷ tiêu hao/ngày, chỉ hiển thị (BR-16a). `coverStockoutDate` = C + phần nguyên `coverDoi` chưa làm tròn, cùng quy tắc `stockoutDate` (AC-POS-01.75) |
 | dataWarnings | Danh sách cờ: thiếu SOH, thiếu dự báo, chặn lớn hơn tồn |
 
 Thứ tự xếp mức: NO_DEMAND → (tồn 0 có nhu cầu → CRITICAL) → CRITICAL → WARNING → OVERSTOCK → BALANCED. Mức tính theo `availableKg` tại C, không theo `coverDoi` `PROPOSED`.

@@ -149,6 +149,11 @@ export interface PositionResult {
   receivedAfterKg: number;
   /** Số ngày được bảo vệ = (khả dụng + đi đường + PO) ÷ tiêu hao/ngày, 1 chữ số; null khi NO_DEMAND. Chỉ hiển thị (BR-16a). */
   coverDoi: number | null;
+  /**
+   * Hết hàng tính cả PO (AC-POS-01.75) = C + phần nguyên của số ngày được bảo vệ chưa làm tròn, cùng quy tắc với `stockoutDate`; null khi NO_DEMAND
+   * hoặc quá 100 năm. Chỉ hiển thị (BR-16a): không xếp mức, không đổi cờ REORDER_NEEDED (BR-50).
+   */
+  coverStockoutDate: string | null;
   /** Tuổi của dòng PO trễ hạn nhận cũ nhất (BR-19c); null khi cặp không có dòng trễ. Đi cùng cờ PO_LATE_RECEIPT. */
   poLateAge: PoAge | null;
   dataWarnings: DataWarning[];
@@ -182,6 +187,14 @@ export const round = (value: number, digits: number) => {
 
 /** Phần nguyên theo cùng quy ước 12 chữ số có nghĩa: 1250 ÷ (5000/28) = 6,999999999999999 → 7 (TASK-031, khớp dự phóng). */
 const wholeDays = (value: number) => Math.floor(Number(value.toPrecision(12)));
+
+/**
+ * Ngày cạn của một số ngày tồn tính từ ngày chốt C: C + phần nguyên của số ngày chưa làm tròn; null khi không có số ngày (NO_DEMAND) hoặc quá
+ * 100 năm. Một quy tắc cho cả "Ngày hết hàng" (từ DOI) và "Hết hàng tính cả PO" (từ số ngày được bảo vệ, AC-POS-01.75), ở dòng và hàng tổng.
+ */
+export function daysToDate(snapshotDate: string, days: number | null): string | null {
+  return days === null || days > MAX_STOCKOUT_DAYS ? null : addDays(snapshotDate, wholeDays(days));
+}
 
 export function calculatePosition(input: PositionInput): PositionResult {
   const { config, usage, supply } = input;
@@ -266,13 +279,14 @@ export function calculatePosition(input: PositionInput): PositionResult {
     doi: doi === null ? null : round(doi, 1),
     doiExact: doi,
     // Ngày hết hàng = C + phần nguyên của DOI (tạm); DOI quá 100 năm thì không ghi ngày.
-    stockoutDate: doi === null || doi > MAX_STOCKOUT_DAYS ? null : addDays(input.snapshotDate, wholeDays(doi)),
+    stockoutDate: daysToDate(input.snapshotDate, doi),
     level,
     thresholds,
     inTransitKg: supply.inTransitKg,
     poPendingKg,
     receivedAfterKg: supply.receivedAfterKg,
     coverDoi: coverDoi === null ? null : round(coverDoi, 1),
+    coverStockoutDate: daysToDate(input.snapshotDate, coverDoi),
     poLateAge,
     dataWarnings: warnings,
   };

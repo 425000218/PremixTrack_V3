@@ -28,7 +28,7 @@ import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
 import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
 import { snapshotMonths, levelStripeClass } from './positionColumns';
-import { DailyCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, useDisplay } from './positionUi';
+import { CoverCell, DailyCell, Delivery7dCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -352,9 +352,28 @@ export function PositionPage() {
     },
     // Thứ tự đi đường → giao 7 ngày → PO chưa giao → ngày được bảo vệ → đặt muộn nhất: theo trình tự kiểm hàng bù (AC-POS-01.53).
     { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => kg(r.inTransitKg), summary: sumKg((s) => s.inTransitKg), className: right },
-    { key: 'delivery7dKg', label: h.delivery7d.h1, label2: h.delivery7d.h2, sortKey: 'delivery7dKg', render: (r) => kg(r.delivery7dKg), summary: sumKg((s) => s.delivery7dKg), className: right },
+    // AC-POS-01.76: số khác 0 chữ xanh lá + tooltip; tiêu đề ghi "chỉ xem" và có title (không cộng vào DOI hay ngày được bảo vệ, BR-16a).
+    {
+      key: 'delivery7dKg',
+      label: h.delivery7d.h1,
+      label2: h.delivery7d.h2,
+      headTitle: p.col.delivery7dHint,
+      sortKey: 'delivery7dKg',
+      render: (r) => <Delivery7dCell deliveryKg={r.delivery7dKg} />,
+      summary: S ? <Delivery7dCell deliveryKg={S.delivery7dKg} /> : t.position.dash,
+      className: right,
+    },
     { key: 'poPendingKg', label: h.poPending.h1, label2: h.poPending.h2, sortKey: 'poPendingKg', render: (r) => kg(r.poPendingKg), summary: sumKg((s) => s.poPendingKg), className: right },
-    { key: 'coverDoi', label: h.cover.h1, label2: h.cover.h2, sortKey: 'coverDoi', render: (r) => doi(r.coverDoi), summary: S ? doi(S.coverDoi) : t.position.dash, className: right },
+    // AC-POS-01.75: dòng phụ "Hết hàng (tính cả PO)" do server tính; hàng tổng cùng kiểu cột DOI.
+    {
+      key: 'coverDoi',
+      label: h.cover.h1,
+      label2: h.cover.h2,
+      sortKey: 'coverDoi',
+      render: (r) => <CoverCell coverDays={r.coverDoi} coverStockoutDate={r.coverStockoutDate} />,
+      summary: S ? <OrderByCell orderBy={doi(S.coverDoi)} needBy={date(S.coverStockoutDate)} /> : t.position.dash,
+      className: right,
+    },
     {
       key: 'orderByDate',
       label: h.orderBy.h1,
