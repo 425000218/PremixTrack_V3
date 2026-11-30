@@ -99,15 +99,15 @@ describe('AC-POS-01.75, AC-POS-01.76: giao diện bảng Vị thế', () => {
     expect(msg).toContain("cover: { h1: 'Days covered', h2: 'Stockout incl. PO' }");
   });
 
-  it('AC-POS-01.76: Giao 7 ngày khác 0 chữ token success (có cả sáng và tối), có title; tiêu đề ghi "chỉ xem" và có title', () => {
+  it('AC-POS-01.76: Giao 7 ngày khác 0 là chip token info (có cả sáng và tối), có title; tiêu đề ghi "chỉ xem" và có title', () => {
     const ui = read('position/positionUi.tsx');
     const cell = ui.slice(ui.indexOf('export function Delivery7dCell'));
-    expect(cell).toContain("className={zeroTone('delivery7d', deliveryKg)}"); // xanh lá khi khác 0 (AC-POS-01.77 chọn lớp)
+    expect(cell).toContain("className={zeroTone('delivery7d', deliveryKg)}"); // chip xanh dương khi khác 0 (lớp chọn ở zeroTone)
     expect(cell).toContain('title={t.position.page.col.delivery7dHint}');
-    expect(read('position/zeroTone.ts')).toContain("DELIVERY_PLANNED = 'font-medium text-success'");
+    expect(read('position/zeroTone.ts')).toMatch(/DELIVERY_PLANNED =\s+'[^']*bg-info-soft[^']*text-info-soft-fg'/);
     expect(cell, 'không mã màu mới').not.toMatch(/#[0-9a-f]{3,6}|text-(green|emerald)-/i);
     const brand = read('theme/brand.css');
-    expect(brand.match(/--success: #/g)?.length, 'token success có ở chế độ sáng và tối').toBeGreaterThanOrEqual(2);
+    expect(brand.match(/--info-soft-fg: #/g)?.length, 'token info có ở chế độ sáng và tối').toBeGreaterThanOrEqual(2);
     const page = read('position/PositionPage.tsx');
     expect(page).toMatch(/key: 'delivery7dKg',[\s\S]{0,120}headTitle: p\.col\.delivery7dHint/);
     expect(page).toContain('summary: S ? <Delivery7dCell deliveryKg={S.delivery7dKg} />');

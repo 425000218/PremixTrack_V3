@@ -185,7 +185,7 @@ export function CoverCell({ coverDays, coverStockoutDate }: { coverDays: number 
 }
 
 /**
- * Ô "Giao 7 ngày" (AC-POS-01.76): số khác 0 chữ xanh lá (token `success`, đúng cả sáng và tối) để nhận ra đây là lịch giao chỉ để xem,
+ * Ô "Giao 7 ngày" (AC-POS-01.76): số khác 0 là chip xanh dương (token `info-soft`, đúng cả sáng và tối; sửa 30/11/2026 từ chữ xanh lá) để nhận ra đây là lịch giao chỉ để xem,
  * không cộng vào DOI hay số ngày được bảo vệ (BR-16a). Không chỉ dựa vào màu: tiêu đề cột ghi "chỉ xem" và ô có `title` nêu ý nghĩa.
  */
 export function Delivery7dCell({ deliveryKg }: { deliveryKg: number }) {

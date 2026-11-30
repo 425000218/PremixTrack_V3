@@ -16,9 +16,13 @@ describe('AC-POS-01.77: số 0 mờ, SOH = 0 đỏ đậm', () => {
     expect(z.zeroTone('supply', 3000)).toBe('');
   });
 
-  it('AC-POS-01.77.2: Giao 7 ngày đúng 0 → mờ; khác 0 → xanh lá (AC-POS-01.76)', () => {
+  it('AC-POS-01.77.2, AC-POS-01.76: Giao 7 ngày đúng 0 → mờ; khác 0 → chip xanh dương', () => {
     expect(z.zeroTone('delivery7d', 0)).toBe(z.MUTED_ZERO);
-    expect(z.zeroTone('delivery7d', 1500)).toBe('font-medium text-success');
+    expect(z.zeroTone('delivery7d', 1500)).toBe(z.DELIVERY_PLANNED);
+    // AC-POS-01.76 (sửa 30/11/2026): chip xanh dương info, chữ đậm số đều; không primary (lẫn link mã NL), success, warning, danger.
+    expect(z.DELIVERY_PLANNED).toContain('rounded-chip border border-info/40 bg-info-soft');
+    expect(z.DELIVERY_PLANNED).toContain('font-semibold tabular-nums text-info-soft-fg');
+    expect(z.DELIVERY_PLANNED).not.toMatch(/primary|success|warning|danger/);
   });
 
   it('AC-POS-01.77.3: SOH = 0 → đỏ đậm token danger; SOH khác 0 giữ nguyên', () => {
@@ -46,7 +50,7 @@ describe('AC-POS-01.77: số 0 mờ, SOH = 0 đỏ đậm', () => {
     const src = read('position/zeroTone.ts');
     expect(src).not.toMatch(/#[0-9a-f]{3,6}|text-(gray|red|green|emerald|slate)-/i);
     const brand = read('theme/brand.css');
-    for (const token of ['--danger: #', '--success: #']) expect(brand.split(token).length - 1, token).toBeGreaterThanOrEqual(2);
+    for (const token of ['--danger: #', '--info-soft: ', '--info-soft-fg: #']) expect(brand.split(token).length - 1, token).toBeGreaterThanOrEqual(2);
     expect(brand).toContain('--fg-muted:');
   });
 });
