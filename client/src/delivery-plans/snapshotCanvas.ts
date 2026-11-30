@@ -1,10 +1,12 @@
 // Vẽ ảnh "Chụp lịch" bằng canvas (US-DEL-02, theo snapshotCanvas.ts của bản FE, TASK-050): đầu trang (tiêu đề, dòng phạm vi, tuần, đơn vị tấn), chú giải
-// chip nhà máy và NCC có trong ảnh, lịch tuần 7 cột (số chuyến + tổng tấn mỗi ngày, nhãn HÔM NAY, Chủ nhật "Không giao hàng"), trong ngày là các KHỐI NCC,
-// trong khối là thẻ chuyến (chip nhà máy, mã + tên NL, tấn, PO); ghi chú người chụp và chân ảnh ở dưới.
+// chip nhà máy và NCC có trong ảnh, lịch tuần 7 cột (số chuyến + tổng tấn mỗi ngày, nhãn HÔM NAY), trong ngày là các KHỐI NCC, trong khối là thẻ chuyến
+// (chip nhà máy, mã + tên NL, tấn, PO); ghi chú người chụp và chân ảnh ở dưới.
+// Gọn (AC-DEL-02.12, 30/11/2026): ngày không có chuyến (cả Chủ nhật) để trống, không ghi chữ; ảnh chỉ MỘT NCC (`snapshotLayout`) bỏ khối NCC và dòng số chuyến
+// vì NCC đã ghi ở đầu ảnh, thẻ chuyến đặt thẳng dưới tiêu đề ngày.
 // Khác FE (AC-DEL-02.3): KHÔNG vẽ vạch/chữ trạng thái từng chuyến (Đủ, Một phần, Trễ suy ra từ số đã nhận) và chỉ một màu chip nhà máy (bản 3 chưa có bảng
 // màu nhà máy). Luôn NỀN TRẮNG, màu cố định đọc từ --snapshot-* (brand.css). Chỉ nhận SnapshotModel nên không có tồn kho, mức, đã nhận/còn thiếu, ghi chú dòng.
 // Không đọc đồng hồ: thời điểm chụp nằm trong `labels.footer` do nơi gọi truyền vào. Phải gọi `waitForSnapshotFonts` TRƯỚC khi vẽ (AC-DEL-02.7).
-import type { SnapshotModel } from './snapshotModel';
+import { snapshotLayout, type SnapshotModel } from './snapshotModel';
 
 export interface SnapshotLabels {
   title: string;
@@ -18,9 +20,6 @@ export interface SnapshotLabels {
   total: string;
   factoryLegend: string;
   supplierLegend: string;
-  emptyDay: string;
-  /** Nhãn cột Chủ nhật khi không có chuyến ("Không giao hàng"). */
-  sunday: string;
   noPo: string;
   today: string;
   trips: (n: number) => string;
@@ -47,7 +46,6 @@ function readColors() {
     col: v('--snapshot-col'),
     sunday: v('--snapshot-sunday'),
     sundayLine: v('--snapshot-sunday-line'),
-    sundayInk: v('--snapshot-sunday-ink'),
   };
 }
 // Ký tự tiếng Việt viết bằng mã escape để font tập `vietnamese` được tải trước khi vẽ
@@ -165,6 +163,8 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
   const W = SNAPSHOT_WIDTH;
   const C = readColors();
   const innerW = CW - 16 - 24; // chữ trong thẻ
+  const layout = snapshotLayout(model);
+  const blockH = layout.supplierBlocks ? BLOCK_H + 4 : 0; // thanh khối NCC + khoảng cách; ảnh một NCC không vẽ
 
   // Đo trước để biết chiều cao: tên nguyên liệu ngắt tối đa 2 dòng
   probe.font = `500 12px ${FONT}`;
@@ -182,7 +182,7 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
   probe.font = `500 14px ${FONT}`;
   const noteLines = note.trim() ? wrapText(probe, note.trim(), W - PAD * 2, 3) : [];
   const noteH = noteLines.length ? noteLines.length * NOTE_LINE_H + 12 : 0;
-  const colH = Math.max(150, ...cols.map((c) => 70 + c.blocks.reduce((h, k) => h + BLOCK_H + 4 + k.cards.reduce((a, card) => a + card.h + 6, 0) + 4, 0) + 8));
+  const colH = Math.max(150, ...cols.map((c) => 70 + c.blocks.reduce((h, k) => h + blockH + k.cards.reduce((a, card) => a + card.h + 6, 0) + 4, 0) + 8));
   const legendH = legend.lines * LEGEND_LINE_H + 14;
   const top = HEADER_H + legendH;
   const H = top + colH + 18 + noteH + 40;
@@ -255,38 +255,36 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
     ctx.font = `700 20px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.fillText(labels.ddmm(day.iso), x + CW - 12, top + 26);
-    ctx.fillStyle = C.muted;
-    ctx.font = `400 12px ${FONT}`;
     ctx.textAlign = 'left';
-    ctx.fillText(labels.trips(day.trips), x + 12, top + 50);
+    if (layout.tripCount) {
+      ctx.fillStyle = C.muted;
+      ctx.font = `400 12px ${FONT}`;
+      ctx.fillText(labels.trips(day.trips), x + 12, top + 50);
+    }
     ctx.fillStyle = C.ink;
     ctx.font = `700 13px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.fillText(`${labels.tons(day.tons)} t`, x + CW - 12, top + 50);
     ctx.textAlign = 'left';
 
+    // Ngày không có chuyến (cả Chủ nhật): để trống, không ghi chữ (AC-DEL-02.12)
     let y = top + 64;
-    if (day.trips === 0) {
-      ctx.fillStyle = sunday ? C.sundayInk : C.muted;
-      ctx.font = `italic 400 13px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(sunday ? labels.sunday : labels.emptyDay, x + CW / 2, y + 32);
-      ctx.textAlign = 'left';
-    }
     for (const { b, cards } of blocks) {
-      // Khối NCC: nền xám nhạt, tên (viết tắt nếu có) và tổng tấn của NCC trong ngày
-      roundRect(ctx, x + 8, y, CW - 16, BLOCK_H, 6);
-      ctx.fillStyle = C.line;
-      ctx.fill();
-      ctx.fillStyle = C.ink;
-      ctx.font = `700 11px ${FONT}`;
-      const blockTons = `${labels.tons(b.tons)} t`;
-      ctx.textAlign = 'right';
-      ctx.fillText(blockTons, x + CW - 16, y + 17);
-      const blockTonsW = ctx.measureText(blockTons).width;
-      ctx.textAlign = 'left';
-      ctx.fillText(fit(ctx, b.shortName || b.supplierName || b.supplierCode, CW - 32 - blockTonsW - 8), x + 16, y + 17);
-      y += BLOCK_H + 4;
+      if (layout.supplierBlocks) {
+        // Khối NCC: nền xám nhạt, tên (viết tắt nếu có) và tổng tấn của NCC trong ngày
+        roundRect(ctx, x + 8, y, CW - 16, BLOCK_H, 6);
+        ctx.fillStyle = C.line;
+        ctx.fill();
+        ctx.fillStyle = C.ink;
+        ctx.font = `700 11px ${FONT}`;
+        const blockTons = `${labels.tons(b.tons)} t`;
+        ctx.textAlign = 'right';
+        ctx.fillText(blockTons, x + CW - 16, y + 17);
+        const blockTonsW = ctx.measureText(blockTons).width;
+        ctx.textAlign = 'left';
+        ctx.fillText(fit(ctx, b.shortName || b.supplierName || b.supplierCode, CW - 32 - blockTonsW - 8), x + 16, y + 17);
+        y += BLOCK_H + 4;
+      }
       for (const { it, nameLines, h } of cards) {
         roundRect(ctx, x + 8, y, CW - 16, h, 6);
         ctx.fillStyle = C.paper;

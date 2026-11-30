@@ -94,6 +94,21 @@ export function buildSnapshotModel(trips: Trip[], days: string[], todayIso: stri
   };
 }
 
+/** Ảnh có vẽ thanh khối NCC trong ngày và dòng số chuyến hay không. */
+export interface SnapshotLayout {
+  supplierBlocks: boolean;
+  tripCount: boolean;
+}
+
+/**
+ * Bố cục ảnh (AC-DEL-02.12, chủ dự án 30/11/2026): ảnh chỉ MỘT NCC (xuất theo NCC, hoặc lọc đúng một NCC) đã ghi NCC ở dòng phạm vi và chú giải đầu ảnh,
+ * nên bỏ thanh khối NCC trong từng ngày và dòng số chuyến (giữ tổng tấn ngày). Ảnh nhiều NCC giữ cả hai như trước.
+ */
+export function snapshotLayout(model: Pick<SnapshotModel, 'suppliers'>): SnapshotLayout {
+  const many = model.suppliers.length > 1;
+  return { supplierBlocks: many, tripCount: many };
+}
+
 /** Ghi chú người chụp: bỏ khoảng trắng hai đầu, tối đa 200 ký tự (AC-DEL-02.3). */
 export const NOTE_MAX = 200;
 export const cleanNote = (s: string) => s.trim().slice(0, NOTE_MAX);

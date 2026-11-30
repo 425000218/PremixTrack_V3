@@ -124,8 +124,6 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
         total: s.canvasTotal(fmt.dec(model.totalTons, 3)),
         factoryLegend: s.canvasFactory,
         supplierLegend: s.canvasSupplier,
-        emptyDay: s.canvasEmptyDay,
-        sunday: s.canvasSunday,
         noPo: t.deliveryPlans.grid.noPo,
         today: s.canvasToday,
         trips: s.canvasTrips,
