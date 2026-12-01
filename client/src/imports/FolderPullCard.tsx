@@ -1,5 +1,6 @@
 // B2 (AC-SUP-04.16, .23): khối "Nạp từ thư mục máy chủ" của tab Bộ ngày chốt. Chỉ chọn NGÀY trong danh sách server trả; không có ô nhập đường dẫn.
 // Không tính gì: ngày chốt C do server trả ở bản xem trước.
+// UI-8: nằm trong tab "Thư mục máy chủ" của khối "Nạp bộ mới" nên không còn khung và tiêu đề riêng (tên tab là tiêu đề).
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
@@ -33,8 +34,7 @@ export function FolderPullCard({
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3 max-md:p-2" data-testid="folder-pull">
-      <p className="text-sm font-semibold">{f.title}</p>
+    <div className="flex flex-col gap-2" data-testid="folder-pull">
       <p className="text-xs text-fg-muted">{f.hint}</p>
       <div className="flex flex-wrap items-end gap-2">
         <Field label={f.dateLabel}>
