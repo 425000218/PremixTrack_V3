@@ -72,11 +72,12 @@ describe('AC-POS-01.39, AC-POS-01.53: 13 cột; cột 1 cố định; Mức · C
   });
 });
 
-describe('AC-POS-01.40: vạch màu mép trái dòng Nguy cấp, Cảnh báo', () => {
-  it('chỉ hai mức đầu có vạch; mức khác không', () => {
-    // AC-POS-01.64: vạch 4 px là viền trái của ô đầu, màu token mr-* (nền dòng: xem levelColorsFe.test.ts).
-    expect(m.levelStripeClass('CRITICAL')).toContain('[&>td:first-child]:border-l-mr-critical-stripe');
-    expect(m.levelStripeClass('WARNING')).toContain('[&>td:first-child]:border-l-mr-warning-stripe');
+describe('AC-POS-01.40: dòng Nguy cấp, Cảnh báo tô nền, không vạch mép trái', () => {
+  it('chỉ hai mức đầu có nền dòng, không viền trái; mức khác không lớp', () => {
+    // Sửa 01/12/2026 (chủ dự án duyệt bỏ vạch): mức đọc bằng nền dòng (token mr-*, xem levelColorsFe.test.ts), nhãn chữ và biểu tượng.
+    expect(m.levelStripeClass('CRITICAL')).toContain('[&>td]:bg-mr-critical-bg');
+    expect(m.levelStripeClass('WARNING')).toContain('[&>td]:bg-mr-warning-bg');
+    for (const l of ['CRITICAL', 'WARNING']) expect(m.levelStripeClass(l), l).not.toMatch(/border-l|stripe/);
     for (const l of ['OVERSTOCK', 'BALANCED', 'NO_DEMAND']) expect(m.levelStripeClass(l), l).toBe('');
     expect(page).toContain('rowClassName={(r) => levelStripeClass(r.level)}');
   });

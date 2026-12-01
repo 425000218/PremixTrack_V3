@@ -36,11 +36,11 @@ export const CARD = 'rounded-card border border-line bg-surface-raised text-fg s
 /** Thẻ bấm được (ô số liệu, ô mức): rê chuột nhấc 2px, bóng nổi, viền chuyển sang xanh (bản mẫu đã duyệt). Ghép SAU `CARD`. */
 export const CARD_INTERACTIVE = `${TRANSITION} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift`;
 
-// Thông báo: màu ngữ nghĩa (không dùng màu thương hiệu, kế hoạch 9.7) + vạch trái để nhận ra không chỉ bằng màu nền.
-export const ALERT_ERROR = 'rounded-control border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg';
+// Thông báo: màu ngữ nghĩa (không dùng màu thương hiệu, kế hoạch 9.7). Không vạch mép trái (chủ dự án duyệt 01/12/2026, AC-ALL-07.21): nghĩa đọc bằng nền nhạt, màu chữ và nội dung.
+export const ALERT_ERROR = 'rounded-control bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg';
 
-export const ALERT_WARN = 'rounded-control border-l-4 border-warning bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg';
+export const ALERT_WARN = 'rounded-control bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg';
 
-export const ALERT_INFO = 'rounded-control border-l-4 border-info bg-info-soft px-3 py-2 text-sm text-info-soft-fg';
+export const ALERT_INFO = 'rounded-control bg-info-soft px-3 py-2 text-sm text-info-soft-fg';
 
-export const ALERT_OK = 'rounded-control border-l-4 border-success bg-success-soft px-3 py-2 text-sm text-success-soft-fg';
+export const ALERT_OK = 'rounded-control bg-success-soft px-3 py-2 text-sm text-success-soft-fg';

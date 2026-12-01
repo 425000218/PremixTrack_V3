@@ -27,7 +27,7 @@ export function boldDailySource(dailyKg: number, actualDailyKg: number, stdDaily
   return null;
 }
 
-/** Nền dòng, rê chuột và vạch 4 px mép trái theo mức (AC-POS-01.64): chỉ Nguy cấp, Cảnh báo (như FE); màu theo token `mr-*` (ui/levelStyle.ts LEVEL_ROW). Mức khác: không lớp. */
+/** Nền dòng và rê chuột theo mức (AC-POS-01.64; không vạch mép trái, AC-POS-01.40 sửa 01/12/2026): chỉ Nguy cấp, Cảnh báo (như FE); màu theo token `mr-*` (ui/levelStyle.ts LEVEL_ROW). Mức khác: không lớp. */
 export function levelStripeClass(level: AlertLevel): string {
   return LEVEL_ROW[level] ?? '';
 }

@@ -267,11 +267,11 @@ export function PoTrackingTab() {
           </Select>
         )}
       </Field>
-      <label className="flex items-center gap-2 self-end pb-2 text-sm">
+      <label className="filter-check flex items-center gap-2 self-end text-sm">
         <input type="checkbox" className="size-4 accent-primary" checked={detailFilters.onlyLate} onChange={(e) => setDetailFilter('onlyLate', e.target.checked)} />
         {m.filters.onlyLate}
       </label>
-      <label className="flex items-center gap-2 self-end pb-2 text-sm">
+      <label className="filter-check flex items-center gap-2 self-end text-sm">
         <input type="checkbox" className="size-4 accent-primary" checked={detailFilters.onlyUnscheduled} onChange={(e) => setDetailFilter('onlyUnscheduled', e.target.checked)} />
         {m.filters.onlyUnscheduled}
       </label>
@@ -324,7 +324,7 @@ export function PoTrackingTab() {
       </Card>
 
       <Card collapsible summary={trend ? m.chartCollapsed(date(trend.from), date(trend.to)) : undefined} title={m.chartTitle} bodyClassName="flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="filter-bar flex flex-wrap items-end gap-3 [&_label]:text-xs">
           <Field label={m.filters.trendFrom} className="sm:w-36">
             {(c) => <Input {...c} type="date" value={detailFilters.trendFrom || trend?.from || ''} onChange={(e) => setDetailFilter('trendFrom', e.target.value)} />}
           </Field>

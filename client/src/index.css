@@ -154,6 +154,72 @@
     height var(--dur-base) var(--ease-out);
 }
 
+/* Thanh lọc (.filter-bar: ui/FilterCard và hai hàng chọn ở Báo cáo) và thanh đáy bảng (.table-footer: DataTable), UI-9, AC-ALL-07.18, .19.
+   Một biến chiều cao cho mọi ô nhập, ô chọn, nút, thanh tab: 40px ở màn hẹp (vùng chạm, AC-ALL-07.15), 36px từ 768px (bằng nút ở chân thanh bên).
+   Nhãn của ô cao đúng một dòng 1rem, không xuống dòng, nên khi canh đáy (items-end) thì nhãn các ô cũng thẳng hàng. Nút trong panel nổi
+   (role="dialog": chọn nhiều mức, chọn cột) và mục menu (có role) giữ cỡ riêng. */
+.filter-bar,
+.table-footer {
+  --control-h: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .filter-bar,
+  .table-footer {
+    --control-h: 2.25rem;
+  }
+
+  .filter-bar [role='tablist'] {
+    height: var(--control-h);
+    padding-block: 0.125rem;
+  }
+
+  .filter-bar [role='tab'] {
+    padding-block: 0;
+  }
+}
+
+.filter-bar :is(input:not([type='checkbox'], [type='radio']), select, button:not([role])):not([role='dialog'] *) {
+  height: var(--control-h);
+}
+
+.filter-bar label:not(.filter-check, [role='dialog'] *) {
+  font-weight: 500;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.filter-bar label:not([role='dialog'] *) > input {
+  font-weight: 400;
+}
+
+.filter-bar .filter-check {
+  min-height: var(--control-h);
+}
+
+/* Thanh đáy bảng: cùng chiều cao và cỡ chữ (0.75rem) với hai nút ở chân thanh bên. */
+.table-footer {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.table-footer :is(button, select):not([role='dialog'] *) {
+  height: var(--control-h);
+  font-size: 0.75rem;
+}
+
+/* Trang có bảng lấp màn hình: đáy thanh phân trang cách mép dưới 0.5rem, cùng đường với đáy nút ở chân thanh bên (p-2). */
+@media (min-width: 768px) {
+  main[data-app-scroll]:has(.table-fill) {
+    padding-bottom: 0.5rem;
+  }
+
+  /* Khoảng bảng → thanh phân trang còn 0.25rem: bù phần thanh lọc cao thêm, để ở cửa sổ cao khoảng 710px trang không tràn vài px làm lệch hai đáy. */
+  .table-footer {
+    margin-top: -0.25rem;
+  }
+}
+
 /* Người dùng chọn giảm chuyển động: tắt mọi hiệu ứng chuyển, hiện dần và thanh bên trượt (AC-ALL-06.31). 0,01ms thay vì `none` để sự kiện `transitionend`/`animationend` vẫn chạy. */
 @media (prefers-reduced-motion: reduce) {
   *,

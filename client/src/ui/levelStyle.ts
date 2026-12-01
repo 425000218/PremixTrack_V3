@@ -63,9 +63,9 @@ export const LEVEL_TILE: Record<Level, string> = {
 
 /**
  * Nền dòng bảng Vị thế (ROW_TONE của FE; AC-POS-01.64): chỉ Nguy cấp, Cảnh báo. Nền đặt lên MỌI ô (`[&>td]`, kể cả ô cố định, nên màu phải đục), rê chuột đậm hơn,
- * vạch 4 px mép trái là viền trái của ô đầu (cùng ô cố định nên không lệch). Mức khác: không lớp thêm.
+ * Không vạch mép trái (chủ dự án duyệt 01/12/2026, sửa AC-POS-01.40): mức đọc bằng nền dòng, nhãn chữ và biểu tượng. Mức khác: không lớp thêm.
  */
 export const LEVEL_ROW: Partial<Record<Level, string>> = {
-  CRITICAL: '[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover [&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-critical-stripe',
-  WARNING: '[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover [&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-warning-stripe',
+  CRITICAL: '[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover',
+  WARNING: '[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover',
 };

@@ -4,6 +4,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { CARD, FOCUS_RING } from './styles';
 
+// UI-9 (AC-ALL-07.18): lớp `filter-bar` (index.css) cho mọi ô, tab, nút trong thẻ cùng một chiều cao và mọi nhãn cùng một hàng nhãn.
 export function FilterCard({
   leading,
   search,
@@ -28,7 +29,7 @@ export function FilterCard({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <section aria-label={label} className={`${CARD} flex flex-col gap-2 px-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2 ${className}`}>
+    <section aria-label={label} className={`filter-bar ${CARD} flex flex-col gap-2 p-2 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2 ${className}`}>
       {leading}
       <div className="flex items-end gap-2 sm:contents">
         {search}
