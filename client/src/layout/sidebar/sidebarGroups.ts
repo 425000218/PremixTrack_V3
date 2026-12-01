@@ -2,7 +2,7 @@
 // để test được ở server/tests/unit/sidebarGroups.test.ts. Cùng họ khóa với chế độ thanh bên (SIDEBAR_KEY_PREFIX): giá trị chỉ là mảng khóa
 // nhóm đang gập (monitor, planning…), không phải token hay dữ liệu nghiệp vụ. Không lưu lên server.
 import type { MenuGroupKey, MenuItem } from '../menu';
-import { navBadgeOf, type NavBadge, type NavCounts } from '../navCounts';
+import { NAV_COUNT_CAP, navBadgeOf, type NavBadge, type NavCounts } from '../navCounts';
 import { sidebarKey, type SidebarStore } from './sidebarMode';
 
 /** Khóa localStorage của danh sách nhóm đang gập, theo người dùng. */
@@ -39,12 +39,25 @@ export function toggleGroup(collapsed: readonly string[], group: MenuGroupKey): 
   return collapsed.includes(group) ? collapsed.filter((g) => g !== group) : [...collapsed, group];
 }
 
-/** Nhóm chứa trang đang mở LUÔN mở; nhóm khác theo lựa chọn đã nhớ. */
-export function isGroupOpen(group: MenuGroupKey, collapsed: readonly string[], hasActiveItem: boolean): boolean {
-  return hasActiveItem || !collapsed.includes(group);
+/**
+ * Mở hay gập chỉ theo lựa chọn người dùng đã bấm (sửa 02/12/2026): nhóm chứa trang đang mở cũng gập được, chuyển trang không tự mở.
+ * Chưa có lựa chọn thì mở.
+ */
+export function isGroupOpen(group: MenuGroupKey, collapsed: readonly string[]): boolean {
+  return !collapsed.includes(group);
 }
 
-/** Các số đếm của mục trong nhóm, để tiêu đề nhóm đang gập vẫn báo (chấm + câu cho trình đọc màn hình). Không cộng gộp vì mỗi số một đơn vị. */
+/** Các số đếm của mục trong nhóm, để tiêu đề nhóm đang gập vẫn báo (chip tổng + câu đầy đủ từng số cho trình đọc màn hình). */
 export function groupBadges(items: readonly MenuItem[], counts: NavCounts | null): NavBadge[] {
   return items.map((m) => navBadgeOf(m, counts)).filter((b): b is NavBadge => b !== null);
+}
+
+/**
+ * Chip trên tiêu đề nhóm đang gập: cộng các số server đã đếm chỉ để HIỂN THỊ (không đếm lại, không công thức nghiệp vụ), quá 99 hiện "99+".
+ * `critical` = trong tổng có số cặp Nguy cấp (tô đỏ). Không có số nào thì null.
+ */
+export function groupBadgeTotal(badges: readonly NavBadge[]): { count: number; text: string; critical: boolean } | null {
+  if (badges.length === 0) return null;
+  const count = badges.reduce((sum, b) => sum + b.count, 0);
+  return { count, text: count > NAV_COUNT_CAP ? `${NAV_COUNT_CAP}+` : String(count), critical: badges.some((b) => b.key === 'positionCritical') };
 }

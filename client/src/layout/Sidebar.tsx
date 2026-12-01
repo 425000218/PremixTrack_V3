@@ -14,7 +14,7 @@ import { navBadgeOf, type NavBadge, type NavCounts } from './navCounts';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
 import { UtilityCluster } from './UtilityCluster';
-import { groupBadges, isGroupOpen, readCollapsedGroups, toggleGroup, writeCollapsedGroups } from './sidebar/sidebarGroups';
+import { groupBadgeTotal, groupBadges, isGroupOpen, readCollapsedGroups, toggleGroup, writeCollapsedGroups } from './sidebar/sidebarGroups';
 import { sidebarStore, type SidebarMode } from './sidebar/sidebarMode';
 
 export const DRAWER_ID = 'app-drawer';
@@ -22,9 +22,15 @@ export const SIDEBAR_ID = 'app-sidebar';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 
+/**
+ * Khung cuộn danh sách mục (AC-ALL-07.25): thanh cuộn mảnh và chỗ của nó luôn được giữ sẵn (`scrollbar-gutter`), nên bề rộng mục không đổi
+ * khi nội dung tràn hay hết tràn. Dải biểu tượng giữ chỗ cả hai bên để biểu tượng vẫn nằm giữa 80px.
+ */
+const SCROLL_AREA = 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]';
+
 /** Chip số đếm (B7, AC-LAY-09.4): Nguy cấp = nền đỏ nhạt chữ đỏ như nhãn mức; hai số đề nghị = nền xanh nhạt. Mục đang chọn (nền xanh đặc) dùng chip sáng để vẫn đọc được. */
-function countChipClass(badge: NavBadge, active: boolean): string {
-  if (badge.key === 'positionCritical') return 'border border-danger/40 bg-danger-soft text-danger-soft-fg';
+function countChipClass(key: NavBadge['key'] | null, active: boolean): string {
+  if (key === 'positionCritical') return 'border border-danger/40 bg-danger-soft text-danger-soft-fg';
   return active ? 'bg-primary-fg text-primary' : 'bg-primary-tint text-primary';
 }
 
@@ -45,13 +51,16 @@ function useGroupCollapse() {
 
 /**
  * Một nhóm mục có tiêu đề bấm được (AC-ALL-07.20). Gập bằng `.collapse-grid` (200ms, tắt khi giảm chuyển động); đã gập hẳn thì `hidden`
- * nên mục ra khỏi thứ tự Tab. Nhóm chứa trang đang mở luôn mở (`locked`). Đang gập mà trong nhóm có số đếm thì tiêu đề hiện chấm.
+ * nên mục ra khỏi thứ tự Tab. Mọi nhóm đều gập được. Khi đang gập, tiêu đề nói thay cho các mục bị ẩn: người dùng đang ở trong nhóm này
+ * (chữ và chấm màu primary, `aria-current`) và tổng số đếm của các mục.
  */
-function NavGroup({ title, open, locked, badges, onToggle, children }: { title: string; open: boolean; locked: boolean; badges: NavBadge[]; onToggle: () => void; children: ReactNode }) {
+function NavGroup({ title, open, current, badges, onToggle, children }: { title: string; open: boolean; current: boolean; badges: NavBadge[]; onToggle: () => void; children: ReactNode }) {
   const { t } = useI18n();
   const panelId = useId();
   const moving = useCollapseMotion(open);
   const closed = !open && !moving;
+  const here = !open && current;
+  const total = open ? null : groupBadgeTotal(badges);
   const summary = badges.map((b) => t.layout.navCount[b.key](b.text)).join(', ');
   return (
     <div className="flex flex-col">
@@ -59,20 +68,29 @@ function NavGroup({ title, open, locked, badges, onToggle, children }: { title: 
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-disabled={locked || undefined}
-        title={locked ? t.layout.sidebar.groupLocked : undefined}
-        onClick={locked ? undefined : onToggle}
-        className={`mt-1 flex min-h-8 w-full items-center gap-2 rounded-control px-3 text-left text-[11px] font-bold uppercase tracking-widest text-fg-muted ${TRANSITION} ${FOCUS_RING} ${
-          locked ? 'cursor-default' : 'hover:bg-surface-muted hover:text-primary'
+        aria-current={here ? 'true' : undefined}
+        title={here ? t.layout.sidebar.groupCurrent : undefined}
+        onClick={onToggle}
+        className={`mt-1 flex min-h-8 w-full items-center gap-2 rounded-control px-3 text-left text-[11px] font-bold uppercase tracking-widest hover:bg-surface-muted hover:text-primary ${TRANSITION} ${FOCUS_RING} ${
+          here ? 'text-primary' : 'text-fg-muted'
         }`}
       >
         <span className="min-w-0 truncate">{title}</span>
-        {!open && badges.length > 0 && (
-          <span data-nav-group-dot title={summary} className={`size-2.5 shrink-0 rounded-pill ${badges.some((b) => b.key === 'positionCritical') ? 'bg-danger' : 'bg-highlight'}`}>
-            <span className="sr-only">{summary}</span>
-          </span>
+        {here && (
+          <>
+            <span data-nav-group-current aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-primary" />
+            <span className="sr-only">{t.layout.sidebar.groupCurrent}</span>
+          </>
         )}
-        <ChevronDown aria-hidden="true" focusable="false" className={`ml-auto size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {total && (
+            <span data-nav-group-count title={summary} className={`rounded-chip px-1.5 text-[11px] font-bold leading-5 tracking-normal ${countChipClass(total.critical ? 'positionCritical' : null, false)}`}>
+              <span aria-hidden="true">{total.text}</span>
+              <span className="sr-only">{summary}</span>
+            </span>
+          )}
+          <ChevronDown aria-hidden="true" focusable="false" className={`size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
+        </span>
       </button>
       <div className="collapse-grid" data-collapsed={!open || undefined} data-moving={moving || undefined}>
         <div id={panelId} hidden={closed}>
@@ -89,7 +107,7 @@ function NavList({ items, collapsed, counts, onNavigate, groups }: { items: Menu
   const { pathname } = useLocation();
   const sections = groupMenu(items);
   return (
-    <nav aria-label={t.layout.mainMenu} className="flex flex-col gap-1 p-2">
+    <nav aria-label={t.layout.mainMenu} className={`flex flex-col gap-1 py-2 ${collapsed ? 'px-1' : 'px-2'}`}>
       {sections.map((s, i) => {
         const title = t.layout.groups[s.group];
         const links = s.items.map((m) => {
@@ -123,7 +141,7 @@ function NavList({ items, collapsed, counts, onNavigate, groups }: { items: Menu
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
                 {/* Số đếm: mở rộng = chip cạnh nhãn (chữ số ẩn với trình đọc, thay bằng câu đầy đủ); thu gọn = chấm nhỏ ở góc biểu tượng (AC-LAY-09.7). Số 0 không có chip (AC-LAY-09.5). */}
                 {badge && !collapsed && (
-                  <span data-nav-count={badge.key} title={badgeText ?? undefined} className={`shrink-0 rounded-chip px-1.5 text-[11px] font-bold leading-5 ${countChipClass(badge, active)}`}>
+                  <span data-nav-count={badge.key} title={badgeText ?? undefined} className={`shrink-0 rounded-chip px-1.5 text-[11px] font-bold leading-5 ${countChipClass(badge.key, active)}`}>
                     <span aria-hidden="true">{badge.text}</span>
                     <span className="sr-only">{badgeText}</span>
                   </span>
@@ -135,19 +153,16 @@ function NavList({ items, collapsed, counts, onNavigate, groups }: { items: Menu
                     className={`absolute right-1.5 top-1.5 size-2.5 rounded-pill ring-2 ${active ? 'ring-primary' : 'ring-surface'} ${badge.key === 'positionCritical' ? 'bg-danger' : 'bg-highlight'}`}
                   />
                 )}
-                {/* Điểm nhấn vàng nhỏ (8px) bổ sung cho vạch accent; nền vàng luôn kèm highlight-fg (AC-ALL-06.8), không dùng vàng làm chữ. */}
-                {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-highlight text-highlight-fg" />}
               </NavLink>
             );
         });
         if (!collapsed && groups) {
-          const locked = s.items.some((m) => isActivePath(m.to, pathname));
           return (
             <NavGroup
               key={s.group}
               title={title}
-              open={isGroupOpen(s.group, groups.collapsedGroups, locked)}
-              locked={locked}
+              open={isGroupOpen(s.group, groups.collapsedGroups)}
+              current={s.items.some((m) => isActivePath(m.to, pathname))}
               badges={groupBadges(s.items, counts)}
               onToggle={() => groups.onToggleGroup(s.group)}
             >
@@ -215,18 +230,19 @@ export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mod
     <aside
       id={SIDEBAR_ID}
       inert={mode === 'hidden'}
-      className={`sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-hidden bg-surface transition-[width] duration-200 ease-in-out motion-reduce:transition-none ${width} ${
+      className={`sticky top-0 flex h-dvh shrink-0 flex-col self-start overflow-clip bg-surface transition-[width] duration-200 ease-in-out motion-reduce:transition-none ${width} ${
         mode === 'hidden' ? '' : 'border-r border-line'
       }`}
     >
-      {/* AC-LAY-03.1: chính `aside` dính đỉnh và cao đúng khung nhìn. Không đặt `sticky` ở phần tử con: `overflow-hidden` của `aside` biến nó thành vùng cuộn nên `sticky` con không bám cửa sổ.
+      {/* AC-LAY-03.1: chính `aside` dính đỉnh và cao đúng khung nhìn; `sticky` không đặt ở phần tử con. `overflow-clip` (không phải `hidden`): khung trong rộng hơn
+          lòng `aside` đúng 1px viền, với `hidden` thì bấm vào mục làm khung tự trượt ngang theo tiêu điểm (AC-ALL-07.25).
           Danh sách mục cuộn DỌC trong khung khi không đủ chỗ (AC-ALL-07.11, AC-LAY-03.2). Bề rộng cố định theo trạng thái để nhãn không xuống dòng lúc đang co. */}
       <div className={`flex h-full min-h-0 flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
         <SidebarBrand collapsed={mode !== 'full'} />
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className={`${SCROLL_AREA} ${mode === 'full' ? '[scrollbar-gutter:stable]' : '[scrollbar-gutter:stable_both-edges]'}`}>
           <NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />
         </div>
-        {/* Chân thanh bên: VI/EN và Sáng/Tối/Theo máy (như bản FE). Dải biểu tượng chỉ rộng 80px nên các nút xếp dọc. */}
+        {/* Chân thanh bên: nút chủ đề và nút ngôn ngữ cùng cỡ (AC-LAY-06.2). Dải biểu tượng chỉ rộng 80px nên hai nút xếp dọc. */}
         <div className="flex shrink-0 justify-center border-t border-line p-2">
           <UtilityCluster vertical={mode !== 'full'} />
         </div>
@@ -330,7 +346,7 @@ export function NavDrawer({
             <Icon name="close" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={`${SCROLL_AREA} [scrollbar-gutter:stable]`}>
           <NavList items={items} collapsed={false} counts={counts} />
         </div>
         <div className="flex shrink-0 justify-center border-t border-line p-2">

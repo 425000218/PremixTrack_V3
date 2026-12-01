@@ -21,6 +21,8 @@ export function Card({
   busy,
   compact = false,
   collapsible = false,
+  defaultOpen = true,
+  titleToggles = false,
   summary,
   open: openProp,
   onOpenChange,
@@ -39,6 +41,10 @@ export function Card({
   compact?: boolean;
   /** Cho thu gọn thân thẻ (AC-ALL-06.34). */
   collapsible?: boolean;
+  /** false = thẻ thu gọn mỗi lần vào trang (AC-RPT-04.10); không nhớ trạng thái mở. */
+  defaultOpen?: boolean;
+  /** Bấm chuột vào tiêu đề hay dòng tóm tắt cũng gập/mở; bàn phím dùng nút ▾ (không thêm điểm Tab thứ hai). */
+  titleToggles?: boolean;
   /** Dòng tóm tắt hiện cạnh tiêu đề khi thẻ đang thu gọn. */
   summary?: ReactNode;
   /** Điều khiển từ ngoài (trang cần biết thẻ đang mở, vd. ẩn ô số liệu bên cạnh); bỏ trống thì thẻ tự giữ trạng thái. */
@@ -46,7 +52,7 @@ export function Card({
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [ownOpen, setOwnOpen] = useCollapsibleOpen();
+  const [ownOpen, setOwnOpen] = useCollapsibleOpen(defaultOpen);
   const open = !collapsible || (openProp ?? ownOpen);
   const bodyId = useId();
   const toggle = () => {
@@ -54,14 +60,25 @@ export function Card({
     if (onOpenChange) onOpenChange(next);
     else setOwnOpen(next);
   };
+  const titleClick = collapsible && titleToggles ? { onClick: toggle, className: 'cursor-pointer' } : undefined;
   return (
     <section className={`${CARD} ${className}`} aria-busy={busy || undefined}>
       {(title || actions || collapsible) && (
         <div className={`flex flex-wrap items-center justify-between gap-2 rounded-t-card ${compact ? 'px-3 py-1.5' : 'px-5 py-3'} ${band ? `border-line bg-primary-soft ${open ? 'border-b' : 'rounded-b-card'}` : open ? 'pb-0' : ''}`}>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             {collapsible && <CollapseButton open={open} title={typeof title === 'string' ? title : ''} controls={bodyId} onClick={toggle} />}
-            {title ? <SectionTitle as={headingAs}>{title}</SectionTitle> : <span />}
-            {!open && summary && <span className="min-w-0 text-xs text-fg-muted" data-card-summary>{summary}</span>}
+            {title ? (
+              <div {...titleClick}>
+                <SectionTitle as={headingAs}>{title}</SectionTitle>
+              </div>
+            ) : (
+              <span />
+            )}
+            {!open && summary && (
+              <span onClick={titleClick?.onClick} className={`min-w-0 text-xs text-fg-muted ${titleClick?.className ?? ''}`} data-card-summary>
+                {summary}
+              </span>
+            )}
           </div>
           {open && actions}
         </div>

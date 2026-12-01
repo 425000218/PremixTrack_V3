@@ -264,8 +264,9 @@ describe('cụm tiện ích và trang /home (AC-ALL-06.4, AC-ALL-07.14)', () => 
       expect(rawCount(read(f)), f).toBe(0);
       expect(strip(read(f)), f).not.toMatch(/border-slate|bg-sky|text-white/);
     }
-    expect(read('i18n/LanguageSwitch.tsx')).toContain('focus-visible:outline');
-    expect(read('theme/ThemeToggle.tsx')).toContain('focus-visible:outline');
+    // Sửa 02/12/2026: vòng focus của hai nút nằm ở hằng dùng chung ui/styles.ts (AC-LAY-06.2).
+    expect(read('ui/styles.ts')).toMatch(/UTILITY_BUTTON =\s*'[^']*focus-visible:outline/);
+    for (const f of ['i18n/LanguageSwitch.tsx', 'theme/ThemeToggle.tsx']) expect(read(f), f).toContain('className={UTILITY_BUTTON}');
   });
 
   it('AC-ALL-07.14: /home dùng Card phẳng (không rounded-lg, không shadow) và SectionTitle cho mọi thẻ (tài khoản, trạng thái hệ thống)', () => {
@@ -507,11 +508,15 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     expect(card).toContain('aria-controls={controls}');
     expect(card).toContain('hidden={!open && !moving}'); // ẩn hẳn sau 200ms chuyển động gập (AC-ALL-06.36)
     expect(card).toContain('{!open && summary &&');
-    expect(card).toContain('useCollapsibleOpen()');
+    expect(card).toContain('useCollapsibleOpen(defaultOpen)');
+    expect(card).toContain('defaultOpen = true,'); // các thẻ khác vẫn mặc định mở
     const ctx = read('layout/fullscreenContext.ts');
-    expect(ctx).toContain('useEffect(() => setOpen(!fullscreen), [fullscreen]);');
+    // Sửa 02/12/2026 (AC-RPT-04.10): thêm defaultOpen (mặc định true) để một thẻ có thể mặc định gập; toàn màn hình vẫn gập.
+    expect(ctx).toContain('export function useCollapsibleOpen(defaultOpen = true)');
+    expect(ctx).toContain('useEffect(() => setOpen(defaultOpen && !fullscreen), [defaultOpen, fullscreen]);');
     expect(read('layout/AppLayout.tsx')).toMatch(/<FullscreenContext\.Provider value=\{fullscreen\}>[\s\S]*?<Outlet \/>[\s\S]*?<\/FullscreenContext\.Provider>/);
-    expect(source('reports/ForecastChangesTab.tsx')).toMatch(/<Card\s+collapsible\s+summary=/);
+    // Sửa 02/12/2026 (AC-RPT-04.10): thẻ ngày nạp vẫn thu gọn được và có tóm tắt, thêm mặc định gập.
+    expect(source('reports/ForecastChangesTab.tsx')).toMatch(/<Card\s+collapsible\s+defaultOpen=\{false\}\s+titleToggles\s+summary=/);
     expect((source('reports/po/PoTrackingTab.tsx').match(/<Card collapsible summary=/g) ?? []).length).toBe(2);
     const inbound = source('reports/inbound/InboundScheduleTab.tsx');
     expect(inbound).toContain('open={chartOpen}');

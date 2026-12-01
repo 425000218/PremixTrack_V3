@@ -1,13 +1,14 @@
-// Nút chủ đề gọn như bản FE: một nút hiện biểu tượng + tên chế độ đang chọn, bấm vòng Theo máy → Sáng → Tối → Theo máy (AC-ALL-05.2, AC-LAY-06.1).
-// Vẫn đủ ba chế độ như trước (không bỏ "Theo máy"); tên truy cập nói rõ chế độ hiện tại và chế độ kế tiếp. `compact` (dải biểu tượng 80px) chỉ còn biểu tượng.
+// Nút chủ đề: chỉ biểu tượng của chế độ đang chọn, bấm vòng Theo máy → Sáng → Tối → Theo máy (AC-ALL-05.2, AC-LAY-06.2, sửa 02/12/2026).
+// Vẫn đủ ba chế độ; `aria-label` và `title` nói rõ chế độ hiện tại và chế độ kế tiếp.
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { UTILITY_BUTTON } from '../ui/styles';
 import { useTheme } from './ThemeProvider';
 import { THEME_CHOICES, type ThemeChoice } from './themeStorage';
 
 const ICONS: Record<ThemeChoice, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle() {
   const { choice, setChoice } = useTheme();
   const { t } = useI18n();
   const next = THEME_CHOICES[(THEME_CHOICES.indexOf(choice) + 1) % THEME_CHOICES.length];
@@ -19,10 +20,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       aria-label={label}
       title={label}
       onClick={() => setChoice(next)}
-      className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-2.5 text-xs font-semibold text-fg hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:min-h-9"
+      className={UTILITY_BUTTON}
     >
-      <Glyph aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-4 shrink-0" />
-      {!compact && <span>{t.layout.theme[choice]}</span>}
+      <Glyph aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-[18px] shrink-0" />
     </button>
   );
 }

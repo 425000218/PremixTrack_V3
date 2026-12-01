@@ -20,8 +20,9 @@ interface Mod {
   readCollapsedGroups(store: Store | null, userId: number | null): string[];
   writeCollapsedGroups(store: Store | null, userId: number | null, collapsed: readonly string[]): boolean;
   toggleGroup(collapsed: readonly string[], group: string): string[];
-  isGroupOpen(group: string, collapsed: readonly string[], hasActiveItem: boolean): boolean;
+  isGroupOpen(group: string, collapsed: readonly string[]): boolean;
   groupBadges(items: { to: string }[], counts: Record<string, number | null> | null): Badge[];
+  groupBadgeTotal(badges: readonly Badge[]): { count: number; text: string; critical: boolean } | null;
 }
 const clientSrc = path.resolve(__dirname, '../../../client/src');
 const read = (rel: string) => readFileSync(path.join(clientSrc, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -69,12 +70,9 @@ describe('AC-ALL-07.19: thanh phân trang và chân thanh bên chung chiều cao
   it('thanh đáy bảng dùng .table-footer: cùng --control-h, chữ 0.75rem như text-xs của hai nút chân thanh bên', () => {
     expect(read('ui/DataTable.tsx')).toContain('className="table-footer flex shrink-0');
     expect(css).toMatch(/\.table-footer :is\(button, select\):not\(\[role='dialog'\] \*\) \{\n {2}height: var\(--control-h\);\n {2}font-size: 0\.75rem;/);
-    for (const f of ['theme/ThemeToggle.tsx', 'i18n/LanguageSwitch.tsx']) {
-      const t = read(f);
-      expect(t, f).toContain('text-xs');
-      expect(t, f).toContain('min-h-10');
-      expect(t, f).toContain('md:min-h-9');
-    }
+    const button = read('ui/styles.ts').match(/export const UTILITY_BUTTON =\s*'([^']+)'/)![1];
+    for (const cls of ['text-xs', 'h-10', 'md:h-9']) expect(button.split(' '), cls).toContain(cls);
+    for (const f of ['theme/ThemeToggle.tsx', 'i18n/LanguageSwitch.tsx']) expect(read(f), f).toContain('className={UTILITY_BUTTON}');
   });
 
   it('trang có bảng: đáy <main> cách 0.5rem, bằng khoảng p-2 quanh hai nút chân thanh bên', () => {
@@ -102,12 +100,26 @@ describe('AC-ALL-07.20: gập/mở nhóm ở thanh bên', () => {
     expect(m.readCollapsedGroups(fakeStore({ 'premixtrack_sidebar:u1:groups': '["data",3,null]' }), 1)).toEqual(['data']);
   });
 
-  it('bấm đổi qua lại; nhóm chứa trang đang mở luôn mở dù đã nhớ là gập', () => {
+  // Sửa 02/12/2026 (chủ dự án yêu cầu): mọi nhóm gập được, kể cả nhóm của trang đang mở (trước đó bị ép mở).
+  it('bấm đổi qua lại; mở hay gập chỉ theo lựa chọn đã bấm, không xét trang đang mở; chưa có lựa chọn thì mở', () => {
     expect(m.toggleGroup([], 'data')).toEqual(['data']);
     expect(m.toggleGroup(['data', 'admin'], 'data')).toEqual(['admin']);
-    expect(m.isGroupOpen('data', ['data'], false)).toBe(false);
-    expect(m.isGroupOpen('data', ['data'], true)).toBe(true);
-    expect(m.isGroupOpen('data', [], false)).toBe(true);
+    expect(m.isGroupOpen('data', ['data'])).toBe(false);
+    expect(m.isGroupOpen('data', [])).toBe(true);
+    expect(m.isGroupOpen('monitor', ['monitor', 'planning', 'report', 'data', 'admin'])).toBe(false); // gập hết được
+    expect(m.isGroupOpen.length).toBe(2); // không còn tham số "nhóm đang mở trang"
+    expect(sidebar).not.toMatch(/locked|aria-disabled=\{/);
+    expect(sidebar).toContain('open={isGroupOpen(s.group, groups.collapsedGroups)}');
+    // Trạng thái chỉ đổi khi người dùng bấm: một chỗ ghi duy nhất, không theo đường dẫn.
+    expect(sidebar.match(/writeCollapsedGroups\(/g)).toHaveLength(1);
+  });
+
+  it('chip tiêu đề nhóm gập: cộng số server đã đếm để hiển thị, quá 99 là "99+", có số Nguy cấp thì tô đỏ', () => {
+    const b = (key: string, count: number) => ({ key, count, text: String(count) });
+    expect(m.groupBadgeTotal([])).toBeNull();
+    expect(m.groupBadgeTotal([b('positionCritical', 9)])).toEqual({ count: 9, text: '9', critical: true });
+    expect(m.groupBadgeTotal([b('purchaseRequestsSent', 3), b('transfersSent', 2)])).toEqual({ count: 5, text: '5', critical: false });
+    expect(m.groupBadgeTotal([b('purchaseRequestsSent', 60), b('transfersSent', 40)])).toEqual({ count: 100, text: '99+', critical: false });
   });
 
   it('nhóm gập vẫn biết số đếm của mục bên trong; số 0, null hoặc chưa tải thì không có gì', () => {
@@ -117,12 +129,30 @@ describe('AC-ALL-07.20: gập/mở nhóm ở thanh bên', () => {
     expect(m.groupBadges(items, null)).toEqual([]);
   });
 
-  it('tiêu đề là button có aria-expanded, aria-controls, mũi tên; khóa ở nhóm đang mở trang; chấm kèm câu cho trình đọc màn hình', () => {
-    expect(sidebar).toMatch(/<button\n {8}type="button"\n {8}aria-expanded=\{open\}\n {8}aria-controls=\{panelId\}\n {8}aria-disabled=\{locked \|\| undefined\}/);
-    expect(sidebar).toContain('onClick={locked ? undefined : onToggle}');
+  it('tiêu đề là button có aria-expanded, aria-controls, mũi tên, luôn bấm được', () => {
+    expect(sidebar).toMatch(/<button\n {8}type="button"\n {8}aria-expanded=\{open\}\n {8}aria-controls=\{panelId\}/);
+    expect(sidebar).toContain('onClick={onToggle}');
     expect(sidebar).toContain('<ChevronDown aria-hidden="true"');
     expect(sidebar).toContain('motion-reduce:transition-none');
-    expect(sidebar).toMatch(/data-nav-group-dot[\s\S]*?<span className="sr-only">\{summary\}<\/span>/);
+  });
+
+  it('nhóm của trang đang mở mà gập: tiêu đề chữ primary + chấm, aria-current và câu "đang ở nhóm này"; số đếm là chip tổng kèm câu đầy đủ', () => {
+    expect(sidebar).toContain('const here = !open && current;');
+    expect(sidebar).toContain("aria-current={here ? 'true' : undefined}");
+    expect(sidebar).toContain("here ? 'text-primary' : 'text-fg-muted'");
+    expect(sidebar).toMatch(/data-nav-group-current aria-hidden="true"[^\n]*bg-primary[\s\S]*?<span className="sr-only">\{t\.layout\.sidebar\.groupCurrent\}<\/span>/);
+    expect(sidebar).toContain('current={s.items.some((m) => isActivePath(m.to, pathname))}');
+    expect(sidebar).toContain('const total = open ? null : groupBadgeTotal(badges);');
+    expect(sidebar).toMatch(/data-nav-group-count title=\{summary\}[\s\S]*?<span className="sr-only">\{summary\}<\/span>/);
+    const lay = read('i18n/messages/layout.ts');
+    expect(lay).toContain("groupCurrent: 'đang ở nhóm này'");
+    expect(lay).toContain("groupCurrent: 'current page is in this group'");
+    expect(lay).not.toContain('groupLocked');
+  });
+
+  it('AC-ALL-07.7 (sửa 02/12/2026): mục đang chọn không còn chấm vàng', () => {
+    expect(sidebar).not.toContain('{active && !collapsed && <span');
+    expect(sidebar).not.toContain('text-highlight-fg');
   });
 
   it('trượt bằng .collapse-grid + useCollapseMotion (UI-1); đóng hẳn thì hidden', () => {
@@ -135,6 +165,22 @@ describe('AC-ALL-07.20: gập/mở nhóm ở thanh bên', () => {
     expect(sidebar).toContain('if (!collapsed && groups) {');
     expect(sidebar).toContain("<NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />");
     expect(sidebar).toContain('<NavList items={items} collapsed={false} counts={counts} />'); // ngăn kéo: không truyền groups
+  });
+});
+
+describe('AC-ALL-07.25: thanh cuộn của danh sách mục không làm đổi bề rộng', () => {
+  it('khung cuộn thanh bên và ngăn kéo: thanh cuộn mảnh, giữ sẵn chỗ; dải biểu tượng giữ chỗ hai bên để biểu tượng ở giữa', () => {
+    expect(sidebar).toContain("const SCROLL_AREA = 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]';");
+    expect(sidebar).toContain("<div className={`${SCROLL_AREA} ${mode === 'full' ? '[scrollbar-gutter:stable]' : '[scrollbar-gutter:stable_both-edges]'}`}>");
+    expect(sidebar).toContain('<div className={`${SCROLL_AREA} [scrollbar-gutter:stable]`}>');
+  });
+
+  it('aside dùng overflow-clip nên bấm vào mục không làm khung trượt ngang theo tiêu điểm', () => {
+    expect(sidebar).toContain('self-start overflow-clip bg-surface');
+  });
+
+  it('bề rộng thanh bên cố định 256px (đầy đủ) và 80px (biểu tượng)', () => {
+    expect(sidebar).toContain("const width = mode === 'full' ? 'w-64' : mode === 'rail' ? 'w-20' : 'w-0';");
   });
 });
 

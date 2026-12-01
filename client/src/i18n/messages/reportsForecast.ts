@@ -11,8 +11,11 @@ export const vi = {
     /** Mô tả đầy đủ có năm (tooltip): "Dự báo tháng 11/2026". */
     monthTitle: (month: string) => `Dự báo tháng ${month.slice(5, 7)}/${month.slice(0, 4)}`,
     groupLabel: 'Chọn các lần nạp Forecast để hiển thị',
-    /** Dòng tóm tắt khi khối thu gọn (AC-ALL-06.34). */
-    collapsed: (n: string, compare: string) => (compare ? `${n} lần nạp · So sánh ${compare}` : `${n} lần nạp`),
+    /** Dòng tóm tắt khi thẻ đang gập (AC-RPT-04.10). */
+    summaryLatest: (n: string) => `${n} lần gần nhất`,
+    summaryAll: (n: string) => `Tất cả ${n} lần nạp`,
+    summaryChosen: (n: string) => `${n} lần nạp đã chọn`,
+    summaryCompare: (oldDate: string, newDate: string) => `So sánh ${oldDate} → ${newDate}`,
   },
   compare: {
     title: 'So sánh',
@@ -79,7 +82,10 @@ export const en: typeof vi = {
     monthTag: (month: string) => `forecast M${Number(month.slice(5, 7))}`,
     monthTitle: (month: string) => `Forecast for ${month.slice(5, 7)}/${month.slice(0, 4)}`,
     groupLabel: 'Choose the Forecast imports to show',
-    collapsed: (n: string, compare: string) => (compare ? `${n} imports · Compare ${compare}` : `${n} imports`),
+    summaryLatest: (n: string) => `Latest ${n}`,
+    summaryAll: (n: string) => `All ${n} imports`,
+    summaryChosen: (n: string) => `${n} imports selected`,
+    summaryCompare: (oldDate: string, newDate: string) => `Compare ${oldDate} → ${newDate}`,
   },
   compare: {
     title: 'Compare',
