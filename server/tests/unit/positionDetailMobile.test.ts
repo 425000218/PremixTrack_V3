@@ -109,10 +109,11 @@ describe('AC-POS-01.32: chân khung một hàng, thanh nhảy mục thấp, vùn
 });
 
 describe('AC-POS-01.33 (sửa 16/11/2026 sau số đo production 1878 px): dự phóng, nhu cầu, PO gọn dưới 640 px', () => {
-  it('ghi chú dự phóng: hiện đầu thẻ từ 640 px; dưới 640 px nằm trong phần mở ra cùng nút "Xem bảng dự phóng" (không mất)', () => {
-    expect(projection).toContain('text-xs text-fg-muted max-sm:hidden">{pj.note(kg(projection.safetyKg))}');
-    const open = section(projection, 'id={sectionId}', 'eventsOnly');
-    expect(open).toContain('text-xs text-fg-muted sm:hidden">{pj.note(kg(projection.safetyKg))}');
+  // Sửa 01/12/2026 (UI-10, chủ dự án duyệt, AC-ALL-07.22): ghi chú không còn là đoạn chữ; ở mọi bề rộng nằm sau nút "Cách tính" cùng hàng nút bảng.
+  it('ghi chú dự phóng: sau nút "Cách tính" cùng hàng nút "Xem bảng dự phóng", mọi bề rộng, không mất chữ', () => {
+    const row = section(projection, '<Button aria-expanded={tableOpen}', '{tableOpen && (');
+    expect(row).toMatch(/<HelpButton help=\{help\} kind="calc" \/>\s*<\/div>\s*<HelpPanel help=\{help\} lines=\{\[pj\.note\(kg\(projection\.safetyKg\)\)\]\}/);
+    expect(projection.split('pj.note(').length - 1).toBe(1);
   });
   it('cảnh báo dưới mức an toàn vẫn hiện mặc định (không ẩn theo bề rộng)', () => {
     const warn = section(projection, 'projection.belowSafetyAtC &&', '</p>');

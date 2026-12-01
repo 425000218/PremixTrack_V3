@@ -11,6 +11,8 @@ export const vi = {
   loading: 'Đang tải…',
   noRows: 'Không có dòng nào',
   none: '—',
+  /** Nhãn nút "Gợi ý tự ẩn" (ui/help/, UI-10, AC-ALL-07.22). */
+  help: { calc: 'Cách tính', explain: 'Giải thích', usage: 'Cách dùng' },
   language: {
     group: 'Ngôn ngữ',
     vi: 'Tiếng Việt',
@@ -72,6 +74,7 @@ export const en: typeof vi = {
   loading: 'Loading…',
   noRows: 'No rows',
   none: '—',
+  help: { calc: 'Calculation', explain: 'Explanation', usage: 'How to use' },
   language: {
     group: 'Language',
     vi: 'Vietnamese',

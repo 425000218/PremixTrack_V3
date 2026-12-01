@@ -39,6 +39,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { FilterCard } from '../ui/FilterCard';
 import { countActiveFilters } from '../ui/filterCount';
 import { TabPanel, Tabs } from '../ui/Tabs';
+import { HelpToggle } from '../ui/help/HelpToggle';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -1129,7 +1130,8 @@ function ShortagePanel({ suggestion, canAddNeed }: { suggestion: PlanSuggestions
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs">{sp.note}</p>
+      {/* Danh sách cặp thiếu nguồn luôn hiện; cách tính lượng ghi vào danh sách cần mua ẩn sau nút (AC-ALL-07.22). */}
+      <HelpToggle topic="delivery.shortage" kind="calc" lines={[sp.note]} className="mt-1" />
     </div>
   );
 }

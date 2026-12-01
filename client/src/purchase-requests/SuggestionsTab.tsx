@@ -20,6 +20,7 @@ import type { SummaryLine } from './createSummary';
 import { Field, Input, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { PairLink, SuggestionDetail } from './DetailPanels';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 /** Dòng đang chọn: giá trị người dùng sửa (chuỗi, để gõ dở được). Khóa = nhà máy | nguyên liệu. */
 interface Draft {
@@ -35,6 +36,7 @@ const whereOf = (r: Pick<Suggestion, 'factoryCode' | 'materialCode'>) => `${r.fa
 export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; onCreated(created: CreatedPurchaseRequest[]): void }) {
   const { t, fmt, kg, doi, date } = useDisplay();
   const pr = t.purchaseRequests;
+  const help = useHelp('purchase.suggestions');
   const sg = pr.suggestions;
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'level', order: 'asc' });
   const [factoryId, setFactoryId] = useState('');
@@ -368,18 +370,21 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
   const filtered = query.search.trim() !== '' || factoryId !== '' || level !== '';
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">
-        {sg.help}
-        {meta && rows[0] ? sg.snapshotNote(date(rows[0].snapshotDate)) : ''}
-      </p>
-      <p className="text-sm text-fg-muted">{sg.shortageHelp}</p>
-      {canCreate && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={selected.size === 0 || busy} onClick={openConfirm}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
-          <Button disabled={rows.length === 0} onClick={selectPage}>{pr.selectPage}</Button>
-          <Button disabled={selected.size === 0} onClick={() => setSelected(new Map())}>{pr.clearSelection}</Button>
-        </div>
-      )}
+      {/* UI-10: nút chọn, ngày chốt và "Cách tính" chung một hàng; câu giải thích ẩn tới khi bấm (AC-ALL-07.22). */}
+      <div className="flex flex-wrap items-center gap-2">
+        {canCreate && (
+          <>
+            <Button variant="primary" disabled={selected.size === 0 || busy} onClick={openConfirm}>{busy ? sg.creating : sg.create(fmt.int(selected.size))}</Button>
+            <Button disabled={rows.length === 0} onClick={selectPage}>{pr.selectPage}</Button>
+            <Button disabled={selected.size === 0} onClick={() => setSelected(new Map())}>{pr.clearSelection}</Button>
+          </>
+        )}
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-x-2">
+          {meta && rows[0] && <span className="text-xs text-fg-muted">{sg.snapshotNote(date(rows[0].snapshotDate)).trim()}</span>}
+          <HelpButton help={help} kind="calc" />
+        </span>
+        <HelpPanel help={help} lines={[sg.help, sg.shortageHelp]} className="basis-full" />
+      </div>
       {createError && (
         <div role="alert" className={ALERT_ERROR}>
           {createError.msg(t)}

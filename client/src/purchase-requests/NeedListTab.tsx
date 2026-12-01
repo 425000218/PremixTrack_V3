@@ -21,6 +21,7 @@ import { NeedDetail } from './DetailPanels';
 import { canChangeNeed, flashKey } from './statusChange';
 import { NeedStatusChip } from './StatusChips';
 import { useRowFlash } from '../ui/useRowFlash';
+import { HelpToggle } from '../ui/help/HelpToggle';
 
 export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boolean; reloadToken: number; onNotice(message: Held): void }) {
   const { user } = useAuth();
@@ -127,7 +128,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const filtered = query.search.trim() !== '' || status !== '' || factoryId !== '';
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">{pr.needs.help}</p>
+      <HelpToggle topic="purchase.needs" lines={[pr.needs.help]} />
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{error.msg(t)}</span>

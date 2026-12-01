@@ -13,12 +13,14 @@ import { ALERT_ERROR, ALERT_OK } from '../ui/styles';
 import { listFactoryOptions, type Factory } from './catalogApi';
 import { ThresholdDialog, type PairRef } from './CatalogDialogs';
 import { listThresholds, type SystemConfig, type Threshold } from './catalogWriteApi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 const dash = <span className="text-fg-muted">—</span>;
 
 export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
   const { user } = useAuth();
   const { t, fmt } = useI18n();
+  const help = useHelp('catalog.thresholds');
   const tRef = useRef(t);
   tRef.current = t;
   const num = (v: number | null) => (v === null ? dash : fmt.dec(v, 3));
@@ -104,7 +106,6 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">{h.intro}</p>
       {notice && (
         <p role="status" className={ALERT_OK}>
           {notice}
@@ -118,13 +119,15 @@ export function ThresholdsTab({ config }: { config: SystemConfig | null }) {
           </Button>
         </div>
       )}
-      {canEdit && (
-        <div>
+      <div className="flex flex-wrap items-center gap-2">
+        {canEdit && (
           <Button variant="primary" onClick={() => setDialog({ target: null })}>
             {h.add}
           </Button>
-        </div>
-      )}
+        )}
+        <HelpButton help={help} className="ml-auto" />
+        <HelpPanel help={help} lines={[h.intro]} className="basis-full" />
+      </div>
       <DataTable
         columns={columns}
         rows={rows}

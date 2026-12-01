@@ -30,6 +30,7 @@ import { DeliveryScheduleCard } from './DeliveryScheduleCard';
 import { LevelBand } from './LevelBand';
 import { UrgentPairsCard } from './UrgentPairsCard';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 interface Filters {
   snapshotDate: string;
@@ -72,6 +73,7 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { t, fmt, kg, doi, date, dateTime } = useDisplay();
   const d = t.dashboard;
+  const matrixHelp = useHelp('dashboard.matrix');
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = parseDashboardTab(searchParams); // AC-VIE-01.6: tab giữ trên URL như trang Danh mục
   // AC-VIE-01.9: thiếu quyền thì không gắn thẻ lịch, nên không có lời gọi API kế hoạch giao nào; phạm vi nhà máy do server lọc.
@@ -328,8 +330,8 @@ export function DashboardPage() {
             )}
 
             {tab === 'matrix' && (
-            <Card title={d.matrix.title} band bodyClassName="p-4">
-              <p className="mb-2 text-xs text-fg-muted">{d.matrix.help}</p>
+            <Card title={d.matrix.title} band bodyClassName="p-4" actions={<HelpButton help={matrixHelp} />}>
+              <HelpPanel help={matrixHelp} lines={[d.matrix.help]} className="mb-2" />
               {data.matrix.materials.length === 0 ? (
                 <p className="text-sm text-fg-muted">{d.matrix.empty}</p>
               ) : (

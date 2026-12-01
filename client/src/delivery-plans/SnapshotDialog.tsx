@@ -21,6 +21,7 @@ import { EXPORT_KINDS, exportZipName, fileSafe, filterSnapshotTrips, groupFileNa
 import { buildSnapshotModel, cleanNote, NOTE_MAX, snapshotFactories, snapshotRows, snapshotSuppliers } from './snapshotModel';
 import { browserStorage, isSent, logOfWeek, markSent, noteOf, scopeKey, setNote, unmarkSent, type SnapshotScope } from './snapshotStore';
 import { buildZip, zipTimeIn, type ZipEntry } from './zipStore';
+import { HelpToggle } from '../ui/help/HelpToggle';
 
 const ICON = 'size-4 shrink-0';
 
@@ -245,7 +246,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   const ready = week !== null;
   return (
     <Dialog title={s.title} onClose={onClose} wide>
-      <p className="text-sm text-fg-muted">{s.intro}</p>
+      <HelpToggle topic="delivery.snapshot" lines={[s.intro]} />
       {unsaved && (
         <div role="status" className={ALERT_WARN}>
           {s.unsaved}

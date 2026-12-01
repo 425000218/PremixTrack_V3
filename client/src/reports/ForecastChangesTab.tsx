@@ -3,7 +3,7 @@
 // cột "So sánh" (%) và "Chênh (kg)" giữa "Bản mới" và "Bản trước", hàng tổng dính TRÊN hàng tiêu đề (AC-RPT-04.8, như bảng Vị thế). Chênh, %, chip "Mới", tổng, lọc "có thay đổi / giảm", sắp xếp,
 // phân trang Tất cả / 50 / 20 / 10 và phạm vi nhà máy đều do API xử lý; giao diện chỉ vẽ (AC-RPT-00.10). Tab chỉ đọc: không chọn file chốt (việc đó ở Nạp dữ liệu).
 // Dòng giảm: nền đỏ nhạt + ▼ đỏ; dòng tăng: ▲ xanh; luôn có chữ, dấu và mũi tên, không chỉ dựa vào màu.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
@@ -12,6 +12,7 @@ import { Card } from '../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Field, Select } from '../ui/Field';
 import { countActiveFilters } from '../ui/filterCount';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING, INPUT } from '../ui/styles';
 import { getForecastChanges, type ForecastChangesData, type ForecastCompareRow, type ForecastComparison, type ForecastVersion } from './forecastApi';
@@ -51,9 +52,29 @@ function Sparkline({ cells, label, empty, describe }: { cells: (number | null)[]
   );
 }
 
+/**
+ * Hàng thẻ ngày nạp cuộn ngang (UI-10, AC-RPT-04.9): mỗi lần khung hiện ra (mở trang, mở lại thẻ đã thu gọn) thì cuộn tới cuối, nơi có các ngày mới nhất.
+ * Chọn / bỏ chọn ngày không làm đổi bề rộng khung nên giữ nguyên chỗ người dùng đang xem.
+ */
+function useScrollToNewest() {
+  return useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    let hidden = true;
+    const observer = new ResizeObserver(() => {
+      const nowHidden = el.clientWidth === 0;
+      if (hidden && !nowHidden) el.scrollLeft = el.scrollWidth;
+      hidden = nowHidden;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+}
+
 export function ForecastChangesTab() {
   const { t, fmt } = useI18n();
   const m = t.reportsForecast;
+  const help = useHelp('reports.forecast-compare');
+  const versionStrip = useScrollToNewest();
   // Chữ lỗi dự phòng đọc qua ref để đổi ngôn ngữ không làm effect tải lại dữ liệu.
   const mRef = useRef(m);
   mRef.current = m;
@@ -321,8 +342,11 @@ export function ForecastChangesTab() {
           collapsible
           summary={m.versions.collapsed(fmt.int(selected.length), data?.compare ? m.compare.columnHint(dateLabel(data.compare.newVersion), dateLabel(data.compare.oldVersion)) : '')}
           title={m.versions.title}
-          bodyClassName="flex flex-col gap-3 p-4" actions={<span className="flex gap-2"><Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button><Button size="sm" onClick={allVersions}>{m.versions.all}</Button></span>}>
-          <div role="group" aria-label={m.versions.groupLabel} className="flex flex-wrap gap-1.5">
+          compact
+          bodyClassName="flex min-w-0 flex-col gap-1 px-3 pb-2 pt-1"
+        >
+          {/* UI-10 (AC-RPT-04.9): thẻ ngày một hàng, cuộn ngang trong khung (trang không cuộn ngang); thẻ đang chọn tô đậm. */}
+          <div ref={versionStrip} role="group" aria-label={m.versions.groupLabel} className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
             {versionsOldFirst.map((v) => {
               const on = selected.includes(v.versionDate);
               return (
@@ -332,54 +356,62 @@ export function ForecastChangesTab() {
                   aria-pressed={on}
                   title={on && selected.length <= 2 ? m.versions.minHint : m.versions.monthTitle(v.periodMonth)}
                   onClick={() => toggleVersion(v.versionDate)}
-                  className={`flex flex-col items-start rounded-control border px-2.5 py-1 text-sm leading-tight ${FOCUS_RING} ${on ? 'border-primary bg-primary text-primary-fg' : 'border-line-strong bg-surface text-fg hover:bg-primary-tint'}`}
+                  className={`flex shrink-0 flex-col items-start whitespace-nowrap rounded-control border px-2 py-0.5 text-xs leading-4 max-md:min-h-10 max-md:justify-center ${FOCUS_RING} ${on ? 'border-primary bg-primary font-semibold text-primary-fg' : 'border-line-strong bg-surface text-fg hover:bg-primary-tint'}`}
                 >
                   <span className="font-medium">{fmt.date(v.versionDate, TIME_ZONE)}</span>
-                  <span className={`text-xs ${on ? 'opacity-85' : 'text-fg-muted'}`}>{m.versions.monthTag(v.periodMonth)}</span>
+                  <span className={`font-normal ${on ? 'opacity-85' : 'text-fg-muted'}`}>{m.versions.monthTag(v.periodMonth)}</span>
                 </button>
               );
             })}
           </div>
-          {data?.compare && (
-            <div className="filter-bar flex flex-wrap items-end gap-2">
-              <span className="order-1 self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
-              <label className="order-4 flex flex-col gap-1 text-xs text-fg-muted">
-                {m.compare.newVersion}
-                <select
-                  className={`${INPUT} w-auto text-fg`}
-                  value={shownNew}
-                  aria-invalid={compareError ? true : undefined}
-                  onChange={(e) => {
-                    setNewVersion(e.target.value);
-                    setQuery((q) => ({ ...q, page: 1 }));
-                  }}
-                >
-                  {versionsOldFirst.map(versionOption)}
-                </select>
-              </label>
-              <span className="order-3 self-center text-sm">{m.compare.with}</span>
-              <label className="order-2 flex flex-col gap-1 text-xs text-fg-muted">
-                {m.compare.oldVersion}
-                <select
-                  className={`${INPUT} w-auto text-fg`}
-                  value={shownOld}
-                  aria-invalid={compareError ? true : undefined}
-                  onChange={(e) => {
-                    setOldVersion(e.target.value);
-                    setQuery((q) => ({ ...q, page: 1 }));
-                  }}
-                >
-                  {versionsOldFirst.map(versionOption)}
-                </select>
-              </label>
-              <span className="order-5 self-center text-xs text-fg-muted">{m.compare.hint}</span>
-              {compareError && (
-                <span role="alert" className="order-6 self-center text-sm text-danger-soft-fg">
-                  {localizeApiMessage(compareError)}
-                </span>
-              )}
-            </div>
-          )}
+          {/* Một hàng điều khiển: nút chọn nhanh, hai bản đang so và "Cách tính"; màn hẹp thì xuống dòng. */}
+          <div className="filter-bar flex flex-wrap items-end gap-x-1.5 gap-y-2">
+            <span className="flex gap-2 max-sm:w-full">
+              <Button size="sm" onClick={resetVersions}>{m.versions.latest6}</Button>
+              <Button size="sm" onClick={allVersions}>{m.versions.all}</Button>
+            </span>
+            {data?.compare && (
+              <>
+                <span className="order-1 self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
+                <label className="order-4 flex items-center gap-1.5 text-xs text-fg-muted max-sm:w-full [&>select]:max-sm:flex-1">
+                  {m.compare.newVersion}
+                  <select
+                    className={`${INPUT} w-auto text-fg`}
+                    value={shownNew}
+                    aria-invalid={compareError ? true : undefined}
+                    onChange={(e) => {
+                      setNewVersion(e.target.value);
+                      setQuery((q) => ({ ...q, page: 1 }));
+                    }}
+                  >
+                    {versionsOldFirst.map(versionOption)}
+                  </select>
+                </label>
+                <span className="order-3 self-center text-sm max-sm:hidden">{m.compare.with}</span>
+                <label className="order-2 flex items-center gap-1.5 text-xs text-fg-muted max-sm:w-full [&>select]:max-sm:flex-1">
+                  {m.compare.oldVersion}
+                  <select
+                    className={`${INPUT} w-auto text-fg`}
+                    value={shownOld}
+                    aria-invalid={compareError ? true : undefined}
+                    onChange={(e) => {
+                      setOldVersion(e.target.value);
+                      setQuery((q) => ({ ...q, page: 1 }));
+                    }}
+                  >
+                    {versionsOldFirst.map(versionOption)}
+                  </select>
+                </label>
+                <HelpButton help={help} kind="calc" className="order-5 max-sm:order-1 max-sm:ml-auto" />
+                {compareError && (
+                  <span role="alert" className="order-6 self-center text-sm text-danger-soft-fg">
+                    {localizeApiMessage(compareError)}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+          {data?.compare && <HelpPanel help={help} lines={[m.compare.hint]} />}
         </Card>
       )}
 

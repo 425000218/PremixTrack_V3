@@ -37,6 +37,7 @@ import { IssueTable } from './IssueTable';
 import { DailyFileTable } from './DailyFileTable';
 import { FoldBlock } from '../position/FoldBlock';
 import { TabPanel, Tabs, type TabItem } from '../ui/Tabs';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 type Busy = 'preview' | 'commit' | 'erp' | 'folder' | null;
 /** UI-8 (AC-SUP-04.43): ba cách nạp bộ ngày chốt là ba tab của một khối, thay ba khối xếp chồng. */
@@ -66,6 +67,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const { t } = useI18n();
   const { num, date, dateTime, batchType, rule } = useImportFormat();
   const d = t.imports.daily;
+  const setHelp = useHelp('imports.daily-set');
+  const previewHelp = useHelp('imports.daily-preview');
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [preview, setPreview] = useState<DailySetPreview | null>(null);
@@ -225,8 +228,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={d.setTitle} bodyClassName={CARD_BODY}>
-        <p className="text-sm text-fg-muted">{d.introTail}</p>
+      <Card title={d.setTitle} bodyClassName={CARD_BODY} actions={<HelpButton help={setHelp} />}>
+        <HelpPanel help={setHelp} lines={[d.introTail]} />
         <DailyFileTable reloadKey={historyKey} />
       </Card>
 
@@ -278,7 +281,8 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
       {error && <ErrorAlert error={error} onRetry={() => (source || files.length > 0 ? run('preview') : folderDate ? pullFromFolder(folderDate) : erpDate ? pullFromErp(erpDate) : undefined)} disabled={(files.length === 0 && !source && erpDate === '' && folderDate === '') || busy !== null} />}
 
       {preview && (
-        <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} bodyClassName={CARD_BODY}>
+        <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} bodyClassName={CARD_BODY} actions={<HelpButton help={previewHelp} />}>
+          <HelpPanel help={previewHelp} lines={[d.previewNote]} />
 
           {source?.kind === 'erp' && <p className="text-xs text-fg-muted">{d.erp.sourceNote(source.label, source.host, date(source.date))}</p>}
           {source?.kind === 'folder' && (
@@ -347,7 +351,6 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
               </tbody>
             </table>
           </StickyTableFrame>
-          <p className="text-xs text-fg-muted">{d.previewNote}</p>
 
           {/* Nút Ghi ở khối xem trước: dùng chung cho cả ba nguồn (file, thư mục, ERP), chỉ bật khi bản xem trước của đúng bộ đang chọn hợp lệ. */}
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -22,6 +22,7 @@ import { actionOf, defaultEffectiveDate, defaultMonthFilter, disabledReason, isP
 import { useServerList } from './HistoryTab';
 import { describeError, ErrorAlert, useImportFormat } from './importUi';
 import { listForecastVersions, selectForecastFinal, type ForecastVersion } from './importsApi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 interface Pending {
   row: ForecastVersion;
@@ -31,6 +32,7 @@ interface Pending {
 export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: boolean; refreshKey?: number }) {
   const { t } = useI18n();
   const v = t.imports.forecast.versions;
+  const help = useHelp('imports.forecast-files');
   const { num, date, dateTime } = useImportFormat();
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'periodMonth', order: 'desc' });
   const [month, setMonth] = useState('');
@@ -174,8 +176,8 @@ export function ForecastVersionsPanel({ canRun, refreshKey = 0 }: { canRun: bool
   ];
 
   return (
-    <Card title={v.title} band bodyClassName="flex flex-col gap-3 p-4">
-      <p className="text-sm text-fg-muted">{v.intro}</p>
+    <Card title={v.title} band bodyClassName="flex flex-col gap-3 p-4" actions={<HelpButton help={help} />}>
+      <HelpPanel help={help} lines={[v.intro]} />
       {!canRun && <p className={ALERT_INFO}>{v.noPermission}</p>}
       {notice && (
         <p role="status" className={ALERT_OK}>
