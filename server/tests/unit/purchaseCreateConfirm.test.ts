@@ -99,12 +99,12 @@ describe('Danh sách đề nghị: bố cục gọn, không cuộn ngang', () =>
   });
 });
 
-describe('Danh sách đề nghị: dòng SENT vẫn thấy nút Đổi trạng thái', () => {
+// Sửa 30/11/2026, UI-4 (chủ dự án duyệt): nút "Đổi trạng thái" thay bằng chip trạng thái bấm được (AC-SUP-07.34).
+describe('Danh sách đề nghị: dòng SENT đổi được trạng thái ngay ở chip', () => {
   const list = src('RequestListTab.tsx');
-  it('nút nằm trong ô Trạng thái (chỉ SENT, cần quyền status), không có cột hành động riêng ở mép phải', () => {
+  it('chip bấm được nằm trong ô Trạng thái (chỉ SENT, cần quyền status), không có cột hành động riêng ở mép phải', () => {
     const cell = /key: 'status',[\s\S]*?key: 'supplierName'/.exec(list)?.[0] ?? '';
-    expect(cell).toMatch(/canStatus && r\.requestStatus === 'SENT'/);
-    expect(cell).toContain('setChanging(r)');
+    expect(cell).toContain('canChangeRequest(canStatus, r.requestStatus) ? () => setChanging(r) : undefined');
     expect(list).not.toContain("key: 'actions'");
   });
 });

@@ -1,5 +1,5 @@
 // Tab "Danh sách cần mua" của Đề nghị mua (F08b, US-SUP-10, đặc tả 5.9): lọc trạng thái, nhà máy; tìm mã, tên NL, mã nhà máy; sắp xếp;
-// phân trang Tất cả / 50 / 20 / 10. Người có purchase-need.edit đổi trạng thái dòng CHỜ sang ĐÃ CHUYỂN hoặc BỎ (trạng thái cuối).
+// phân trang Tất cả / 50 / 20 / 10. Người có purchase-need.edit bấm chip trạng thái (AC-SUP-07.34) để đổi dòng CHỜ sang ĐÃ CHUYỂN hoặc BỎ (trạng thái cuối).
 // "Đã chuyển" chỉ là nhãn: hệ thống KHÔNG tự tạo đề nghị mua. Lượng thiếu do server tính tới hết 28 ngày dự phóng + mức an toàn (Q-027).
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,17 +13,14 @@ import { MATERIAL_CELL_WIDTH, MaterialCell } from '../position/positionUi';
 import { Dialog } from '../ui/Dialog';
 import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
-import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedStatus, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
+import { changeNeedStatus, listNeeds, NEED_STATUSES, type NeedTargetStatus, type PurchaseNeed } from './purchaseNeedApi';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { NeedDetail } from './DetailPanels';
-
-const STATUS_CLASS: Record<NeedStatus, string> = {
-  WAITING: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
-  CONVERTED: 'border border-success/40 bg-success-soft text-success-soft-fg',
-  DROPPED: 'border border-line-strong bg-surface-muted text-fg',
-};
+import { canChangeNeed, flashKey } from './statusChange';
+import { NeedStatusChip } from './StatusChips';
+import { useRowFlash } from '../ui/useRowFlash';
 
 export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boolean; reloadToken: number; onNotice(message: Held): void }) {
   const { user } = useAuth();
@@ -42,6 +39,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
   const [changing, setChanging] = useState<PurchaseNeed | null>(null);
   const [detail, setDetail] = useState<PurchaseNeed | null>(null); // dòng đang mở ở panel chi tiết
   const tableRef = useRef<HTMLDivElement>(null);
+  const rowFlash = useRowFlash(rows, (r) => flashKey(r.needId, r.needStatus));
 
   const queryString = useMemo(() => toQueryString(query, { status, factoryId }), [query, status, factoryId]);
 
@@ -90,23 +88,10 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
       locked: true,
       label: pr.col.status,
       sortKey: 'status',
-      render: (r) => <span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[r.needStatus]}`}>{pr.needStatus[r.needStatus]}</span>,
+      render: (r) => <NeedStatusChip status={r.needStatus} onChange={canChangeNeed(canEdit, r.needStatus) ? () => setChanging(r) : undefined} />,
     },
     { key: 'createdByName', label: pr.col.addedBy, render: (r) => r.createdByName, className: 'whitespace-nowrap', minor: true },
     { key: 'createdAt', label: pr.col.at, sortKey: 'createdAt', render: (r) => fmt.dateTime(r.createdAt, timeZone), className: 'whitespace-nowrap' },
-    ...(canEdit
-      ? [
-          {
-            key: 'actions',
-            locked: true,
-            label: '',
-            render: (r: PurchaseNeed) =>
-              r.needStatus === 'WAITING' ? (
-                <Button size="sm" className="whitespace-nowrap" onClick={() => setChanging(r)}>{pr.changeStatus}</Button>
-              ) : null,
-          } satisfies Column<PurchaseNeed>,
-        ]
-      : []),
   ];
 
   const resetPage = () => setQuery((q) => ({ ...q, page: 1 }));
@@ -167,6 +152,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           filters={filterControls}
           onRowClick={(r: PurchaseNeed) => setDetail(r)}
           selectedKey={detail ? detail.needId : null}
+          rowClassName={rowFlash.rowClassName}
         />
       </div>
       {detail && (
@@ -176,15 +162,8 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
           size="md"
           onClose={() => setDetail(null)}
           restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${detail.needId}"]`)}
-          footer={
-            canEdit && detail.needStatus === 'WAITING' ? (
-              <Button variant="primary" onClick={() => setChanging(detail)}>
-                {pr.changeStatus}
-              </Button>
-            ) : undefined
-          }
         >
-          <NeedDetail need={detail} status={<span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[detail.needStatus]}`}>{pr.needStatus[detail.needStatus]}</span>} />
+          <NeedDetail need={detail} status={<NeedStatusChip status={detail.needStatus} onChange={canChangeNeed(canEdit, detail.needStatus) ? () => setChanging(detail) : undefined} />} />
         </Drawer>
       )}
       {changing && (
@@ -196,6 +175,7 @@ export function NeedListTab({ canEdit, reloadToken, onNotice }: { canEdit: boole
             setDetail(null); // dòng đã đổi: bỏ panel đang mở số cũ
             onNotice(held((m) => m.purchaseRequests.needs.changed(n.factoryCode, n.materialCode, m.purchaseRequests.needStatus[n.needStatus])));
             setReloadKey((k) => k + 1);
+            rowFlash.flash(flashKey(n.needId, n.needStatus));
           }}
         />
       )}

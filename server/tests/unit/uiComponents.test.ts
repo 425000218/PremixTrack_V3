@@ -1238,13 +1238,13 @@ describe('Panel chi tiết ở Đề nghị mua (AC-SUP-07.8, .9, .10)', () => {
     expect(sug).not.toMatch(/setDetail\([^\n]*(setSelected|setQuery)/);
   });
 
-  it('AC-SUP-07.10: nút "Đổi trạng thái" trong panel chỉ hiện khi có quyền và đúng trạng thái, dùng lại hộp thoại của bảng', () => {
+  // Sửa 30/11/2026, UI-4 (chủ dự án duyệt): chip trạng thái trong panel thay nút "Đổi trạng thái" ở chân panel.
+  it('AC-SUP-07.10: chip trạng thái trong panel chỉ bấm được khi có quyền và đúng trạng thái, dùng lại hộp thoại của bảng', () => {
     const list = read('purchase-requests/RequestListTab.tsx');
-    expect(list).toContain("canStatus && detail.requestStatus === 'SENT' ? (");
-    expect(list).toContain('onClick={() => setChanging(detail)}');
+    expect(list).toContain('canChangeRequest(canStatus, detail.requestStatus) ? () => setChanging(detail) : undefined');
     const needs = read('purchase-requests/NeedListTab.tsx');
-    expect(needs).toContain("canEdit && detail.needStatus === 'WAITING' ? (");
-    expect(needs).toContain('onClick={() => setChanging(detail)}');
+    expect(needs).toContain('canChangeNeed(canEdit, detail.needStatus) ? () => setChanging(detail) : undefined');
+    for (const src of [list, needs]) expect(src).not.toMatch(/footer=|changeStatus\}/);
     // đổi xong thì đóng panel (số cũ) và tải lại bảng; hộp thoại vẽ sau Drawer nên nằm trên và nhận Esc trước (modalStack)
     for (const [name, src] of [['Đề nghị', list], ['Cần mua', needs]] as const) {
       expect(src, name).toContain('setDetail(null); //');

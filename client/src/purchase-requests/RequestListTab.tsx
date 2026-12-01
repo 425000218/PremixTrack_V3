@@ -1,6 +1,6 @@
 // Tab "Danh sách đề nghị" của Đề nghị mua (F08, UF-08): lọc trạng thái, nhà máy, khoảng ngày tạo; tìm mã, số PO, NL; sắp xếp;
 // phân trang Tất cả / 50 / 20 / 10. Người có purchase-request.export chọn dòng để Xuất Excel; người có purchase-request.status
-// đổi trạng thái đề nghị SENT (MATCHED cần số PO, hủy phải xác nhận). Lọc, cắt trang, phạm vi nhà máy do API xử lý.
+// đổi trạng thái đề nghị SENT bằng cách bấm chip trạng thái (AC-SUP-07.34; MATCHED cần số PO, hủy phải xác nhận), dòng vừa đổi sáng nhẹ. Lọc, cắt trang, phạm vi nhà máy do API xử lý.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
@@ -12,7 +12,7 @@ import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQ
 import { ALERT_ERROR } from '../ui/styles';
 import { SupplierLabel } from '../ui/SupplierLabel';
 import { held, heldError, heldLoadError, type Held } from './heldMessage';
-import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest, type RequestStatus } from './purchaseRequestApi';
+import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest } from './purchaseRequestApi';
 import { ChangeStatusDialog } from './RequestDialogs';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -20,18 +20,9 @@ import { Drawer } from '../ui/Drawer';
 import { RequestDetail } from './DetailPanels';
 import { ErpStatusSection } from './ErpStatusSection';
 import { RequestStepDots } from './RequestStepper';
-
-const STATUS_CLASS: Record<RequestStatus, string> = {
-  SENT: 'border border-primary/40 bg-primary-tint text-primary',
-  MATCHED: 'border border-success/40 bg-success-soft text-success-soft-fg',
-  EXPIRED: 'border border-warning/40 bg-warning-soft text-warning-soft-fg',
-  CANCELLED: 'border border-line-strong bg-surface-muted text-fg',
-};
-
-function StatusChip({ status }: { status: RequestStatus }) {
-  const { t } = useI18n();
-  return <span className={`whitespace-nowrap rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.purchaseRequests.requestStatus[status]}</span>;
-}
+import { canChangeRequest, flashKey } from './statusChange';
+import { RequestStatusChip } from './StatusChips';
+import { useRowFlash } from '../ui/useRowFlash';
 
 export function RequestListTab({
   canCreate,
@@ -69,6 +60,7 @@ export function RequestListTab({
   const [exporting, setExporting] = useState(false);
   const [detail, setDetail] = useState<PurchaseRequest | null>(null); // dòng đang mở ở panel chi tiết
   const tableRef = useRef<HTMLDivElement>(null);
+  const rowFlash = useRowFlash(rows, (r) => flashKey(r.requestId, r.requestStatus));
 
   const queryString = useMemo(() => toQueryString(query, { status, factoryId, dateFrom, dateTo }), [query, status, factoryId, dateFrom, dateTo]);
 
@@ -136,7 +128,7 @@ export function RequestListTab({
           } satisfies Column<PurchaseRequest>,
         ]
       : []),
-    // Bố cục gọn (không cuộn ngang ở 1280 và 1536 px; nút Đổi trạng thái nằm trong ô Trạng thái, không có cột hành động riêng): cột phụ gộp hai dòng trong một ô, tên dài cắt bằng truncate (đủ chữ ở title).
+    // Bố cục gọn (không cuộn ngang ở 1280 và 1536 px; đổi trạng thái bằng chip trong ô Trạng thái, không có cột hành động riêng): cột phụ gộp hai dòng trong một ô, tên dài cắt bằng truncate (đủ chữ ở title).
     {
       key: 'requestCode',
       label: pr.list.codeCell,
@@ -180,14 +172,9 @@ export function RequestListTab({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="inline-flex items-center gap-1.5">
             <RequestStepDots status={r.requestStatus} />
-            <StatusChip status={r.requestStatus} />
+            <RequestStatusChip status={r.requestStatus} onChange={canChangeRequest(canStatus, r.requestStatus) ? () => setChanging(r) : undefined} />
           </span>
           {r.matchedPoNumber && <span className="text-xs text-fg-muted">{pr.list.poShort(r.matchedPoNumber)}</span>}
-          {canStatus && r.requestStatus === 'SENT' && (
-            <Button size="sm" onClick={() => setChanging(r)}>
-              {pr.changeStatus}
-            </Button>
-          )}
         </div>
       ),
     },
@@ -279,6 +266,7 @@ export function RequestListTab({
           filters={filterControls}
           onRowClick={(r: PurchaseRequest) => setDetail(r)}
           selectedKey={detail ? detail.requestId : null}
+          rowClassName={rowFlash.rowClassName}
         />
       </div>
       {detail && (
@@ -288,15 +276,8 @@ export function RequestListTab({
           size="md"
           onClose={() => setDetail(null)}
           restoreFocus={() => tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${detail.requestId}"]`)}
-          footer={
-            canStatus && detail.requestStatus === 'SENT' ? (
-              <Button variant="primary" onClick={() => setChanging(detail)}>
-                {pr.changeStatus}
-              </Button>
-            ) : undefined
-          }
         >
-          <RequestDetail request={detail} status={<StatusChip status={detail.requestStatus} />} erp={<ErpStatusSection request={detail} canSend={canCreate} />} />
+          <RequestDetail request={detail} status={<RequestStatusChip status={detail.requestStatus} onChange={canChangeRequest(canStatus, detail.requestStatus) ? () => setChanging(detail) : undefined} />} erp={<ErpStatusSection request={detail} canSend={canCreate} />} />
         </Drawer>
       )}
       {changing && (
@@ -308,6 +289,7 @@ export function RequestListTab({
             setDetail(null); // đề nghị đã đổi: bỏ panel đang mở số cũ
             onNotice(held((m) => m.purchaseRequests.list.changed(r.requestCode, r.requestStatus, r.matchedPoNumber)));
             setReloadKey((k) => k + 1);
+            rowFlash.flash(flashKey(r.requestId, r.requestStatus));
           }}
         />
       )}
