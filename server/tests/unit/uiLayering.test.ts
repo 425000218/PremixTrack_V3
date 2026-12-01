@@ -85,6 +85,24 @@ describe('AC-ALL-07.17: thang z-index, hộp thoại và panel nằm trên phầ
   });
 });
 
+describe('AC-LAY-05.4: hộp thoại và ngăn kéo mở trong trang nằm trên thanh trên', () => {
+  // Hộp thoại, ngăn kéo vẽ bên trong khung `.page-enter`, thanh trên là anh em ngoài khung. Hiệu ứng opacity giữ lại sau khi chạy (fill `both`/`forwards`)
+  // biến khung thành stacking context, z-50/z-60 bên trong không còn so được với z-40 của thanh trên.
+  const css = read('index.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]*\.page-enter(?![\w-])[^{}]*)\{([^{}]*)\}/g)];
+  const animations = rules.flatMap((r) => [...r[2].matchAll(/(?<![\w-])animation(?:-fill-mode)?\s*:\s*([^;]+)/g)].map((m) => m[1]));
+
+  it('AC-LAY-05.4: khung trang vẫn có hiệu ứng hiện dần, và không quy tắc `.page-enter` nào dùng fill-mode both/forwards', () => {
+    expect(animations.join(' ')).toMatch(/\bpage-in\b/);
+    expect(animations.filter((a) => /\b(both|forwards)\b/.test(a))).toEqual([]);
+  });
+
+  it('AC-LAY-05.4: quy tắc `.page-enter` không đặt thuộc tính nào khác tạo stacking context', () => {
+    const bad = /(?<![\w-])(transform|translate|scale|rotate|filter|backdrop-filter|opacity|will-change|isolation|z-index|contain|mix-blend-mode|perspective|clip-path|mask)\s*:/;
+    expect(rules.map((r) => r[2]).filter((body) => bad.test(body))).toEqual([]);
+  });
+});
+
 describe('AC-LAY-05: thanh trên đứng yên khi cuộn', () => {
   const header = codeLines(read('layout/AppLayout.tsx')).find((l) => /<header\b/.test(l));
 

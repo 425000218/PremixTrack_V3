@@ -41,7 +41,7 @@ describe('UI-1 token chuyển động (AC-ALL-06.35)', () => {
     expect(css).toMatch(/@theme static \{[^}]*--ease-in-out: cubic-bezier\(0\.4, 0, 0\.2, 1\);/);
     for (const t of ['--dur-fast: 120ms', '--dur-base: 200ms', '--dur-slow: 320ms']) expect(css).toContain(t);
     expect(css).toContain('animation: drawer-in 180ms var(--ease-out);');
-    expect(css).toContain('animation: page-in 260ms var(--ease-out) both;');
+    expect(css).toContain('animation: page-in 260ms var(--ease-out) backwards;'); // backwards: AC-LAY-05.4 (uiLayering.test.ts)
     expect(css).toContain('animation: toast-in 200ms var(--ease-out) both;');
     expect(css).not.toMatch(/\d+ms ease-out/);
   });
