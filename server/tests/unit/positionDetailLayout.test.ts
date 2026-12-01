@@ -196,8 +196,8 @@ describe('AC-POS-01.27: mục rỗng thu thành một dòng', () => {
     // + mục điều chuyển rỗng chung dòng (AC-SUP-13.9)
     expect(src).toContain("{transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}");
     // mục có dữ liệu: thẻ và bảng như cũ (từ 18/11/2026 ở khung trượt gập sau nút, xem positionDetailFold.test.ts)
-    expect(src).toContain('const transitSection = !transitEmpty && (\n    <Section title={d.transit.title(transitRows.length)}>');
-    expect(src).toContain('const receiptsSection = !receiptsEmpty && (\n    <Section title={d.receipts.title(receiptsAll.length)}>');
+    expect(src).toContain('const transitSection = !transitEmpty && (\n    <Section\n      title={d.transit.title(transitRows.length)}');
+    expect(src).toContain('const receiptsSection = !receiptsEmpty && (\n    <Section title={d.receipts.title(receiptsAll.length)} open={receiptsOpen}');
     expect(posVi.detail.transit.title(0)).toBe('TO đang đi đường (0)');
     expect(posVi.detail.receipts.title(0)).toBe('Phiếu nhận sau ngày chốt (0)');
   });
@@ -274,10 +274,11 @@ describe('AC-POS-01.29: giảm đệm thẻ ở khung trượt, trang đầy đ�
     expect(read('position/PositionPage.tsx')).toMatch(/<Drawer[^>]*\n[^]*?\bcompact\b/);
     const src = read('position/PositionDetailBody.tsx');
     expect(src).toContain('<CompactContext.Provider value={drawer}>');
-    expect(src).toContain("compact ? 'gap-2 p-3' : 'gap-3 p-4'"); // trang đầy đủ: gap-3 p-4 như cũ
+    // Từ UI-5 đệm của mọi khối ở một nơi (FoldBlock, AC-POS-01.80): khung trượt gọn, trang đầy đủ rộng hơn.
+    expect(read('position/FoldBlock.tsx')).toContain("compact ? 'gap-2 pb-3' : 'gap-3 pb-4'");
     expect(src).toContain("drawer ? 'gap-3' : 'gap-4'");
-    expect(read('position/ProjectionSection.tsx')).toContain('compact ? "gap-2 p-3" : "gap-3 p-4"');
-    expect(read('position/DemandOverrideSection.tsx')).toContain("compact ? 'gap-2 p-3' : 'gap-3 p-4'");
+    for (const f of ['position/ProjectionSection.tsx', 'position/DemandOverrideSection.tsx']) expect(read(f), f).toContain('compact={compact}');
+    expect(src).toContain('compact={drawer}');
   });
 
   it('Drawer và Card: compact là tùy chọn, mặc định giữ đệm cũ (p-5, px-5 py-3)', () => {

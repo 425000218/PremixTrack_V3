@@ -129,7 +129,9 @@ describe('AC-POS-01.33 (sửa 16/11/2026 sau số đo production 1878 px): dự 
     for (const k of ['actions.edit', 'actions.clear', 'actions.useForecast']) expect(demand, k).toContain('canEdit && ' + k);
   });
   it('khối PO: đệm hẹp dưới 640 px (tight), hàng py-1; khoảng cách giữa nhóm gap-2 dưới 640 px', () => {
-    expect(body).toContain("compact && tight ? ' max-sm:gap-1.5 max-sm:p-2' : ''");
+    // Từ UI-5 đệm gọn nằm ở FoldBlock (AC-POS-01.80).
+    expect(read('position/FoldBlock.tsx')).toContain("compact && tight ? ' max-sm:gap-1.5 max-sm:pb-2' : ''");
+    expect(section(body, '<JumpTarget id="orders">', '</JumpTarget>')).toMatch(/<Section\s+tight/);
     expect(body).toContain('role="listitem" className={`${ROW} px-2 py-1 ');
     expect(body).toContain("drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2");
   });

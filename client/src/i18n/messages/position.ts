@@ -72,6 +72,7 @@ export const vi = {
       group: 'Nhóm',
       level: 'Mức',
       levelCount: (n: string) => `${n} mức`,
+      more: (n: string) => `Lọc thêm (${n})`,
       flag: 'Cờ dữ liệu',
     },
     col: {
@@ -240,7 +241,6 @@ export const vi = {
     },
     transit: {
       title: (n: number) => `TO đang đi đường (${n})`,
-      short: (n: number) => `TO (${n})`,
       toNumber: 'Số TO',
       from: 'Kho đi',
       filterFactory: 'Lọc theo kho đi',
@@ -251,6 +251,7 @@ export const vi = {
     },
     blocks: {
       title: (n: number) => `Lệnh khóa đang hiệu lực (${n})`,
+      lockedSummary: (kg: string) => `Đang khóa ${kg} kg`,
       kg: 'Kg khóa',
       reason: 'Lý do',
       from: 'Từ ngày',
@@ -264,9 +265,6 @@ export const vi = {
     },
     receipts: {
       title: (n: number) => `Phiếu nhận sau ngày chốt (${n})`,
-      short: (n: number) => `Phiếu nhận (${n})`,
-      /** Nhãn gọn dưới 640 px khi hàng có thêm nút Chuyển hàng (AC-SUP-15.23). */
-      tiny: (n: number) => `Phiếu (${n})`,
       number: 'Số phiếu',
       poNumber: 'Số PO',
       date: 'Ngày nhận',
@@ -457,6 +455,7 @@ export const en: typeof vi = {
       group: 'Group',
       level: 'Level',
       levelCount: (n: string) => `${n} levels`,
+      more: (n: string) => `More filters (${n})`,
       flag: 'Data flag',
     },
     col: {
@@ -618,7 +617,6 @@ export const en: typeof vi = {
     },
     transit: {
       title: (n: number) => `TOs in transit (${n})`,
-      short: (n: number) => `TOs (${n})`,
       toNumber: 'TO number',
       from: 'Shipped from',
       filterFactory: 'Filter by shipped-from',
@@ -629,6 +627,7 @@ export const en: typeof vi = {
     },
     blocks: {
       title: (n: number) => `Active blocks (${n})`,
+      lockedSummary: (kg: string) => `${kg} kg blocked`,
       kg: 'Kg blocked',
       reason: 'Reason',
       from: 'From',
@@ -642,8 +641,6 @@ export const en: typeof vi = {
     },
     receipts: {
       title: (n: number) => `Receipts after the snapshot date (${n})`,
-      short: (n: number) => `Receipts (${n})`,
-      tiny: (n: number) => `Receipts (${n})`,
       number: 'Receipt number',
       poNumber: 'PO number',
       date: 'Received',

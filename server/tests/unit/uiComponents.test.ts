@@ -330,9 +330,11 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
       expect(read(f), f).toContain('<PageHeader');
     }
     expect(read('dashboard/DashboardPage.tsx')).toMatch(/<Card title=\{d\.matrix\.title\} band/);
-    expect(read('position/PositionDetailBody.tsx')).toMatch(/<Card title=\{title\} band/);
-    expect(read('position/ProjectionSection.tsx')).toMatch(/<Card title=\{title\} band/);
-    expect(read('position/DemandOverrideSection.tsx')).toMatch(/<Card title=\{dd\.title\} band/);
+    // Chi tiết cặp: từ UI-5 mỗi mục là một khối gập/mở (FoldBlock, AC-POS-01.80) thay thẻ có dải tiêu đề.
+    expect(read('position/PositionDetailBody.tsx')).toContain('return <FoldBlock compact={compact} {...props} />;');
+    expect(read('position/ProjectionSection.tsx')).toContain('<FoldBlock title={title} compact={compact} open={open} onToggle={onToggle}>');
+    expect(read('position/DemandOverrideSection.tsx')).toMatch(/<FoldBlock\s+title=\{dd\.title\}/);
+    for (const f of ['position/PositionDetailBody.tsx', 'position/ProjectionSection.tsx', 'position/DemandOverrideSection.tsx', 'position/PairTransferSections.tsx']) expect(read(f), f).not.toMatch(/<Card\b/);
     // Kế hoạch giao: không còn thẻ bọc có dải tiêu đề (AC-DEL-03.21, chủ dự án duyệt 30/11/2026, UI-3); lưới Bảng chỉ giữ khung CARD.
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).not.toMatch(/<Card\b/);
     expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('<div className={`${CARD} overflow-hidden`}>');
@@ -906,7 +908,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const table = read('ui/DataTable.tsx');
     expect(table).toContain("props.wrap ? '' : 'min-w-max'");
     expect(table + read('ui/StickyTableFrame.tsx'), 'khung bảng cuộn ngang').toContain('overflow-x-auto');
-    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'\}/);
+    expect(table, 'cột cố định dính khi cuộn').toMatch(/sticky overflow-hidden \$\{head \? `z-25 \$\{headBg\}` : 'z-10 bg-inherit'\}/);
     // AC-ALL-06.15 (lỗi production e85e91b): ô cố định cắt tại vạch cột, gắn title khi bị cắt; cột Số TO đủ rộng cho HQ/TO/00091246 (113 px + 24 px đệm = 137 px)
     expect(table).toMatch(/scrollWidth > el\.clientWidth/);
     expect(table).toMatch(/onMouseEnter=\{pin\.style \? titleIfClipped : undefined\}/);

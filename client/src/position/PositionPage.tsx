@@ -1,6 +1,6 @@
 // Màn hình "Vị thế" (F04a, US-POS-01, US-VIE-02): mỗi cặp (nhà máy, NL) đang theo dõi một dòng với mức cảnh báo, DOI, tồn khả dụng.
 // Lọc nhà máy, Category, Nhóm, mức, cờ; tìm mã, tên NL; sắp xếp; phân trang Tất cả / 50 / 20 / 10 đều do API xử lý SAU khi
-// tính. Chỉ xem: nút sửa nhu cầu, khóa, kế hoạch giao thuộc các bước sau. Thanh "dữ liệu cũ" (BR-48) nằm ở đầu trang.
+// tính. Thanh lọc hiện sẵn Tìm kiếm, Ngày chốt, Nhà máy, Mức; Category, Nhóm, Cờ nằm sau nút "Lọc thêm (n)" (AC-POS-01.78). Chỉ xem: nút sửa nhu cầu, khóa, kế hoạch giao thuộc các bước sau. Thanh "dữ liệu cũ" (BR-48) nằm ở đầu trang.
 // Chữ hiển thị qua t, số và ngày qua fmt (US-ALL-04); lỗi do chính client sinh giữ dạng "chưa có chữ" trong state rồi dịch lúc vẽ,
 // nên đổi ngôn ngữ giữa chừng vẫn đúng. Thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +20,9 @@ import { Card } from '../ui/Card';
 import { countActiveFilters } from '../ui/filterCount';
 import { LevelStrip, StripStat, StripToggle } from '../ui/LevelStrip';
 import { LEVELS, parseLevels } from '../ui/levelStyle';
+import { MoreFilters } from '../ui/MoreFilters';
 import { MultiSelect } from '../ui/MultiSelect';
+import { Skeleton } from '../ui/Skeleton';
 import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboardApi';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
@@ -84,7 +86,7 @@ export function PositionPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [rows, setRows] = useState<PositionRow[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // true từ lần vẽ đầu: bảng hiện khung chờ, không nháy dòng "chưa có cặp"
   const [error, setError] = useState<Failure | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   // Cặp đang mở ở khung trượt nằm trên URL (`open=<factoryId>-<materialId>`, AC-POS-01.22): đi sang Kế hoạch giao rồi Back, hoặc F5, vẫn đúng cặp.
@@ -150,6 +152,9 @@ export function PositionPage() {
     return q.toString();
   }, [filters]);
   const [summary, setSummary] = useState<DashboardSummary['summary'] | null>(null);
+  // Chuỗi truy vấn (kèm lần thử lại) đã có kết quả hoặc đã lỗi: khác chuỗi hiện tại nghĩa là đang tải (AC-POS-01.79).
+  const [summaryDone, setSummaryDone] = useState('');
+  const summaryRequest = `${reloadKey}:${summaryQuery}`;
   useEffect(() => {
     if (!hasData || !canSummary) return;
     const controller = new AbortController();
@@ -157,14 +162,19 @@ export function PositionPage() {
       .then((res) => setSummary(res.summary))
       .catch(() => {
         if (!controller.signal.aborted) setSummary(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSummaryDone(`${reloadKey}:${summaryQuery}`);
       });
     return () => controller.abort();
   }, [summaryQuery, hasData, canSummary, reloadKey]);
 
   // Hàng tổng (AC-POS-01.70): GET /position/summary cùng bộ lọc và ô tìm của bảng, tính trên MỌI dòng khớp ở server (G3); đổi trang,
-  // sắp xếp không tải lại. Lỗi thì hàng tổng hiện "—" (bảng vẫn dùng được).
+  // sắp xếp không tải lại. Đang tải thì ô là khung chờ; lỗi thì hàng tổng hiện "—" (bảng vẫn dùng được).
   const totalsQuery = useMemo(() => toQueryString({ ...DEFAULT_TABLE_QUERY, search: query.search }, { ...filters }), [query.search, filters]);
   const [totals, setTotals] = useState<PositionSummary | null>(null);
+  const [totalsDone, setTotalsDone] = useState('');
+  const totalsRequest = `${reloadKey}:${totalsQuery}`;
   useEffect(() => {
     if (!hasData) return;
     const controller = new AbortController();
@@ -172,6 +182,9 @@ export function PositionPage() {
       .then(setTotals)
       .catch(() => {
         if (!controller.signal.aborted) setTotals(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTotalsDone(`${reloadKey}:${totalsQuery}`);
       });
     return () => controller.abort();
   }, [totalsQuery, hasData, reloadKey]);
@@ -235,9 +248,12 @@ export function PositionPage() {
   const h = p.col.head;
   const kgOf = (m: number | undefined, y: number | undefined) => (m === undefined || y === undefined ? '(kg)' : `${p.col.monthTag(m, y)} (kg)`);
   const right = 'text-right whitespace-nowrap';
-  // Ô hàng tổng (AC-POS-01.70): số nguyên từ GET /position/summary, giao diện chỉ định dạng (G3); chưa có số (đang tải, lỗi) → "—".
+  // Ô hàng tổng (AC-POS-01.70): số nguyên từ GET /position/summary, giao diện chỉ định dạng (G3); đang tải → khung chờ (AC-POS-01.79), lỗi → "—".
   const S = totals;
-  const sumKg = (pick: (s: PositionSummary) => number) => (S ? kg(pick(S)) : t.position.dash);
+  const totalsLoading = !S && totalsDone !== totalsRequest;
+  const summaryLoading = canSummary && !summary && summaryDone !== summaryRequest;
+  const noSum = totalsLoading ? <Skeleton className="ml-auto h-4 w-12" /> : t.position.dash;
+  const sumKg = (pick: (s: PositionSummary) => number) => (S ? kg(pick(S)) : noSum);
   const narrowed = query.search.trim() !== '' || countActiveFilters(filters, ['snapshotDate']) > 0;
   const columns: Column<PositionRow>[] = [
     // 13 cột, tiêu đề hai dòng (AC-POS-01.48 → 01.53). Cột gộp vẫn sắp xếp được: khóa chính + khóa phụ (altSorts, menu ▾).
@@ -253,7 +269,7 @@ export function PositionPage() {
       pin: MATERIAL_CELL_WIDTH,
       summary: (
         <span className="flex flex-col leading-tight">
-          <span>{p.summary.rows(S ? String(S.rowCount) : t.position.dash)}</span>
+          {totalsLoading ? <Skeleton className="h-4 w-20" /> : <span>{p.summary.rows(S ? String(S.rowCount) : t.position.dash)}</span>}
           <span className="text-xs font-normal text-fg-muted">{narrowed ? p.summary.filtered : p.summary.all}</span>
         </span>
       ),
@@ -280,7 +296,7 @@ export function PositionPage() {
         { sortKey: 'availableKg', label: p.col.availableShort },
       ],
       render: (r) => <SohCell soh={r.sohKg} blocked={r.blockedKg} available={r.availableKg} />,
-      summary: S ? <SohCell soh={S.sohKg} blocked={S.blockedKg} available={S.availableKg} /> : t.position.dash,
+      summary: S ? <SohCell soh={S.sohKg} blocked={S.blockedKg} available={S.availableKg} /> : noSum,
       className: right,
     },
     // Ba cột tiêu hao, dự báo: tắt mặc định (có trong bộ chọn cột); số lấy nguyên từ API, giao diện không tính lại (G3).
@@ -323,7 +339,7 @@ export function PositionPage() {
           paceStatus={S.usagePaceStatus}
         />
       ) : (
-        t.position.dash
+        noSum
       ),
     },
     {
@@ -336,7 +352,7 @@ export function PositionPage() {
         { sortKey: 'stdDailyKg', label: p.col.dailyPlan },
       ],
       render: (r) => <DailyCell dailyKg={r.dailyKg} actualDailyKg={r.actualDailyKg} stdDailyKg={r.stdDailyKg} />,
-      summary: S ? <DailyCell dailyKg={S.dailyKg} actualDailyKg={S.actualDailyKg} stdDailyKg={S.stdDailyKg} wrapSub /> : t.position.dash,
+      summary: S ? <DailyCell dailyKg={S.dailyKg} actualDailyKg={S.actualDailyKg} stdDailyKg={S.stdDailyKg} wrapSub /> : noSum,
       className: right,
     },
     {
@@ -347,12 +363,12 @@ export function PositionPage() {
       altSorts: [{ sortKey: 'stockoutDate', label: p.col.stockoutDate }],
       render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />,
       // DOI gộp = Σ khả dụng ÷ Σ tiêu hao/ngày (server); không tô theo mức vì không phải một cặp.
-      summary: S ? <OrderByCell orderBy={doi(S.doi)} needBy={date(S.stockoutDate)} /> : t.position.dash,
+      summary: S ? <OrderByCell orderBy={doi(S.doi)} needBy={date(S.stockoutDate)} /> : noSum,
       className: right,
     },
     // AC-POS-01.77: số 0 của Đi đường, Giao 7 ngày, PO chưa giao hiện mờ (vẫn "0"), hàng tổng cùng quy tắc (zeroTone).
     // Thứ tự đi đường → giao 7 ngày → PO chưa giao → ngày được bảo vệ → đặt muộn nhất: theo trình tự kiểm hàng bù (AC-POS-01.53).
-    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => <SupplyKgCell value={r.inTransitKg} />, summary: S ? <SupplyKgCell value={S.inTransitKg} /> : t.position.dash, className: right },
+    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => <SupplyKgCell value={r.inTransitKg} />, summary: S ? <SupplyKgCell value={S.inTransitKg} /> : noSum, className: right },
     // AC-POS-01.76: số khác 0 chữ xanh lá + tooltip; tiêu đề ghi "chỉ xem" và có title (không cộng vào DOI hay ngày được bảo vệ, BR-16a).
     {
       key: 'delivery7dKg',
@@ -361,10 +377,10 @@ export function PositionPage() {
       headTitle: p.col.delivery7dHint,
       sortKey: 'delivery7dKg',
       render: (r) => <Delivery7dCell deliveryKg={r.delivery7dKg} />,
-      summary: S ? <Delivery7dCell deliveryKg={S.delivery7dKg} /> : t.position.dash,
+      summary: S ? <Delivery7dCell deliveryKg={S.delivery7dKg} /> : noSum,
       className: right,
     },
-    { key: 'poPendingKg', label: h.poPending.h1, label2: h.poPending.h2, sortKey: 'poPendingKg', render: (r) => <SupplyKgCell value={r.poPendingKg} />, summary: S ? <SupplyKgCell value={S.poPendingKg} /> : t.position.dash, className: right },
+    { key: 'poPendingKg', label: h.poPending.h1, label2: h.poPending.h2, sortKey: 'poPendingKg', render: (r) => <SupplyKgCell value={r.poPendingKg} />, summary: S ? <SupplyKgCell value={S.poPendingKg} /> : noSum, className: right },
     // AC-POS-01.75: dòng phụ "Hết hàng (tính cả PO)" do server tính; hàng tổng cùng kiểu cột DOI.
     {
       key: 'coverDoi',
@@ -372,7 +388,7 @@ export function PositionPage() {
       label2: h.cover.h2,
       sortKey: 'coverDoi',
       render: (r) => <CoverCell coverDays={r.coverDoi} coverStockoutDate={r.coverStockoutDate} />,
-      summary: S ? <OrderByCell orderBy={doi(S.coverDoi)} needBy={date(S.coverStockoutDate)} /> : t.position.dash,
+      summary: S ? <OrderByCell orderBy={doi(S.coverDoi)} needBy={date(S.coverStockoutDate)} /> : noSum,
       className: right,
     },
     {
@@ -383,7 +399,7 @@ export function PositionPage() {
       altSorts: [{ sortKey: 'needByDate', label: p.col.needBy }],
       render: (r) => <OrderByCell orderBy={date(r.orderByDate)} needBy={date(r.needByDate)} missingTitle={r.orderByMissing ? t.position.projection.missing[r.orderByMissing] : undefined} />,
       // Mốc sớm nhất trong các dòng = dòng gấp nhất (server).
-      summary: S ? <OrderByCell orderBy={date(S.earliestOrderByDate)} needBy={date(S.earliestNeedByDate)} /> : t.position.dash,
+      summary: S ? <OrderByCell orderBy={date(S.earliestOrderByDate)} needBy={date(S.earliestNeedByDate)} /> : noSum,
       className: right,
     },
     // Cuối bảng, khóa (không ẩn được): nhãn mức + chip cờ thu gọn.
@@ -413,7 +429,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.factory} className="sm:w-16">
+      <Field label={p.filter.factory} className="sm:w-24">
         {(c) => (
           <Select {...c} value={filters.factoryId} onChange={(e) => setFilter('factoryId', e.target.value)}>
           <option value="">{all}</option>
@@ -425,31 +441,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
-      <Field label={p.filter.category} className="sm:w-32">
-        {(c) => (
-          <Select {...c} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
-          <option value="">{all}</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-          </Select>
-        )}
-      </Field>
-      <Field label={p.filter.group} className="sm:w-24">
-        {(c) => (
-          <Select {...c} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
-          <option value="">{all}</option>
-          {MATERIAL_GROUPS.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
-          ))}
-          </Select>
-        )}
-      </Field>
-      <Field label={p.filter.level} className="sm:w-24">
+      <Field label={p.filter.level} className="sm:w-28">
         {(c) => (
           <MultiSelect
             {...c}
@@ -462,7 +454,32 @@ export function PositionPage() {
           />
         )}
       </Field>
-      <Field label={p.filter.flag} className="sm:w-28">
+      <MoreFilters label={p.filter.more(fmt.int(countActiveFilters({ category: filters.category, materialGroup: filters.materialGroup, flag: filters.flag })))}>
+      <Field label={p.filter.category} className="sm:w-48">
+        {(c) => (
+          <Select {...c} value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
+          <option value="">{all}</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.group} className="sm:w-32">
+        {(c) => (
+          <Select {...c} value={filters.materialGroup} onChange={(e) => setFilter('materialGroup', e.target.value)}>
+          <option value="">{all}</option>
+          {MATERIAL_GROUPS.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={p.filter.flag} className="sm:w-56">
         {(c) => (
           <Select {...c} value={filters.flag} onChange={(e) => setFilter('flag', e.target.value)}>
           <option value="">{all}</option>
@@ -474,6 +491,7 @@ export function PositionPage() {
           </Select>
         )}
       </Field>
+      </MoreFilters>
     </>
   );
 
@@ -539,6 +557,15 @@ export function PositionPage() {
         </div>
       )}
 
+      {dates === null && !datesError && (
+        <div data-testid="position-loading" aria-busy="true" className="flex flex-col gap-2">
+          <span className="sr-only">{t.common.loading}</span>
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      )}
+
       {hasData && (
         <>
           {error && (
@@ -550,11 +577,14 @@ export function PositionPage() {
           <div ref={tableRef}>
             <DataTable
               toolbarCard
+              neutralHead
+              skeletonRows
               activeFilterCount={countActiveFilters(filters, ['snapshotDate'])}
               beforeTable={
                 <LevelStrip
                   label={p.levelStrip.label}
                   counts={summary?.byLevel ?? null}
+                  loading={summaryLoading}
                   active={levels}
                   onChange={(next) => setUrlFilter('level', next.join(','))}
                   extra={
@@ -563,13 +593,18 @@ export function PositionPage() {
                       <StripToggle
                         label={p.levelStrip.blocked}
                         value={summary ? `${kg(summary.blocked.kg)} kg` : t.position.dash}
+                        loading={summaryLoading}
                         filterName={p.levelStrip.blockedFilter}
                         hint={p.levelStrip.blockedHint}
                         pressed={filters.blocked === 'true'}
                         onToggle={() => setUrlFilter('blocked', filters.blocked === 'true' ? '' : 'true')}
                       />
                       {/* AC-POS-01.69: nhịp chuẩn của ngày chốt (BR-37) do server trả, làm mốc so cho Ngưỡng % từng dòng. */}
-                      {totals && <StripStat label={p.pace.label(date(totals.snapshotDate))} value={`${doi(totals.pacePct)}%`} hint={p.pace.hint} />}
+                      {totals ? (
+                        <StripStat label={p.pace.label(date(totals.snapshotDate))} value={`${doi(totals.pacePct)}%`} hint={p.pace.hint} />
+                      ) : (
+                        totalsLoading && <StripStat label={p.pace.label(date(effectiveDate))} value={t.position.dash} hint={p.pace.hint} loading />
+                      )}
                     </>
                   }
                 />

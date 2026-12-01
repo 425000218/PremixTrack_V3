@@ -102,7 +102,7 @@ describe('AC-POS-01.72: lựa chọn mức ở giao diện', () => {
   it('AC-POS-01.73: thẻ "Tồn bị khóa" là nút bật/tắt, tên đọc "Có tồn khóa" (khác cờ "Khóa vượt SOH"), vẫn hiện khi không có số', () => {
     const strip = read('ui/LevelStrip.tsx');
     expect(strip).toMatch(/<button type="button" data-strip-toggle aria-pressed=\{pressed\}/);
-    expect(strip).toContain('aria-label={`${filterName}: ${label} ${value}`}');
+    expect(strip).toContain('aria-label={`${filterName}: ${label} ${loading ? t.common.loading : value}`}'); // đang tải đọc "Đang tải…" (AC-POS-01.79)
     const page = read('position/PositionPage.tsx');
     expect(page).toContain("onToggle={() => setUrlFilter('blocked', filters.blocked === 'true' ? '' : 'true')}");
     expect(page).toContain("value={summary ? `${kg(summary.blocked.kg)} kg` : t.position.dash}");
@@ -135,7 +135,7 @@ describe('AC-POS-01.74: hàng tổng không làm bảng tràn ngang (cột ghim 
 
   it('cột ghim vẫn có nền đặc, lớp trên ô tiêu đề thường, cắt chữ tại vạch cột', () => {
     const table = read('ui/DataTable.tsx');
-    expect(table).toContain("cls: `sticky overflow-hidden ${head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'}");
+    expect(table).toContain("cls: `sticky overflow-hidden ${head ? `z-25 ${headBg}` : 'z-10 bg-inherit'}");
   });
 });
 

@@ -189,7 +189,7 @@ describe('AC-LOC-02.7: "Mở khóa" trên dòng lệnh chưa có ngày mở', ()
     const body = read('position/PositionDetailBody.tsx');
     expect(body).toContain('<ReleaseBlockDialog');
     expect(body).toContain("setBlockDialog({ kind: 'release'");
-    expect(body.match(/changed\(\);/g)).toHaveLength(2); // sau khóa và sau mở khóa; tạo đề nghị điều chuyển nay chuyển sang tab đề nghị (AC-SUP-14.1) nên không tải lại chi tiết
+    expect(body.match(/changed\(\);/g)).toHaveLength(3); // sau khóa, sau mở khóa và sau sửa nhu cầu (khối Nhu cầu giữ mở, AC-POS-01.80); tạo đề nghị điều chuyển nay chuyển sang tab đề nghị (AC-SUP-14.1) nên không tải lại chi tiết
   });
 });
 

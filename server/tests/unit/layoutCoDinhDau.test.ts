@@ -138,9 +138,11 @@ describe('AC-LAY-06.8: bảng lấp phần màn hình còn lại, một thanh cu
     expect(table).toContain('flex shrink-0 flex-wrap items-center justify-between');
   });
   it('ô tiêu đề thường dính nhờ css (DataTable không còn relative z-20); ô tiêu đề ghim z-25 > ô tiêu đề thường z-20 > ô ghim thân z-10', () => {
-    expect(table).toContain("head ? 'bg-primary-tint ' : ''");
+    // Từ UI-5 (AC-POS-01.81) nền đầu bảng chọn theo `neutralHead`; cả hai đều là token đặc.
+    expect(table).toContain("const headBg = props.neutralHead ? 'bg-surface-muted' : 'bg-primary-tint';");
+    expect(table).toContain("head ? `${headBg} ` : ''");
     expect(table).not.toContain('relative z-20');
-    expect(table).toContain("head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'");
+    expect(table).toContain("head ? `z-25 ${headBg}` : 'z-10 bg-inherit'");
   });
 });
 

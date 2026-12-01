@@ -184,12 +184,12 @@ describe('Nút ở chi tiết cặp (AC-SUP-15.1, .3, .15, .16, .23)', () => {
     const conditions = body.split('\n').filter((l) => l.includes('ManualTransferButton label') || l.includes('const manualInline'));
     expect(conditions).toHaveLength(2);
     for (const line of conditions) expect(line).not.toMatch(/level|sourceList|sources\.state/);
-    expect(body).toMatch(/action=\{canSources \? <ManualTransferButton/);
+    expect(body).toMatch(/\{canSources \? <ManualTransferButton/);
   });
 
-  it('AC-SUP-15.23: nút nằm trên hàng nút điều chuyển hoặc trong dòng chữ mục rỗng, không thêm hàng mới', () => {
-    expect(sections).toContain('{props.action}');
-    expect(body).toMatch(/const manualInline = canSources && !showToggleRow \?/);
+  it('AC-SUP-15.23 (sửa 30/11/2026, UI-5): nút ở dòng cuối nhóm khối điều chuyển (chung dòng chữ mục rỗng) hoặc trong dòng chữ mục rỗng, không thêm hàng riêng', () => {
+    expect(body).toMatch(/\{transferEmptyParts\.join\(' · '\)\}<\/p>\s*\{canSources \? <ManualTransferButton/);
+    expect(body).toMatch(/const manualInline = canSources && !showTransferBlocks \?/);
     expect(body).toContain('manualInline && text === manualHostText');
     expect(sections).toMatch(/after:absolute after:-inset-x-1 after:-inset-y-2\.5/); // vùng bấm rộng hơn mà không làm cao dòng
   });

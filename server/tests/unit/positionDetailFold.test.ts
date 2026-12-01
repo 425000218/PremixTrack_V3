@@ -13,7 +13,7 @@ const read = (file: string) => readFileSync(path.join(client, file), 'utf8').rep
 const none: Record<FoldKey, boolean> = { transit: false, receipts: false, sources: false, requests: false };
 const only = (...keys: FoldKey[]): Record<FoldKey, boolean> => ({ ...none, ...Object.fromEntries(keys.map((k) => [k, true])) });
 
-describe('AC-POS-01.27: TO đang đi đường và Phiếu nhận gập sau nút ở khung trượt', () => {
+describe('AC-POS-01.27: TO đang đi đường và Phiếu nhận là khối đóng mặc định (sửa 30/11/2026, UI-5)', () => {
   const body = read('position/PositionDetailBody.tsx');
   const pair = read('position/PairTransferSections.tsx');
 
@@ -23,32 +23,35 @@ describe('AC-POS-01.27: TO đang đi đường và Phiếu nhận gập sau nút
     expect(body).toContain('    setTransitOpen(false);\n    setReceiptsOpen(false);\n  }, [factoryId, materialId, snapshotDate]);');
   });
 
-  it('chỉ khung trượt gập; trang đầy đủ vẫn vẽ hai thẻ như cũ', () => {
-    expect(body).toContain('{!drawer && transitSection}');
-    expect(body).toContain('{!drawer && receiptsSection}');
-    expect(body).toContain('const foldItems: FoldItem[] = drawer');
+  it('khung trượt và trang đầy đủ cùng một danh sách khối (không còn rẽ nhánh theo layout, không còn hàng nút gập)', () => {
+    expect(body).not.toMatch(/drawer && [^\n]*(transit|receipts)Section/);
+    expect(body).not.toContain('TransferToggleRow');
+    expect(pair).not.toContain('TransferToggleRow');
+    expect(body).toMatch(/<JumpTarget id="transfer">\s*\{transitSection\}\s*\{receiptsSection\}/);
   });
 
-  it('một hàng nút chung với hai mục điều chuyển; mỗi nút có aria-expanded, aria-controls và nhãn đầy đủ cho trình đọc màn hình', () => {
-    expect(body).toContain('leading={foldItems}');
-    expect(pair).toContain('aria-expanded={open} aria-controls={id} aria-label={full}');
-    expect(pair).toContain('{leading.map((f, i) => (');
+  it('mỗi khối có nút aria-expanded, aria-controls trỏ tới thân khối', () => {
+    const block = read('position/FoldBlock.tsx');
+    expect(block).toContain('aria-expanded={open}');
+    expect(block).toContain('aria-controls={bodyId}');
+    expect(block).toContain('<div id={bodyId} className="min-w-0" hidden={!open && !moving}>');
+    expect(body).toContain('open={transitOpen}');
+    expect(body).toContain('onToggle={() => setTransitOpen((o) => !o)}');
+    expect(body).toContain('onToggle={() => setReceiptsOpen((o) => !o)}');
   });
 
-  it('mục không có dữ liệu không thành nút (chỉ một dòng chữ, AC-POS-01.27 giữ nguyên); mục có dữ liệu mở ra là thẻ và bảng cũ, kể cả ô lọc kho đi', () => {
-    expect(body).toContain('...(transitEmpty ? [] : [');
-    expect(body).toContain('...(receiptsEmpty ? [] : [');
-    expect(body).toContain('{drawer && !transitEmpty && transitOpen && <div id={transitPanelId}>{transitSection}</div>}');
-    expect(body).toContain('{drawer && !receiptsEmpty && receiptsOpen && <div id={receiptsPanelId}>{receiptsSection}</div>}');
+  it('mục không có dữ liệu không thành khối (chỉ một dòng chữ, AC-POS-01.27 giữ nguyên); mục có dữ liệu giữ bảng cũ, kể cả ô lọc kho đi', () => {
+    expect(body).toContain('const transitSection = !transitEmpty && (');
+    expect(body).toContain('const receiptsSection = !receiptsEmpty && (');
     expect(body).toContain('d.transit.filterFactory');
   });
 
-  it('nhãn ngắn dưới 640 px, VI và EN, có số dòng', () => {
-    expect(posVi.detail.transit.short(2)).toBe('TO (2)');
-    expect(posVi.detail.receipts.short(4)).toBe('Phiếu nhận (4)');
-    expect(posEn.detail.transit.short(2)).toBe('TOs (2)');
-    expect(posEn.detail.receipts.short(4)).toBe('Receipts (4)');
-    expect(pair).toContain('max-sm:px-1 max-sm:text-xs'); // bốn nút vừa một hàng ở 375 px
+  it('tiêu đề khối có số dòng (VI và EN); tổng kg đi đường lấy số server, giao diện không tự cộng (G3)', () => {
+    expect(posVi.detail.transit.title(2)).toBe('TO đang đi đường (2)');
+    expect(posVi.detail.receipts.title(4)).toBe('Phiếu nhận sau ngày chốt (4)');
+    expect(posEn.detail.transit.title(2)).toBe('TOs in transit (2)');
+    expect(body).toContain('kg(p?.inTransitKg ?? 0)');
+    expect(body).not.toMatch(/\.reduce\(/);
   });
 });
 
@@ -70,13 +73,13 @@ describe('AC-POS-01.28: "Chuyển" trên thanh nhảy mục đưa tới nội du
     expect(foldToOpenOnJump(none, none)).toBeNull();
   });
 
-  it('thanh nhảy có "Chuyển" khi hàng nút tồn tại (kể cả chỉ có TO hoặc phiếu nhận), không thì y như cũ', () => {
+  it('thanh nhảy có "Chuyển" khi có khối điều chuyển (kể cả chỉ có TO hoặc phiếu nhận), không thì y như cũ', () => {
     expect(jumpKeysFor(true)).toEqual(['stock', 'demand', 'projection', 'orders', 'transfer', 'blocks']);
     expect(jumpKeysFor(false)).toEqual(['stock', 'demand', 'projection', 'orders', 'blocks']);
     const body = read('position/PositionDetailBody.tsx');
-    expect(body).toContain('const showToggleRow = hasTransferSection || foldItems.length > 0;');
-    expect(body).toContain('const jumpKeys = jumpKeysFor(showToggleRow);');
-    expect(body).toContain("if (key === 'transfer') {");
+    expect(body).toContain('const showTransferBlocks = hasTransferSection || !transitEmpty || !receiptsEmpty;');
+    expect(body).toContain('const jumpKeys = jumpKeysFor(showTransferBlocks);');
+    expect(body).toContain("if (key !== 'transfer') {");
     expect(body).toContain('foldToOpenOnJump(');
   });
 });
