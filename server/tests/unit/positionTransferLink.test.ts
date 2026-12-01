@@ -75,7 +75,7 @@ describe('AC-POS-01.37: màn Điều chuyển đọc ?search= (đáp án tính t
 
   it('mã nguồn: điền sẵn ô tìm của tab Danh sách TO, về trang 1; tab Đề nghị không đọc search; đổi chuỗi trên URL thì dựng lại tab', () => {
     const src = read('transfers/TransferListPage.tsx');
-    expect(src).toContain("useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', search: initialSearch });");
+    expect(src).toContain("useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', order: 'desc', search: initialSearch });");
     expect(read('ui/DataTable.tsx')).toContain("DEFAULT_TABLE_QUERY: TableQuery = { page: 1,"); // khởi tạo ở trang 1
     expect(src).toContain('const urlSearch = searchFromUrl(params);');
     expect(src).toContain('<TransferOrdersTab key={urlSearch} initialSearch={urlSearch} />');

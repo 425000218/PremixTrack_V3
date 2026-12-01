@@ -56,8 +56,8 @@ export class ListTransferRequestsService {
       dateFrom: input.dateFrom,
       dateTo: input.dateTo,
       onlyUserId: onlyUserIdOf(user),
-      // Controller đã giới hạn sort theo TRANSFER_REQUEST_SORT_COLUMNS. Mặc định: đề nghị mới nhất trước.
-      sort: (page.sort as TransferRequestSortColumn | undefined) ?? 'createdAt',
+      // Controller đã giới hạn sort theo TRANSFER_REQUEST_SORT_COLUMNS. Mặc định: số đề nghị giảm dần (AC-SUP-13.12).
+      sort: (page.sort as TransferRequestSortColumn | undefined) ?? 'requestCode',
       order: page.sort === undefined ? 'desc' : page.order,
       offset: page.offset,
       limit: page.limit,

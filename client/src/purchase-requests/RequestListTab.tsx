@@ -43,7 +43,7 @@ export function RequestListTab({
   const { t, fmt } = useI18n();
   const pr = t.purchaseRequests;
   const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'createdAt', order: 'desc' });
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'requestCode', order: 'desc' });
   const [status, setStatus] = useState('');
   const [factoryId, setFactoryId] = useState('');
   const [dateFrom, setDateFrom] = useState('');

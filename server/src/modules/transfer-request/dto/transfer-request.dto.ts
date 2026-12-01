@@ -34,7 +34,7 @@ export class ListSourcesQueryDto {
 }
 
 export class ListTransferRequestsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: TRANSFER_REQUEST_SORT_COLUMNS, default: 'createdAt', description: 'Mặc định: đề nghị mới nhất trước' })
+  @ApiPropertyOptional({ enum: TRANSFER_REQUEST_SORT_COLUMNS, default: 'requestCode', description: 'Mặc định: số đề nghị giảm dần' })
   @IsOptional()
   @IsIn(TRANSFER_REQUEST_SORT_COLUMNS as unknown as string[], { message: `Chỉ sắp xếp theo: ${TRANSFER_REQUEST_SORT_COLUMNS.join(', ')}` })
   declare sort?: string;

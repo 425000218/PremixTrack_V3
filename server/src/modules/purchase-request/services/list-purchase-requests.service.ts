@@ -33,8 +33,8 @@ export class ListPurchaseRequestsService {
       dateFrom: input.dateFrom,
       dateTo: input.dateTo,
       onlyUserId: scope === null ? null : user.userId,
-      // Controller đã giới hạn sort theo REQUEST_SORT_COLUMNS. Mặc định: đề nghị mới nhất trước.
-      sort: (page.sort as RequestSortColumn | undefined) ?? 'createdAt',
+      // Controller đã giới hạn sort theo REQUEST_SORT_COLUMNS. Mặc định: số đề nghị giảm dần (AC-SUP-07.37).
+      sort: (page.sort as RequestSortColumn | undefined) ?? 'requestCode',
       order: page.sort === undefined ? 'desc' : page.order,
       offset: page.offset,
       limit: page.limit,

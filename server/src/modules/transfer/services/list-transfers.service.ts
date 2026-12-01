@@ -41,9 +41,9 @@ export class ListTransfersService {
       inTransitOnly: input.inTransitOnly,
       // ASSIGNED: SP lọc theo nhà máy gán của tài khoản (BR-45). ALL: không giới hạn.
       onlyUserId: scope === null ? null : user.userId,
-      // Controller đã giới hạn sort theo TRANSFER_SORT_COLUMNS.
+      // Controller đã giới hạn sort theo TRANSFER_SORT_COLUMNS. Mặc định: số TO giảm dần (AC-LOC-04.8).
       sort: (page.sort as TransferSortColumn | undefined) ?? 'transferNumber',
-      order: page.order,
+      order: page.sort === undefined ? 'desc' : page.order,
       offset: page.offset,
       limit: page.limit,
     });
