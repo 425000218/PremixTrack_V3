@@ -1,8 +1,9 @@
 // Menu "⋯" nhỏ ở cột Thao tác (hành động theo CẢ FILE chỉ nằm trong menu, không lặp thành nút lớn ở mỗi dòng nhà máy; AC-SUP-11.7).
 // Bảng nằm trong khung cuộn ngang nên popover dùng position: fixed theo tọa độ nút (không bị cắt). Bàn phím: Enter/Space/↓ mở và focus mục đầu,
-// ↑/↓ đổi mục, Esc đóng và trả focus về nút, Tab đóng, bấm ra ngoài hoặc cuộn/đổi cỡ cửa sổ thì đóng. Vùng bấm ≥ 40px ở màn hẹp.
+// ↑/↓ đổi mục, Home/End về đầu/cuối, Esc đóng và trả focus về nút, Tab đóng, bấm ra ngoài hoặc cuộn/đổi cỡ cửa sổ thì đóng. Vùng bấm ≥ 40px ở màn hẹp.
+// UI-3 (AC-DEL-03.19): có `text` thì nút mở là nút phụ ghi chữ kèm ▾ (menu "Xuất ▾" của Kế hoạch giao); không có thì giữ nút "⋯".
 import { useEffect, useId, useRef, useState } from 'react';
-import { FOCUS_RING } from '../ui/styles';
+import { BUTTON, FOCUS_RING } from '../ui/styles';
 
 export interface RowMenuItem {
   key: string;
@@ -11,9 +12,11 @@ export interface RowMenuItem {
   /** Khóa mục: vẫn hiện để người dùng biết có thao tác này; `hint` nêu lý do ngay dưới nhãn. */
   disabled?: boolean;
   hint?: string;
+  /** Chú thích khi rê chuột. */
+  title?: string;
 }
 
-export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+export function RowMenu({ label, items, text, disabled = false }: { label: string; items: RowMenuItem[]; text?: string; disabled?: boolean }) {
   const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -61,6 +64,9 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length]?.focus();
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      els[e.key === 'Home' ? 0 : els.length - 1]?.focus();
     } else if (e.key === 'Tab') {
       setPos(null);
     }
@@ -71,8 +77,9 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
       <button
         ref={buttonRef}
         type="button"
-        aria-label={label}
+        aria-label={text ? undefined : label}
         title={label}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -83,13 +90,22 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
             openMenu();
           }
         }}
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-fg hover:bg-surface-muted max-md:size-10 ${FOCUS_RING}`}
+        className={text ? BUTTON : `inline-flex size-8 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-fg hover:bg-surface-muted max-md:size-10 ${FOCUS_RING}`}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
+        {text ? (
+          <>
+            {text}
+            <span aria-hidden="true" className="text-xs">
+              ▾
+            </span>
+          </>
+        ) : (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
+          </svg>
+        )}
       </button>
       {open && (
         <div
@@ -107,6 +123,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
               type="button"
               role="menuitem"
               disabled={it.disabled}
+              title={it.title}
               onClick={() => {
                 close(false);
                 it.onSelect();

@@ -24,6 +24,8 @@ export interface WeekViewProps {
   days: string[];
   todayIso: string;
   canEdit: boolean;
+  /** Ô vừa lưu ("khóa dòng:ngày"): thẻ tương ứng sáng nhẹ một lần (AC-DEL-03.22). */
+  flashCells: ReadonlySet<string>;
   /** Đang lọc đúng một NCC → ẩn tiêu đề nhóm NCC (trùng bộ lọc). */
   hideSupplier: boolean;
   onOpen: (trip: Trip) => void;
@@ -39,7 +41,7 @@ function columnTone(over: boolean, today: boolean, past: boolean, sunday: boolea
   return 'border-line bg-surface-raised';
 }
 
-export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen, onMove }: WeekViewProps) {
+export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSupplier, onOpen, onMove }: WeekViewProps) {
   const { t, fmt } = useI18n();
   const c = t.deliveryPlans.calendar;
   const weekdays = t.deliveryPlans.weekdaysLong;
@@ -49,7 +51,7 @@ export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen,
   const anyPast = days.some((iso) => isPastDay(iso, todayIso));
 
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3">
       <div className="@container">
         <div className="grid grid-cols-1 gap-2 @min-[520px]:grid-cols-2 @min-[760px]:grid-cols-4 @min-[1100px]:grid-cols-7">
           {days.map((iso, d) => {
@@ -109,7 +111,7 @@ export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen,
                         </div>
                       )}
                       {g.trips.map((trip) => (
-                        <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
+                        <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
                       ))}
                     </div>
                   ))}
@@ -140,7 +142,7 @@ export function WeekView({ trips, days, todayIso, canEdit, hideSupplier, onOpen,
   );
 }
 
-function TripCard({ trip, canEdit, onOpen, onDragStart, onDragEnd }: { trip: Trip; canEdit: boolean; onOpen: (t: Trip) => void; onDragStart: () => void; onDragEnd: () => void }) {
+function TripCard({ trip, saved, canEdit, onOpen, onDragStart, onDragEnd }: { trip: Trip; saved: boolean; canEdit: boolean; onOpen: (t: Trip) => void; onDragStart: () => void; onDragEnd: () => void }) {
   const { t, fmt } = useI18n();
   const c = t.deliveryPlans.calendar;
   const tons = fmt.dec(trip.tons, 3);
@@ -158,7 +160,7 @@ function TripCard({ trip, canEdit, onOpen, onDragStart, onDragEnd }: { trip: Tri
       title={`${trip.materialCode} · ${trip.materialName}\n${trip.factoryCode} · ${poText}\n${status}`}
       className={`block w-full min-w-0 rounded border bg-surface px-2 py-1 text-left text-fg hover:border-primary hover:bg-primary-tint max-md:min-h-10 ${
         trip.status === 'draft' ? 'border-dashed border-line-strong' : 'border-line'
-      } ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''} ${FOCUS_RING}`}
+      } ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''} ${saved ? 'row-flash' : ''} ${FOCUS_RING}`}
       onDragStart={(e) => {
         onDragStart();
         e.dataTransfer.effectAllowed = 'move';

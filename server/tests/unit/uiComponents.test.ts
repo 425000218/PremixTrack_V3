@@ -333,7 +333,9 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(read('position/PositionDetailBody.tsx')).toMatch(/<Card title=\{title\} band/);
     expect(read('position/ProjectionSection.tsx')).toMatch(/<Card title=\{title\} band/);
     expect(read('position/DemandOverrideSection.tsx')).toMatch(/<Card title=\{dd\.title\} band/);
-    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toMatch(/<Card title=\{heading\.title\} band/);
+    // Kế hoạch giao: không còn thẻ bọc có dải tiêu đề (AC-DEL-03.21, chủ dự án duyệt 30/11/2026, UI-3); lưới Bảng chỉ giữ khung CARD.
+    expect(read('delivery-plans/DeliveryPlanPage.tsx')).not.toMatch(/<Card\b/);
+    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('<div className={`${CARD} overflow-hidden`}>');
     expect(read('transfers/TransferDetailPage.tsx')).toMatch(/<Card title=\{t\.transfers\.detail\.lines\} band/);
   });
 
