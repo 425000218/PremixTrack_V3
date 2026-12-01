@@ -153,8 +153,8 @@ describe('AC-RPT-04.1, .2, .4 (25/11/2026): cột ngày cũ → mới và chú t
     expect(tab).toContain('const versionsOldFirst = [...versions].reverse();');
     expect(tab).toContain('versionsOldFirst.map((v) =>');
     expect((tab.match(/versionsOldFirst\.map\(versionOption\)/g) ?? []).length).toBe(2);
-    expect(tab).toMatch(/order-2 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.oldVersion\}/);
-    expect(tab).toMatch(/order-4 flex flex-col gap-1 text-xs text-fg-muted">\s*\{m\.compare\.newVersion\}/);
+    expect(tab).toMatch(/order-2 flex items-center [^"]*">\s*\{m\.compare\.oldVersion\}/); // UI-10: nhãn cùng hàng ô chọn
+    expect(tab).toMatch(/order-4 flex items-center [^"]*">\s*\{m\.compare\.newVersion\}/);
   });
 });
 

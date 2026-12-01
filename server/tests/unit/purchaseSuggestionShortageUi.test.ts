@@ -33,7 +33,7 @@ describe('AC-SUP-07.19: nút "Dùng số này"', () => {
   });
 
   it('AC-SUP-07.19: chữ nút, tiêu đề cột và câu giải thích có VI và EN, nói rõ khác Lượng BR-25 và khác số thiếu nguồn ở màn khác', () => {
-    expect(tab).toContain('{sg.shortageHelp}');
+    expect(tab).toContain('lines={[sg.help, sg.shortageHelp]}'); // UI-10: câu giải thích ẩn sau nút "Cách tính" (AC-ALL-07.22)
     const msg = read('i18n/messages/purchaseRequests.ts');
     for (const k of ['shortage28:', 'shortage28Line2:', 'useShortage:', 'useShortageTip:', 'useShortageAria:', 'shortageHelp:']) expect(msg.split(k).length - 1, k).toBe(2);
     expect(msg).toContain("useShortage: 'Dùng số này'");

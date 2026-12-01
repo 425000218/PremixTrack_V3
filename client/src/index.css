@@ -145,6 +145,16 @@
   overflow: hidden;
 }
 
+/* Khung "Gợi ý tự ẩn" (ui/help/, UI-10, AC-ALL-07.22): đóng thì `hidden` (không chiếm gap của khối cha), nên lúc mở cần điểm xuất phát 0fr
+   của `@starting-style` để lưới trượt ra; lúc đóng chuyển động như mọi .collapse-grid. Giảm chuyển động: hiện ngay. */
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .help-panel:not([data-collapsed]) {
+      grid-template-rows: 0fr;
+    }
+  }
+}
+
 /* Thanh chỉ báo tab trượt (ui/Tabs.tsx, UI-1, AC-ALL-06.37): chỉ chuyển vị trí và cỡ, 200ms. transform đặt trên chính thanh (không có con),
    không trên phần tử cha nào, nên hộp thoại `fixed` mở trong panel tab vẫn phủ cả màn hình. Lần đo đầu không trượt (chưa có `data-ready`). */
 .tab-indicator[data-ready] {

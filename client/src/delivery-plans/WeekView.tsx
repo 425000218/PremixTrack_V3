@@ -11,6 +11,7 @@ import { SupplierLabel } from '../ui/SupplierLabel';
 import { FOCUS_RING } from '../ui/styles';
 import { dayCounts, groupDay, isPastDay, poLabel } from './planCalendar';
 import type { Trip, TripStatus } from './planTrips';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 export const STATUS_TONE: Record<TripStatus, ChipTone> = { draft: 'neutral', planned: 'info', done: 'success', partial: 'warning', late: 'danger' };
 export const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -45,6 +46,7 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
   const { t, fmt } = useI18n();
   const c = t.deliveryPlans.calendar;
   const weekdays = t.deliveryPlans.weekdaysLong;
+  const help = useHelp('delivery.week');
   const drag = useRef<{ lineKey: string; day: number } | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const counts = dayCounts(trips);
@@ -136,8 +138,10 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
             {c.pastDay}
           </span>
         )}
+        {canEdit && <HelpButton help={help} kind="usage" className="ml-auto" />}
       </div>
-      <p className="text-xs text-fg-muted">{canEdit ? c.dragHint : c.readOnlyHint}</p>
+      {/* Chỉ xem là trạng thái quyền nên luôn hiện; cách kéo thả ẩn sau nút "Cách dùng" (AC-ALL-07.22). */}
+      {canEdit ? <HelpPanel help={help} lines={[c.dragHint]} /> : <p className="text-xs text-fg-muted">{c.readOnlyHint}</p>}
     </div>
   );
 }

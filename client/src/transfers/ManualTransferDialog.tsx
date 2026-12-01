@@ -11,6 +11,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_INFO, ALERT_WARN, FOCUS_RING } from '../ui/styles';
 import { createManualTransferRequest, getManualTransferOptions, type ManualDirection, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
 import { classifyManualFailure, manualBlock, manualRoute, manualTrackingHint, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
+import { HelpToggle } from '../ui/help/HelpToggle';
 
 export interface ManualTransferPair {
   factoryId: number;
@@ -224,6 +225,17 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
     if (formOk) setStep('review');
   }
 
+  const trackingBody = trackingHint && (
+    <>
+      {m.trackingHint}{' '}
+      {trackingHint.linkTo && (
+        <Link to={trackingHint.linkTo} onClick={onClose} className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`}>
+          {m.trackingLink}
+        </Link>
+      )}
+    </>
+  );
+
   return (
     <Dialog title={m.title} onClose={onClose} wide>
       <form className="flex flex-col gap-3" onSubmit={next} noValidate>
@@ -274,16 +286,9 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
           </Field>
         )}
 
-        {trackingHint && (
-          <p className="text-xs text-fg-muted">
-            {m.trackingHint}{' '}
-            {trackingHint.linkTo && (
-              <Link to={trackingHint.linkTo} onClick={onClose} className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`}>
-                {m.trackingLink}
-              </Link>
-            )}
-          </p>
-        )}
+        {/* Không có nhà máy còn lại thì câu chỉ đường là lối ra của trạng thái rỗng: luôn hiện. Còn lại ẩn sau nút "Giải thích" (AC-ALL-07.22). */}
+        {trackingBody &&
+          (block?.kind === 'NO_PARTNER' ? <p className="text-xs text-fg-muted">{trackingBody}</p> : <HelpToggle topic="transfer.tracking" lines={[trackingBody]} />)}
 
         <dl className="grid grid-cols-1 gap-x-3 gap-y-1 rounded-control border border-line p-2 text-sm sm:grid-cols-2">
           <div className="flex items-baseline justify-between gap-2 sm:col-span-2">

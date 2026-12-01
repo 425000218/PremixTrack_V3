@@ -7,6 +7,7 @@ import { projectionEventIndexes } from './detailLogic';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { Projection, ProjectionCellState } from './positionApi';
 import { useDisplay } from './positionUi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 const STATE_CLASS: Record<ProjectionCellState, string> = {
   OK: '',
@@ -30,6 +31,7 @@ function Milestone({ label, value, hint }: { label: string; value: string; hint?
 
 export function ProjectionSection({ projection, compact = false, open, onToggle }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null }) {
   const { t, fmt, kg, date } = useDisplay();
+  const help = useHelp('position.projection');
   const tableId = useId();
   // Mặc định chỉ ngày có sự kiện (AC-POS-01.25); đổi cặp thì PositionDetailBody gắn key mới nên trở về mặc định.
   const [showAll, setShowAll] = useState(false);
@@ -52,8 +54,6 @@ export function ProjectionSection({ projection, compact = false, open, onToggle 
   const mile = (iso: string | null) => (iso === null ? pj.neverWithin : date(iso));
   return (
     <FoldBlock title={title} compact={compact} open={open} onToggle={onToggle}>
-      {/* AC-POS-01.33: dưới 640 px ghi chú dài nằm sau nút "Xem bảng dự phóng" (còn mở ra được), từ 640 px hiện như cũ. */}
-      <p className="text-xs text-fg-muted max-sm:hidden">{pj.note(kg(projection.safetyKg))}</p>
       {projection.belowSafetyAtC && (
         <p className="rounded bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg">{pj.belowSafety}</p>
       )}
@@ -97,14 +97,18 @@ export function ProjectionSection({ projection, compact = false, open, onToggle 
         </div>
       )}
       {/* AC-POS-01.34: số kg trong bảng làm tròn số nguyên (fmt.kg), giá trị và màu theo trạng thái server trả giữ nguyên. AC-POS-01.24, .25: bảng đóng mặc định; mở ra là 3 cột, mỗi ô hai dòng, không cuộn ngang, mặc định chỉ ngày có sự kiện (chọn ở detailLogic, không tính lại số). */}
+      {/* UI-10 (AC-ALL-07.22, sửa AC-POS-01.33): ghi chú dự phóng ẩn sau nút "Cách tính" cùng hàng nút bảng, ở mọi bề rộng, không thêm hàng. */}
       <div>
-        <Button aria-expanded={tableOpen} aria-controls={sectionId} onClick={() => setTableOpen((v) => !v)}>
-          {tableOpen ? pj.closeTable : pj.openTable}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button aria-expanded={tableOpen} aria-controls={sectionId} onClick={() => setTableOpen((v) => !v)}>
+            {tableOpen ? pj.closeTable : pj.openTable}
+          </Button>
+          <HelpButton help={help} kind="calc" />
+        </div>
+        <HelpPanel help={help} lines={[pj.note(kg(projection.safetyKg))]} className="mt-1" />
       </div>
       {tableOpen && (
       <div id={sectionId} className="flex flex-col gap-2">
-      <p className="text-xs text-fg-muted sm:hidden">{pj.note(kg(projection.safetyKg))}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-fg-muted">{showAll ? '' : pj.eventsOnly(rows.length, projection.days.length)}</p>
         {hidden > 0 && (

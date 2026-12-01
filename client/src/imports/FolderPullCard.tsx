@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { useImportFormat } from './importUi';
 import type { FolderDate } from './importsApi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 export function FolderPullCard({
   dates,
@@ -25,6 +26,7 @@ export function FolderPullCard({
   const { t } = useI18n();
   const { date: fmtDate } = useImportFormat();
   const f = t.imports.daily.folder;
+  const help = useHelp('imports.folder');
   if (dates === null) return null; // chưa biết (đang tải hoặc lỗi quyền, đọc đĩa): không chặn các cách nạp khác
   if (dates.length === 0) {
     return (
@@ -35,7 +37,6 @@ export function FolderPullCard({
   }
   return (
     <div className="flex flex-col gap-2" data-testid="folder-pull">
-      <p className="text-xs text-fg-muted">{f.hint}</p>
       <div className="flex flex-wrap items-end gap-2">
         <Field label={f.dateLabel}>
           {(c) => (
@@ -52,6 +53,8 @@ export function FolderPullCard({
         <Button variant="primary" disabled={disabled || value === ''} onClick={onPull} className="max-md:min-h-10">
           {busy ? f.pulling : f.pull}
         </Button>
+        <HelpButton help={help} kind="usage" className="ml-auto" />
+        <HelpPanel help={help} lines={[f.hint]} className="basis-full" />
       </div>
     </div>
   );

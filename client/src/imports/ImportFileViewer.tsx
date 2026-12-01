@@ -8,15 +8,17 @@ import { Button } from '../ui/Button';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
 import { Dialog } from '../ui/Dialog';
 import { Field, Select } from '../ui/Field';
-import { ALERT_ERROR, ALERT_INFO } from '../ui/styles';
+import { ALERT_ERROR } from '../ui/styles';
 import { useImportFormat } from './importUi';
 import { downloadImportFile, getImportFileContent, type ImportBatch, type ImportFileContent, type SheetRow } from './importsApi';
 import { useServerList } from './HistoryTab';
 import { cellText, headerLabel } from './importFileViewerLogic';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 export function ImportFileViewer({ batch, onClose }: { batch: Pick<ImportBatch, 'batchId' | 'batchType' | 'fileName' | 'snapshotDate'>; onClose(): void }) {
   const { t } = useI18n();
   const f = t.imports.history.file;
+  const help = useHelp('imports.file-viewer');
   const { date, batchType } = useImportFormat();
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY });
   const [sheet, setSheet] = useState('');
@@ -74,9 +76,13 @@ export function ImportFileViewer({ batch, onClose }: { batch: Pick<ImportBatch, 
           <span className="font-medium break-all text-fg">{batch.fileName}</span>
           {` · ${batchType(batch.batchType)} · ${date(batch.snapshotDate)}`}
         </p>
-        <Button size="sm" onClick={download} loading={downloading} disabled={missing}>
-          {f.download}
-        </Button>
+        <span className="flex flex-wrap items-center gap-2">
+          {!missing && <HelpButton help={help} />}
+          <Button size="sm" onClick={download} loading={downloading} disabled={missing}>
+            {f.download}
+          </Button>
+        </span>
+        {!missing && <HelpPanel help={help} lines={[f.rawNote]} className="basis-full" />}
       </div>
       {downloadError && (
         <div className={ALERT_ERROR} role="alert">
@@ -97,7 +103,6 @@ export function ImportFileViewer({ batch, onClose }: { batch: Pick<ImportBatch, 
               </Button>
             </div>
           )}
-          <p className={ALERT_INFO}>{f.rawNote}</p>
           <DataTable
             columns={columns}
             rows={rows}

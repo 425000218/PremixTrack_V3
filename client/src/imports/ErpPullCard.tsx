@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import type { ErpStatus } from './importsApi';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 export function ErpPullCard({
   status,
@@ -28,6 +29,7 @@ export function ErpPullCard({
 }) {
   const { t } = useI18n();
   const e = t.imports.daily.erp;
+  const help = useHelp('imports.erp');
   if (!status) return null; // chưa biết trạng thái (đang tải hoặc lỗi): không chặn nạp bằng file
   if (!status.configured) {
     return (
@@ -40,7 +42,6 @@ export function ErpPullCard({
   const host = current?.host ?? '';
   return (
     <div className="flex flex-col gap-2" data-testid="erp-pull">
-      <p className="text-xs text-fg-muted">{e.hint(host)}</p>
       {status.sources.length >= 2 ? (
         <Field label={e.sourceLabel}>
           {(c) => (
@@ -69,6 +70,8 @@ export function ErpPullCard({
         <Button variant="primary" disabled={disabled || dateValue === ''} onClick={onPull} className="max-md:min-h-10">
           {busy ? e.pulling : e.pull}
         </Button>
+        <HelpButton help={help} kind="usage" className="ml-auto" />
+        <HelpPanel help={help} lines={[e.hint(host)]} className="basis-full" />
       </div>
     </div>
   );

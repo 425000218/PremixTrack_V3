@@ -11,6 +11,8 @@ import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type Erro
 import { importForecast, previewForecast, type ForecastPreview, type ImportForecastResult } from './importsApi';
 import { ForecastVersionsPanel } from './ForecastVersionsPanel';
 import { IssueTable } from './IssueTable';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
+import { helpLines } from '../ui/help/helpState';
 
 type Busy = 'preview' | 'commit' | null;
 
@@ -32,6 +34,9 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
   const { t } = useI18n();
   const { num, date, dateTime } = useImportFormat();
   const f = t.imports.forecast;
+  const help = useHelp('imports.forecast');
+  const after = helpLines(f.introAfter);
+  const tail = helpLines(f.introTail);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [periodMonth, setPeriodMonth] = useState(''); // YYYY-MM; rỗng = tháng chứa ngày lập
@@ -81,10 +86,21 @@ function ForecastUpload({ onOpenHistory, onImported }: { onOpenHistory(): void; 
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t.imports.common.pickTitle} band bodyClassName="flex flex-col gap-3 p-4">
-        <p className="text-sm text-fg-muted">
-          {f.introBefore} <strong>{f.introName}</strong> {f.introAfter} <strong>{f.introStrong}</strong> {f.introTail}
-        </p>
+      <Card title={t.imports.common.pickTitle} band bodyClassName="flex flex-col gap-3 p-4" actions={<HelpButton help={help} kind="usage" />}>
+        {/* introAfter nhiều câu ("…gửi cuối mỗi tuần. Mỗi file là nhu cầu"): câu cuối của nó nối với chữ đậm và câu đầu của introTail. */}
+        <HelpPanel
+          help={help}
+          lines={[
+            <>
+              {f.introBefore} <strong>{f.introName}</strong> {after[0]}
+            </>,
+            ...after.slice(1, -1),
+            <>
+              {after[after.length - 1]} <strong>{f.introStrong}</strong> {tail[0]}
+            </>,
+            ...tail.slice(1),
+          ]}
+        />
         <DropZone multiple={false} disabled={busy !== null} onFiles={onDropFiles}>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={f.fileLabel}>

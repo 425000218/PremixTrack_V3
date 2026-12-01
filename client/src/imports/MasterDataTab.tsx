@@ -10,6 +10,8 @@ import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { describeError, ErrorAlert, FILE_INPUT_CLASS, useImportFormat, type ErrorView } from './importUi';
 import { importMasterData, previewMasterData, type ImportMasterDataResult, type MasterDataPreview } from './importsApi';
 import { IssueTable } from './IssueTable';
+import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
+import { helpLines } from '../ui/help/helpState';
 
 const ENTITY_KEYS: (keyof ImportMasterDataResult['counts'])[] = ['factories', 'materials', 'suppliers', 'factoryMaterials'];
 const RESULT_COLS = ['table', 'inFile', 'inserted', 'updated', 'unchanged', 'reactivated', 'deactivated'] as const;
@@ -20,6 +22,8 @@ export function MasterDataTab() {
   const { t } = useI18n();
   const { num, date, dateTime } = useImportFormat();
   const m = t.imports.master;
+  const help = useHelp('imports.master');
+  const [firstLine, ...moreLines] = helpLines(m.introAfter);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<MasterDataPreview | null>(null);
@@ -65,10 +69,16 @@ export function MasterDataTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t.imports.common.pickTitle} band bodyClassName="flex flex-col gap-3 p-4">
-        <p className="text-sm text-fg-muted">
-          {m.introBefore} <strong>{m.introName}</strong> {m.introAfter}
-        </p>
+      <Card title={t.imports.common.pickTitle} band bodyClassName="flex flex-col gap-3 p-4" actions={<HelpButton help={help} kind="usage" />}>
+        <HelpPanel
+          help={help}
+          lines={[
+            <>
+              {m.introBefore} <strong>{m.introName}</strong> {firstLine}
+            </>,
+            ...moreLines,
+          ]}
+        />
         <DropZone multiple={false} disabled={busy !== null} onFiles={onDropFiles}>
         <div className="flex flex-wrap items-center gap-2">
           <input
