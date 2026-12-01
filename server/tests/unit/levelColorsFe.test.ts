@@ -142,9 +142,10 @@ describe('AC-POS-01.62 → AC-POS-01.64: thành phần chỉ dùng token, không
     expect(block).toContain('[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover');
     expect(block).toContain('[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover');
   });
-  it('Nền đặt lên mọi ô (kể cả ô cố định); vạch mép trái là viền ô đầu 4 px', () => {
-    expect(style).toContain('[&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-critical-stripe');
-    expect(style).toContain('[&>td:first-child]:border-l-4 [&>td:first-child]:border-l-mr-warning-stripe');
+  it('Nền đặt lên mọi ô (kể cả ô cố định); không vạch mép trái (AC-POS-01.40 sửa 01/12/2026)', () => {
+    expect(style).toContain('[&>td]:bg-mr-critical-bg');
+    expect(style).toContain('[&>td]:bg-mr-warning-bg');
+    expect(style).not.toMatch(/border-l-4|border-l-mr-/);
   });
   it('LevelBadge dùng LEVEL_BADGE (không còn nền đặc LEVEL_STYLE); dòng Nguy cấp chữ extrabold; thẻ đếm dùng LEVEL_TILE', () => {
     const badge = read('ui/LevelBadge.tsx');

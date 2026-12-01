@@ -2,16 +2,20 @@
 //  - Sidebar (từ 768px): ba trạng thái mở đầy đủ / dải biểu tượng / ẩn; trạng thái nhớ theo người dùng ở sidebar/sidebarMode.ts (AC-LAY-01.x, thay AC-ALL-07.4).
 //  - NavDrawer (dưới 768px): ngăn kéo từ trái, lớp phủ, khóa cuộn trang, giữ Tab trong ngăn kéo, đóng bằng Esc/lớp phủ/nút đóng/chọn mục/Back/đổi cỡ (AC-ALL-07.5, .12).
 // Chỉ dùng API trình duyệt sẵn có, không thêm thư viện.
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
 import { TRANSITION } from '../ui/styles';
-import { groupMenu, isActivePath, type MenuItem } from './menu';
+import { useCollapseMotion } from '../ui/useCollapseMotion';
+import { groupMenu, isActivePath, type MenuGroupKey, type MenuItem } from './menu';
 import { navBadgeOf, type NavBadge, type NavCounts } from './navCounts';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './navIcons';
 import { UtilityCluster } from './UtilityCluster';
-import type { SidebarMode } from './sidebar/sidebarMode';
+import { groupBadges, isGroupOpen, readCollapsedGroups, toggleGroup, writeCollapsedGroups } from './sidebar/sidebarGroups';
+import { sidebarStore, type SidebarMode } from './sidebar/sidebarMode';
 
 export const DRAWER_ID = 'app-drawer';
 export const SIDEBAR_ID = 'app-sidebar';
@@ -24,20 +28,71 @@ function countChipClass(badge: NavBadge, active: boolean): string {
   return active ? 'bg-primary-fg text-primary' : 'bg-primary-tint text-primary';
 }
 
-function NavList({ items, collapsed, counts, onNavigate }: { items: MenuItem[]; collapsed: boolean; counts: NavCounts | null; onNavigate?: () => void }) {
+/** Trạng thái gập nhóm của người đang đăng nhập (AC-ALL-07.20): đọc từ kho đã lưu (sidebar/sidebarGroups.ts), đổi người dùng thì đọc lại. */
+function useGroupCollapse() {
+  const userId = useAuth().user?.userId ?? null;
+  const [saved, setSaved] = useState(() => ({ userId, groups: readCollapsedGroups(sidebarStore(), userId) }));
+  if (saved.userId !== userId) setSaved({ userId, groups: readCollapsedGroups(sidebarStore(), userId) });
+  return {
+    collapsedGroups: saved.groups,
+    onToggleGroup(group: MenuGroupKey) {
+      const groups = toggleGroup(saved.groups, group);
+      writeCollapsedGroups(sidebarStore(), userId, groups);
+      setSaved({ userId, groups });
+    },
+  };
+}
+
+/**
+ * Một nhóm mục có tiêu đề bấm được (AC-ALL-07.20). Gập bằng `.collapse-grid` (200ms, tắt khi giảm chuyển động); đã gập hẳn thì `hidden`
+ * nên mục ra khỏi thứ tự Tab. Nhóm chứa trang đang mở luôn mở (`locked`). Đang gập mà trong nhóm có số đếm thì tiêu đề hiện chấm.
+ */
+function NavGroup({ title, open, locked, badges, onToggle, children }: { title: string; open: boolean; locked: boolean; badges: NavBadge[]; onToggle: () => void; children: ReactNode }) {
+  const { t } = useI18n();
+  const panelId = useId();
+  const moving = useCollapseMotion(open);
+  const closed = !open && !moving;
+  const summary = badges.map((b) => t.layout.navCount[b.key](b.text)).join(', ');
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-disabled={locked || undefined}
+        title={locked ? t.layout.sidebar.groupLocked : undefined}
+        onClick={locked ? undefined : onToggle}
+        className={`mt-1 flex min-h-8 w-full items-center gap-2 rounded-control px-3 text-left text-[11px] font-bold uppercase tracking-widest text-fg-muted ${TRANSITION} ${FOCUS_RING} ${
+          locked ? 'cursor-default' : 'hover:bg-surface-muted hover:text-primary'
+        }`}
+      >
+        <span className="min-w-0 truncate">{title}</span>
+        {!open && badges.length > 0 && (
+          <span data-nav-group-dot title={summary} className={`size-2.5 shrink-0 rounded-pill ${badges.some((b) => b.key === 'positionCritical') ? 'bg-danger' : 'bg-highlight'}`}>
+            <span className="sr-only">{summary}</span>
+          </span>
+        )}
+        <ChevronDown aria-hidden="true" focusable="false" className={`ml-auto size-3.5 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
+      </button>
+      <div className="collapse-grid" data-collapsed={!open || undefined} data-moving={moving || undefined}>
+        <div id={panelId} hidden={closed}>
+          <div className="flex flex-col gap-0.5">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** `groups` chỉ truyền ở thanh bên: dải biểu tượng và ngăn kéo di động luôn hiện đủ mọi mục, không gập. */
+function NavList({ items, collapsed, counts, onNavigate, groups }: { items: MenuItem[]; collapsed: boolean; counts: NavCounts | null; onNavigate?: () => void; groups?: ReturnType<typeof useGroupCollapse> }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const sections = groupMenu(items);
   return (
     <nav aria-label={t.layout.mainMenu} className="flex flex-col gap-1 p-2">
-      {sections.map((s, i) => (
-        <div key={s.group} className="flex flex-col gap-0.5">
-          {collapsed ? (
-            i > 0 && <hr className="mx-2 my-1 border-line" />
-          ) : (
-            <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-widest text-fg-muted">{t.layout.groups[s.group]}</p>
-          )}
-          {s.items.map((m) => {
+      {sections.map((s, i) => {
+        const title = t.layout.groups[s.group];
+        const links = s.items.map((m) => {
             const label = t.layout.menu[m.label];
             const active = isActivePath(m.to, pathname);
             const badge = navBadgeOf(m, counts);
@@ -84,9 +139,29 @@ function NavList({ items, collapsed, counts, onNavigate }: { items: MenuItem[]; 
                 {active && !collapsed && <span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-highlight text-highlight-fg" />}
               </NavLink>
             );
-          })}
-        </div>
-      ))}
+        });
+        if (!collapsed && groups) {
+          const locked = s.items.some((m) => isActivePath(m.to, pathname));
+          return (
+            <NavGroup
+              key={s.group}
+              title={title}
+              open={isGroupOpen(s.group, groups.collapsedGroups, locked)}
+              locked={locked}
+              badges={groupBadges(s.items, counts)}
+              onToggle={() => groups.onToggleGroup(s.group)}
+            >
+              {links}
+            </NavGroup>
+          );
+        }
+        return (
+          <div key={s.group} className="flex flex-col gap-0.5">
+            {collapsed ? i > 0 && <hr className="mx-2 my-1 border-line" /> : <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-widest text-fg-muted">{title}</p>}
+            {links}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -135,6 +210,7 @@ export function SidebarToggle({ mode, onToggle, className }: { mode: SidebarMode
  */
 export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mode: SidebarMode; counts?: NavCounts | null }) {
   const width = mode === 'full' ? 'w-64' : mode === 'rail' ? 'w-20' : 'w-0';
+  const groups = useGroupCollapse();
   return (
     <aside
       id={SIDEBAR_ID}
@@ -148,7 +224,7 @@ export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mod
       <div className={`flex h-full min-h-0 flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
         <SidebarBrand collapsed={mode !== 'full'} />
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-          <NavList items={items} collapsed={mode !== 'full'} counts={counts} />
+          <NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />
         </div>
         {/* Chân thanh bên: VI/EN và Sáng/Tối/Theo máy (như bản FE). Dải biểu tượng chỉ rộng 80px nên các nút xếp dọc. */}
         <div className="flex shrink-0 justify-center border-t border-line p-2">

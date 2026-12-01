@@ -233,7 +233,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | POS-01.37 | `transfer.view` | Test thật: `unit/positionTransferLink.test.ts` AC-POS-01.37 (`searchFromUrl`: có / không có, cắt, bỏ ký tự điều khiển, tối đa 100; mã nguồn điền sẵn ô tìm, tab Đề nghị không nhận) | Đo trình duyệt (API giả): `?search=2300138` điền ô và gọi `GET /transfers?page=1&…&search=2300138`; xóa ô thì bỏ `search`; không `search` thì như cũ; đổi tab qua lại không lỗi |
 | POS-01.38 | AC-POS-01.28, AC-POS-01.32 | Test thật: `unit/positionDetailFold.test.ts` AC-POS-01.38 (chữ cùng hàng trong `<nav>`, ẩn dưới 640 px, `truncate`, `title`, `aria-hidden`, không nằm trong nút; nút không co) | Đo (API giả): số đo ở mô tả PR |
 | POS-01.39 | AC-POS-01.7 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.39 (thứ tự 16 cột, cột 1 ghim, Mức · Cờ cuối và khóa) | Chụp màn Gọn / Đầy đủ, sáng / tối, 375 px, toàn màn hình: ở mô tả PR |
-| POS-01.40 | — | Test thật: `unit/positionColumns.test.ts` AC-POS-01.40 (`levelStripeClass`: Nguy cấp, Cảnh báo có vạch, mức khác không) | Chụp màn: ở mô tả PR |
+| POS-01.40 | Sửa 01/12/2026 (UI-9, chủ dự án duyệt bỏ vạch) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.40 (`levelStripeClass`: Nguy cấp, Cảnh báo có nền, không viền trái; mức khác không lớp), `unit/levelColorsFe.test.ts`; `unit/layoutUi9.test.ts` AC-ALL-07.21 | Ảnh `docs/playwright-mcp/ui9-*-dong-nguy-cap-*.png` (API giả) |
 | POS-01.41 | BR-06b (số do API) | Test thật: `unit/positionColumns.test.ts` AC-POS-01.41 (`snapshotMonths`: 25/10 → 9/2026, tháng 1 → tháng 12 năm trước; chữ VI/EN; `altSorts` activeDays) | Chụp màn VI/EN: ở mô tả PR |
 | POS-01.42 | G3 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.42 (DOI đậm, ngày hết hàng dòng phụ, không chữ "còn n ngày") | Chụp màn: ở mô tả PR |
 | POS-01.43 | BR-08 | Test thật: `unit/positionColumns.test.ts` AC-POS-01.43 (`boldDailySource`: đậm số bằng `dailyKg`; bằng nhau, 0, không khớp: không đậm; tooltip; `altSorts`) | Chụp màn: ở mô tả PR |
@@ -667,6 +667,10 @@ Lỗi chủ dự án báo 09/11/2026: hộp "Thêm dòng kế hoạch" (Kế ho�
 | ALL-07.17.5 | `unit/uiLayering.test.ts` (thanh bên mobile ≥ Drawer, > sticky) | `npm test` xanh | `ĐÃ CÓ` |
 | ALL-07.17.6 | `unit/uiLayering.test.ts` (thanh lọc Kế hoạch giao giữ z-30) | `npm test` xanh | `ĐÃ CÓ` |
 | ALL-07.17 (TVT) | Mở "Thêm dòng" ở Kế hoạch giao, `elementFromPoint` ở đầu, giữa, cuối hộp | Trình duyệt thật: xem mô tả PR | `NOT_RUN` (xem mô tả PR) |
+| ALL-07.18 | `unit/layoutUi9.test.ts` AC-ALL-07.18 (biến `--control-h`, nhãn một dòng, `FilterCard` và hai hàng chọn Báo cáo dùng `.filter-bar`) | Playwright + API giả 01/12/2026: 1280 px mỗi hàng chung đáy, ô 36 px, nhãn cách viền 9 px; 700 và 375 px ô 40 px, không cuộn ngang. Ảnh `ui9-*-ke-hoach-loc-*.png` | `ĐÃ CÓ` (chưa xem trên dữ liệu thật) |
+| ALL-07.19 | `unit/layoutUi9.test.ts` AC-ALL-07.19 | Playwright + API giả: Vị thế 1280×710, hai cụm 666,4 → 702,4 px; 1536×870 hai cụm 826 → 862 px. Ảnh `ui9-*-vi-the-*.png` | `ĐÃ CÓ` (chưa đo trên dữ liệu thật) |
+| ALL-07.20 | `unit/layoutUi9.test.ts` AC-ALL-07.20 (hàm `sidebarGroups.ts`, mã `Sidebar.tsx`); `unit/clientTokenStorage.test.ts` (khóa lưu) | Playwright + API giả: nhớ sau tải lại, nhóm đang mở không gập được, Enter mở, chiều cao 82 → 22 → 0 px rồi `hidden`, dải biểu tượng và ngăn kéo đủ 12 mục. Ảnh `ui9-*-sidebar-*.png`, `ui9-sau-ngan-keo-sang-375.png` | `ĐÃ CÓ` |
+| ALL-07.21 | `unit/layoutUi9.test.ts` AC-ALL-07.21 | Ảnh `ui9-*-ghi-chu-*.png` | `ĐÃ CÓ` |
 
 ## 4. Kết quả rà (WP3)
 

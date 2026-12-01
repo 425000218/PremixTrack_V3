@@ -345,7 +345,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         </table>
       </StickyTableFrame>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-sm">
+      <div className="table-footer flex shrink-0 flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 whitespace-nowrap">
           {t.common.table.pageSize}
           <select

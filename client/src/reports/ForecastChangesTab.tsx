@@ -289,11 +289,11 @@ export function ForecastChangesTab() {
           </Select>
         )}
       </Field>
-      <label className="flex min-h-9 items-center gap-2 self-end text-sm text-fg">
+      <label className="filter-check flex items-center gap-2 self-end text-sm text-fg">
         <input type="checkbox" className="size-4 accent-primary" checked={filters.changedOnly} onChange={(e) => setFilter('changedOnly', e.target.checked)} />
         {m.filters.changedOnly}
       </label>
-      <label className="flex min-h-9 items-center gap-2 self-end text-sm text-fg">
+      <label className="filter-check flex items-center gap-2 self-end text-sm text-fg">
         <input type="checkbox" className="size-4 accent-primary" checked={filters.decreasedOnly} onChange={(e) => setFilter('decreasedOnly', e.target.checked)} />
         {m.filters.decreasedOnly}
       </label>
@@ -341,7 +341,7 @@ export function ForecastChangesTab() {
             })}
           </div>
           {data?.compare && (
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="filter-bar flex flex-wrap items-end gap-2">
               <span className="order-1 self-center text-xs font-bold uppercase tracking-wide text-fg-muted">{m.compare.title}</span>
               <label className="order-4 flex flex-col gap-1 text-xs text-fg-muted">
                 {m.compare.newVersion}

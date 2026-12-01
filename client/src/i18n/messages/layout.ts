@@ -5,7 +5,7 @@ export const vi = {
   openMenu: 'Mở menu',
   closeMenu: 'Đóng menu',
   breadcrumb: 'Vị trí hiện tại',
-  sidebar: { toRail: 'Thu gọn thanh bên thành biểu tượng', hide: 'Ẩn thanh bên', show: 'Hiện thanh bên' },
+  sidebar: { toRail: 'Thu gọn thanh bên thành biểu tượng', hide: 'Ẩn thanh bên', show: 'Hiện thanh bên', groupLocked: 'Nhóm của trang đang mở luôn mở' },
   groups: { monitor: 'Theo dõi', planning: 'Kế hoạch', reports: 'Báo cáo', data: 'Dữ liệu', admin: 'Quản trị', personal: 'Cá nhân' },
   logoAlt: 'Logo Trường Đại học Lạc Hồng',
   menu: {
@@ -103,7 +103,7 @@ export const en: typeof vi = {
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
   breadcrumb: 'Current location',
-  sidebar: { toRail: 'Collapse sidebar to icons', hide: 'Hide sidebar', show: 'Show sidebar' },
+  sidebar: { toRail: 'Collapse sidebar to icons', hide: 'Hide sidebar', show: 'Show sidebar', groupLocked: 'The group of the current page stays open' },
   groups: { monitor: 'Monitoring', planning: 'Planning', reports: 'Reports', data: 'Data', admin: 'Administration', personal: 'Personal' },
   logoAlt: 'Lac Hong University logo',
   menu: {

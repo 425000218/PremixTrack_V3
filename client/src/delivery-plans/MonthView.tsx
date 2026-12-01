@@ -3,7 +3,7 @@
 // Không cuộn ngang: 7 cột `minmax(0,1fr)`, chữ trong ô co theo bề rộng (AC-DEL-03.12). Màu chỉ qua token.
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
-import { FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import type { MonthGrid } from './planCalendar';
 
 // Năm bậc: nền là token `primary` với độ trong suốt tăng dần (không mã màu, không color-mix ngoài brand.css); số tấn luôn ghi bằng chữ trên mọi bậc.
@@ -32,7 +32,7 @@ export function MonthView({ ym, grid, todayIso, loading, failedWeeks, onPickDay,
         </p>
       )}
       {!loading && failedWeeks > 0 && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg">
+        <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{m.weekError}</span>
           <Button onClick={onReload}>{m.retry}</Button>
         </div>
