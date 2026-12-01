@@ -251,12 +251,11 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
               onOpenChange={setChartOpen}
               summary={tr.collapsed(fmt.kg(report.poRemainingKg), date(report.range.from), date(report.range.to))}
               title={tr.chartTitle}
-              band
               bodyClassName="p-4"
               busy={loading}
             >
               {hasChartData(chart) && chart ? (
-                <StackedBarChart title={tr.chartTitle} chart={chart} range={report.range} />
+                <StackedBarChart title={tr.chartTitle} chart={chart} range={report.range} hideTitle />
               ) : (
                 <p className="py-8 text-center text-sm text-fg-muted">{tr.emptyTitle}</p>
               )}

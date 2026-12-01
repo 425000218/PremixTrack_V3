@@ -61,5 +61,12 @@ export function toChartRows(chart: Pick<ReportChartData, 'periods' | 'series' | 
   return [...rows.values()];
 }
 
+/**
+ * Nhãn trục của kỳ TUẦN (AC-RPT-00.15): thay nhãn ngắn bằng chữ do giao diện ghép (số tuần + nhãn ngắn của API, ví dụ "T45 · 02/11").
+ * Chỉ đổi cách hiển thị trục: chú thích khi rê vẫn dùng nhãn đầy đủ `label`, dữ liệu giữ nguyên.
+ */
+export const withWeekTicks = (rows: readonly ChartRow[], tick: (weekStart: string, short: string) => string): ChartRow[] =>
+  rows.map((r) => ({ ...r, short: tick(r.period, r.short) }));
+
 /** Có điểm nào để vẽ không: không có thì trang hiện trạng thái rỗng, không vẽ khung biểu đồ trống (AC-RPT-00.6). */
 export const hasChartData = (chart: Pick<ReportChartData, 'points'> | null | undefined): boolean => (chart?.points.length ?? 0) > 0;

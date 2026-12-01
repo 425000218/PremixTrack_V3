@@ -129,6 +129,8 @@
   display: grid;
   grid-template-rows: 1fr;
   transition: grid-template-rows var(--dur-base) var(--ease-out);
+  /* Cột co được: thiếu dòng này, bảng rộng trong khối gập đẩy cả trang cuộn ngang ở khung hẹp (AC-RPT-00.8). */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .collapse-grid[data-collapsed] {

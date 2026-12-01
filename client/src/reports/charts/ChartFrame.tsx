@@ -19,12 +19,16 @@ export interface ChartFrameProps {
   /** Định dạng giá trị cho nhãn trục, chú thích, văn bản thay thế (mặc định kg). */
   formatValue?: (v: number) => string;
   height?: number;
+  /** Biểu đồ đã nằm trong khối có tiêu đề: ẩn tiêu đề trùng khỏi mắt, trình đọc màn hình vẫn đọc (AC-RPT-00.9). */
+  hideTitle?: boolean;
+  /** Dòng ghi chú nhìn thấy được dưới tiêu đề (vd. NCC nào được tô màu). */
+  note?: string;
   children: ReactNode;
 }
 
 const TIME_ZONE = 'UTC'; // ngày nghiệp vụ YYYY-MM-DD: fmt.date giữ nguyên ngày, không đổi múi giờ
 
-export function ChartFrame({ title, kind, chart, range, formatValue, height = 280, children }: ChartFrameProps) {
+export function ChartFrame({ title, kind, chart, range, formatValue, height = 280, hideTitle = false, note, children }: ChartFrameProps) {
   const { t, fmt } = useI18n();
   const titleId = useId();
   const format = formatValue ?? fmt.kg;
@@ -40,9 +44,10 @@ export function ChartFrame({ title, kind, chart, range, formatValue, height = 28
   );
   return (
     <figure aria-labelledby={titleId} className="m-0 flex min-w-0 flex-col gap-2">
-      <figcaption id={titleId} className="text-sm font-semibold text-fg">
+      <figcaption id={titleId} className={hideTitle ? 'sr-only' : 'text-sm font-semibold text-fg'}>
         {title}
       </figcaption>
+      {note && <p className="text-xs text-fg-muted">{note}</p>}
       <div role="img" aria-label={alt} className="w-full min-w-0 motion-safe:[&_path]:transition-[fill-opacity,stroke-opacity] motion-safe:[&_path]:duration-150" style={{ height }}>
         {children}
       </div>

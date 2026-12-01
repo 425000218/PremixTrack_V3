@@ -19,6 +19,12 @@ export const vi = {
   chart: {
     granularity: { day: 'ngày', week: 'tuần', month: 'tháng' },
     partialPeriod: 'kỳ không trọn',
+    /** Nhãn trục của kỳ tuần (AC-RPT-00.15): số tuần ISO và ngày đầu kỳ. */
+    weekTick: (week: number, start: string) => `T${week} · ${start}`,
+    /** Ghi chú dưới tiêu đề biểu đồ theo NCC (AC-RPT-00.14): NCC nào được tô màu. */
+    topNote: (count: number, hasMuted: boolean) =>
+      `Tô màu ${count} NCC có tổng lớn nhất trong khoảng đang xem, đánh số ở chú giải` +
+      (hasMuted ? '; phần còn lại màu xám, xem tên và số khi rê chuột.' : '.'),
     /** Văn bản thay thế (AC-RPT-00.9): loại biểu đồ, khoảng ngày, kiểu kỳ, số chuỗi, kỳ có giá trị lớn nhất và giá trị đó. */
     alt: (kind: string, from: string, to: string, granularity: string, seriesCount: string, maxPeriod: string | null, maxValue: string | null) =>
       `${kind} từ ${from} đến ${to}, theo ${granularity}, ${seriesCount} chuỗi` + (maxPeriod ? `; kỳ lớn nhất ${maxPeriod} với ${maxValue}` : '; không có số liệu'),
@@ -46,6 +52,10 @@ export const en: typeof vi = {
   chart: {
     granularity: { day: 'day', week: 'week', month: 'month' },
     partialPeriod: 'partial period',
+    weekTick: (week, start) => `W${week} · ${start}`,
+    topNote: (count, hasMuted) =>
+      `Colour marks the top ${count} suppliers by total in the shown range, numbered in the legend` +
+      (hasMuted ? '; the rest are grey, hover to see names and values.' : '.'),
     alt: (kind, from, to, granularity, seriesCount, maxPeriod, maxValue) =>
       `${kind} from ${from} to ${to}, by ${granularity}, ${seriesCount} series` + (maxPeriod ? `; highest period ${maxPeriod} at ${maxValue}` : '; no data'),
     kind: { stackedBar: 'Stacked bar chart', line: 'Line chart' },

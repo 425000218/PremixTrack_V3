@@ -304,7 +304,7 @@ export function PoTrackingTab() {
 
       {detail.data && <p className="text-xs text-fg-muted">{m.note(date(detail.data.snapshotDate), date(detail.data.refDate))}</p>}
 
-      <Card collapsible summary={summary.meta ? m.summaryCollapsed(fmt.int(summary.meta.totalItems)) : undefined} title={m.summaryTitle} band bodyClassName="p-0">
+      <Card collapsible summary={summary.meta ? m.summaryCollapsed(fmt.int(summary.meta.totalItems)) : undefined} title={m.summaryTitle} bodyClassName="p-0">
         <DataTable
           toolbarCard
           activeFilterCount={countActiveFilters(common)}
@@ -323,7 +323,7 @@ export function PoTrackingTab() {
         />
       </Card>
 
-      <Card collapsible summary={trend ? m.chartCollapsed(date(trend.from), date(trend.to)) : undefined} title={m.chartTitle} band bodyClassName="flex flex-col gap-3 p-4">
+      <Card collapsible summary={trend ? m.chartCollapsed(date(trend.from), date(trend.to)) : undefined} title={m.chartTitle} bodyClassName="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-end gap-3">
           <Field label={m.filters.trendFrom} className="sm:w-36">
             {(c) => <Input {...c} type="date" value={detailFilters.trendFrom || trend?.from || ''} onChange={(e) => setDetailFilter('trendFrom', e.target.value)} />}
@@ -333,13 +333,13 @@ export function PoTrackingTab() {
           </Field>
         </div>
         {detail.data && trend && hasChartData(detail.data.chart) ? (
-          <TrendLineChart title={m.chartTitle} chart={detail.data.chart} range={{ from: trend.from, to: trend.to, granularity: 'day' }} />
+          <TrendLineChart title={m.chartTitle} chart={detail.data.chart} range={{ from: trend.from, to: trend.to, granularity: 'day' }} bySupplier hideTitle />
         ) : (
           !detail.loading && <p className="text-sm text-fg-muted">{m.chartEmpty}</p>
         )}
       </Card>
 
-      <Card title={m.detailTitle} band bodyClassName="p-0">
+      <Card title={m.detailTitle} bodyClassName="p-0">
         <DataTable
           toolbarCard
           activeFilterCount={countActiveFilters({ ...common, ...detailFilters, trendFrom: '', trendTo: '' })}
