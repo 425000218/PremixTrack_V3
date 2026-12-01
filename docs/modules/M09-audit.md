@@ -3,7 +3,7 @@
 Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).** **Ghi** nhật ký: đã có (`usp_Audit_Write`, cổng `AuditWriter`, mọi module gọi). **Xem** nhật ký (màn hình, API): đã có (bước 14, 27/10/2026, F01c). Nguồn: đặc tả E.2 ("Hệ thống"), E.3 bước 14, GV-09.
 
 ## 1. Story và AC
-ADM-03. AC: `AC-ADM-03.1 → .4`.
+ADM-03. AC: `AC-ADM-03.1 → .8` (.5 → .8: hiển thị chi tiết ở giao diện, UI-7).
 
 ## 2. Flow
 Không có flow riêng (chỉ đọc; xem `USER-FLOWS.md` mục 1).

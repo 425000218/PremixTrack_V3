@@ -1,105 +1,113 @@
-// Hiển thị cột Chi tiết của nhật ký theo khóa JSON đã chốt ở BR-53: {"old":{…},"new":{…}} (sửa, khóa, mở khóa),
-// {"changedCells","oldTotalKg","newTotalKg"} (lưu kế hoạch giao), {"added":[…],"removed":[…]} (đổi quyền).
-// Chi tiết không phải JSON (các hành động cũ ghi chữ thường) hiện nguyên văn.
-import type { ReactNode } from 'react';
+// Chi tiết một dòng nhật ký: danh sách "trường: giá trị trước → giá trị sau", mỗi trường một dòng (AC-ADM-03.5 → .7, UI-7).
+// Việc tách dữ liệu và ẩn khóa nhạy cảm ở auditDetailLogic.ts. Chi tiết không đọc được thành đối tượng JSON hiện nguyên văn.
+// Hơn 3 dòng thì phần sau gập bằng `.collapse-grid`, mở bằng nút "Xem thêm (n)".
+import { useId, useState } from 'react';
 import { useI18n } from '../i18n';
+import { Button } from '../ui/Button';
+import { useCollapseMotion } from '../ui/useCollapseMotion';
+import { parseAuditDetail, TOTAL_KG_KEY, VISIBLE_ROWS, type ChangeRow } from './auditDetailLogic';
 
-function parse(detail: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(detail);
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
+type Side = 'before' | 'after';
 
-const show = (v: unknown): string => (v === null || v === undefined ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-
-function Chips({ items, tone }: { items: unknown[]; tone: 'add' | 'remove' }) {
+function Chips({ items, side }: { items: unknown[]; side: Side }) {
   const { t } = useI18n();
   if (items.length === 0) return <span className="text-fg-muted">{t.audit.detail.empty}</span>;
-  const cls = tone === 'add' ? 'bg-success-soft text-success-soft-fg' : 'bg-danger-soft text-danger-soft-fg';
+  const cls = side === 'after' ? 'bg-success-soft text-success-soft-fg' : 'bg-danger-soft text-danger-soft-fg line-through';
   return (
-    <span className="flex flex-wrap gap-1">
-      {items.map((x) => (
-        <code key={String(x)} className={`rounded-chip px-1.5 py-0.5 text-xs ${cls}`}>
-          {String(x)}
+    <span className="inline-flex flex-wrap gap-1">
+      {items.map((x, i) => (
+        <code key={i} className={`rounded-chip px-1.5 py-0.5 text-xs ${cls}`}>
+          {typeof x === 'object' ? JSON.stringify(x) : String(x)}
         </code>
       ))}
     </span>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Value({ value, side, formatNumber }: { value: unknown; side: Side; formatNumber: boolean }) {
+  const { fmt } = useI18n();
+  if (Array.isArray(value)) return <Chips items={value} side={side} />;
+  if (value === null || value === undefined) return <>—</>;
+  if (typeof value === 'object') return <code className="text-xs">{JSON.stringify(value)}</code>;
+  // Chỉ số tóm tắt ngoài old/new mới định dạng theo ngôn ngữ (như trước); giá trị cột CSDL giữ đúng như server ghi.
+  return <>{formatNumber && typeof value === 'number' ? fmt.dec(value, 3) : String(value)}</>;
+}
+
+const FIELD_LABEL_KEYS = ['added', 'removed', 'changedCells', 'oldTotalKg', 'newTotalKg', TOTAL_KG_KEY] as const;
+
+function Change({ row, formatNumber }: { row: ChangeRow; formatNumber: boolean }) {
+  const { t } = useI18n();
+  const labelKey = formatNumber ? FIELD_LABEL_KEYS.find((k) => k === row.key) : undefined;
+  const hasBefore = 'before' in row;
+  const hasAfter = 'after' in row;
   return (
-    <div className="grid grid-cols-[9rem_1fr] gap-2 border-t border-line py-1.5 text-sm first:border-0">
-      <dt className="text-fg-muted">{label}</dt>
-      <dd className="break-words">{children}</dd>
+    <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-line py-1.5 text-sm">
+      <span className="text-fg-muted">{labelKey ? t.audit.detail[labelKey] : <code className="text-xs">{row.key}</code>}:</span>
+      {hasBefore && (
+        <del className="min-w-0 break-words text-fg-muted">
+          <span className="sr-only">{t.audit.detail.old} </span>
+          <Value value={row.before} side="before" formatNumber={formatNumber} />
+        </del>
+      )}
+      {hasBefore && hasAfter && (
+        <span aria-hidden="true" className="text-fg-muted">
+          →
+        </span>
+      )}
+      {hasAfter &&
+        (row.same ? (
+          <span className="min-w-0 break-words">
+            <Value value={row.after} side="after" formatNumber={formatNumber} />
+          </span>
+        ) : (
+          <ins className="min-w-0 break-words font-semibold no-underline">
+            <span className="sr-only">{t.audit.detail.new} </span>
+            <Value value={row.after} side="after" formatNumber={formatNumber} />
+          </ins>
+        ))}
+    </li>
+  );
+}
+
+function ChangeList({ rows, topLevelKeys }: { rows: ChangeRow[]; topLevelKeys: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const moving = useCollapseMotion(open);
+  const restId = useId();
+  const rest = rows.slice(VISIBLE_ROWS);
+  const render = (list: ChangeRow[]) => list.map((row) => <Change key={row.key} row={row} formatNumber={topLevelKeys} />);
+  return (
+    <div className="flex flex-col items-start">
+      <ul className="m-0 w-full list-none p-0">{render(rows.slice(0, VISIBLE_ROWS))}</ul>
+      {rest.length > 0 && (
+        <>
+          <div className="collapse-grid w-full" data-collapsed={!open || undefined} data-moving={moving || undefined}>
+            <ul id={restId} className="m-0 list-none p-0" hidden={!open && !moving}>
+              {render(rest)}
+            </ul>
+          </div>
+          <Button size="sm" className="mt-2" aria-expanded={open} aria-controls={restId} onClick={() => setOpen((v) => !v)}>
+            {open ? t.audit.detail.showLess : t.audit.detail.showMore(rest.length)}
+          </Button>
+        </>
+      )}
     </div>
   );
 }
 
-/** Bảng cũ → mới theo từng trường của `old` và `new` (một bên có thể null). */
-function OldNew({ oldValue, newValue }: { oldValue: unknown; newValue: unknown }) {
-  const asObj = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>) : {});
-  const { t } = useI18n();
-  const o = asObj(oldValue);
-  const n = asObj(newValue);
-  const keys = [...new Set([...Object.keys(o), ...Object.keys(n)])];
-  return (
-    <table className="w-full text-left text-sm">
-      <thead className="text-fg-muted">
-        <tr>
-          <th className="py-1 font-medium">{t.audit.detail.field}</th>
-          <th className="py-1 font-medium">{t.audit.detail.old}</th>
-          <th className="py-1 font-medium">{t.audit.detail.new}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {keys.map((k) => {
-          const changed = show(o[k]) !== show(n[k]);
-          return (
-            <tr key={k} className="border-t border-line">
-              <td className="py-1 pr-2">
-                <code className="text-xs">{k}</code>
-              </td>
-              <td className="py-1 pr-2">{oldValue === null ? <span className="text-fg-muted">{t.audit.detail.notYet}</span> : show(o[k])}</td>
-              <td className={`py-1 ${changed ? 'font-semibold' : ''}`}>{show(n[k])}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
+/** Khóa tóm tắt của BR-53 nằm ngoài old/new: chỉ khi chi tiết không có old/new mới dịch nhãn (tránh trùng tên cột CSDL). */
+function isSummary(rows: ChangeRow[]): boolean {
+  return rows.every((r) => FIELD_LABEL_KEYS.some((k) => k === r.key));
 }
 
 export function AuditDetail({ detail }: { detail: string | null }) {
-  const { t, fmt } = useI18n();
-  if (!detail) return <p className="text-sm text-fg-muted">{t.audit.detail.none}</p>;
-  const fieldLabel: Record<string, string> = {
-    added: t.audit.detail.added,
-    removed: t.audit.detail.removed,
-    changedCells: t.audit.detail.changedCells,
-    oldTotalKg: t.audit.detail.oldTotalKg,
-    newTotalKg: t.audit.detail.newTotalKg,
-  };
-  const data = parse(detail);
-  if (!data) return <p className="whitespace-pre-wrap break-words text-sm">{detail}</p>;
-
-  const hasOldNew = 'old' in data || 'new' in data;
-  const rest = Object.entries(data).filter(([k]) => !(hasOldNew && (k === 'old' || k === 'new')));
-  return (
-    <dl>
-      {hasOldNew && (
-        <Row label={t.audit.detail.oldNew}>
-          <OldNew oldValue={data.old} newValue={data.new} />
-        </Row>
-      )}
-      {rest.map(([k, v]) => (
-        <Row key={k} label={fieldLabel[k] ?? k}>
-          {Array.isArray(v) ? <Chips items={v} tone={k === 'removed' ? 'remove' : 'add'} /> : typeof v === 'number' ? fmt.dec(v, 3) : show(v)}
-        </Row>
-      ))}
-    </dl>
-  );
+  const { t } = useI18n();
+  const none = <p className="text-sm text-fg-muted">{t.audit.detail.none}</p>;
+  if (!detail) return none;
+  const parsed = parseAuditDetail(detail);
+  if (parsed.kind === 'text') {
+    return <pre className="m-0 whitespace-pre-wrap break-words rounded-control bg-surface-muted p-3 font-mono text-xs">{parsed.text}</pre>;
+  }
+  if (parsed.rows.length === 0) return none;
+  return <ChangeList rows={parsed.rows} topLevelKeys={isSummary(parsed.rows)} />;
 }

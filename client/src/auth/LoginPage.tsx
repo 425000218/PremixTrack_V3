@@ -3,7 +3,6 @@
 // Biểu tượng trong ô và nút mắt hiện/ẩn mật khẩu (AC-ALL-01.5, giống màn đăng nhập bản FE): đặt qua `leadingIcon`/`trailing` của Field.
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, LogIn, User } from 'lucide-react';
-import { Factory, Gauge, TrendingUp } from 'lucide-react';
 import { ApiError } from '../api/client';
 import { useI18n } from '../i18n';
 import { BrandLogo } from '../layout/BrandLogo';
@@ -14,8 +13,6 @@ import { Card } from '../ui/Card';
 import { Field, Input } from '../ui/Field';
 import { ALERT_WARN, FOCUS_RING, TRANSITION } from '../ui/styles';
 import { useAuth } from './AuthProvider';
-
-const HERO_ICONS = [Factory, TrendingUp, Gauge];
 
 /** id dòng lỗi chung: ô mật khẩu và ô tên đăng nhập (khi trống) cùng trỏ aria-describedby tới đây. */
 const LOGIN_ERROR_ID = 'login-error';
@@ -51,6 +48,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-12">
+      {/* Nền phẳng một màu thương hiệu (D5, AC-ALL-01.7): chỉ logo và một câu mô tả, không gradient, không ô thống kê. */}
       <aside aria-labelledby="login-hero-title" className="hidden flex-col justify-center gap-8 px-12 py-12 lg:col-span-7 lg:flex xl:px-20 bg-login-hero">
         <img
           src={BRAND.logo.vertical.dark.src}
@@ -60,24 +58,9 @@ export function LoginPage() {
           decoding="async"
           className="h-auto w-44 max-w-full"
         />
-        <div className="flex max-w-xl flex-col gap-3">
-          <h2 id="login-hero-title" className="text-4xl font-bold leading-tight">
-            {t.auth.login.hero.title}
-          </h2>
-          <p className="text-lg opacity-90">{t.auth.login.hero.intro}</p>
-        </div>
-        <ul className="m-0 grid max-w-2xl list-none grid-cols-3 gap-4 p-0">
-          {t.auth.login.hero.stats.map((stat, i) => {
-            const Icon = HERO_ICONS[i];
-            return (
-              <li key={stat.label} className="flex flex-col gap-1 rounded-card border border-current/25 bg-login-hero-tile p-4">
-                <Icon aria-hidden="true" strokeWidth={1.8} className="size-5 opacity-80" />
-                <span className="text-2xl font-bold">{stat.value}</span>
-                <span className="text-sm opacity-85">{stat.label}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <h2 id="login-hero-title" className="max-w-xl text-2xl font-bold">
+          {t.auth.login.hero.description}
+        </h2>
       </aside>
       <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 px-4 py-12 lg:col-span-5">
       <div className="fixed right-4 top-4">

@@ -1,4 +1,4 @@
-// AC-ALL-01.7, AC-ALL-01.8: màn Đăng nhập chia đôi từ 1024px. AC-RPT-00.12, AC-RPT-00.13: chú giải biểu đồ Báo cáo làm mờ chuỗi khác.
+// AC-ALL-01.7, AC-ALL-01.8: màn Đăng nhập chia đôi từ 1024px, nửa trái nền phẳng (D5). AC-RPT-00.12, AC-RPT-00.13: chú giải biểu đồ Báo cáo làm mờ chuỗi khác.
 // Quét mã nguồn dạng văn bản (CI server không cài thư viện client); hành vi thật đo trên trình duyệt, ghi ở mô tả PR.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -25,22 +25,19 @@ describe('AC-ALL-01.7: nửa trái màn Đăng nhập từ 1024px', () => {
     expect(login).toContain('BRAND.logo.vertical.dark.src');
   });
 
-  it('AC-ALL-01.7: nền chuyển xanh LHU → đỏ đô chỉ pha từ biến thương hiệu trong brand.css, chữ sáng', () => {
-    const hero = brand.match(/--login-hero:\s*linear-gradient\([^;]*;/)?.[0] ?? '';
-    expect(hero).toContain('var(--brand-blue)');
-    expect(hero).toContain('var(--brand-red)');
-    expect(hero).toContain('var(--ink)');
-    expect(hero).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(brand).toMatch(/@utility bg-login-hero \{[^}]*color: var\(--ink-dark\)/);
+  it('AC-ALL-01.7 (D5): nền phẳng một màu pha từ biến thương hiệu trong brand.css, không gradient, chữ sáng', () => {
+    const hero = brand.match(/--login-hero:[^;]*;/)?.[0] ?? '';
+    expect(hero).toBe('--login-hero: color-mix(in srgb, var(--brand-blue) 80%, var(--ink));');
+    expect(brand).toMatch(/@utility bg-login-hero \{\s*background-color: var\(--login-hero\);\s*color: var\(--ink-dark\);/);
+    expect(brand).not.toContain('login-hero-tile');
+    expect(login).not.toMatch(/bg-gradient|bg-linear|page-glow|bg-login-hero-tile/);
   });
 
-  it('AC-ALL-01.7: ba ô mô tả đúng chữ, VI và EN cùng số ô, qua từ điển', () => {
-    expect(messages).toContain("{ value: '6', label: 'nhà máy' }");
-    expect(messages).toContain("{ value: '28 ngày', label: 'Dự phóng tồn' }");
-    expect(messages).toContain("{ value: '5 mức', label: 'cảnh báo theo DOI' }");
-    expect(messages).toContain("{ value: '6', label: 'factories' }");
-    expect(messages.match(/stats: \[/g)).toHaveLength(2);
-    expect(login).toContain('t.auth.login.hero.stats.map');
+  it('AC-ALL-01.7 (D5): một câu mô tả qua từ điển VI và EN, không còn ô thống kê', () => {
+    expect(messages.match(/hero: \{\s*description: '/g)).toHaveLength(2);
+    expect(messages).not.toMatch(/stats|\bvalue: '/);
+    expect(login).toContain('t.auth.login.hero.description');
+    expect(login).not.toMatch(/hero\.stats|<ul|<li|Factory|TrendingUp|Gauge/);
     expect(login).not.toMatch(/nhà máy|Dự phóng|cảnh báo/);
   });
 
