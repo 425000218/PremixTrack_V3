@@ -388,3 +388,59 @@ describe('AC-DEL-03.17 → .18: ngày đã qua, nhãn PO, thẻ tuần gọn, l�
     expect(page).toMatch(/\{g\.short\}<\/td>/);
   });
 });
+
+// UI-3 (chủ dự án duyệt 30/11/2026, kế hoạch UI27): thanh công cụ một nút chính + menu "Xuất ▾", Tabs chung, bỏ khung bọc quanh lịch.
+describe('AC-DEL-03.19 → .21: thanh công cụ, tab chế độ xem, không khung bọc (client)', () => {
+  const strip = (src: string) => src.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '').replace(/\/\/.*$/gm, '');
+  const page = strip(fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8'));
+  const menu = strip(fs.readFileSync(path.resolve(clientDir, '../imports/RowMenu.tsx'), 'utf8'));
+  const tabs = fs.readFileSync(path.resolve(clientDir, '../ui/Tabs.tsx'), 'utf8');
+  const msgs = fs.readFileSync(path.resolve(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
+  /** Phần `actions` của thanh lọc. */
+  const actions = page.slice(page.indexOf('actions={'), page.indexOf('<Field label={dp.filter.factory}'));
+  const items = page.slice(page.indexOf('const exportItems = ['), page.indexOf('const days = week?.days'));
+
+  it('AC-DEL-03.19: menu "Xuất" có đúng 2 mục Xuất Excel và Chụp lịch, giữ điều kiện khóa và số "đã gửi"', () => {
+    expect(items.match(/key: '/g)).toHaveLength(2);
+    expect(items).toMatch(/key: 'xlsx', label: dp\.xlsx\.button, title: dp\.xlsx\.title, disabled: excelDisabled, onSelect: \(\) => void exportExcel\(\)/);
+    expect(items).toMatch(/key: 'snapshot',\s+label: dp\.snap\.button,/);
+    expect(items).toContain('onSelect: () => setSnapshotOpen(true)');
+    expect(items).toContain('dp.snap.sentCount(fmt.int(snapSentCount))');
+    expect(page).toMatch(/const excelDisabled = !week \|\| mode === 'month' \|\| exportTrips\.length === 0 \|\| exporting;/);
+    expect(page).toMatch(/const snapDisabled = !week \|\| mode === 'month' \|\| \(week\.lines\.length === 0 && !factoryId && !materialId\);/);
+    expect(actions).toContain('<RowMenu label={dp.exportMenu.label} text={dp.exportMenu.button} disabled={excelDisabled && snapDisabled} items={exportItems} />');
+    expect(msgs).toContain("button: 'Xuất', label:");
+    expect(msgs).toContain("button: 'Export', label:");
+  });
+  it('AC-DEL-03.19: menu đóng bằng Esc (trả focus), đi bằng ↑ ↓ Home End, aria menu', () => {
+    expect(menu).toMatch(/e\.key === 'Escape'[\s\S]*?close\(true\)/);
+    expect(menu).toMatch(/e\.key === 'ArrowDown' \|\| e\.key === 'ArrowUp'/);
+    expect(menu).toMatch(/e\.key === 'Home' \|\| e\.key === 'End'/);
+    expect(menu).toContain('aria-haspopup="menu"');
+    expect(menu).toContain('role="menu"');
+    expect(menu).toContain('role="menuitem"');
+  });
+  it('AC-DEL-03.19: một nút chính duy nhất là Lưu, nhãn kèm số ô chưa lưu; Đề xuất, Thêm dòng là nút trơn; nút sửa chỉ khi có quyền và không ở Tháng', () => {
+    expect(actions.match(/variant="primary"/g)).toHaveLength(1);
+    expect(actions).toMatch(/dirty \? dp\.saveWithCount\(fmt\.int\(changed\)\) : dp\.save/);
+    expect(msgs).toContain('saveWithCount: (n: string) => `Lưu kế hoạch (${n})`');
+    expect(actions.match(/variant="ghost"/g)).toHaveLength(2);
+    expect(actions.match(/canEdit && mode !== 'month' && \(/g)).toHaveLength(2);
+    expect(actions).not.toMatch(/<Button[^>]*>\s*\{dp\.(xlsx|snap)\.button\}/);
+  });
+  it('AC-DEL-03.20: Tuần / Tháng / Bảng dùng Tabs chung (role=tab, thanh trượt), giữ tham số URL `view`; vùng lịch là tabpanel của tab đang chọn', () => {
+    expect(page).toMatch(/<Tabs\s+idPrefix=\{VIEW_TABS\}\s+label=\{dp\.calendar\.modeGroup\}\s+tabs=\{\(\['week', 'month', 'table'\] as const\)/);
+    expect(page).toMatch(/leading=\{\s+<Tabs/); // hàng riêng ở màn hẹp, không ép ô chọn tuần
+    expect(fs.readFileSync(path.resolve(clientDir, '../ui/FilterCard.tsx'), 'utf8')).toMatch(/\{leading\}\s+<div className="flex items-end gap-2 sm:contents">/);
+    expect(page).toContain('onChange={(next) => next !== mode && setMode(next)}');
+    expect(page).toContain('<TabPanel idPrefix={VIEW_TABS} id={mode}>');
+    expect(page).toContain('withViewParams(searchParams, next');
+    expect(page).not.toContain('aria-pressed');
+    expect(tabs).toContain('role="tab"');
+    expect(tabs).toContain('data-tab-indicator');
+  });
+  it('AC-DEL-03.21: không còn Card bọc lịch; Tuần và Tháng vẽ thẳng, không đệm thừa', () => {
+    expect(page).not.toMatch(/<Card\b/);
+    for (const f of ['WeekView.tsx', 'MonthView.tsx']) expect(fs.readFileSync(path.join(clientDir, f), 'utf8'), f).toContain('<div className="flex flex-col gap-3">');
+  });
+});

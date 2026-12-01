@@ -141,6 +141,31 @@ export function editedWarningKeys(draft: DraftLine[], baseline: Baseline): Set<s
   return keys;
 }
 
+/** Danh tính nghiệp vụ của một ô (dòng + ngày): còn nguyên sau khi lưới tải lại, khác khóa dòng của nháp (đánh lại sau mỗi lần tải). */
+const cellIdentity = (l: DraftLine, day: number) => `${l.factoryId}|${l.materialId}|${l.supplierId}|${l.poNumber ?? ''}|${day}`;
+
+/** Ô đã đổi so với lúc tải, theo danh tính nghiệp vụ (tính TRƯỚC khi Lưu). Chỉ để tô sáng sau khi lưu (AC-DEL-03.22), không đổi dữ liệu gửi. */
+export function editedCellIds(draft: DraftLine[], baseline: Baseline): Set<string> {
+  const ids = new Set<string>();
+  for (const l of draft) {
+    l.cells.forEach((c, d) => {
+      if (cellChanged(baseline, l.key, d, c)) ids.add(cellIdentity(l, d));
+    });
+  }
+  return ids;
+}
+
+/** Khóa "khóa dòng:ngày" của lưới VỪA TẢI ứng với các ô đã lưu (kể cả ô vừa xóa số mà dòng vẫn còn). */
+export function savedCellKeys(rows: DraftLine[], saved: ReadonlySet<string>): Set<string> {
+  const keys = new Set<string>();
+  for (const l of rows) {
+    l.cells.forEach((_, d) => {
+      if (saved.has(cellIdentity(l, d))) keys.add(`${l.key}:${d}`);
+    });
+  }
+  return keys;
+}
+
 export interface OrderedWarnings {
   /** Cảnh báo thuộc dòng vừa sửa xếp trước; trong mỗi nhóm giữ thứ tự server trả về. */
   items: { warning: PlanWarning; edited: boolean }[];

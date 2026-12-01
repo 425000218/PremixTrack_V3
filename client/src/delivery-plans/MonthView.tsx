@@ -25,7 +25,7 @@ export function MonthView({ ym, grid, todayIso, loading, failedWeeks, onPickDay,
   const m = c.monthView;
   const weekdays = t.deliveryPlans.days;
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-col gap-3">
       {loading && (
         <p role="status" className="text-xs text-fg-muted">
           {m.loading}

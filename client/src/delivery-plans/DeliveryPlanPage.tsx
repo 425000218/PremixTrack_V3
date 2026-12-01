@@ -7,7 +7,6 @@
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera } from 'lucide-react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
@@ -17,7 +16,7 @@ import { useNotify, useToast } from '../notifications/NotificationProvider';
 import { PageHeader } from '../layout/PageHeader';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
-import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN } from '../ui/styles';
+import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
 import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath, withoutOneShotParams } from '../position/pairLinks';
 import { AddLineDialog, type AddLinePrefill, type NewLine } from './AddLineDialog';
 import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
@@ -33,12 +32,13 @@ import { SupplierLabel } from '../ui/SupplierLabel';
 import { supplierLabelText } from '../ui/supplierNames';
 import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, poLabel, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
-import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedWarningKeys, isFiltering, orderWarnings, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
+import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedCellIds, editedWarningKeys, isFiltering, orderWarnings, savedCellKeys, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
+import { RowMenu } from '../imports/RowMenu';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { Field, Input, Select } from '../ui/Field';
 import { FilterCard } from '../ui/FilterCard';
 import { countActiveFilters } from '../ui/filterCount';
+import { TabPanel, Tabs } from '../ui/Tabs';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -82,6 +82,9 @@ const RESULT_KEY = 'delivery-plan:result';
 const SAVE_ERROR_KEY = 'delivery-plan:save-error';
 const OVER_PO_KEY = 'delivery-plan:over-po';
 const UNSAVED_KEY = 'delivery-plan:unsaved';
+const VIEW_TABS = 'delivery-view';
+/** Thời gian giữ lớp `row-flash` sau khi lưới tải lại: bằng thời lượng hiệu ứng ở index.css (AC-ALL-06.35). */
+const FLASH_MS = 1400;
 
 export function DeliveryPlanPage() {
   const { user } = useAuth();
@@ -129,6 +132,8 @@ export function DeliveryPlanPage() {
   const snapFactoryNames = useMemo(() => new Map(factories.map((f) => [f.factoryCode, f.factoryName] as const)), [factories]);
   const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  // AC-DEL-03.22: ô vừa lưu (theo danh tính nghiệp vụ) của tuần vừa lưu; lưới tải lại xong thì sáng nhẹ một lần rồi bỏ.
+  const [flash, setFlash] = useState<{ weekStart: string; ids: Set<string> } | null>(null);
   // US-DEL-03: chế độ xem nằm trên URL (`view`, Q-095 mặc định Tuần); nháp dùng chung giữa ba chế độ.
   const mode: ViewMode = parseViewMode(searchParams.get('view'));
   const month = parseMonth(searchParams.get('month'), todayIn(timeZone));
@@ -276,6 +281,12 @@ export function DeliveryPlanPage() {
   const filtering = isFiltering(filter);
   const view = useMemo(() => visibleLines(draft, filter), [draft, filter]);
   const totals = useMemo(() => dayTotals(view.rows), [view.rows]);
+  const flashCells = useMemo(() => (flash && week?.weekStart === flash.weekStart ? savedCellKeys(draft, flash.ids) : new Set<string>()), [flash, week, draft]);
+  useEffect(() => {
+    if (!flash || loading) return;
+    const timer = window.setTimeout(() => setFlash(null), FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flash, loading]);
   const monthData = useMemo(() => monthGrid(month, monthWeeks, filter), [month, monthWeeks, filter]);
   const monthFailed = useMemo(() => weeksOfMonth(month).filter((w) => monthWeeks[w] === null || (!monthLoading && monthWeeks[w] === undefined)).length, [month, monthWeeks, monthLoading]);
   const editable = canEdit && !loadError && week !== null;
@@ -381,6 +392,7 @@ export function DeliveryPlanPage() {
     }
     // Dòng vừa sửa tính trước khi Lưu (sau Lưu lưới tải lại, baseline mới): để ưu tiên cảnh báo của chúng trong banner.
     const edited = editedWarningKeys(draft, baseline);
+    const editedCells = editedCellIds(draft, baseline);
     setSaving(true);
     try {
       const result = await saveWeek({
@@ -395,6 +407,7 @@ export function DeliveryPlanPage() {
       if (n > 0) toast.success((m) => m.deliveryPlans.saved(fmt.int(n)), { key: RESULT_KEY });
       else toast.info((m) => m.deliveryPlans.nothingToSave, { key: RESULT_KEY });
       announceOverPo(orderWarnings(result.warnings, edited));
+      setFlash(n > 0 ? { weekStart: week.weekStart, ids: editedCells } : null);
       setReloadKey((k) => k + 1);
     } catch (err) {
       if (!(err instanceof ApiError)) {
@@ -551,6 +564,20 @@ export function DeliveryPlanPage() {
     [],
   );
 
+  const excelDisabled = !week || mode === 'month' || exportTrips.length === 0 || exporting;
+  const snapDisabled = !week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId);
+  const exportItems = [
+    { key: 'xlsx', label: dp.xlsx.button, title: dp.xlsx.title, disabled: excelDisabled, onSelect: () => void exportExcel() },
+    {
+      key: 'snapshot',
+      label: dp.snap.button,
+      title: dp.snap.buttonTitle,
+      disabled: snapDisabled,
+      hint: snapSentCount > 0 ? dp.snap.sentCount(fmt.int(snapSentCount)) : undefined,
+      onSelect: () => setSnapshotOpen(true),
+    },
+  ];
+
   const days = week?.days ?? [];
   const empty = !loading && !loadError && draft.length === 0;
   const allHidden = !loading && !loadError && draft.length > 0 && view.rows.length === 0;
@@ -564,6 +591,15 @@ export function DeliveryPlanPage() {
         label={dp.filter.bar}
         className="z-30 md:sticky md:top-(--sticky-top)"
         toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, search })))}
+        leading={
+          <Tabs
+            idPrefix={VIEW_TABS}
+            label={dp.calendar.modeGroup}
+            tabs={(['week', 'month', 'table'] as const).map((id) => ({ id, label: dp.calendar[id] }))}
+            active={mode}
+            onChange={(next) => next !== mode && setMode(next)}
+          />
+        }
         search={
           <div className="flex min-w-0 flex-1 items-end gap-1 sm:flex-none">
             <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
@@ -586,26 +622,22 @@ export function DeliveryPlanPage() {
                 )}
               </Button>
             )}
-            <Button disabled={!week || mode === 'month' || exportTrips.length === 0 || exporting} onClick={() => void exportExcel()} title={dp.xlsx.title}>
-              {dp.xlsx.button}
-            </Button>
-            <Button disabled={!week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId)} onClick={() => setSnapshotOpen(true)} title={dp.snap.buttonTitle}>
-              <Camera aria-hidden="true" className="size-4 shrink-0" />
-              {dp.snap.button}
-              {snapSentCount > 0 && <span className="text-xs font-semibold text-success">{dp.snap.sentCount(fmt.int(snapSentCount))}</span>}
-            </Button>
             {canEdit && mode !== 'month' && (
-            <>
-              <Button disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
-                {suggesting ? dp.suggesting : dp.suggest}
-              </Button>
-              <Button disabled={!editable} onClick={() => setAdding(true)}>
-                {dp.addLine}
-              </Button>
+              <>
+                <Button variant="ghost" disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
+                  {suggesting ? dp.suggesting : dp.suggest}
+                </Button>
+                <Button variant="ghost" disabled={!editable} onClick={() => setAdding(true)}>
+                  {dp.addLine}
+                </Button>
+              </>
+            )}
+            {/* AC-DEL-03.19: hai việc xuất gom vào một menu; quyền xem là đủ nên menu luôn có, khóa khi cả hai mục đều khóa. */}
+            <RowMenu label={dp.exportMenu.label} text={dp.exportMenu.button} disabled={excelDisabled && snapDisabled} items={exportItems} />
+            {canEdit && mode !== 'month' && (
               <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
                 {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
               </Button>
-            </>
             )}
           </>
         }
@@ -651,31 +683,22 @@ export function DeliveryPlanPage() {
         </Field>
       </FilterCard>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label={dp.calendar.modeGroup} className="inline-flex gap-1">
-          {(['week', 'month', 'table'] as const).map((m) => (
-            <Button key={m} variant={mode === m ? 'primary' : 'secondary'} aria-pressed={mode === m} onClick={() => mode !== m && setMode(m)}>
-              {dp.calendar[m]}
-            </Button>
-          ))}
+      {mode === 'month' && (
+        <div className="flex items-center justify-end gap-1">
+          <Button aria-label={dp.calendar.monthView.prev} onClick={() => gotoMonth(shiftMonth(month, -1))}>
+            ‹
+          </Button>
+          <span className="min-w-28 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+            {dp.calendar.monthView.title(month.slice(5, 7), month.slice(0, 4))}
+          </span>
+          <Button aria-label={dp.calendar.monthView.next} onClick={() => gotoMonth(shiftMonth(month, 1))}>
+            ›
+          </Button>
+          <Button disabled={month === today.slice(0, 7)} onClick={() => gotoMonth(today.slice(0, 7))}>
+            {dp.calendar.monthView.thisMonth}
+          </Button>
         </div>
-        {mode === 'month' && (
-          <div className="flex items-center gap-1">
-            <Button aria-label={dp.calendar.monthView.prev} onClick={() => gotoMonth(shiftMonth(month, -1))}>
-              ‹
-            </Button>
-            <span className="min-w-28 text-center text-sm font-semibold tabular-nums" aria-live="polite">
-              {dp.calendar.monthView.title(month.slice(5, 7), month.slice(0, 4))}
-            </span>
-            <Button aria-label={dp.calendar.monthView.next} onClick={() => gotoMonth(shiftMonth(month, 1))}>
-              ›
-            </Button>
-            <Button disabled={month === today.slice(0, 7)} onClick={() => gotoMonth(today.slice(0, 7))}>
-              {dp.calendar.monthView.thisMonth}
-            </Button>
-          </div>
-        )}
-      </div>
+      )}
       {mode === 'month' && dirty && (
         <p role="status" className={ALERT_INFO}>
           {dp.calendar.monthView.unsavedBanner(fmt.int(changed))}
@@ -731,86 +754,92 @@ export function DeliveryPlanPage() {
         </div>
       )}
 
-      <Card title={heading.title} band bodyClassName="p-0" busy={loading}>
-        {mode === 'month' && (
-          <MonthView ym={month} grid={monthData} todayIso={today} loading={monthLoading} failedWeeks={monthFailed} onPickDay={pickMonthDay} onReload={() => setMonthReload((k) => k + 1)} />
-        )}
-        {mode !== 'month' && loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
-        {mode === 'week' && !loading && !loadError && week !== null && (
-          <WeekView trips={exportTrips} days={week.days} todayIso={today} canEdit={editable} hideSupplier={supplierId !== ''} onOpen={setOpenTrip} onMove={handleMove} />
-        )}
-        {mode === 'table' && !loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
-        {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
-        {mode === 'table' && !loading && !loadError && view.rows.length > 0 && (
-          // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc.
-          <div ref={gridRef} role="region" aria-label={heading.scrollAria} tabIndex={0} className="table-fill relative max-h-[75vh] overflow-x-auto overflow-y-auto md:min-h-90 md:max-h-[max(22.5rem,calc(100dvh-10rem))] md:flex-1 md:[contain:size]">
-            <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
-              <thead className="text-left text-primary">
-                <tr>
-                  <th className={`${COL1} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.factoryMaterial}</th>
-                  <th className={`${COL2} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold xl:z-20`}>{dp.grid.supplierPoNote}</th>
-                  {days.map((d, i) => (
-                    <th
-                      key={d}
-                      aria-current={d === today ? 'date' : undefined}
-                      className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right ${i === SUNDAY_INDEX && d !== today ? SUNDAY_HATCH : ''} ${d === today ? 'border-b-2 border-b-primary font-bold text-primary' : 'font-semibold text-fg'}`}
-                    >
-                      {dp.days[i]}
-                      <span className={`block text-xs ${d === today ? 'font-semibold' : 'font-normal text-fg-muted'}`}>{fmt.date(d, timeZone).slice(0, 5)}</span>
-                      {d === today && (
-                        <span className="block text-[10px] font-bold uppercase tracking-wide" aria-hidden="true">
-                          ● {dp.calendar.today}
-                        </span>
-                      )}
-                      {d === today && <span className="sr-only"> ({dp.grid.todayAria})</span>}
-                    </th>
-                  ))}
-                  <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold">{dp.grid.total}</th>
-                  {editable && <th className="sticky top-0 z-20 xl:right-0 w-18 min-w-18 border-b border-line bg-primary-tint px-2 py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {view.rows.map((l, r) => (
-                  <PlanRows
-                    key={l.key}
-                    line={l}
-                    row={r}
-                    editable={editable}
-                    shortVisible={!dirty}
-                    cellErrors={cellErrors}
-                    highlighted={l.key === highlightKey}
-                    baseline={baseline}
-                    todayIndex={days.indexOf(today)}
-                    onCell={setCell}
-                    onKey={onCellKey}
-                    onRemove={setDraft}
-                  />
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="font-semibold">
-                  <th scope="row" className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left`}>
-                    {dp.grid.dayTotal}
-                    {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
-                  </th>
-                  <td className={`${COL2} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint`} />
-                  {totals.planned.map((v, d) => (
-                    <td key={d} className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
-                      {tons(v)}
-                      <span className="block text-xs font-normal text-fg-muted">{totals.received[d] === 0 ? '' : tons(totals.received[d])}</span>
-                    </td>
-                  ))}
-                  <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
-                    {tons(totals.planned.reduce((s, v) => s + v, 0))}
-                    <span className="block text-xs font-normal text-fg-muted">{tons(totals.received.reduce((s, v) => s + v, 0))}</span>
-                  </td>
-                  {editable && <td className="sticky bottom-0 z-20 xl:right-0 w-18 min-w-18 border-t-2 border-line-strong bg-primary-tint" />}
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-      </Card>
+      {/* AC-DEL-03.21: không còn thẻ bọc có dải tiêu đề, lưới là vùng chính. `TabPanel` nối vùng này với tab đang chọn. */}
+      <TabPanel idPrefix={VIEW_TABS} id={mode}>
+        <div aria-busy={loading || undefined}>
+          {mode === 'month' && (
+            <MonthView ym={month} grid={monthData} todayIso={today} loading={monthLoading} failedWeeks={monthFailed} onPickDay={pickMonthDay} onReload={() => setMonthReload((k) => k + 1)} />
+          )}
+          {mode !== 'month' && loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
+          {mode === 'week' && !loading && !loadError && week !== null && (
+            <WeekView trips={exportTrips} days={week.days} todayIso={today} flashCells={flashCells} canEdit={editable} hideSupplier={supplierId !== ''} onOpen={setOpenTrip} onMove={handleMove} />
+          )}
+          {mode === 'table' && !loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
+          {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
+          {mode === 'table' && !loading && !loadError && view.rows.length > 0 && (
+            // Vùng cuộn riêng (cả hai chiều) để đầu bảng dính trên và hai cột trái dính trái cùng lúc. Khung viền chỉ còn ở lưới bảng (AC-DEL-03.21).
+            <div className={`${CARD} overflow-hidden`}>
+              <div ref={gridRef} role="region" aria-label={heading.scrollAria} tabIndex={0} className="table-fill relative max-h-[75vh] overflow-x-auto overflow-y-auto md:min-h-90 md:max-h-[max(22.5rem,calc(100dvh-10rem))] md:flex-1 md:[contain:size]">
+                <table className="w-full min-w-[48rem] border-separate border-spacing-0 text-sm">
+                  <thead className="text-left text-primary">
+                    <tr>
+                      <th className={`${COL1} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold`}>{dp.grid.factoryMaterial}</th>
+                      <th className={`${COL2} sticky top-0 z-20 border-b border-line bg-primary-tint px-3 py-2 font-semibold xl:z-20`}>{dp.grid.supplierPoNote}</th>
+                      {days.map((d, i) => (
+                        <th
+                          key={d}
+                          aria-current={d === today ? 'date' : undefined}
+                          className={`sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right ${i === SUNDAY_INDEX && d !== today ? SUNDAY_HATCH : ''} ${d === today ? 'border-b-2 border-b-primary font-bold text-primary' : 'font-semibold text-fg'}`}
+                        >
+                          {dp.days[i]}
+                          <span className={`block text-xs ${d === today ? 'font-semibold' : 'font-normal text-fg-muted'}`}>{fmt.date(d, timeZone).slice(0, 5)}</span>
+                          {d === today && (
+                            <span className="block text-[10px] font-bold uppercase tracking-wide" aria-hidden="true">
+                              ● {dp.calendar.today}
+                            </span>
+                          )}
+                          {d === today && <span className="sr-only"> ({dp.grid.todayAria})</span>}
+                        </th>
+                      ))}
+                      <th className="sticky top-0 z-10 border-b border-line bg-primary-tint px-2 py-2 text-right font-semibold">{dp.grid.total}</th>
+                      {editable && <th className="sticky top-0 z-20 xl:right-0 w-18 min-w-18 border-b border-line bg-primary-tint px-2 py-2" />}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.rows.map((l, r) => (
+                      <PlanRows
+                        key={l.key}
+                        line={l}
+                        row={r}
+                        editable={editable}
+                        shortVisible={!dirty}
+                        cellErrors={cellErrors}
+                        highlighted={l.key === highlightKey}
+                        baseline={baseline}
+                        todayIndex={days.indexOf(today)}
+                        onCell={setCell}
+                        onKey={onCellKey}
+                        onRemove={setDraft}
+                        flashCells={flashCells}
+                      />
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="font-semibold">
+                      <th scope="row" className={`${COL1} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint px-3 py-2 text-left`}>
+                        {dp.grid.dayTotal}
+                        {filtering && <span className="ml-1 text-xs font-normal text-fg-muted">({fmt.int(view.summary.shown)}/{fmt.int(view.summary.total)})</span>}
+                      </th>
+                      <td className={`${COL2} sticky bottom-0 z-20 border-t-2 border-line-strong bg-primary-tint`} />
+                      {totals.planned.map((v, d) => (
+                        <td key={d} className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
+                          {tons(v)}
+                          <span className="block text-xs font-normal text-fg-muted">{totals.received[d] === 0 ? '' : tons(totals.received[d])}</span>
+                        </td>
+                      ))}
+                      <td className="sticky bottom-0 z-10 border-t-2 border-line-strong bg-primary-tint px-2 py-2 text-right">
+                        {tons(totals.planned.reduce((s, v) => s + v, 0))}
+                        <span className="block text-xs font-normal text-fg-muted">{tons(totals.received.reduce((s, v) => s + v, 0))}</span>
+                      </td>
+                      {editable && <td className="sticky bottom-0 z-20 xl:right-0 w-18 min-w-18 border-t-2 border-line-strong bg-primary-tint" />}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </TabPanel>
 
       {/* Thanh lưu nổi (AC-DEL-03.15): hiện khi có ô đổi chưa lưu; gọi đúng save() và guard(tải lại lưới) như nút Lưu và "Tải lại lưới". Bọc h-0 + sticky để không chiếm chỗ bố cục. */}
       {editable && mode !== 'month' && dirty && (
@@ -887,6 +916,7 @@ function PlanRows({
   onCell,
   onKey,
   onRemove,
+  flashCells,
 }: {
   line: DraftLine;
   /** Chỉ số dòng trong danh sách ĐANG HIỆN: dùng cho phím Enter/mũi tên giữa các ô. */
@@ -902,6 +932,8 @@ function PlanRows({
   onCell(key: string, day: number, value: string): void;
   onKey(e: KeyboardEvent<HTMLInputElement>): void;
   onRemove(update: (rows: DraftLine[]) => DraftLine[]): void;
+  /** Ô vừa lưu ("khóa dòng:ngày"): dòng của ô đó sáng nhẹ một lần (AC-DEL-03.22). */
+  flashCells: ReadonlySet<string>;
 }) {
   const { t, fmt } = useI18n();
   const g = t.deliveryPlans.grid;
@@ -912,6 +944,8 @@ function PlanRows({
   const plannedTotal = line.cells.reduce((s, c) => s + (Number(c.trim().replace(',', '.')) || 0), 0);
   const receivedTotal = line.received.reduce((s, v) => s + v, 0);
   const shortOk = line.short !== null && shortVisible;
+  // Sáng sau khi lưu: chỉ ô không dính (ô dính mà mờ về trong suốt sẽ lộ nội dung cuộn bên dưới).
+  const saved = line.cells.some((_, d) => flashCells.has(`${line.key}:${d}`)) ? 'row-flash' : '';
   // Dòng nháp "Đề xuất": vạch vàng bên trái (nền ô dính phải đặc nên không tô cả hàng).
   const draftEdge = line.draft ? 'border-l-4 border-l-highlight' : 'border-l-4 border-l-transparent';
   // Dòng được tô: ô dính trái phải đặc (đè nội dung cuộn bên dưới) nên dùng màu nền đặc của theme + vạch vàng; các ô còn lại phủ nhẹ màu nhấn.
@@ -971,7 +1005,7 @@ function PlanRows({
           const delivery = c !== '' ? line.hints?.[d] : undefined;
           const lines = delivery ? explainLines(t, fmt, delivery) : [];
           return (
-            <td key={d} className={`border-t border-line px-1 py-1 align-top ${todayCol(d)}`}>
+            <td key={d} className={`border-t border-line px-1 py-1 align-top ${todayCol(d)} ${saved}`}>
               {editable ? (
                 <Input
                   inputMode="decimal"
@@ -994,7 +1028,7 @@ function PlanRows({
             </td>
           );
         })}
-        <td className="border-t border-line px-2 py-1.5 text-right align-top font-semibold">{tons(plannedTotal)}</td>
+        <td className={`border-t border-line px-2 py-1.5 text-right align-top font-semibold ${saved}`}>{tons(plannedTotal)}</td>
         {editable && (
           <td className={`${ACT} border-t border-line py-1 align-top`}>
             <Button aria-label={g.removeAria(line.factoryCode, line.materialCode)} onClick={() => onRemove((rows) => rows.filter((r) => r.key !== line.key))}>

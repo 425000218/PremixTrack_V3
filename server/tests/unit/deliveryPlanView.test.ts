@@ -336,3 +336,38 @@ describe('AC-SUP-06.9: lưới ở dưới 1280px chỉ ghim một cột trái, 
     expect(page).toContain('hidden truncate max-xl:block');
   });
 });
+
+describe('AC-DEL-03.22: ô vừa lưu sáng nhẹ (nhận lại đúng dòng sau khi lưới tải lại)', () => {
+  const m = view as unknown as {
+    editedCellIds(draft: DraftLine[], baseline: Record<string, string[]>): Set<string>;
+    savedCellKeys(rows: DraftLine[], saved: ReadonlySet<string>): Set<string>;
+  };
+
+  it('chỉ ô đã đổi; danh tính gồm nhà máy, nguyên liệu, NCC, PO (không PO là rỗng) và ngày', () => {
+    const d = draft();
+    const base = view.toBaseline(d);
+    d[1] = { ...d[1], cells: cells('', '3', '9') }; // s1 đổi T4: 4 → 9
+    d[3] = { ...d[3], cells: cells('', '', '') }; // s3 (không PO) xóa T4
+    expect([...m.editedCellIds(d, base)]).toEqual(['1|10|200|PO-2|2', '1|11|300||2']);
+    expect(m.editedCellIds(draft(), view.toBaseline(draft())).size).toBe(0);
+  });
+
+  it('lưới tải lại đổi khóa và thứ tự dòng: vẫn trỏ đúng ô theo danh tính', () => {
+    const after = draft()
+      .reverse()
+      .map((l, i) => ({ ...l, key: `s${i}` })); // PO-2 (s1 cũ) giờ là s2
+    expect([...m.savedCellKeys(after, new Set(['1|10|200|PO-2|2']))]).toEqual(['s2:2']);
+    expect(m.savedCellKeys(after, new Set(['9|9|9|X|0'])).size).toBe(0);
+  });
+
+  it('trang: tính ô đã sửa TRƯỚC khi Lưu, chỉ tô khi có ô đổi và đúng tuần; thẻ Tuần và ô lưới Bảng (không phải ô dính) mang row-flash', () => {
+    const page = fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8');
+    const week = fs.readFileSync(path.join(clientDir, 'WeekView.tsx'), 'utf8');
+    expect(page.indexOf('editedCellIds(draft, baseline)')).toBeLessThan(page.indexOf('await saveWeek('));
+    expect(page).toContain('setFlash(n > 0 ? { weekStart: week.weekStart, ids: editedCells } : null)');
+    expect(page).toContain('week?.weekStart === flash.weekStart');
+    expect(page).toMatch(/const FLASH_MS = 1400;/);
+    expect(week).toContain("saved ? 'row-flash' : ''");
+    expect(page).not.toMatch(/\$\{(COL1|COL2|ACT)\}[^`]*\$\{saved\}/);
+  });
+});

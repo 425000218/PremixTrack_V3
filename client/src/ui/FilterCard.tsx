@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { CARD, FOCUS_RING } from './styles';
 
 export function FilterCard({
+  leading,
   search,
   toggleLabel,
   children,
@@ -12,6 +13,8 @@ export function FilterCard({
   className = '',
   label,
 }: {
+  /** Điều khiển đứng đầu thanh (vd. tab chế độ xem của Kế hoạch giao): dưới 640px một hàng riêng, từ 640px cùng hàng với ô tìm. */
+  leading?: ReactNode;
   search: ReactNode;
   toggleLabel: string;
   children: ReactNode;
@@ -26,6 +29,7 @@ export function FilterCard({
   const panelId = useId();
   return (
     <section aria-label={label} className={`${CARD} flex flex-col gap-2 px-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-end [&_label]:text-xs [&_input]:py-1.5 [&_select]:py-1.5 [&_select]:px-2 ${className}`}>
+      {leading}
       <div className="flex items-end gap-2 sm:contents">
         {search}
         <button
