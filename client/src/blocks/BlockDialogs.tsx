@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
-import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type FactoryMaterial } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import type { Formatters } from '../i18n/format';
 import { listSnapshotDates } from '../position/positionApi';
@@ -75,7 +75,7 @@ export function CreateBlockDialog({ onClose, onSaved, pair, defaultStartDate }: 
     setMaterials([]);
     if (!factoryId) return;
     const controller = new AbortController();
-    listCatalog('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
+    listCatalogOptions('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
       .then((res) => setMaterials(res.data.filter((m) => m.isActive)))
       .catch(() => undefined);
     return () => controller.abort();

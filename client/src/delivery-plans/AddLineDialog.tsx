@@ -2,7 +2,7 @@
 // Chọn PO thì nhà cung cấp điền theo PO. Chỉ thêm dòng vào bản nháp trên màn hình; kiểm thật và ghi do server khi bấm Lưu kế hoạch.
 // Chữ qua t, số qua fmt (US-ALL-04); lỗi cất dạng hàm để đổi ngôn ngữ khi hộp thoại đang mở vẫn đúng.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { held, type Held } from '../purchase-requests/heldMessage';
 import { Dialog } from '../ui/Dialog';
@@ -55,7 +55,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/suppliers', 'pageSize=all&sort=supplierName').then((r) => setSuppliers(r.data.filter((s) => s.isActive))).catch(() => setSuppliers([]));
+    listCatalogOptions('/suppliers', 'pageSize=all&sort=supplierName').then((r) => setSuppliers(r.data.filter((s) => s.isActive))).catch(() => setSuppliers([]));
   }, []);
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
     setMaterials([]);
     if (!factoryId) return;
     const controller = new AbortController();
-    listCatalog('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
+    listCatalogOptions('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
       .then((res) => setMaterials(res.data.filter((m) => m.isActive)))
       .catch(() => undefined);
     return () => controller.abort();

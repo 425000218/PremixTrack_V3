@@ -1,28 +1,22 @@
 // Gọi GET /api/v1/nav-counts (B7). Đã đăng nhập là gọi được; số nào người gọi không có quyền xem thì null.
-import { useEffect, useState } from 'react';
+// Một bản dùng chung cho cả trang (AC-LAY-09.6): tải khi vào app, mỗi 60 giây khi tab đang hiện, và ngay sau mọi thao tác ghi;
+// KHÔNG gọi lại theo mỗi lần đổi trang. Lỗi mạng hoặc 4xx/5xx → giữ số cũ (hoặc null): số đếm chỉ là gợi ý, không được làm hỏng khung trang.
 import { apiGet } from '../api/client';
+import { registerLive } from '../api/dataSync';
+import { createLiveResource } from '../api/liveResource';
+import { browserPollEnv, useLiveResource } from '../api/useLiveResource';
 import type { NavCounts } from './navCounts';
 
-export async function getNavCounts(signal?: AbortSignal): Promise<NavCounts> {
-  return (await apiGet<NavCounts>('/nav-counts', signal)).data;
+export async function getNavCounts(signal?: AbortSignal, background = false): Promise<NavCounts> {
+  return (await apiGet<NavCounts>('/nav-counts', signal, { background })).data;
 }
 
-/**
- * Tải số đếm khi vào app và mỗi lần đổi trang (`refreshKey` = đường dẫn), không polling (AC-LAY-09.6). Lỗi mạng hoặc 4xx/5xx → giữ số cũ (hoặc null):
- * số đếm chỉ là gợi ý, không được làm hỏng khung trang.
- */
-export function useNavCounts(enabled: boolean, refreshKey: string): NavCounts | null {
-  const [counts, setCounts] = useState<NavCounts | null>(null);
-  useEffect(() => {
-    if (!enabled) {
-      setCounts(null);
-      return;
-    }
-    const controller = new AbortController();
-    getNavCounts(controller.signal)
-      .then(setCounts)
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [enabled, refreshKey]);
-  return counts;
+export const navCountsResource = createLiveResource<NavCounts>({
+  load: ({ signal, background }) => getNavCounts(signal, background),
+  env: browserPollEnv,
+});
+registerLive(navCountsResource);
+
+export function useNavCounts(enabled: boolean): NavCounts | null {
+  return useLiveResource(navCountsResource, enabled);
 }

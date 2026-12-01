@@ -73,13 +73,16 @@ describe('AC-LAY-09.4, .6, .7: giao diện thanh bên', () => {
     expect(sidebar).toMatch(/aria-label=\{collapsed \? \(badgeText/);
     expect(sidebar).toContain('sr-only');
   });
-  it('AppLayout tải số khi vào app và khi đổi trang (khóa = đường dẫn), không polling; ngăn kéo cũng nhận số', () => {
+  // Sửa 01/12/2026 (AC-LAY-09.6 mới, chủ dự án duyệt tăng tốc tải): bỏ tải theo mỗi lần đổi trang, thay bằng một bản dùng chung
+  // làm mới theo chu kỳ và sau thao tác ghi. Hành vi chu kỳ kiểm ở clientDataCache.test.ts.
+  it('AppLayout lấy số từ bản dùng chung, không phụ thuộc đường dẫn; ngăn kéo cũng nhận số', () => {
     const layout = read('layout/AppLayout.tsx');
-    expect(layout).toContain('useNavCounts(user !== null, pathname)');
+    expect(layout).toContain('useNavCounts(user !== null)');
     expect(layout).toMatch(/<NavDrawer items=\{navItems\} counts=\{navCounts\}/);
     const api = strip(read('layout/navCountsApi.ts'));
-    expect(api).not.toMatch(/setInterval|setTimeout/);
-    expect(api).toContain('[enabled, refreshKey]');
+    expect(api).toContain('createLiveResource<NavCounts>');
+    expect(api).toContain('registerLive(navCountsResource)');
+    expect(api).not.toContain('refreshKey');
   });
 });
 
@@ -87,7 +90,8 @@ describe('AC-LAY-08.1, .3, .5: thẻ Ngày chốt', () => {
   const chip = read('layout/DataFreshnessChip.tsx');
   it('chỉ gọi API khi có dashboard.view hoặc position.view; không có quyền thì không vẽ', () => {
     expect(chip).toContain("can(user, 'dashboard.view') || can(user, 'position.view')");
-    expect(chip).toMatch(/if \(!allowed\) \{\s*setData\(null\);\s*return;/);
+    expect(chip).toContain('useDataFreshness(allowed)'); // thiếu quyền thì không đăng ký nên không gọi API
+    expect(read('api/useLiveResource.ts')).toContain('enabled ? resource.subscribe(listener)');
     expect(chip).toMatch(/if \(!allowed \|\| data === null\) return null;/);
   });
   it('độ cũ lấy từ cờ server (isStale, ageDays); giao diện không so ngày, không đọc đồng hồ', () => {
@@ -101,6 +105,9 @@ describe('AC-LAY-08.1, .3, .5: thẻ Ngày chốt', () => {
   });
   it('bảng liệt kê đủ 6 loại file, tên riêng giữ nguyên hai ngôn ngữ', () => {
     for (const label of ["'On Hand'", "'Movement'", "'PO Pending'", "'PO Receipt'", "'Transfer Order'", "'Forecast'"]) expect(chip).toContain(label);
+  });
+  it('mở bảng thì tải lại (AC-LAY-08.2)', () => {
+    expect(chip).toContain('if (!open) dataFreshnessResource.refresh();');
   });
   it('chip nằm cạnh chuông ở thanh trên', () => {
     expect(read('layout/AppLayout.tsx')).toMatch(/<DataFreshnessChip \/>\s*<NotificationBell \/>/);

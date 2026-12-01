@@ -4,7 +4,7 @@
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, type PageMeta } from '../api/client';
-import { listCatalog, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type Supplier } from '../catalog/catalogApi';
 import { LEVELS, listSnapshotDates } from '../position/positionApi';
 import { levelLabel, LevelBadge, MATERIAL_CELL_WIDTH, MaterialCell, useDisplay } from '../position/positionUi';
 import { countActiveFilters } from '../ui/filterCount';
@@ -63,7 +63,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
     listSnapshotDates().then(setDates).catch(() => setDates([]));
     // NCC để đổi nhà cung cấp của dòng; không tải được thì chỉ còn NCC điền sẵn.
-    listCatalog('/suppliers', 'pageSize=all&sort=supplierName', undefined)
+    listCatalogOptions('/suppliers', 'pageSize=all&sort=supplierName', undefined)
       .then((res) => setSuppliers(res.data.filter((s) => s.isActive)))
       .catch(() => setSuppliers([]));
   }, []);

@@ -1,5 +1,6 @@
 // Gọi API /auth (F01a). Giao diện chỉ hiển thị kết quả; mọi kiểm tra quyền thật nằm ở server.
 import { ApiError, apiRequest, setAccessToken } from '../api/client';
+import { setCacheOwner } from '../api/dataSync';
 import { singleFlight, withCrossTabLock } from '../api/sessionRefresh';
 
 export interface CurrentUser {
@@ -28,6 +29,7 @@ export async function login(username: string, password: string): Promise<Current
     sessionRequired: false,
   });
   setAccessToken(res.data.accessToken);
+  setCacheOwner(res.data.user); // trước khi màn hình nào được dựng cho người này (G5, AC-ALL-10.3)
   return res.data.user;
 }
 
@@ -42,10 +44,12 @@ export const refreshSession: () => Promise<CurrentUser | null> = singleFlight(()
     try {
       const res = await apiRequest<TokenResult & { user: CurrentUser }>('POST', '/auth/refresh', { sessionRequired: false });
       setAccessToken(res.data.accessToken);
+      setCacheOwner(res.data.user);
       return res.data.user;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setAccessToken(null);
+        setCacheOwner(null);
         return null;
       }
       throw err;
@@ -54,7 +58,9 @@ export const refreshSession: () => Promise<CurrentUser | null> = singleFlight(()
 );
 
 export async function fetchMe(): Promise<CurrentUser> {
-  return (await apiRequest<CurrentUser>('GET', '/auth/me')).data;
+  const user = (await apiRequest<CurrentUser>('GET', '/auth/me')).data;
+  setCacheOwner(user); // quyền hoặc nhà máy được gán đổi thì bỏ dữ liệu đang giữ (A6)
+  return user;
 }
 
 /** Đổi mật khẩu: server thu hồi mọi token cũ và trả token mới, thay vào bộ nhớ ngay. */
@@ -70,6 +76,7 @@ export async function logout(): Promise<void> {
     await apiRequest<null>('POST', '/auth/logout', { sessionRequired: false });
   } finally {
     setAccessToken(null);
+    setCacheOwner(null);
   }
 }
 

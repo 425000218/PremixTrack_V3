@@ -104,8 +104,8 @@ function AppFrame() {
     };
   }, [fullscreen, isMd]);
 
-  // Số đếm cạnh mục thanh bên (B7): tải khi vào app và khi đổi trang, không polling.
-  const navCounts = useNavCounts(user !== null, pathname);
+  // Số đếm cạnh mục thanh bên (B7): tải khi vào app, theo chu kỳ và sau thao tác ghi; đổi trang không gọi lại (AC-LAY-09.6).
+  const navCounts = useNavCounts(user !== null);
 
   if (!user) return null;
 

@@ -4,7 +4,7 @@
 // Giao diện chỉ hiển thị, không cộng, trừ hay chia (AC-RPT-00.10).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
-import { listCatalog, listFactoryOptions, listMaterialCategories, type Factory, type Material } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, listMaterialCategories, type Factory, type Material } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
@@ -54,7 +54,7 @@ export function MaterialConsumptionTab() {
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
     listMaterialCategories().then(setCategories).catch(() => setCategories([]));
-    listCatalog('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
+    listCatalogOptions('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
   }, []);
 
   useEffect(() => {

@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, localizeApiMessage, type PageMeta } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { can } from '../../auth/authApi';
-import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type Material, type Supplier } from '../../catalog/catalogApi';
 import { weekLinkPath } from '../../delivery-plans/weekLink';
 import { useI18n } from '../../i18n';
 import { useCollapsibleOpen } from '../../layout/fullscreenContext';
@@ -66,8 +66,8 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
-    listCatalog('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
+    listCatalogOptions('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
+    listCatalogOptions('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
   }, []);
 
   useEffect(() => {

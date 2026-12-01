@@ -1,5 +1,5 @@
 // Gọi API /users, /roles, /factories (F01b). Giao diện chỉ hiển thị kết quả; quyền, A7, phạm vi nhà máy kiểm ở server.
-import { apiGet, apiRequest, type ApiSuccess } from '../api/client';
+import { apiGet, apiGetCached, apiRequest, type ApiSuccess } from '../api/client';
 
 export interface UserAccount {
   userId: number;
@@ -46,7 +46,7 @@ export async function listRoles(): Promise<RoleOption[]> {
 
 /** Mọi nhà máy người gọi được thấy (A5), dùng làm ô chọn. */
 export async function listFactories(): Promise<FactoryOption[]> {
-  return (await apiGet<FactoryOption[]>('/factories?pageSize=all')).data;
+  return (await apiGetCached<FactoryOption[]>('/factories?pageSize=all')).data; // cùng khóa với catalogApi.listFactoryOptions
 }
 
 export async function createUser(input: UserInput & { username: string; factoryIds: number[]; password: string }): Promise<UserAccount> {

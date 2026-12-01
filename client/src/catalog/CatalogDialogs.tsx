@@ -8,7 +8,7 @@ import { Dialog } from '../ui/Dialog';
 import { FieldBox as Field, Input, Select, Textarea } from '../ui/Field';
 import { Button } from '../ui/Button';
 import { ALERT_ERROR, ALERT_WARN } from '../ui/styles';
-import { listCatalog, listFactoryOptions, type Factory, type FactoryMaterial, type Material, type Supplier } from './catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type FactoryMaterial, type Material, type Supplier } from './catalogApi';
 import {
   deleteThreshold,
   listThresholds,
@@ -234,7 +234,7 @@ export function ThresholdDialog(props: {
       return;
     }
     const controller = new AbortController();
-    listCatalog('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
+    listCatalogOptions('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`, controller.signal)
       .then((res) => setPairs(res.data.filter((p) => p.isActive)))
       .catch(() => undefined);
     return () => controller.abort();

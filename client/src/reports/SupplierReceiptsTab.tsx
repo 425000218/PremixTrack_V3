@@ -3,7 +3,7 @@
 // chart tính trên toàn bộ dòng sau lọc nên đổi trang không đổi biểu đồ. Giao diện chỉ hiển thị, không cộng hay gom (AC-RPT-00.10).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, localizeApiMessage, type PageMeta } from '../api/client';
-import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
@@ -49,8 +49,8 @@ export function SupplierReceiptsTab() {
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
-    listCatalog('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
+    listCatalogOptions('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
+    listCatalogOptions('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
   }, []);
 
   useEffect(() => {
