@@ -124,7 +124,8 @@ describe('AC-POS-01.69, .70, .71: giao diện Vị thế (kiểm tĩnh)', () => 
     const page = read('position/PositionPage.tsx');
     expect(page).toContain('paceStatus={r.usagePaceStatus}');
     expect(page).toContain('value={`${doi(totals.pacePct)}%`}');
-    expect(read('ui/LevelStrip.tsx')).toContain('xl:grid-cols-7');
+    // Một hàng 7 thẻ (sửa 01/12/2026, AC-POS-01.82): cột rộng theo nội dung thay cho 7 cột đều `xl:grid-cols-7` (nhãn bị xuống dòng ở 1280 px).
+    expect(read('ui/LevelStrip.tsx')).toContain('@min-[940px]:grid-cols-[repeat(7,minmax(0,auto))]');
   });
 
   it('hàng tổng: DataTable vẽ hàng TRÊN hàng tiêu đề (như row 16 Excel, chủ dự án 27/11/2026), dính mép trên, tiêu đề dính ngay dưới; số lấy từ GET /position/summary, không tự cộng ở giao diện (G3)', () => {
