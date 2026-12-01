@@ -1,8 +1,16 @@
 // Use case dùng chung: nạp dữ liệu thô của ngày chốt và tính từng cặp bằng domain (calculatePosition) cho người dùng này.
 // Bảng vị thế (GET /position) và Bảng điều khiển (GET /dashboard/summary) cùng gọi đây để hai màn hình luôn cùng số (G3, DEC-04).
 // Phạm vi nhà máy (G5): nhà máy ngoài phạm vi → 403; ASSIGNED chỉ nhận dòng nhà máy được gán (SP lọc theo tài khoản, service lọc lại).
-import { Inject, Injectable } from '@nestjs/common';
+// Cache (01/12/2026): một lần mở màn Vị thế gọi /position, /position/summary, /dashboard/summary, /nav-counts cùng lúc, đều đi qua đây;
+// kết quả giữ trong bộ nhớ POSITION_CACHE_TTL_MS (mặc định 60 s) và bị xóa sau MỌI request ghi (InvalidateReadCacheInterceptor).
+// Khóa cache gồm mọi tham số ảnh hưởng kết quả, kể cả "hôm nay" và phạm vi nhà máy của người gọi (G5: người ASSIGNED không dùng chung
+// kết quả với người khác). Kết quả được đóng băng sâu vì nhiều request dùng chung.
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { ReadCache } from '../../../common/cache/read-cache.js';
+import { deepFreeze } from '../../../common/cache/read-cache.js';
+import { ReadCacheRegistry } from '../../../common/cache/read-cache-registry.js';
 import { ForbiddenError } from '../../../common/errors.js';
+import { describeTiming, recordTiming } from '../../../common/http/server-timing.js';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
@@ -49,18 +57,52 @@ export interface LoadedPositionRows {
 
 export const pairKey = (factoryId: number, materialId: number) => `${factoryId}|${materialId}`;
 
+/** Số khóa cache tối đa (ngày chốt × nhà máy lọc × phạm vi người dùng...); đầy thì bỏ khóa cũ nhất. */
+export const POSITION_CACHE_MAX_ENTRIES = 20;
+
+/**
+ * Khóa cache: mọi tham số ảnh hưởng kết quả. Phạm vi ALL dùng chung một khóa (SP không lọc theo tài khoản, mọi nhà máy đều thấy);
+ * ASSIGNED có khóa riêng theo tài khoản + danh sách nhà máy được gán (G5). withSchedule không vào khóa vì khi bật cache luôn tính kèm.
+ */
+export function positionCacheKey(input: LoadPositionRowsInput, today: string): string {
+  const { user } = input;
+  const scope = user.factoryScope === 'ALL' ? 'ALL' : `U${user.userId}:${[...user.factoryIds].sort((a, b) => a - b).join(',')}`;
+  return [scope, input.snapshotDate ?? 'latest', input.factoryId ?? '*', input.materialId ?? '*', input.withSourceShortage ? 'S' : '-', today].join('|');
+}
+
 @Injectable()
 export class LoadPositionRowsService {
+  private readonly cache: ReadCache<LoadedPositionRows | null> | null;
+
   constructor(
     @Inject(POSITION_REPOSITORY) private readonly positions: PositionRepository,
     @Inject(AppClock) private readonly clock: AppClock,
-  ) {}
+    @Optional() @Inject(ReadCacheRegistry) caches?: ReadCacheRegistry,
+  ) {
+    this.cache = caches?.create<LoadedPositionRows | null>(POSITION_CACHE_MAX_ENTRIES) ?? null;
+  }
 
-  /** null khi chưa nạp ngày chốt nào và người gọi không chỉ định ngày (để Bảng điều khiển báo "trống" thay vì lỗi). */
-  async execute(input: LoadPositionRowsInput): Promise<LoadedPositionRows | null> {
+  /**
+   * null khi chưa nạp ngày chốt nào và người gọi không chỉ định ngày (để Bảng điều khiển báo "trống" thay vì lỗi).
+   * Kết quả đã đóng băng (có thể dùng chung giữa các request): người gọi chỉ đọc, muốn đổi thì sao chép.
+   */
+  async execute(input: LoadPositionRowsInput): Promise<Readonly<LoadedPositionRows> | null> {
     const { user } = input;
+    // Kiểm phạm vi TRƯỚC cache: nhà máy ngoài phạm vi luôn 403, không bao giờ chạm dữ liệu đã giữ (G5).
     if (input.factoryId !== undefined && !canAccessFactory(user, input.factoryId)) throw new ForbiddenError(FACTORY_OUT_OF_SCOPE);
+    const today = this.clock.today();
+    if (this.cache === null || !this.cache.enabled) {
+      describeTiming('pos-cache', 'off');
+      return this.load(input, today, Boolean(input.withSchedule));
+    }
+    // Khi bật cache luôn tính kèm mốc dự phóng: bảng Vị thế (cần) và Bảng điều khiển, số đếm thanh bên (không cần) dùng chung một lần tải.
+    const { value, outcome } = await this.cache.get(positionCacheKey(input, today), () => this.load(input, today, true));
+    describeTiming('pos-cache', outcome);
+    return value;
+  }
 
+  private async load(input: LoadPositionRowsInput, today: string, withSchedule: boolean): Promise<LoadedPositionRows | null> {
+    const { user } = input;
     const dates = await this.positions.listSnapshotDates();
     if (input.snapshotDate === undefined && dates.length === 0) return null;
     const snapshotDate = resolveSnapshotDate(dates, input.snapshotDate);
@@ -71,7 +113,7 @@ export class LoadPositionRowsService {
       onlyUserId: scope === null ? null : user.userId,
     });
 
-    const today = this.clock.today();
+    const domainStarted = performance.now();
     const visible = snapshot.pairs.filter((p) => canAccessFactory(user, p.factoryId));
     const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p).row);
     const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
@@ -79,13 +121,15 @@ export class LoadPositionRowsService {
     const plannedTransferIn = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), plannedTransferTotalKg(p.plannedTransfers, 'IN')] as const));
     const plannedTransferOut = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), plannedTransferTotalKg(p.plannedTransfers, 'OUT')] as const));
     const schedules = new Map<string, PositionSchedule>();
-    if (input.withSchedule) {
+    if (withSchedule) {
       visible.forEach((p, i) => schedules.set(pairKey(p.factoryId, p.materialId), scheduleOf(projectStock(projectionInputOf(snapshotDate, snapshot.config, p, rows[i])))));
     }
     const sourceShortages = new Map<string, number | null>();
     if (input.withSourceShortage) {
       visible.forEach((p, i) => sourceShortages.set(pairKey(p.factoryId, p.materialId), sourceShortage28Kg(suggestionBaseOf(snapshotDate, snapshot.config, p, rows[i]))));
     }
-    return { snapshotDate, rows, schedules, sourceShortages, config: snapshot.config, lastSuppliers, transferInbound, plannedTransferIn, plannedTransferOut };
+    const loaded: LoadedPositionRows = { snapshotDate, rows, schedules, sourceShortages, config: snapshot.config, lastSuppliers, transferInbound, plannedTransferIn, plannedTransferOut };
+    recordTiming('pos-domain', performance.now() - domainStarted);
+    return deepFreeze(loaded);
   }
 }

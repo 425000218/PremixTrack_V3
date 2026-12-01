@@ -179,8 +179,14 @@ export interface AppConfig {
    * POST /delivery-plans/snapshots trả 409. Tương đối thì tính từ thư mục chạy server.
    */
   snapshotExportDir: string | null;
+  /**
+   * POSITION_CACHE_TTL_MS: thời gian giữ kết quả tính vị thế trong bộ nhớ (ms), mặc định 60000; 0 = tắt cache. Mọi request ghi
+   * (POST/PUT/PATCH/DELETE) đều xóa cache nên TTL chỉ chặn trên độ cũ khi dữ liệu đổi ngoài ứng dụng (chạy SQL tay).
+   */
+  positionCacheTtlMs: number;
 }
 
+export const DEFAULT_POSITION_CACHE_TTL_MS = 60_000;
 export const DEFAULT_IMPORT_RAW_DIR = 'storage/imports';
 
 /** Độ dài tối thiểu của JWT_SECRET (HS256 cần khóa ít nhất 256 bit). */
@@ -225,6 +231,15 @@ function intOf(env: Env, key: string, fallback: number): number {
   return n;
 }
 
+/** Số nguyên ≥ 0 (cho phép 0 = tắt). */
+function nonNegativeIntOf(env: Env, key: string, fallback: number): number {
+  const raw = env[key]?.trim();
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`Biến môi trường ${key} phải là số nguyên ≥ 0`);
+  return n;
+}
+
 function boolOf(env: Env, key: string, fallback: boolean): boolean {
   const raw = env[key]?.trim().toLowerCase();
   if (!raw) return fallback;
@@ -259,6 +274,7 @@ export function loadConfig(env: Env): AppConfig {
     erpIssues: erpIssuesOf(env),
     webDistDir: env.WEB_DIST_DIR?.trim() || null,
     snapshotExportDir: env.SNAPSHOT_EXPORT_DIR?.trim() || null,
+    positionCacheTtlMs: nonNegativeIntOf(env, 'POSITION_CACHE_TTL_MS', DEFAULT_POSITION_CACHE_TTL_MS),
     database: {
       configured: host !== '' && user !== '' && password !== '',
       host,
