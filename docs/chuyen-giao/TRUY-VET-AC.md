@@ -683,6 +683,7 @@ Lỗi chủ dự án báo 09/11/2026: hộp "Thêm dòng kế hoạch" (Kế ho�
 | ALL-07.21 | `unit/layoutUi9.test.ts` AC-ALL-07.21 | Ảnh `ui9-*-ghi-chu-*.png` | `ĐÃ CÓ` |
 | ALL-07.22 | `unit/helpToggle.test.ts` AC-ALL-07.22 (tách dòng, thuộc tính nút, từng nơi đã chuyển, các câu giữ hiện); sửa theo quyết định: `unit/positionDetailMobile.test.ts` AC-POS-01.33, `unit/purchaseSuggestionShortageUi.test.ts` AC-SUP-07.19 | Playwright + API giả 01/12/2026: 1280 và 375 px sáng/tối, bàn phím Enter, trượt (45 → 62 px) rồi `hidden`, giảm chuyển động hiện ngay, không cuộn ngang. Ma trận Bảng điều khiển, hộp chụp lịch, khung thiếu nguồn, hộp Chuyển hàng, xem file đã nạp: chỉ kiểm tĩnh. Ảnh `ui10-*.png` | `ĐÃ CÓ` (chưa xem trên dữ liệu thật) |
 | ALL-07.23 | `unit/helpToggle.test.ts` AC-ALL-07.23 (`helpState.ts` chạy thật, kho ném lỗi, tên khối không trùng); `unit/clientTokenStorage.test.ts` AC-ALL-07.23 | Playwright: tải lại vẫn mở; `localStorage` bị chặn vẫn mở được, không lỗi | `ĐÃ CÓ` |
+| ALL-07.24 | `unit/summaryRowCollapse.test.ts` AC-ALL-07.24 (`summaryState.ts` chạy thật: mặc định mở, khóa theo bảng, kho ném lỗi; kiểm tĩnh nút, context, `.collapse-grid`, dòng phụ, `columnsId`); `unit/clientTokenStorage.test.ts` AC-ALL-07.24 | Playwright + API giả 01/12/2026: số đo ở mô tả PR; ảnh `docs/playwright-mcp/hang-tong-gap-*.png`. Trình đọc màn hình thật, dữ liệu thật: `NOT_RUN` | `ĐÃ CÓ` (chưa xem trên dữ liệu thật) |
 
 ## 4. Kết quả rà (WP3)
 

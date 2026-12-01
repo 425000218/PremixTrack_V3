@@ -147,6 +147,25 @@
   overflow: hidden;
 }
 
+/* Dòng phụ của hàng tổng (ui/summary/, AC-ALL-07.24): bề rộng cột bảng vẫn phải tính theo dòng phụ để mở hay thu gọn cột không nhảy. Cần cột `auto`
+   và `overflow: clip` thay `hidden`: phần tử `hidden` có bề rộng tối thiểu tự động bằng 0 nên bảng chật sẽ bóp cột lại. */
+.collapse-grid.summary-sub {
+  grid-template-columns: auto;
+}
+
+.collapse-grid.summary-sub:is([data-collapsed], [data-moving]) > * {
+  overflow: clip;
+}
+
+/* Đường biến động trên hàng tổng thu gọn (Báo cáo) thấp bằng một dòng chữ; bề rộng giữ nguyên, hình tự co theo viewBox. */
+tr[data-summary-row] svg[data-sparkline] {
+  transition: height var(--dur-base) var(--ease-out);
+}
+
+tr[data-summary-row]:has([data-summary-toggle][aria-expanded='false']) svg[data-sparkline] {
+  height: 1.25rem;
+}
+
 /* Khung "Gợi ý tự ẩn" (ui/help/, UI-10, AC-ALL-07.22): đóng thì `hidden` (không chiếm gap của khối cha), nên lúc mở cần điểm xuất phát 0fr
    của `@starting-style` để lưới trượt ra; lúc đóng chuyển động như mọi .collapse-grid. Giảm chuyển động: hiện ngay. */
 @media (prefers-reduced-motion: no-preference) {

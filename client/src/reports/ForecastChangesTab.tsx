@@ -15,6 +15,7 @@ import { countActiveFilters } from '../ui/filterCount';
 import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING, INPUT } from '../ui/styles';
+import { SummarySub } from '../ui/summary/SummaryRow';
 import { getForecastChanges, type ForecastChangesData, type ForecastCompareRow, type ForecastComparison, type ForecastVersion } from './forecastApi';
 import { sparkGeometry } from './forecastSparkline';
 
@@ -38,7 +39,7 @@ function Sparkline({ cells, label, empty, describe }: { cells: (number | null)[]
   const geo = sparkGeometry(cells, SPARK_W, SPARK_H);
   if (!geo) return <span className="text-fg-muted" title={empty}>—</span>;
   return (
-    <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} className="block text-primary">
+    <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} data-sparkline className="block text-primary">
       {geo.path && <path d={geo.path} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />}
       {geo.points.map((p) => (
         <g key={p.index}>
@@ -220,7 +221,9 @@ export function ForecastChangesTab() {
       summary: total && (
         <span className="flex flex-col leading-tight">
           <span>{m.summary.rows(fmt.int(total.rowCount))}</span>
-          <span className="text-xs font-normal text-fg-muted">{filtered ? m.summary.filtered : m.summary.all}</span>
+          <SummarySub>
+            <span className="text-xs font-normal text-fg-muted">{filtered ? m.summary.filtered : m.summary.all}</span>
+          </SummarySub>
         </span>
       ),
       className: 'min-w-48',
