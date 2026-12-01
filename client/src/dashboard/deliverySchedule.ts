@@ -51,3 +51,23 @@ export function scheduleOfDay(week: PlanWeek, dayIso: string, todayIso: string):
   const trips = tripsOfDay(week, dayIso, todayIso);
   return { groups: groupBySupplier(trips), trips: trips.length, tons: sumTons(trips) };
 }
+
+/** Ngày có chuyến gần ngày đang xem nhất, trong tuần đã tải (UI-2, AC-VIE-01.14). */
+export interface NearestTripDay {
+  day: string;
+  trips: number;
+}
+
+/**
+ * Khi ngày `dayIso` không có chuyến: tìm ngày gần nhất CÙNG TUẦN đã tải có chuyến, ưu tiên ngày sau (sắp giao), không có thì ngày trước gần nhất.
+ * Chỉ dùng tuần sẵn có (không gọi thêm API); null = cả tuần không có chuyến. `trips` là số chuyến của ngày đó (cùng cách đếm với `scheduleOfDay`).
+ */
+export function nearestTripDay(week: PlanWeek, dayIso: string, todayIso: string): NearestTripDay | null {
+  const at = week.days.indexOf(dayIso);
+  if (at < 0) return null;
+  const perDay = week.days.map(() => 0);
+  for (const t of tripsFromSaved(week.lines, week.days, todayIso)) perDay[t.day] += 1;
+  const order = [...week.days.keys()].filter((i) => i > at).concat([...week.days.keys()].filter((i) => i < at).reverse());
+  const found = order.find((i) => perDay[i] > 0);
+  return found === undefined ? null : { day: week.days[found], trips: perDay[found] };
+}

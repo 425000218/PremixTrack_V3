@@ -52,3 +52,10 @@ Domain: `summarizeByLevel` (chưa có test; đáp án tính tay: tổng các ô 
 - I-P-O: không thêm API. Vào: `GET /dashboard/summary` như hiện có; `GET /delivery-plans?weekStart=…&factoryId=…` hiện có (trả `planned`, `received` theo 7 ngày). Xử lý ở giao diện: gom chuyến của một ngày theo NCC, trạng thái bằng `tripStatus` của `client/src/delivery-plans/planTrips.ts`, "hôm nay" bằng `todayIn(user.timeZone)` như trang Kế hoạch giao; không tính số mới (G3). Ra: không ghi gì.
 - Chỉ giao diện: `client/src/dashboard/DashboardPage.tsx` (tách tab bằng `ui/Tabs` như `catalog/CatalogPage.tsx`), thành phần mới cho thẻ lịch trong `client/src/dashboard/`, `client/src/delivery-plans/DeliveryPlanPage.tsx` (đọc `weekStart`), chuỗi i18n. SP, migration, quyền mới, audit: không.
 - Test phải có (tên ca chứa mã AC): hàm thuần gom chuyến theo ngày và NCC với đáp án tính tay; đọc `weekStart` hợp lệ và sai; thẻ ẩn và không gọi API khi thiếu quyền; tab ghi và đọc từ URL.
+
+## UI-2: Bảng điều khiển bớt "AI slop" (chủ dự án duyệt 30/11/2026, kế hoạch UI27)
+
+Chỉ giao diện (`client/src/dashboard/`), không đổi API, SP, quyền. Nguồn thiết kế: bản nháp rà soát giao diện (mục Bảng điều khiển trước/sau).
+- Story, AC: US-VIE-01 sửa `AC-VIE-01.1`, `.7`, `.10`, `.11` (vòng bỏ, số giữ), `.12`; thêm `.13` (dải tỷ lệ mức `LevelBand.tsx`, thay 5 ô mức và vòng "Cơ cấu mức cặp"), `.14` (lịch trống nói chuyến gần nhất trong tuần, `nearestTripDay`), `.15` (dòng tín hiệu: khóa, cờ, lần nạp).
+- G3: % và số cặp lấy từ `levelShares` của server; cột "Ngày hết hàng" của bản nháp chưa làm vì `urgentPairs` không trả ngày hết hàng (thêm trường ở server là việc riêng).
+- Test: `unit/dashboardOneScreen.test.ts` (.10, .12, .13, .15), `unit/dashboardTabSchedule.test.ts` (.14, đáp án tính tay).

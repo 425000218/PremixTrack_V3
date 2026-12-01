@@ -340,8 +340,11 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   it('AC-ALL-06.17: ô tổng quan, ô bản đồ nhiệt và chú giải của Dashboard có biểu tượng riêng của mức (cùng bộ với LevelBadge), nối với màu bảng mapping đã duyệt', async () => {
     const dash = read('dashboard/DashboardPage.tsx');
     expect(dash).toContain("import { LevelIcon } from '../ui/LevelBadge'");
-    expect(dash.match(/<LevelIcon level=\{/g)?.length, 'ô tổng quan, ô bản đồ nhiệt, chú giải').toBe(3);
-    expect(dash).toContain('LEVEL_CLASS[level]'); // ô tổng quan
+    expect(dash.match(/<LevelIcon level={/g)?.length, 'ô bản đồ nhiệt, chú giải ma trận').toBe(2);
+    const band = read('dashboard/LevelBand.tsx'); // UI-2: dải tỷ lệ mức thay 5 ô tổng quan
+    expect(band).toContain('<LevelIcon level={x.level}');
+    expect(band).toContain('LEVEL_CLASS[x.level]');
+    expect(dash).toContain('<LevelBand ');
     expect(dash).toContain('LEVEL_CLASS[c.level]'); // ô bản đồ nhiệt
     expect(dash).toContain('LEVEL_CLASS[l]'); // chú giải
     expect(dash).not.toMatch(/opacity-80/);
@@ -366,8 +369,8 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   it('AC-ALL-07.15: tab, chip, ô bản đồ nhiệt, hộp chọn dòng đạt vùng chạm ≥ 40px ở màn dưới 768px; bảng cuộn ngang trong khung', () => {
     expect(read('ui/Tabs.tsx')).toMatch(/role="tab"[^]*max-md:min-h-10/); // tab của Đề nghị mua dùng ui/Tabs từ M4b
     const dash = read('dashboard/DashboardPage.tsx');
-    expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt').toBe(3);
-    for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelShareCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
+    expect(dash.match(/max-md:min-h-10/g)?.length, 'liên kết tồn bị khóa + chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt').toBe(4);
+    for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelBand.tsx', 'dashboard/DeliveryScheduleCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
     for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
     expect(read('transfers/TransferListPage.tsx')).toContain('max-md:min-h-10');
     expect(read('ui/DataTable.tsx') + read('ui/StickyTableFrame.tsx')).toContain('overflow-x-auto');

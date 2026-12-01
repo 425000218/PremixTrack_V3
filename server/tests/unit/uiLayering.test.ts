@@ -121,6 +121,7 @@ describe('AC-LAY-05: thanh trên đứng yên khi cuộn', () => {
       'delivery-plans/DeliveryPlanPage.tsx', // đầu lưới trong vùng cuộn riêng max-h-[75vh]
       'purchase-requests/ConfirmCreateDialog.tsx', // trong hộp thoại
       'position/ProjectionSection.tsx', // trong vùng max-h-96 overflow-auto
+      'dashboard/UrgentPairsCard.tsx', // đầu bảng "Cặp cần xử lý ngay" dính trong vùng cuộn riêng overflow-y-auto của thẻ (UI-2)
       'position/PositionDetailBody.tsx', // thanh nhảy mục dính đầu vùng cuộn của khung trượt (AC-POS-01.28)
     ]);
     expect(topZero.filter((f) => !allowed.has(f))).toEqual([]);

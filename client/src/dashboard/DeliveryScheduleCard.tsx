@@ -14,7 +14,7 @@ import { Card } from '../ui/Card';
 import { StatusChip, type ChipTone } from '../ui/StatusChip';
 import { SupplierLabel } from '../ui/SupplierLabel';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
-import { scheduleOfDay, type ScheduleTrip } from './deliverySchedule';
+import { nearestTripDay, scheduleOfDay, type ScheduleTrip } from './deliverySchedule';
 
 const STATUS_TONE: Record<TripStatus, ChipTone> = { draft: 'neutral', done: 'success', partial: 'warning', late: 'danger', planned: 'info' };
 
@@ -48,6 +48,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
   // Tuần đang giữ phải đúng tuần của ngày đang xem: đổi tuần thì chưa vẽ gì cho tới khi tuần mới về (tránh nháy "không có chuyến").
   const ready = week !== null && week.weekStart === weekStart && !error;
   const schedule = ready ? scheduleOfDay(week, day, todayIso) : null;
+  const nearest = ready && schedule?.groups.length === 0 ? nearestTripDay(week, day, todayIso) : null;
   const tons = (v: number) => fmt.dec(v, 3);
 
   const statusLabel = (trip: ScheduleTrip) => (trip.status === 'partial' ? s.status.partial(tons(trip.received), tons(trip.tons)) : s.status[trip.status]);
@@ -56,7 +57,6 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
     <div data-testid="dashboard-schedule" className="h-full">
       <Card
         title={s.title}
-        band
         busy={loading}
         className="flex h-full flex-col"
         // Từ lg: thẻ cao bằng hàng ba cột của Bảng điều khiển và cuộn trong thẻ; màn hẹp xếp chồng, giới hạn chiều cao để không kéo dài trang.
@@ -86,7 +86,22 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
           </div>
         )}
         {error === null && !schedule && <p className="text-sm text-fg-muted">{s.loading}</p>}
-        {schedule && schedule.groups.length === 0 && <p className="text-sm text-fg-muted">{s.empty}</p>}
+        {schedule && schedule.groups.length === 0 && (
+          // Ngày trống (UI-2, AC-VIE-01.14): nói chuyến gần nhất trong tuần đã tải và cho nhảy tới ngày đó, thay cho một câu chung chung.
+          <div data-testid="schedule-empty" className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-fg-muted">{s.empty}</p>
+            {nearest ? (
+              <p>
+                {s.nearest(t.deliveryPlans.weekdaysLong[weekdayIndex(nearest.day)], date(nearest.day), nearest.trips)}{' '}
+                <button type="button" onClick={() => setDay(nearest.day)} className={`rounded-control font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
+                  {s.goToDay}
+                </button>
+              </p>
+            ) : (
+              <p className="text-fg-muted">{s.weekEmpty}</p>
+            )}
+          </div>
+        )}
         {schedule && schedule.groups.length > 0 && (
           <div className="flex flex-col gap-3">
             <p className="text-xs text-fg-muted">{s.summary(schedule.trips, tons(schedule.tons))}</p>
