@@ -6,7 +6,8 @@ import { CalendarCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
-import { getDataFreshness, type DataFreshness, type FreshnessImportType } from '../data-freshness/dataFreshnessApi';
+import type { FreshnessImportType } from '../data-freshness/dataFreshnessApi';
+import { dataFreshnessResource, useDataFreshness } from '../data-freshness/dataFreshnessStore';
 import { useI18n } from '../i18n';
 import { FOCUS_RING } from '../ui/styles';
 
@@ -29,25 +30,12 @@ export function DataFreshnessChip() {
   const { t, fmt } = useI18n();
   const f = t.layout.freshness;
   const allowed = can(user, 'dashboard.view') || can(user, 'position.view');
-  const [data, setData] = useState<DataFreshness | null>(null);
+  const data = useDataFreshness(allowed); // dùng chung với StaleDataBanner: một request (AC-LAY-08.6)
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
-
-  // Tải khi vào app, và tải lại mỗi lần mở bảng để giờ nạp luôn mới (một request nhỏ, không polling).
-  useEffect(() => {
-    if (!allowed) {
-      setData(null);
-      return;
-    }
-    const controller = new AbortController();
-    getDataFreshness(controller.signal)
-      .then(setData)
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [allowed, open]);
 
   useEffect(() => {
     if (open) panelRef.current?.focus();
@@ -92,7 +80,10 @@ export function DataFreshnessChip() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) dataFreshnessResource.refresh(); // mở bảng thì tải lại để giờ nạp luôn mới (AC-LAY-08.2)
+          setOpen(!open);
+        }}
         className={`inline-flex h-10 shrink-0 items-center gap-2 rounded border border-line-strong px-2.5 text-sm font-medium text-fg hover:bg-surface-muted ${FOCUS_RING}`}
       >
         <span aria-hidden="true" data-freshness-dot={tone} className={`size-2.5 shrink-0 rounded-pill ${DOT[tone]}`} />

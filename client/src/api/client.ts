@@ -6,6 +6,8 @@
 // 401 ở API cần đăng nhập → thử làm mới phiên MỘT lần (dùng chung một lần refresh đang chạy, xem sessionRefresh.ts) rồi gửi lại request;
 // vẫn 401 hoặc không refresh được → bỏ token, báo cho AuthProvider để về trang đăng nhập. 403 → chỉ ném lỗi để màn hình báo.
 import { currentMessages, MESSAGES } from '../i18n/dictionary';
+import { catalogCache, notifyDataWritten, setCacheOwner } from './dataSync';
+import { abortable } from './queryCache';
 import { actionOnUnauthorized } from './sessionRefresh';
 
 export interface PageMeta {
@@ -96,6 +98,7 @@ async function recoverFrom401(sessionRequired: boolean, alreadyRetried: boolean,
   }
   if (sessionRequired) {
     accessToken = null;
+    setCacheOwner(null); // phiên hết hiệu lực: bỏ dữ liệu giữ trong trang (AC-ALL-09.3)
     onUnauthorized?.();
   }
   return false;
@@ -126,8 +129,16 @@ export async function apiRequest<T>(
     if (options.signal?.aborted) throw err;
     throw new ApiError(0, 'NETWORK_ERROR', currentMessages().common.api.network);
   }
+  // Ghi thành công → bỏ kho danh mục, tải lại số đếm TRƯỚC khi trả về, để màn đang mở tải lại là thấy dữ liệu mới (AC-ALL-09.2).
+  // /auth/* không đổi dữ liệu nghiệp vụ (đăng nhập, đăng xuất do setCacheOwner lo; refresh tự chạy mỗi 15 phút).
+  const wrote = () => {
+    if (method !== 'GET' && !path.startsWith('/auth/')) notifyDataWritten();
+  };
   // 204 (đặt lại mật khẩu, xóa tài khoản): thành công, không có thân.
-  if (res.status === 204) return { success: true, message: currentMessages().common.api.ok, data: null as T };
+  if (res.status === 204) {
+    wrote();
+    return { success: true, message: currentMessages().common.api.ok, data: null as T };
+  }
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiErrorBody | null;
   if (!res.ok || !body || body.success !== true) {
     const err = body && body.success === false ? body.error : undefined;
@@ -136,11 +147,21 @@ export async function apiRequest<T>(
     }
     throw new ApiError(res.status, err?.code ?? (body ? 'NETWORK_ERROR' : 'PROXY_ERROR'), err?.message ?? plainFailureMessage(res), err?.details);
   }
+  wrote();
   return { ...body, httpStatus: res.status };
 }
 
-export function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {
-  return apiRequest<T>('GET', path, { signal });
+/** `background`: lượt tải tự động theo chu kỳ, 401 thì bỏ qua chứ không làm mới phiên hay đăng xuất (xem liveResource.ts). */
+export function apiGet<T>(path: string, signal?: AbortSignal, options: { background?: boolean } = {}): Promise<ApiSuccess<T>> {
+  return apiRequest<T>('GET', path, { signal, sessionRequired: !options.background });
+}
+
+/**
+ * GET danh mục ít đổi, giữ trong bộ nhớ theo đường dẫn kèm tham số (AC-ALL-09.1). CHỈ dùng cho ô lọc, ô chọn; bảng nghiệp vụ và
+ * bảng màn Danh mục dùng apiGet. Kết quả dùng chung cho mọi nơi gọi: không sửa tại chỗ (không sort/push lên mảng nhận được).
+ */
+export function apiGetCached<T>(path: string, signal?: AbortSignal): Promise<ApiSuccess<T>> {
+  return abortable(catalogCache.get(path, () => apiGet<T>(path)), signal);
 }
 
 /** Tên file trong Content-Disposition (`filename="x.xlsx"`); không có thì dùng tên dự phòng. */

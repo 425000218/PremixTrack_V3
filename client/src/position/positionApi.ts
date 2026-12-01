@@ -1,6 +1,6 @@
 // Gọi API vị thế (F04a): GET /position, /position/detail, /position/snapshot-dates. Chỉ đọc. Mọi con số do server tính một lần
 // (domain/calculatePosition); giao diện không tính lại DOI hay mức (G3).
-import { apiDownload, apiGet, type ApiSuccess } from '../api/client';
+import { apiDownload, apiGet, apiGetCached, type ApiSuccess } from '../api/client';
 
 export const LEVELS = ['CRITICAL', 'WARNING', 'OVERSTOCK', 'BALANCED', 'NO_DEMAND'] as const;
 export type AlertLevel = (typeof LEVELS)[number];
@@ -168,7 +168,7 @@ export function listPosition(queryString: string, signal?: AbortSignal): Promise
 }
 
 export async function listSnapshotDates(signal?: AbortSignal): Promise<string[]> {
-  return (await apiGet<string[]>('/position/snapshot-dates', signal)).data;
+  return (await apiGetCached<string[]>('/position/snapshot-dates', signal)).data;
 }
 
 export async function getPositionDetail(

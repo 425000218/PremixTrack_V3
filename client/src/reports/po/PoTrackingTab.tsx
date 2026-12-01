@@ -3,7 +3,7 @@
 // giao diện chỉ hiển thị. Lọc, tìm, sắp xếp, phân trang Tất cả / 50 / 20 / 10 và phạm vi nhà máy do API xử lý; mỗi bảng có truy vấn riêng.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, localizeApiMessage, type ApiSuccess, type PageMeta } from '../../api/client';
-import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type Material, type Supplier } from '../../catalog/catalogApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { useI18n } from '../../i18n';
 import { listSnapshotDates } from '../../position/positionApi';
@@ -86,8 +86,8 @@ export function PoTrackingTab() {
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
-    listCatalog('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
+    listCatalogOptions('/materials', 'pageSize=all').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
+    listCatalogOptions('/suppliers', 'pageSize=all').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
     listSnapshotDates().then(setSnapshotDates).catch(() => setSnapshotDates([]));
   }, []);
 

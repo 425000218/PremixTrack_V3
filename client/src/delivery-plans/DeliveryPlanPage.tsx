@@ -10,7 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
-import { listCatalog, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions, type Factory, type Material, type Supplier } from '../catalog/catalogApi';
 import { useI18n, type Messages } from '../i18n';
 import { useNotify, useToast } from '../notifications/NotificationProvider';
 import { PageHeader } from '../layout/PageHeader';
@@ -168,15 +168,15 @@ export function DeliveryPlanPage() {
 
   useEffect(() => {
     listFactoryOptions().then(setFactories).catch(() => setFactories([]));
-    listCatalog('/materials', 'pageSize=all&sort=materialCode').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
-    listCatalog('/suppliers', 'pageSize=all&sort=supplierName').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
+    listCatalogOptions('/materials', 'pageSize=all&sort=materialCode').then((r) => setMaterials(r.data)).catch(() => setMaterials([]));
+    listCatalogOptions('/suppliers', 'pageSize=all&sort=supplierName').then((r) => setSuppliers(r.data)).catch(() => setSuppliers([]));
   }, []);
 
   // AC-SUP-06.11, .12: cặp trên URL phải thuộc nhà máy trong phạm vi và đang theo dõi; sai một điều kiện thì bỏ cả cặp, trang mở như vào từ menu.
   useEffect(() => {
     if (!hasLink) return;
     let alive = true;
-    Promise.all([listFactoryOptions(), listCatalog('/factory-materials', `factoryId=${link.factoryId}&pageSize=all&sort=materialCode`)])
+    Promise.all([listFactoryOptions(), listCatalogOptions('/factory-materials', `factoryId=${link.factoryId}&pageSize=all&sort=materialCode`)])
       .then(([fs, fm]) => {
         const valid = fs.some((f) => String(f.factoryId) === link.factoryId) && fm.data.some((m) => String(m.materialId) === link.materialId && m.isActive);
         if (!alive) return;

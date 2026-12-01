@@ -21,6 +21,6 @@ export interface DataFreshness {
   isStale: boolean;
 }
 
-export async function getDataFreshness(signal?: AbortSignal): Promise<DataFreshness> {
-  return (await apiGet<DataFreshness>('/data-freshness', signal)).data;
+export async function getDataFreshness(signal?: AbortSignal, background = false): Promise<DataFreshness> {
+  return (await apiGet<DataFreshness>('/data-freshness', signal, { background })).data;
 }
