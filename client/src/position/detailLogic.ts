@@ -81,6 +81,16 @@ export function projectionEventIndexes(days: readonly ProjectionDayLike[]): numb
 export const JUMP_KEYS = ['stock', 'demand', 'projection', 'orders', 'blocks'] as const;
 export type JumpKey = (typeof JUMP_KEYS)[number] | 'transfer';
 
+/** Các khối chính của danh sách gập/mở ở chi tiết cặp (AC-POS-01.80): cùng khóa với thanh nhảy mục. */
+export type MainBlockKey = (typeof JUMP_KEYS)[number];
+
+/**
+ * Khối mở sẵn (AC-POS-01.80, chủ dự án duyệt 30/11/2026, UI-5): tồn kho, dự phóng, PO chưa giao. "Nhu cầu tháng" chỉ mở sẵn khi có dự báo mới hơn
+ * số sửa tay (cần người dùng xem lại, BR-05a); "Lệnh khóa" đóng, số kg đang khóa đọc ở tiêu đề.
+ */
+export const blockOpenByDefault = (key: MainBlockKey, forecastNewer: boolean): boolean =>
+  key === 'stock' || key === 'projection' || key === 'orders' || (key === 'demand' && forecastNewer);
+
 /** Thanh nhảy mục: thêm "transfer" (trước "blocks") chỉ khi hai mục điều chuyển có dữ liệu để nhảy tới (AC-SUP-13.9); không dữ liệu thì thanh y như cũ. */
 export const jumpKeysFor = (hasTransferSection: boolean): readonly JumpKey[] =>
   hasTransferSection ? [...JUMP_KEYS.filter((k) => k !== 'blocks'), 'transfer', 'blocks'] : JUMP_KEYS;
@@ -88,7 +98,7 @@ export const jumpKeysFor = (hasTransferSection: boolean): readonly JumpKey[] =>
 /** Thanh nhảy mục và đệm gọn chỉ ở khung trượt; trang đầy đủ giữ như cũ (AC-POS-01.28, .29). */
 export const showJumpBar = (layout: 'page' | 'drawer'): boolean => layout === 'drawer';
 
-/** Bốn mục gập của hàng nút "Chuyển" ở khung trượt (AC-POS-01.27, AC-SUP-13.9), theo thứ tự hiện. */
+/** Bốn khối của nhóm "Chuyển" (AC-POS-01.27, AC-SUP-13.9), đóng mặc định, theo thứ tự hiện. */
 export const FOLD_KEYS = ['transit', 'receipts', 'sources', 'requests'] as const;
 export type FoldKey = (typeof FOLD_KEYS)[number];
 

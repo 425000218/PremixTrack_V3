@@ -12,12 +12,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import type { Messages } from '../i18n';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select, Textarea } from '../ui/Field';
 import { ALERT_ERROR, ALERT_OK, ALERT_WARN } from '../ui/styles';
 import { getDemandOverrideHistory, saveDemandOverride, type DemandOverrideHistory, type DemandOverrideItem, type EditableMonth } from './demandOverrideApi';
 import { defaultEditableMonth, demandActions } from './detailLogic';
+import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { DemandOverrideInEffect } from './positionApi';
 import { useDisplay } from './positionUi';
 
@@ -195,7 +195,9 @@ export function DemandOverrideSection({
   forecastNewer,
   onSaved,
   compact = false,
-}: {
+  open,
+  onToggle,
+}: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & {
   factoryId: number;
   materialId: number;
   /** Ngày chốt đang xem: tháng của nó là tháng mặc định của hộp Sửa (AC-LOC-03.6). */
@@ -208,8 +210,6 @@ export function DemandOverrideSection({
   forecastNewer: boolean;
   /** Gọi sau khi lưu để trang chi tiết tải lại số liệu đã tính. */
   onSaved(): void;
-  /** Đệm gọn ở khung trượt (AC-POS-01.29). */
-  compact?: boolean;
 }) {
   const { user } = useAuth();
   const { t, kg, date, dateTime } = useDisplay();
@@ -260,7 +260,14 @@ export function DemandOverrideSection({
     </Button>
   );
   return (
-    <Card title={dd.title} band compact={compact} bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}`}>
+    <FoldBlock
+      title={dd.title}
+      // Đóng khối vẫn đọc được số đang dùng và nguồn của nó (số server trả).
+      summary={`${usedKg === null ? dd.noForecast : `${kg(usedKg)} kg`} · ${override ? dd.sourceManual : dd.sourceForecast}`}
+      compact={compact}
+      open={open}
+      onToggle={onToggle}
+    >
       {notice && (
         <p role="status" className={ALERT_OK}>
           {notice.msg(t)}
@@ -323,6 +330,6 @@ export function DemandOverrideSection({
       {(action?.kind === 'clear' || action?.kind === 'forecast') && (
         <ClearDemandDialog factoryId={factoryId} materialId={materialId} month={action.month} onClose={() => setAction(null)} onSaved={saved} kind={action.kind} />
       )}
-    </Card>
+    </FoldBlock>
   );
 }

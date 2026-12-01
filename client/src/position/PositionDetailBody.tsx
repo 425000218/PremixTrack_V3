@@ -1,6 +1,7 @@
 // Thân chi tiết một cặp (F04a, US-POS-01, AC-POS-01.3), dùng ở hai nơi: trang đầy đủ (PositionDetailPage) và panel trượt của bảng Vị thế
 // (PositionPage + ui/Drawer). Cùng một API, cùng dữ liệu, không thêm số mới: chỉ gom khối thành nhóm có tiêu đề, số quan trọng (DOI, khả dụng,
 // ngày hết hàng, tiêu hao/ngày) nằm trên cùng. Thứ tự: số chính → tồn kho và nhu cầu → dự phóng → đơn hàng và vận chuyển → khóa tồn.
+// Mỗi mục là một khối gập/mở trong một danh sách (FoldBlock, AC-POS-01.80, UI-5): tồn kho, dự phóng, PO chưa giao mở sẵn; còn lại đóng.
 // 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi. Chữ qua t, số và ngày qua fmt (US-ALL-04);
 // thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4). Công thức ở server (G3), đây chỉ hiển thị.
 import { createContext, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
@@ -9,17 +10,18 @@ import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../blocks/BlockDialogs';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
+import { Skeleton } from '../ui/Skeleton';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey } from './detailLogic';
+import { blockOpenByDefault, canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey, type MainBlockKey } from './detailLogic';
 import { deliveryPlanPath, transfersSearchPath } from './pairLinks';
 import { ManualTransferDialog } from '../transfers/ManualTransferDialog';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests, pairCreatedPath } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
-import { type FoldItem, ManualTransferButton, ManualTransferInline, SentRequestsSection, SourcesSection, TransferToggleRow, usePairTransfer } from './PairTransferSections';
+import { FoldBlock, type FoldBlockProps } from './FoldBlock';
+import { ManualTransferButton, ManualTransferInline, SentRequestsSection, SourcesSection, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -30,16 +32,12 @@ interface Failure {
   server: string | null;
 }
 
-/** Khung trượt giảm đệm thẻ (AC-POS-01.29); trang đầy đủ giữ đệm cũ. */
+/** Khung trượt giảm đệm khối (AC-POS-01.29); trang đầy đủ rộng rãi hơn. */
 const CompactContext = createContext(false);
 
-function Section({ title, actions, children, tight = false }: { title: ReactNode; actions?: ReactNode; children: ReactNode; tight?: boolean }) {
+function Section(props: Omit<FoldBlockProps, 'compact'>) {
   const compact = useContext(CompactContext);
-  return (
-    <Card title={title} band actions={actions} compact={compact} headingAs="h3" bodyClassName={`flex flex-col ${compact ? 'gap-2 p-3' : 'gap-3 p-4'}${compact && tight ? ' max-sm:gap-1.5 max-sm:p-2' : ''}`}>
-      {children}
-    </Card>
-  );
+  return <FoldBlock compact={compact} {...props} />;
 }
 
 /** Vùng đích của thanh nhảy mục (AC-POS-01.28): chừa chỗ dưới thanh dính khi cuộn tới. */
@@ -87,9 +85,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   // Khung trượt bỏ dòng tiêu đề nhìn thấy (thanh nhảy mục thay vai trò); nhóm vẫn có tên cho trình đọc màn hình. Trang đầy đủ giữ tiêu đề (AC-POS-01.29).
   const compact = useContext(CompactContext);
   return (
-    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col gap-2 sm:gap-3">
+    <div role="group" {...(compact ? { 'aria-label': title } : { 'aria-labelledby': id })} className="flex flex-col">
       {!compact && (
-        <h2 id={id} className="border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-fg-muted">
+        <h2 id={id} className="border-b border-line-strong pb-1 text-xs font-medium text-fg-muted">
           {title}
         </h2>
       )}
@@ -110,14 +108,16 @@ function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: s
   );
 }
 
-// Đầu bảng cùng kiểu DataTable: nền xanh nhạt 12%, chữ xanh; hàng chẵn tô xanh 5% (xem ROW).
-const HEAD = 'bg-primary-tint text-primary';
-const TH = 'px-3 py-2 font-semibold';
+// Đầu bảng cùng kiểu bảng Vị thế: nền xám nhạt, chữ phụ (AC-POS-01.81); hàng chẵn tô xanh 5% (xem ROW).
+const HEAD = 'bg-surface-muted text-fg-muted';
+const TH = 'px-3 py-2 font-medium';
 const TD = 'px-3 py-2';
 // Bảng PO ở dạng ô chồng (AC-POS-01.26): đệm ngang hẹp để vừa 375 px không cuộn ngang.
-const TH_C = 'px-2 py-1.5 font-semibold';
+const TH_C = 'px-2 py-1.5 font-medium';
 const TD_C = 'px-2 py-1.5';
 const ROW = 'border-t border-line even:bg-primary-soft';
+// Mục không có dữ liệu: một dòng trong danh sách khối, cùng đường kẻ ngăn (AC-POS-01.27).
+const EMPTY_LINE = 'border-b border-line py-2 text-sm text-fg-muted';
 
 export interface PositionDetailBodyProps {
   factoryId: string;
@@ -149,22 +149,21 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [createSource, setCreateSource] = useState<TransferSource | null>(null);
   // Chuyển hàng (US-SUP-15): hộp thoại mở từ hàng nút điều chuyển, ở mọi mức.
   const [manualOpen, setManualOpen] = useState(false);
+  // Khối chính (AC-POS-01.80): chỉ giữ khối người dùng đã bấm; khối chưa bấm theo mặc định của blockOpenByDefault.
+  const [blockChoice, setBlockChoice] = useState<Partial<Record<MainBlockKey, boolean>>>({});
   // Hai mục điều chuyển đóng mặc định (AC-SUP-13.9).
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
-  // Khung trượt: TO đang đi đường và Phiếu nhận sau ngày chốt gập sau nút "tên (n)", đóng mặc định (AC-POS-01.27, chủ dự án duyệt 18/11/2026).
+  // TO đang đi đường và Phiếu nhận sau ngày chốt đóng mặc định, ở cả khung trượt và trang đầy đủ (AC-POS-01.27, sửa 30/11/2026, UI-5).
   const [transitOpen, setTransitOpen] = useState(false);
   const [receiptsOpen, setReceiptsOpen] = useState(false);
-  const transitPanelId = useId();
-  const receiptsPanelId = useId();
-  const sourcesPanelId = useId();
-  const requestsPanelId = useId();
   useEffect(() => {
     setTransitFrom('');
     setNotice(null);
     setBlockDialog(null);
     setManualOpen(false);
     setCreateSource(null);
+    setBlockChoice({});
     setSourcesOpen(false);
     setRequestsOpen(false);
     setTransitOpen(false);
@@ -242,12 +241,22 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const transitSelected = transitFromOptions.includes(transitFrom) ? transitFrom : '';
   const transitRows = transitSelected === '' ? transitAll : transitAll.filter((x) => x.fromFactoryCode === transitSelected);
   // Thanh nhảy mục (AC-POS-01.28): cuộn tới vùng đích rồi đưa tiêu điểm vào tiêu đề mục (bàn phím và trình đọc màn hình theo tới nơi).
+  const forecastNewer = p?.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE') ?? false;
+  const isOpen = (key: MainBlockKey) => blockChoice[key] ?? blockOpenByDefault(key, forecastNewer);
+  const setBlock = (key: MainBlockKey, open: boolean) => setBlockChoice((c) => ({ ...c, [key]: open }));
+  const fold = (key: MainBlockKey) => ({ open: isOpen(key), onToggle: () => setBlock(key, !isOpen(key)) });
   const jumpTo = (key: JumpKey) => (e: MouseEvent<HTMLButtonElement>) => {
-    if (key === 'transfer') {
+    // Đích đang đóng thì mở ra rồi mới cuộn (AC-POS-01.28).
+    let opened = false;
+    if (key !== 'transfer') {
+      opened = !isOpen(key);
+      setBlock(key, true);
+    } else {
       const open = foldToOpenOnJump(
         { transit: !transitEmpty, receipts: !receiptsEmpty, sources: sourceList.length > 0, requests: requestList.length > 0 },
         { transit: transitOpen, receipts: receiptsOpen, sources: sourcesOpen, requests: requestsOpen },
       );
+      opened = open !== null;
       if (open === 'transit') setTransitOpen(true);
       else if (open === 'receipts') setReceiptsOpen(true);
       else if (open === 'sources') setSourcesOpen(true);
@@ -257,8 +266,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     if (!target) return;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
-    // "Chuyển" vừa mở một mục gập: nội dung dài ra sau lần cuộn đầu, cuộn lại để hàng nút nằm sát thanh nhảy và mục vừa mở hiện ngay dưới.
-    if (key === 'transfer') requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'auto' }));
+    // Khối vừa mở dài dần trong 200ms: cuộn lại khi trượt xong để đích nằm sát thanh nhảy.
+    if (opened) window.setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'auto' }), 260);
     const heading = target.querySelector<HTMLElement>('h2, h3, [data-jump-title]');
     if (heading) {
       heading.tabIndex = -1;
@@ -279,35 +288,36 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const transitEmpty = transitAll.length === 0;
   const receiptsAll = detail?.lines.receiptsAfter ?? [];
   const receiptsEmpty = receiptsAll.length === 0;
-  const foldItems: FoldItem[] = drawer
-    ? [
-        ...(transitEmpty ? [] : [{ open: transitOpen, panelId: transitPanelId, short: d.transit.short(transitRows.length), full: d.transit.title(transitRows.length), onToggle: () => setTransitOpen((o) => !o) }]),
-        ...(receiptsEmpty ? [] : [{ open: receiptsOpen, panelId: receiptsPanelId, short: canSources ? d.receipts.tiny(receiptsAll.length) : d.receipts.short(receiptsAll.length), full: d.receipts.title(receiptsAll.length), onToggle: () => setReceiptsOpen((o) => !o) }]),
-      ]
-    : [];
-  const showToggleRow = hasTransferSection || foldItems.length > 0;
-  const jumpKeys = jumpKeysFor(showToggleRow);
-  // Chuyển hàng (AC-SUP-15.23): đặt trên hàng nút điều chuyển; không có hàng đó thì nằm trong dòng chữ "mục rỗng" đã có, nên không thêm hàng mới.
+  // Nhóm điều chuyển có khối để nhảy tới khi một trong bốn mục có dữ liệu.
+  const showTransferBlocks = hasTransferSection || !transitEmpty || !receiptsEmpty;
+  const jumpKeys = jumpKeysFor(showTransferBlocks);
+  // Chuyển hàng (AC-SUP-15.23): đặt cuối nhóm khối điều chuyển; không có khối nào thì nằm trong dòng chữ "mục rỗng" đã có, nên không thêm hàng mới.
   const manualLabel = t.transferRequests.manual.trigger;
   const manualAria = p ? t.transferRequests.manual.triggerAria(p.factoryCode, p.materialCode) : manualLabel;
-  const manualInline = canSources && !showToggleRow ? <ManualTransferInline label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : null;
-  // Dòng chữ chứa nút: dòng gộp khi TO và Phiếu nhận đều rỗng, ngược lại là dòng của mục điều chuyển. Dưới 640 px dùng nhãn ngắn để nút không làm dòng dài thêm (AC-SUP-15.23).
-  const manualHostParts = transitEmpty && receiptsEmpty ? [d.transit.title(0), d.receipts.title(0)] : [];
+  const manualInline = canSources && !showTransferBlocks ? <ManualTransferInline label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : null;
+  // Dòng chữ chứa nút khi không có khối nào: dòng gộp "TO (0) · Phiếu nhận (0) · …". Dưới 640 px dùng nhãn ngắn để nút không làm dòng dài thêm (AC-SUP-15.23).
+  const manualHostParts = [d.transit.title(0), d.receipts.title(0)];
   const manualHostText = [...manualHostParts, ...transferEmptyParts].join(' · ');
   const manualHostShort = [...manualHostParts, ...transferEmptyShort].join(' · ');
   const emptyLine = (text: string) =>
     manualInline && text === manualHostText ? (
-      <p className="text-sm text-fg-muted">
+      <p className={EMPTY_LINE}>
         <span className="sm:hidden">{manualHostShort}</span>
         <span className="max-sm:hidden">{text}</span>
         {text ? ' · ' : ''}
         {manualInline}
       </p>
     ) : (
-      <p className="text-sm text-fg-muted">{text}</p>
+      <p className={EMPTY_LINE}>{text}</p>
     );
   const transitSection = !transitEmpty && (
-    <Section title={d.transit.title(transitRows.length)}>
+    <Section
+      title={d.transit.title(transitRows.length)}
+      // Tổng đi đường là số server trả cho cả cặp (G3); đang lọc một kho đi thì ẩn để không đọc nhầm là tổng của phần lọc.
+      summary={transitSelected === '' ? `${kg(p?.inTransitKg ?? 0)} kg` : undefined}
+      open={transitOpen}
+      onToggle={() => setTransitOpen((o) => !o)}
+    >
       <Field label={d.transit.filterFactory} className="max-w-xs">
         {(c) => (
           <Select {...c} value={transitSelected} onChange={(e) => setTransitFrom(e.target.value)}>
@@ -353,7 +363,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     </Section>
   );
   const receiptsSection = !receiptsEmpty && (
-    <Section title={d.receipts.title(receiptsAll.length)}>
+    <Section title={d.receipts.title(receiptsAll.length)} open={receiptsOpen} onToggle={() => setReceiptsOpen((o) => !o)}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max text-left text-sm">
           <thead className={HEAD}>
@@ -381,8 +391,23 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   );
   return (
     <CompactContext.Provider value={drawer}>
-    <div className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
-      {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
+    <div aria-busy={loading || undefined} className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
+      {loading && detail && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
+      {/* Lần tải đầu (AC-POS-01.79): khung chờ đúng dáng khung chi tiết (bốn ô số chính, vài khối). */}
+      {loading && !detail && (
+        <div data-detail-loading className="flex flex-col gap-3">
+          <span className="sr-only">{t.common.loading}</span>
+          <Skeleton className="h-5 w-2/3" />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+          <Skeleton className="h-32" />
+          <Skeleton className="h-8" />
+          <Skeleton className="h-8" />
+        </div>
+      )}
       {error && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-center justify-between gap-2`}>
           <span>{errorMessage(error)}</span>
@@ -427,9 +452,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             <Key label={d.usage.used} value={kg(p.dailyKg)} />
           </dl>
 
+          {/* Danh sách khối (AC-POS-01.80): khung trượt nối liền các khối, trang đầy đủ chừa khoảng giữa các nhóm. */}
+          <div className={`flex flex-col ${drawer ? 'border-t border-line' : 'gap-4'}`}>
           <Group title={d.group.stockDemand}>
             <JumpTarget id="stock">
-              <Section title={factsTitle}>
+              <Section title={factsTitle} {...fold('stock')}>
                 <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2">
                   <Pair a={{ label: <Lbl short={d.facts.short.soh} full={d.stock.soh} />, value: kg(p.sohKg) }} b={{ label: <Lbl short={d.facts.short.blocked} full={d.stock.blocked} />, value: <BlockedKg value={p.blockedKg} /> }} />
                   <Pair a={{ label: <Lbl short={d.facts.short.inTransit} full={d.stock.inTransit} />, value: kg(p.inTransitKg) }} b={{ label: <Lbl short={d.facts.short.poPending} full={d.stock.poPending} />, value: kg(p.poPendingKg) }} />
@@ -464,8 +491,12 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               snapshotDate={detail.snapshotDate}
               usedKg={p.demandMonthKg}
               override={p.demandOverride}
-              forecastNewer={p.dataWarnings.includes('FORECAST_NEWER_THAN_OVERRIDE')}
-              onSaved={changed}
+              forecastNewer={forecastNewer}
+              onSaved={() => {
+                setBlock('demand', true); // hết cờ "dự báo mới hơn" thì khối vẫn mở để đọc thông báo đã lưu
+                changed();
+              }}
+              {...fold('demand')}
             />
             </JumpTarget>
 
@@ -473,7 +504,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <Group title={d.group.projection}>
             <JumpTarget id="projection">
-              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} />
+              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} {...fold('projection')} />
             </JumpTarget>
           </Group>
 
@@ -482,6 +513,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               <Section
                 tight
                 title={d.po.title(detail.lines.purchaseOrders.length)}
+                summary={`${kg(p.poPendingKg)} kg`}
+                {...fold('orders')}
                 actions={
                   (showPlanButtons || showTransferLink) && (
                     <span className="flex flex-wrap items-center gap-2">
@@ -612,41 +645,25 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
             {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}
             {transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}
             {transitEmpty && !receiptsEmpty && emptyLine(d.transit.title(0))}
-            {!drawer && transitSection}
-
             {receiptsEmpty && !transitEmpty && emptyLine(d.receipts.title(0))}
-            {!drawer && receiptsSection}
 
-            {/* AC-SUP-13.9: hai mục điều chuyển đóng mặc định sau nút "tên (n)" (aria-expanded) để giữ AC-POS-01.29, .33; không dữ liệu thì chữ chung dòng ở trên hoặc dưới đây. */}
-            {!(transitEmpty && receiptsEmpty) && !showToggleRow && (transferEmptyParts.length > 0 || manualInline) && emptyLine(transferEmptyParts.join(' · '))}
-            {showToggleRow && (
+            {/* AC-SUP-13.9: TO, phiếu nhận và hai mục điều chuyển có dữ liệu là khối đóng mặc định; không dữ liệu thì chữ một dòng. */}
+            {showTransferBlocks && (
               <JumpTarget id="transfer">
-                <div className={`flex flex-col ${drawer ? 'gap-2' : 'gap-3'}`}>
-                  <TransferToggleRow
-                    leading={foldItems}
-                    action={canSources ? <ManualTransferButton label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : undefined}
-                    sources={sources}
-                    requests={requests}
-                    sourcesOpen={sourcesOpen}
-                    requestsOpen={requestsOpen}
-                    onToggleSources={() => setSourcesOpen((o) => !o)}
-                    onToggleRequests={() => setRequestsOpen((o) => !o)}
-                    sourcesId={sourcesPanelId}
-                    requestsId={requestsPanelId}
-                  />
-                  {drawer && !transitEmpty && transitOpen && <div id={transitPanelId}>{transitSection}</div>}
-                  {drawer && !receiptsEmpty && receiptsOpen && <div id={receiptsPanelId}>{receiptsSection}</div>}
-                  {sourceList.length > 0 && sourcesOpen && (
-                    <div id={sourcesPanelId}>
-                      <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} />
-                    </div>
-                  )}
-                  {requestList.length > 0 && requestsOpen && (
-                    <div id={requestsPanelId}>
-                      <SentRequestsSection requests={requestList} factoryId={p.factoryId} materialId={p.materialId} compact={drawer} />
-                    </div>
-                  )}
-                </div>
+                {transitSection}
+                {receiptsSection}
+                {sourceList.length > 0 && (
+                  <SourcesSection sources={sourceList} compact={drawer} onCreate={setCreateSource} open={sourcesOpen} onToggle={() => setSourcesOpen((o) => !o)} />
+                )}
+                {requestList.length > 0 && (
+                  <SentRequestsSection requests={requestList} factoryId={p.factoryId} materialId={p.materialId} compact={drawer} open={requestsOpen} onToggle={() => setRequestsOpen((o) => !o)} />
+                )}
+                {(transferEmptyParts.length > 0 || canSources) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2">
+                    <p className="text-sm text-fg-muted">{transferEmptyParts.join(' · ')}</p>
+                    {canSources ? <ManualTransferButton label={manualLabel} aria={manualAria} onClick={() => setManualOpen(true)} /> : null}
+                  </div>
+                )}
               </JumpTarget>
             )}
           </Group>
@@ -654,13 +671,13 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           <Group title={d.group.blocks}>
             <JumpTarget id="blocks">
               {notice && (
-                <p role="status" className={`${ALERT_OK} mb-2`}>
+                <p role="status" className={`${ALERT_OK} my-2`}>
                   {notice(t)}
                 </p>
               )}
               {detail.lines.blocks.length === 0 ? (
                 // AC-POS-01.27: không có lệnh khóa thì một dòng, vẫn có nút "Khóa hàng" khi có quyền (AC-LOC-02.6).
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2">
                   <p data-jump-title className="text-sm text-fg-muted">
                     {d.blocks.title(0)}
                   </p>
@@ -671,14 +688,19 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                   )}
                 </div>
               ) : (
-                <Section title={d.blocks.title(detail.lines.blocks.length)}>
-                  {canShowCreateBlock(user, p.factoryId) && (
-                    <div>
-                      <Button variant="primary" onClick={() => setBlockDialog({ kind: 'create' })}>
+                <Section
+                  title={d.blocks.title(detail.lines.blocks.length)}
+                  summary={d.blocks.lockedSummary(kg(p.blockedKg))}
+                  {...fold('blocks')}
+                  // Nút "Khóa hàng" đứng ngoài thân khối nên đóng khối vẫn bấm được (AC-LOC-02.6).
+                  actions={
+                    canShowCreateBlock(user, p.factoryId) && (
+                      <Button variant="primary" size="sm" onClick={() => setBlockDialog({ kind: 'create' })}>
                         {d.blocks.lock}
                       </Button>
-                    </div>
-                  )}
+                    )
+                  }
+                >
                   <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
                     <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
                       <thead className={HEAD}>
@@ -719,6 +741,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               )}
             </JumpTarget>
           </Group>
+          </div>
 
           {createSource && (
             <CreateTransferRequestDialog
@@ -749,6 +772,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               onSaved={() => {
                 setBlockDialog(null);
                 setNotice(() => (m: typeof t) => m.position.detail.blocks.created);
+                setBlock('blocks', true);
                 changed();
               }}
             />

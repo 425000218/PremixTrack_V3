@@ -2,8 +2,9 @@
 // và "theo đề xuất" (thêm các lần giao đề xuất BR-36). Mọi số do server tính ở domain (G3); đây chỉ hiển thị, không dùng xếp mức (BR-10).
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { Skeleton } from '../ui/Skeleton';
 import { projectionEventIndexes } from './detailLogic';
+import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { Projection, ProjectionCellState } from './positionApi';
 import { useDisplay } from './positionUi';
 
@@ -27,7 +28,7 @@ function Milestone({ label, value, hint }: { label: string; value: string; hint?
   );
 }
 
-export function ProjectionSection({ projection, compact = false }: { projection: Projection | null; compact?: boolean }) {
+export function ProjectionSection({ projection, compact = false, open, onToggle }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null }) {
   const { t, fmt, kg, date } = useDisplay();
   const tableId = useId();
   // Mặc định chỉ ngày có sự kiện (AC-POS-01.25); đổi cặp thì PositionDetailBody gắn key mới nên trở về mặc định.
@@ -39,9 +40,9 @@ export function ProjectionSection({ projection, compact = false }: { projection:
   const title = pj.title;
   if (projection === null) {
     return (
-      <Card title={title} band compact={compact} bodyClassName={compact ? "p-3" : "p-4"}>
+      <FoldBlock title={title} compact={compact} open={open} onToggle={onToggle}>
         <p className="text-sm text-fg-muted">{pj.noDemand}</p>
-      </Card>
+      </FoldBlock>
     );
   }
   const { tier1, tier2 } = projection;
@@ -50,7 +51,7 @@ export function ProjectionSection({ projection, compact = false }: { projection:
   const hidden = projection.days.length - eventIdx.length;
   const mile = (iso: string | null) => (iso === null ? pj.neverWithin : date(iso));
   return (
-    <Card title={title} band compact={compact} bodyClassName={`flex flex-col ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}>
+    <FoldBlock title={title} compact={compact} open={open} onToggle={onToggle}>
       {/* AC-POS-01.33: dưới 640 px ghi chú dài nằm sau nút "Xem bảng dự phóng" (còn mở ra được), từ 640 px hiện như cũ. */}
       <p className="text-xs text-fg-muted max-sm:hidden">{pj.note(kg(projection.safetyKg))}</p>
       {projection.belowSafetyAtC && (
@@ -64,7 +65,14 @@ export function ProjectionSection({ projection, compact = false }: { projection:
         <Milestone label={pj.shortage} value={tier2.sourceShortage ? pj.shortageValue(date(tier2.sourceShortage.fromDate), kg(tier2.sourceShortage.kg)) : pj.shortageNone} />
       </dl>
       {/* AC-POS-01.67, .68: biểu đồ đường 28 ngày phía trên bảng; cao 240 px ở trang, 160 px ở ngăn kéo; chú giải nằm trong biểu đồ. */}
-      <Suspense fallback={<div className="text-xs text-fg-muted" style={{ height: compact ? 160 : 240 }}>{pj.chart.loading}</div>}>
+      <Suspense
+        fallback={
+          <div aria-busy="true" style={{ height: compact ? 160 : 240 }}>
+            <span className="sr-only">{pj.chart.loading}</span>
+            <Skeleton className="h-full" />
+          </div>
+        }
+      >
         <ProjectionChart projection={projection} compact={compact} />
       </Suspense>
       {projection.deliveries.length > 0 && (
@@ -107,14 +115,14 @@ export function ProjectionSection({ projection, compact = false }: { projection:
       </div>
       <div id={tableId} className={showAll ? 'max-h-96 overflow-y-auto' : undefined}>
         <table className="w-full text-right text-sm">
-          <thead className={`bg-primary-tint text-primary ${showAll ? "sticky top-0" : ""}`}>
+          <thead className={`bg-surface-muted text-fg-muted ${showAll ? "sticky top-0" : ""}`}>
             <tr>
-              <th className="px-2 py-1.5 text-left font-semibold">{pj.col.date}</th>
-              <th className="px-2 py-1.5 font-semibold">
+              <th className="px-2 py-1.5 text-left font-medium">{pj.col.date}</th>
+              <th className="px-2 py-1.5 font-medium">
                 {pj.col.arrive}
                 <span className="block text-xs font-normal">{pj.col.arriveHint}</span>
               </th>
-              <th className="px-2 py-1.5 font-semibold">
+              <th className="px-2 py-1.5 font-medium">
                 {pj.col.stock}
                 <span className="block text-xs font-normal">{pj.col.stockHint}</span>
               </th>
@@ -170,6 +178,6 @@ export function ProjectionSection({ projection, compact = false }: { projection:
       </div>
       </div>
       )}
-    </Card>
+    </FoldBlock>
   );
 }

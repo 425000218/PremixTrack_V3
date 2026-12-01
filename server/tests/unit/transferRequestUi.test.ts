@@ -165,7 +165,7 @@ describe('AC-SUP-13.1, AC-SUP-13.2: mục "Nguồn điều chuyển" hiện số
 
   it('mã nguồn: không có đề xuất thì không vẽ thẻ, chỉ một dòng chữ gom chung với TO và Phiếu nhận rỗng (AC-POS-01.27)', () => {
     const body = read('position/PositionDetailBody.tsx');
-    expect(body).toContain('{sourceList.length > 0 && sourcesOpen && (');
+    expect(body).toContain('{sourceList.length > 0 && (');
     expect(body).toContain('[d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join');
     expect(body).toContain('sources.state === \'ready\' && sourceList.length === 0 ? [t.transferRequests.pair.sourcesEmpty]');
   });
@@ -318,34 +318,32 @@ describe('AC-SUP-13.9: hai mục điều chuyển ở chi tiết cặp đóng m�
   const body = read('position/PositionDetailBody.tsx');
   const sections = read('position/PairTransferSections.tsx');
 
-  it('mặc định đóng cả hai; danh sách chỉ vẽ khi mở', () => {
+  it('mặc định đóng cả hai; mỗi mục có dữ liệu là một khối gập/mở (sửa 30/11/2026, UI-5)', () => {
     expect(body).toContain('const [sourcesOpen, setSourcesOpen] = useState(false);');
     expect(body).toContain('const [requestsOpen, setRequestsOpen] = useState(false);');
-    expect(body).toContain('{sourceList.length > 0 && sourcesOpen && (');
-    expect(body).toContain('{requestList.length > 0 && requestsOpen && (');
+    expect(body).toContain('open={sourcesOpen} onToggle={() => setSourcesOpen((o) => !o)}');
+    expect(body).toContain('open={requestsOpen} onToggle={() => setRequestsOpen((o) => !o)}');
   });
 
-  it('nút "tên (n)" có aria-expanded và aria-controls; n = 0 hoặc lỗi tải thì chỉ là chữ, không phải nút', () => {
-    expect(sections).toContain('aria-expanded={open}');
-    expect(sections).toContain('aria-controls={id}');
-    expect(sections).toContain('sourcesN > 0 ? toggle(');
-    expect(sections).toContain('requestsN > 0 ? toggle(');
-    expect(sections).toContain('<span className="px-1.5 text-sm text-fg-muted">{sourcesNote}</span>');
-    // Hai nút nằm chung một hàng, tự xuống dòng khi hết chỗ.
-    expect(sections).toContain('flex flex-wrap items-center');
-    expect(vi.pair.requestsToggle('2')).toBe('Đề nghị điều chuyển (2)');
-    expect(en.pair.requestsToggle('2')).toBe('Transfer requests (2)');
+  it('tiêu đề khối "tên (n)"; n = 0 hoặc lỗi tải thì không có khối, chỉ là chữ', () => {
+    expect(sections).toContain('<FoldBlock title={p.sourcesTitle(fmt.int(sources.length))} {...fold}>');
+    expect(sections).toContain('const title = p.requestsTitle(fmt.int(requests.length));');
+    expect(body).toContain('{sourceList.length > 0 && (');
+    expect(body).toContain('{requestList.length > 0 && (');
+    expect(body).toContain("{transferEmptyParts.join(' · ')}");
+    expect(vi.pair.requestsTitle('2')).toBe('Đề nghị điều chuyển đang gửi (2)');
+    expect(en.pair.requestsTitle('2')).toBe('Transfer requests sent (2)');
     expect(vi.pair.sourcesTitle('3')).toBe('Nguồn điều chuyển (3)');
   });
 
-  it('nút là <button> thật (Button), dùng được bằng bàn phím; thanh nhảy mục vẫn có đích "transfer"', () => {
-    expect(sections).toMatch(/<Button variant="ghost" size="sm"[^>]*aria-expanded=\{open\}/);
+  it('tiêu đề khối là <button> thật, dùng được bằng bàn phím; thanh nhảy mục vẫn có đích "transfer"', () => {
+    const block = read('position/FoldBlock.tsx');
+    expect(block).toMatch(/<button\s+type="button"\s+aria-expanded=\{open\}/);
     expect(body).toContain('<JumpTarget id="transfer">');
-    expect(sections).toContain("'data-jump-title': ''"); // tiêu điểm vào nút đầu của dòng khi nhảy tới
   });
 
   it('đổi cặp thì đóng lại hai mục và bỏ hộp tạo đang mở', () => {
-    expect(body).toMatch(/setCreateSource\(null\);\s*\n\s*setSourcesOpen\(false\);\s*\n\s*setRequestsOpen\(false\);/);
+    expect(body).toMatch(/setCreateSource\(null\);\s*\n\s*setBlockChoice\(\{\}\);\s*\n\s*setSourcesOpen\(false\);\s*\n\s*setRequestsOpen\(false\);/);
   });
 
   it('tải lại sau khi tạo giữ danh sách cũ của đúng cặp đó (không nhấp nháy), không giữ khi sang cặp khác', () => {

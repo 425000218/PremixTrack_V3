@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
+import { Skeleton } from './Skeleton';
 import { FilterCard } from './FilterCard';
 import { ColumnPicker } from './columns/ColumnPicker';
 import type { ColumnSpec } from './columns/columnPrefs';
@@ -88,6 +89,10 @@ interface DataTableProps<T> {
   beforeTable?: ReactNode;
   /** Có thì hiện hàng tổng (ô `summary` của từng cột) ngay dưới hàng tiêu đề, dính cùng tiêu đề khi cuộn (AC-POS-01.70); giá trị là tên hàng cho trình đọc màn hình. */
   summaryLabel?: string;
+  /** Tiêu đề cột nền xám nhạt, chữ phụ thay nền xanh (AC-POS-01.81, UI-5): màu trên dòng chỉ còn mang nghĩa. Mặc định tắt. */
+  neutralHead?: boolean;
+  /** Đang tải mà chưa có dòng: vẽ dòng khung chờ thay chữ "Đang tải…", bảng đặt `aria-busy` (AC-POS-01.79). Mặc định tắt. */
+  skeletonRows?: boolean;
 }
 
 /** Tiêu đề cột: một hoặc hai dòng (dòng 2 chữ nhỏ); ngắt dòng sau `label`, mỗi dòng tự không ngắt giữa chừng nếu còn chỗ. */
@@ -99,6 +104,8 @@ function HeaderText({ label, label2 }: { label: string; label2?: string }) {
     </span>
   );
 }
+
+const SKELETON_ROWS = 6;
 
 /** Phần tử con có việc riêng (link, nút, ô nhập): bấm vào đó không tính là bấm dòng. */
 const INTERACTIVE = 'a,button,input,select,textarea,label,summary';
@@ -135,15 +142,16 @@ export function DataTable<T>(props: DataTableProps<T>) {
     pinTotal += c.pin;
   }
   const lastPinKey = [...pinLeft.keys()].pop();
+  const headBg = props.neutralHead ? 'bg-surface-muted' : 'bg-primary-tint';
   /** Lớp và style cho ô (th/td) của cột cố định; cột thường: chỉ className của cột. */
   const pinned = (c: Column<T>, head: boolean) => {
     const left = pinLeft.get(c.key);
     // Ô tiêu đề thường cần nền đặc: tiêu đề dính bằng CSS (index.css: [data-table-frame] thead th = sticky top-0 z-20), dòng dữ liệu trượt phía dưới nó.
-    if (left === undefined) return { cls: `${head ? 'bg-primary-tint ' : ''}${c.className ?? ''}`, style: undefined };
+    if (left === undefined) return { cls: `${head ? `${headBg} ` : ''}${c.className ?? ''}`, style: undefined };
     const edge = c.key === lastPinKey ? ' after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-line-strong' : '';
     // overflow-hidden: nội dung dài hơn bề rộng ghim bị cắt tại vạch cột, không bao giờ tràn đè lên cột sau (có title khi bị cắt, xem `titleIfClipped`).
     return {
-      cls: `sticky overflow-hidden ${head ? 'z-25 bg-primary-tint' : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
+      cls: `sticky overflow-hidden ${head ? `z-25 ${headBg}` : 'z-10 bg-inherit'}${edge} ${c.className ?? ''}`,
       style: { left, width: c.pin, minWidth: c.pin, maxWidth: c.pin },
     };
   };
@@ -197,8 +205,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
       </StickyHeaderRegion>
 
       <StickyTableFrame fill className="rounded-card border border-line bg-surface shadow-card">
-        <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`}>
-          <thead className="text-primary">
+        <table className={`w-full text-left text-sm ${props.wrap ? '' : 'min-w-max'}`} aria-busy={(props.skeletonRows && loading) || undefined}>
+          {/* Đầu bảng trung tính: nút ▾ của cột đang sắp xếp không tô nền (đã có ▲▼); rê chuột vẫn tô. */}
+          <thead className={props.neutralHead ? 'text-fg-muted [&_[aria-haspopup=menu]:not(:hover)]:bg-transparent' : 'text-primary'}>
             {hasSummary && (
               <tr ref={sumRowRef} data-summary-row aria-label={props.summaryLabel}>
                 {columns.map((c) => {
@@ -226,7 +235,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                     key={c.key}
                     scope="col"
                     style={hasSummary ? { ...pin.style, top: sumRowH } : pin.style}
-                    className={`px-3 py-2 font-semibold ${pin.cls} ${c.headClassName ?? ''}`}
+                    className={`px-3 py-2 ${props.neutralHead ? 'font-medium' : 'font-semibold'} ${pin.cls} ${c.headClassName ?? ''}`}
                     title={c.headTitle}
                     aria-sort={active ? (query.order === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
@@ -262,7 +271,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
             </tr>
           </thead>
           <tbody className={loading ? 'opacity-60' : undefined}>
-            {rows.length === 0 ? (
+            {rows.length === 0 && loading && props.skeletonRows ? (
+              Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                <tr key={i} data-skeleton-row className="border-t border-line">
+                  {columns.map((c, col) => {
+                    const pin = pinned(c, false);
+                    return (
+                      <td key={c.key} style={pin.style} className={`px-3 py-3 ${pin.cls}`}>
+                        <Skeleton className={`h-4 w-full ${col === 0 ? 'max-w-40' : 'ml-auto max-w-16'}`} />
+                        {i === 0 && col === 0 && <span className="sr-only">{t.common.loading}</span>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
+            ) : rows.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="px-3 py-6 text-center text-fg-muted">
                   {loading ? t.common.loading : (props.emptyText ?? t.common.noRows)}
