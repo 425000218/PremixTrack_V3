@@ -1,6 +1,8 @@
 // Tab "Bộ ngày chốt" (F03b, US-SUP-04, User Flow 2): chọn 5 file → Xem trước (không ghi) → Ghi (gửi lại 5 file, server kiểm lại).
 // Nút Ghi chỉ bật khi bản xem trước của ĐÚNG bộ file đang chọn đủ 5 file, không lỗi; nạp bù (BR-38) phải tick xác nhận.
 // Màn hình không tính gì: chỉ hiện số server trả.
+// UI-8 (AC-SUP-04.41 → .45): khối "Bộ 5 file" (bảng loại file + lần nạp gần nhất), khối "Nạp bộ mới" có tab nguồn (File Excel / Thư mục máy chủ / Lấy từ ERP),
+// nút "Ghi dữ liệu" nằm ở khối xem trước (dùng chung cho cả ba nguồn), lỗi theo dòng gập trong FoldBlock. Luồng nghiệp vụ không đổi.
 import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n';
@@ -32,8 +34,16 @@ import {
   type RowIssue,
 } from './importsApi';
 import { IssueTable } from './IssueTable';
+import { DailyFileTable } from './DailyFileTable';
+import { FoldBlock } from '../position/FoldBlock';
+import { TabPanel, Tabs, type TabItem } from '../ui/Tabs';
 
 type Busy = 'preview' | 'commit' | 'erp' | 'folder' | null;
+/** UI-8 (AC-SUP-04.43): ba cách nạp bộ ngày chốt là ba tab của một khối, thay ba khối xếp chồng. */
+type SourceTab = 'file' | 'folder' | 'erp';
+/** Bảng lỗi theo dòng mở sẵn khi ít lỗi; nhiều hơn thì gập, tiêu đề vẫn ghi số lỗi (AC-SUP-04.44). */
+const ISSUES_OPEN_MAX = 10;
+const CARD_BODY = 'flex flex-col gap-3 px-5 pt-3 pb-5 max-md:px-4';
 /** Bộ file đang xem trước lấy từ ERP (B3) hoặc thư mục máy chủ (B2): ghi lại ngày và SHA-256 để gửi khi ghi. Không lẫn với file chọn bằng nút hoặc thả. */
 interface PullSource {
   kind: 'erp' | 'folder';
@@ -71,6 +81,9 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const [folderDates, setFolderDates] = useState<FolderDate[] | null>(null);
   const [folderDate, setFolderDate] = useState('');
   const [folderIgnored, setFolderIgnored] = useState<{ name: string; reason: string }[]>([]);
+  const [sourceTab, setSourceTab] = useState<SourceTab>('file');
+  const [historyKey, setHistoryKey] = useState(0); // tăng sau mỗi lần ghi xong để bảng 5 loại file tải lại lần nạp gần nhất
+  const [issuesToggle, setIssuesToggle] = useState<{ of: DailySetPreview; open: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -188,6 +201,7 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
         setFiles([]);
         setSource(null);
         setConfirmBackfill(false);
+        setHistoryKey((k) => k + 1);
         if (inputRef.current) inputRef.current.value = '';
       }
     } catch (err) {
@@ -201,52 +215,70 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
   const backfillBlocked = preview?.backfill != null && !confirmBackfill;
   const errors = preview ? flattenErrors(preview, batchType) : [];
 
+  // Tab nguồn chỉ hiện khi biết trạng thái nguồn đó (như khối cũ: chưa biết hoặc lỗi thì ẩn, nạp bằng file vẫn dùng được).
+  const sourceTabs: TabItem<SourceTab>[] = [
+    { id: 'file', label: d.source.file },
+    ...(folderDates !== null ? [{ id: 'folder' as const, label: d.source.folder }] : []),
+    ...(erpStatus !== null ? [{ id: 'erp' as const, label: d.source.erp }] : []),
+  ];
+  const issuesOpen = issuesToggle?.of === preview ? issuesToggle.open : errors.length <= ISSUES_OPEN_MAX;
+
   return (
     <div className="flex flex-col gap-4">
-      <Card title={t.imports.common.pickTitle} band bodyClassName="flex flex-col gap-3 p-4">
-        <p className="text-sm text-fg-muted">
-          {d.introBefore} <strong>{d.introStrong}</strong> {d.introAfter} <em>On Hand (Cut off 06h DDMMYY)</em>, <em>Inventory Movement Report DDMMYY</em>,{' '}
-          <em>PO Pending (Cut off 06h DDMMYY)</em>, <em>PO receipt DDMMYY-DDMMYY</em>, <em>TransferOrderInquiry…</em>. {d.introTail}
-        </p>
-        <DropZone multiple disabled={busy !== null} onFiles={onDropFiles}>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={onPick}
-            disabled={busy !== null}
-            className={FILE_INPUT_CLASS}
-            aria-label={d.fileLabel}
-          />
-          <Button disabled={(files.length === 0 && !source) || busy !== null} onClick={() => run('preview')}>
-            {busy === 'preview' ? t.imports.common.previewing : t.imports.common.preview}
-          </Button>
-          <Button variant="primary"
-            disabled={(files.length === 0 && !source) || !preview?.canCommit || backfillBlocked || busy !== null}
-            onClick={() => run('commit')}
-          >
-            {busy === 'commit' ? t.imports.common.writing : t.imports.common.writeData}
-          </Button>
-        </div>
-        </DropZone>
-        <FolderPullCard dates={folderDates} value={folderDate} onChange={setFolderDate} busy={busy === 'folder'} disabled={busy !== null} onPull={() => pullFromFolder(folderDate)} />
-        <ErpPullCard status={erpStatus} sourceId={erpSourceId} onSource={changeErpSource} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
-        {files.length > 0 && (
-          <ul className="list-disc pl-5 text-xs text-fg-muted" aria-label={d.selectedFiles}>
-            {files.map((f) => (
-              <li key={f.name}>{f.name}</li>
-            ))}
-          </ul>
+      <Card title={d.setTitle} bodyClassName={CARD_BODY}>
+        <p className="text-sm text-fg-muted">{d.introTail}</p>
+        <DailyFileTable reloadKey={historyKey} />
+      </Card>
+
+      <Card title={d.source.title} bodyClassName={CARD_BODY}>
+        <Tabs<SourceTab> label={d.source.label} idPrefix="daily-source" active={sourceTab} onChange={setSourceTab} tabs={sourceTabs} />
+        {sourceTab === 'file' && (
+          <TabPanel idPrefix="daily-source" id="file">
+            <div className="flex flex-col gap-3">
+              <DropZone multiple disabled={busy !== null} onFiles={onDropFiles}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    multiple
+                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    onChange={onPick}
+                    disabled={busy !== null}
+                    className={FILE_INPUT_CLASS}
+                    aria-label={d.fileLabel}
+                  />
+                  <Button disabled={files.length === 0 || busy !== null} onClick={() => run('preview')} className="max-md:min-h-10">
+                    {busy === 'preview' ? t.imports.common.previewing : t.imports.common.preview}
+                  </Button>
+                </div>
+              </DropZone>
+              {files.length > 0 && (
+                <ul className="list-disc pl-5 text-xs text-fg-muted" aria-label={d.selectedFiles}>
+                  {files.map((f) => (
+                    <li key={f.name}>{f.name}</li>
+                  ))}
+                </ul>
+              )}
+              {files.length > 0 && !preview && !error && <p className="text-xs text-fg-muted">{d.hintPreview}</p>}
+            </div>
+          </TabPanel>
         )}
-        {files.length > 0 && !preview && !error && <p className="text-xs text-fg-muted">{d.hintPreview}</p>}
+        {sourceTab === 'folder' && (
+          <TabPanel idPrefix="daily-source" id="folder">
+            <FolderPullCard dates={folderDates} value={folderDate} onChange={setFolderDate} busy={busy === 'folder'} disabled={busy !== null} onPull={() => pullFromFolder(folderDate)} />
+          </TabPanel>
+        )}
+        {sourceTab === 'erp' && (
+          <TabPanel idPrefix="daily-source" id="erp">
+            <ErpPullCard status={erpStatus} sourceId={erpSourceId} onSource={changeErpSource} dateValue={erpDate} onDate={setErpDate} busy={busy === 'erp'} disabled={busy !== null} onPull={() => pullFromErp(erpDate)} />
+          </TabPanel>
+        )}
       </Card>
 
       {error && <ErrorAlert error={error} onRetry={() => (source || files.length > 0 ? run('preview') : folderDate ? pullFromFolder(folderDate) : erpDate ? pullFromErp(erpDate) : undefined)} disabled={(files.length === 0 && !source && erpDate === '' && folderDate === '') || busy !== null} />}
 
       {preview && (
-        <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} band bodyClassName="flex flex-col gap-3 p-4">
+        <Card title={preview.snapshotDate ? d.previewTitleDate(date(preview.snapshotDate)) : d.previewTitle} bodyClassName={CARD_BODY}>
 
           {source?.kind === 'erp' && <p className="text-xs text-fg-muted">{d.erp.sourceNote(source.label, source.host, date(source.date))}</p>}
           {source?.kind === 'folder' && (
@@ -286,10 +318,10 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
 
           <StickyTableFrame className="rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
-              <thead className="bg-primary-tint text-primary">
+              <thead className="bg-surface-muted text-fg-muted">
                 <tr>
                   {PREVIEW_COLS.map((h) => (
-                    <th key={h} scope="col" className="px-3 py-2 font-semibold">
+                    <th key={h} scope="col" className="px-3 py-2 font-medium">
                       {d.previewCol[h]}
                     </th>
                   ))}
@@ -317,28 +349,43 @@ export function DailySetTab({ onOpenHistory }: { onOpenHistory(): void }) {
           </StickyTableFrame>
           <p className="text-xs text-fg-muted">{d.previewNote}</p>
 
-          {preview.canCommit && !backfillBlocked && <p className={ALERT_OK}>{d.ready}</p>}
+          {/* Nút Ghi ở khối xem trước: dùng chung cho cả ba nguồn (file, thư mục, ERP), chỉ bật khi bản xem trước của đúng bộ đang chọn hợp lệ. */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 basis-64">
+              {preview.canCommit && !backfillBlocked && <p className={ALERT_OK}>{d.ready}</p>}
+              {errors.length > 0 && <p role="alert" className={ALERT_ERROR}>{d.rejected(num(errors.length))}</p>}
+            </div>
+            <Button variant="primary" disabled={(files.length === 0 && !source) || !preview.canCommit || backfillBlocked || busy !== null} onClick={() => run('commit')} className="max-md:min-h-10">
+              {busy === 'commit' ? t.imports.common.writing : t.imports.common.writeData}
+            </Button>
+          </div>
           {errors.length > 0 && (
-            <>
-              <p role="alert" className={ALERT_ERROR}>{d.rejected(num(errors.length))}</p>
-              <IssueTable issues={errors} />
-            </>
+            <div className="border-t border-line">
+              <FoldBlock
+                title={d.issuesTitle}
+                summary={d.issuesSummary(num(errors.length))}
+                open={issuesOpen}
+                onToggle={() => setIssuesToggle({ of: preview, open: !issuesOpen })}
+              >
+                <IssueTable issues={errors} />
+              </FoldBlock>
+            </div>
           )}
         </Card>
       )}
 
       {result && (
-        <Card title={t.imports.common.resultTitle} band bodyClassName="flex flex-col gap-3 p-4">
+        <Card title={t.imports.common.resultTitle} bodyClassName={CARD_BODY}>
           <p className={ALERT_OK}>
             {d.done(date(result.snapshotDate))}
             {result.backfill ? d.doneBackfill : ''}.
           </p>
           <StickyTableFrame className="rounded-card border border-line">
             <table className="w-full min-w-max text-left text-sm">
-              <thead className="bg-primary-tint text-primary">
+              <thead className="bg-surface-muted text-fg-muted">
                 <tr>
                   {RESULT_COLS.map((h) => (
-                    <th key={h} scope="col" className="px-3 py-2 font-semibold">
+                    <th key={h} scope="col" className="px-3 py-2 font-medium">
                       {d.resultCol[h]}
                     </th>
                   ))}

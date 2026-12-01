@@ -1,5 +1,6 @@
 // B3 (AC-SUP-04.8, .15): khối "Lấy từ ERP" của tab Bộ ngày chốt. Chỉ chọn NGÀY; địa chỉ ERP nằm ở server, giao diện không có ô nhập link.
 // Không tính gì: ngày chốt C do server trả ở bản xem trước.
+// UI-8: nằm trong tab "Lấy từ ERP" của khối "Nạp bộ mới" nên không còn khung và tiêu đề riêng (tên tab là tiêu đề).
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -38,8 +39,7 @@ export function ErpPullCard({
   const current = status.sources.find((x) => x.id === sourceId) ?? status.sources.find((x) => x.id === status.defaultSourceId) ?? status.sources[0];
   const host = current?.host ?? '';
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3 max-md:p-2" data-testid="erp-pull">
-      <p className="text-sm font-semibold">{e.title}</p>
+    <div className="flex flex-col gap-2" data-testid="erp-pull">
       <p className="text-xs text-fg-muted">{e.hint(host)}</p>
       {status.sources.length >= 2 ? (
         <Field label={e.sourceLabel}>
