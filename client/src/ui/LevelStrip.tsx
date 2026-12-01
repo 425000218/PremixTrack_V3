@@ -1,6 +1,8 @@
 // Dải thẻ mức nhấp được (AC-POS-01.14, AC-POS-01.72): 5 thẻ Nguy cấp / Cảnh báo / Cân đối / Tồn dư / Không nhu cầu, mỗi thẻ hiện số cặp và là nút
 // thêm/bỏ mức đó khỏi bộ lọc "Mức" (chọn được nhiều mức, mỗi thẻ đang chọn `aria-pressed`). Số do server tính (GET /dashboard/summary), thẻ không
 // tự tính mức hay đếm lại (G3) và không đổi theo lựa chọn. `extra`: thẻ "Tồn bị khóa" (nút bật/tắt lọc, AC-POS-01.73) và thẻ thông tin không nhấp.
+// Bố cục (AC-POS-01.82) theo độ rộng của chính dải (container query, vì thanh bên đổi bề rộng nội dung): mỗi nhãn, mỗi số một dòng, thẻ cùng cao;
+// hẹp thì nhãn trên, số dưới; từ 1400 px nhãn và số cùng hàng. Dưới 940 px chia 2 / 3 / 4 cột, thẻ cuối (nhịp chuẩn) lấp phần còn lại của hàng.
 // Đang tải số (`loading`, AC-POS-01.79): ô số là khung chờ `.skeleton` và dải đặt `aria-busy`; "—" chỉ còn khi lỗi hoặc thiếu quyền.
 // Màu (AC-POS-01.63): chip biểu tượng + tên mức theo TILE_CHIP của FE (LEVEL_TILE, token `mt-*` của brand.css: rose, hổ phách, lục, lam, xám); thẻ đang chọn viền `primary`.
 import type { ReactNode } from 'react';
@@ -10,7 +12,14 @@ import { Skeleton } from './Skeleton';
 import { LEVELS, LEVEL_TILE, toggleLevel, type Level } from './levelStyle';
 import { CARD_INTERACTIVE, FOCUS_RING } from './styles';
 
-const TILE = 'flex min-w-0 items-center gap-2 rounded-card border border-line bg-surface-raised px-3 py-1 text-left shadow-card';
+const TILE =
+  'flex min-w-0 flex-col items-start justify-center rounded-card border border-line bg-surface-raised px-2.5 py-1 text-left shadow-card @min-[1400px]:flex-row @min-[1400px]:items-center @min-[1400px]:justify-between @min-[1400px]:gap-2 @min-[1400px]:px-3';
+/** Số của thẻ: luôn một dòng. */
+const VALUE = 'min-h-6 whitespace-nowrap text-lg leading-6 font-semibold tabular-nums @min-[1400px]:min-h-7 @min-[1400px]:leading-7';
+/** Từ 940 px: 7 cột rộng theo nội dung (thẻ nhãn dài được rộng hơn); `minmax(0,…)` để dải không đẩy trang cuộn ngang. */
+const GRID = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[640px]:grid-cols-4 @min-[940px]:grid-cols-[repeat(7,minmax(0,auto))]';
+/** Thẻ cuối lấp phần trống của hàng cuối khi chia 2 / 3 / 4 cột. */
+const LAST_TILE_SPAN = 'col-span-2 @min-[480px]:col-span-3 @min-[640px]:col-span-2 @min-[940px]:col-span-1';
 /** Thẻ bấm được; thẻ đang chọn viền và nền `primary`. */
 const toggleTile = (pressed: boolean) => `${TILE} ${CARD_INTERACTIVE} max-md:min-h-10 ${FOCUS_RING} ${pressed ? 'border-primary bg-primary-tint ring-1 ring-primary' : ''}`;
 
@@ -33,22 +42,22 @@ export function LevelStrip({
 }) {
   const { t, fmt } = useI18n();
   return (
-    <div role="group" aria-label={label} aria-busy={loading || undefined} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
-      {LEVELS.map((level) => {
-        const pressed = active.includes(level);
-        return (
-          <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => onChange(toggleLevel(active, level))} className={toggleTile(pressed)}>
-            <span className="flex min-w-0 flex-1 items-center">
-              <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>
+    <div className="@container">
+      <div role="group" aria-label={label} aria-busy={loading || undefined} className={GRID}>
+        {LEVELS.map((level) => {
+          const pressed = active.includes(level);
+          return (
+            <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => onChange(toggleLevel(active, level))} className={toggleTile(pressed)}>
+              <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>
                 <LevelIcon level={level} className="size-3" />
                 {t.position.level[level]}
               </span>
-            </span>
-            <span className="ml-auto whitespace-nowrap text-lg font-semibold tabular-nums">{counts ? fmt.int(counts[level]) : loading ? <LoadingValue /> : t.position.dash}</span>
-          </button>
-        );
-      })}
-      {extra}
+              <span className={VALUE}>{counts ? fmt.int(counts[level]) : loading ? <LoadingValue /> : t.position.dash}</span>
+            </button>
+          );
+        })}
+        {extra}
+      </div>
     </div>
   );
 }
@@ -67,8 +76,8 @@ function LoadingValue() {
 function StatText({ label, value, loading = false }: { label: string; value: string; loading?: boolean }) {
   return (
     <>
-      <span className="min-w-0 flex-1 text-xs leading-tight text-fg-muted">{label}</span>
-      <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{loading ? <LoadingValue /> : value}</span>
+      <span className="whitespace-nowrap text-xs leading-5 text-fg-muted">{label}</span>
+      <span className={VALUE}>{loading ? <LoadingValue /> : value}</span>
     </>
   );
 }
@@ -76,7 +85,7 @@ function StatText({ label, value, loading = false }: { label: string; value: str
 /** Thẻ thông tin không nhấp, cùng khung với thẻ mức (dùng cho "Nhịp chuẩn"). */
 export function StripStat({ label, value, hint, loading = false }: { label: string; value: string; hint?: string; loading?: boolean }) {
   return (
-    <div data-strip-stat className={TILE} title={hint} aria-busy={loading || undefined}>
+    <div data-strip-stat className={`${TILE} ${LAST_TILE_SPAN}`} title={hint} aria-busy={loading || undefined}>
       <StatText label={label} value={value} loading={loading} />
     </div>
   );
