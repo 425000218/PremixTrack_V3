@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useI18n, type Formatters, type Messages } from '../i18n';
 import { Lock, PackageCheck } from 'lucide-react';
 import { LevelBadge } from '../ui/LevelBadge';
+import { SummarySub } from '../ui/summary/SummaryRow';
 import { LEVEL_BADGE, LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
 import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation, type UsagePaceStatus } from './positionApi';
@@ -152,18 +153,20 @@ export function SohCell({ soh, blocked, available }: { soh: number | null; block
       {/* AC-POS-01.77: SOH = 0 đỏ đậm (tín hiệu hết hàng); khóa = 0 không hiện chip nên không cần làm mờ. */}
       <span className={zeroTone('soh', soh) || undefined}>{kgText(fmt, soh)}</span>
       {showChips && (
-        <span className="mt-0.5 flex items-center gap-1">
-          <span data-testid="soh-blocked" title={blockedText} className={`${SOH_CHIP} border-warning/40 bg-warning-soft text-warning-soft-fg`}>
-            <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
-            <span aria-hidden="true">{kgText(fmt, blocked)}</span>
-            <span className="sr-only">{blockedText}</span>
+        <SummarySub>
+          <span className="mt-0.5 flex items-center gap-1">
+            <span data-testid="soh-blocked" title={blockedText} className={`${SOH_CHIP} border-warning/40 bg-warning-soft text-warning-soft-fg`}>
+              <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
+              <span aria-hidden="true">{kgText(fmt, blocked)}</span>
+              <span className="sr-only">{blockedText}</span>
+            </span>
+            <span data-testid="soh-available" title={availableText} className={`${SOH_CHIP} border-success/40 bg-success-soft text-success-soft-fg`}>
+              <PackageCheck aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
+              <span aria-hidden="true">{kgText(fmt, available)}</span>
+              <span className="sr-only">{availableText}</span>
+            </span>
           </span>
-          <span data-testid="soh-available" title={availableText} className={`${SOH_CHIP} border-success/40 bg-success-soft text-success-soft-fg`}>
-            <PackageCheck aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-3 shrink-0" />
-            <span aria-hidden="true">{kgText(fmt, available)}</span>
-            <span className="sr-only">{availableText}</span>
-          </span>
-        </span>
+        </SummarySub>
       )}
     </div>
   );
@@ -250,15 +253,17 @@ export function ForecastCell({
       <span>{kg}</span>
       {/* AC-POS-01.51: dòng phụ "Ngưỡng 78.3%" (usageProgressPct do API trả, "—" khi không có). */}
       {progress !== undefined && (
-        <span data-pace={paceStatus ?? undefined} className={`text-xs ${above ? 'font-semibold text-mc-critical-fg' : 'text-fg-muted'}`}>
-          {above && (
-            <>
-              <span aria-hidden="true">▲ </span>
-              <span className="sr-only">{t.position.page.pace.above}: </span>
-            </>
-          )}
-          {progress}
-        </span>
+        <SummarySub>
+          <span data-pace={paceStatus ?? undefined} className={`text-xs ${above ? 'font-semibold text-mc-critical-fg' : 'text-fg-muted'}`}>
+            {above && (
+              <>
+                <span aria-hidden="true">▲ </span>
+                <span className="sr-only">{t.position.page.pace.above}: </span>
+              </>
+            )}
+            {progress}
+          </span>
+        </SummarySub>
       )}
       {source === 'SELECTED' && <span className="text-xs text-fg-muted">{t.position.page.col.forecastSelectedTag}</span>}
     </div>
@@ -270,7 +275,9 @@ function TwoLine({ main, sub, title }: { main: ReactNode; sub: ReactNode; title?
   return (
     <div className="flex flex-col items-end leading-tight" title={title}>
       <span>{main}</span>
-      <span className="text-xs text-fg-muted">{sub}</span>
+      <SummarySub>
+        <span className="text-xs text-fg-muted">{sub}</span>
+      </SummarySub>
     </div>
   );
 }

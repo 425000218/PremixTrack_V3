@@ -1,6 +1,7 @@
 // Bảng danh sách dùng chung (GV-08, skill.md mục 8): phân trang Tất cả / 50 / 20 / 10, sắp xếp theo cột, tìm kiếm, chỗ gắn
 // bộ lọc riêng của từng màn hình. Bảng chỉ hiển thị; dữ liệu, tổng số dòng do API trả (meta), không tự lọc, cắt trang ở đây.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { PageMeta } from '../api/client';
 import { useI18n } from '../i18n';
 import { Button } from './Button';
@@ -14,6 +15,7 @@ import { SortMenu } from './SortMenu';
 import { StickyHeaderRegion } from './StickyHeaderRegion';
 import { StickyTableFrame } from './StickyTableFrame';
 import { FOCUS_RING, INPUT, TRANSITION } from './styles';
+import { SummaryRowContext, SummaryToggle, useSummaryCollapse } from './summary/SummaryRow';
 
 export const PAGE_SIZES = ['all', '50', '20', '10'] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -87,7 +89,8 @@ interface DataTableProps<T> {
   onVisibleColumns?(keys: string[]): void;
   /** Khối đặt giữa thanh lọc và bảng (ví dụ dải thẻ mức LevelStrip). */
   beforeTable?: ReactNode;
-  /** Có thì hiện hàng tổng (ô `summary` của từng cột) ngay dưới hàng tiêu đề, dính cùng tiêu đề khi cuộn (AC-POS-01.70); giá trị là tên hàng cho trình đọc màn hình. */
+  /** Có thì hiện hàng tổng (ô `summary` của từng cột) ngay trên hàng tiêu đề, dính cùng tiêu đề khi cuộn (AC-POS-01.70); giá trị là tên hàng cho
+   * trình đọc màn hình. Ô đầu có nút gập/mở hàng tổng, nhớ theo `columnsId` (AC-ALL-07.24): bảng có hàng tổng cần đặt `columnsId` để nhớ riêng. */
   summaryLabel?: string;
   /** Tiêu đề cột nền xám nhạt, chữ phụ thay nền xanh (AC-POS-01.81, UI-5): màu trên dòng chỉ còn mang nghĩa. Mặc định tắt. */
   neutralHead?: boolean;
@@ -118,11 +121,14 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const sumRowRef = useRef<HTMLTableRowElement>(null);
   const [sumRowH, setSumRowH] = useState(0);
   const hasSummary = props.summaryLabel !== undefined;
+  const summary = useSummaryCollapse(props.columnsId ?? 'table');
   useLayoutEffect(() => {
     const el = sumRowRef.current;
     if (!hasSummary || !el) return;
-    const measure = () => setSumRowH(el.getBoundingClientRect().height);
-    measure();
+    const update = () => setSumRowH(el.getBoundingClientRect().height);
+    update();
+    // Khi hàng tổng đang co/giãn (AC-ALL-07.24), vẽ lại ngay trong khung hình đó (flushSync): cập nhật trễ một khung làm tiêu đề dính hở hoặc đè.
+    const measure = () => flushSync(update);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
@@ -209,22 +215,31 @@ export function DataTable<T>(props: DataTableProps<T>) {
           {/* Đầu bảng trung tính: nút ▾ của cột đang sắp xếp không tô nền (đã có ▲▼); rê chuột vẫn tô. */}
           <thead className={props.neutralHead ? 'text-fg-muted [&_[aria-haspopup=menu]:not(:hover)]:bg-transparent' : 'text-primary'}>
             {hasSummary && (
-              <tr ref={sumRowRef} data-summary-row aria-label={props.summaryLabel}>
-                {columns.map((c) => {
-                  const pin = pinned(c, true);
-                  return (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      style={{ ...pin.style, top: 0 }}
-                      // Cùng nền đặc với hàng tiêu đề (một khối đầu bảng), chữ màu thường, đậm, số thẳng cột; vạch mảnh ngăn với hàng tiêu đề bên dưới.
-                      className={`border-b border-line px-3 py-1.5 align-top font-semibold tabular-nums text-fg ${pin.cls}`}
-                    >
-                      {c.summary}
-                    </th>
-                  );
-                })}
-              </tr>
+              <SummaryRowContext.Provider value={summary}>
+                <tr ref={sumRowRef} data-summary-row aria-label={props.summaryLabel}>
+                  {columns.map((c, col) => {
+                    const pin = pinned(c, true);
+                    return (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        style={{ ...pin.style, top: 0 }}
+                        // Cùng nền đặc với hàng tiêu đề (một khối đầu bảng), chữ màu thường, đậm, số thẳng cột; vạch mảnh ngăn với hàng tiêu đề bên dưới.
+                        className={`border-b border-line px-3 py-1.5 align-top font-semibold tabular-nums text-fg ${pin.cls}`}
+                      >
+                        {col === 0 ? (
+                          <div className="flex items-start gap-2 text-left">
+                            <SummaryToggle collapsed={summary.collapsed} onToggle={summary.toggle} />
+                            <div className="min-w-0 flex-1">{c.summary}</div>
+                          </div>
+                        ) : (
+                          c.summary
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </SummaryRowContext.Provider>
             )}
             <tr>
               {columns.map((c) => {

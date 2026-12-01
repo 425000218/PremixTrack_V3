@@ -26,6 +26,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { getDashboardSummary, type DashboardSummary } from '../dashboard/dashboardApi';
 import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
+import { SummarySub } from '../ui/summary/SummaryRow';
 import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
 import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
@@ -270,7 +271,9 @@ export function PositionPage() {
       summary: (
         <span className="flex flex-col leading-tight">
           {totalsLoading ? <Skeleton className="h-4 w-20" /> : <span>{p.summary.rows(S ? String(S.rowCount) : t.position.dash)}</span>}
-          <span className="text-xs font-normal text-fg-muted">{narrowed ? p.summary.filtered : p.summary.all}</span>
+          <SummarySub>
+            <span className="text-xs font-normal text-fg-muted">{narrowed ? p.summary.filtered : p.summary.all}</span>
+          </SummarySub>
         </span>
       ),
       render: (r) => (
