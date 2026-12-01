@@ -39,7 +39,7 @@ export default function ReportsPage() {
     <section className="flex min-w-0 flex-col gap-4">
       <PageHeader title={t.reports.page.title} subtitle={t.reports.page.subtitle} />
       {tab === null ? (
-        <Card title={t.reports.page.emptyTitle} band bodyClassName="p-5">
+        <Card title={t.reports.page.emptyTitle} bodyClassName="p-5">
           <p className="text-sm text-fg-muted">{t.reports.page.emptyText}</p>
         </Card>
       ) : (

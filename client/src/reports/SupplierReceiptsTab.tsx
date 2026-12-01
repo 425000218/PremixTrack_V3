@@ -188,7 +188,7 @@ export function SupplierReceiptsTab() {
         </div>
       )}
 
-      {data && hasChartData(data.chart) && <StackedBarChart title={m.chartTitle} chart={data.chart} range={data.range} />}
+      {data && hasChartData(data.chart) && <StackedBarChart title={m.chartTitle} chart={data.chart} range={data.range} bySupplier />}
 
       <DataTable
         toolbarCard
