@@ -4,6 +4,7 @@
 // các SP "trong transaction" thực ra chạy ngoài transaction; bản này tạo Request trên chính đối tượng Transaction.
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import sql, { type ConnectionPool, type IRecordSet, type ISqlType, type Transaction } from 'mssql';
+import { timed } from '../common/http/server-timing.js';
 import { DatabaseConnection } from './database-connection.js';
 
 /** Một tham số SP: kiểu mssql + giá trị. TVP: `{ type: sql.TVP, value: table }`. */
@@ -40,7 +41,8 @@ function buildExecutor(source: ConnectionPool | Transaction, logger: Logger): Pr
       request.input(name, p.type as ISqlType, p.value);
     }
     logger.debug(`EXEC ${qualified} (${Object.keys(params).length} tham số)`);
-    return request.execute(qualified);
+    // Mốc 'sql' của Server-Timing: tổng thời gian chờ SP trong request (chỉ ms, không tên SP hay tham số).
+    return timed('sql', () => request.execute(qualified));
   };
   return {
     async query<T>(procedure: string, params?: ProcParams) {

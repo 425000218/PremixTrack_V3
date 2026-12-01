@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { accessLog } from './common/http/access-log.middleware.js';
 import { HttpExceptionFilter } from './common/http/http-exception.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/http/response-envelope.interceptor.js';
+import { serverTiming } from './common/http/server-timing.js';
 import { APP_CONFIG, type AppConfig } from './config/configuration.js';
 import { createValidationPipe } from './common/http/validation.js';
 import { apiDocsBasicAuth } from './modules/auth/guards/api-docs-basic-auth.middleware.js';
@@ -33,6 +34,7 @@ export function configureApp(app: INestApplication): INestApplication {
   const config = app.get(ConfigService, { strict: false }).get<AppConfig>(APP_CONFIG);
   const hops = config?.trustProxyHops ?? 0;
   if (hops > 0) app.getHttpAdapter().getInstance().set('trust proxy', hops);
+  app.use(serverTiming); // header Server-Timing: mốc SQL, tính domain, cache vị thế (chỉ tên mốc + ms)
   app.use(helmet()); // security headers (SK §5, GV-11)
   app.use(accessLog); // log truy cập (GV-10)
   app.setGlobalPrefix(API_PREFIX); // GV-06

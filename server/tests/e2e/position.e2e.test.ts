@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configureApp } from '../../src/app.setup.js';
 import { AUDIT_WRITER } from '../../src/common/audit/audit-writer.js';
+import { ReadCacheRegistry } from '../../src/common/cache/read-cache-registry.js';
 import { CommonModule } from '../../src/common/common.module.js';
 import { AppClock } from '../../src/common/time/app-clock.js';
 import { AppConfigModule } from '../../src/config/config.module.js';
@@ -219,16 +220,21 @@ describe('GET /position (US-POS-01)', () => {
     },
   );
 
-  /** Thêm lệnh khóa 1 kg cho vài cặp của repository giả rồi trả lại như cũ (fixture đáp án không có lượng khóa). */
+  /**
+   * Thêm lệnh khóa 1 kg cho vài cặp của repository giả rồi trả lại như cũ (fixture đáp án không có lượng khóa). Sửa thẳng repository
+   * không đi qua request ghi nên phải tự xóa cache vị thế, như việc POST /blocks làm qua InvalidateReadCacheInterceptor.
+   */
   const withBlocks = async (keys: string[], run: () => Promise<void>) => {
     const targets = repoPairs.filter((p) => keys.includes(`${p.factoryCode}/${p.materialCode}`));
     expect(targets).toHaveLength(keys.length);
     const before = targets.map((p) => p.blocks);
     targets.forEach((p, i) => (p.blocks = [{ blockId: 9000 + i, blockedKg: 1, reason: 'Chờ kiểm nghiệm', startDate: '2026-10-01', endDate: null }]));
+    app.get(ReadCacheRegistry).invalidateAll();
     try {
       await run();
     } finally {
       targets.forEach((p, i) => (p.blocks = before[i]));
+      app.get(ReadCacheRegistry).invalidateAll();
     }
   };
 
@@ -452,5 +458,40 @@ describe('GET /position/export (US-POS-03)', () => {
   it('AC-POS-03.5: ngày chốt chưa nạp → 404 (gói lỗi JSON, không phải file)', async () => {
     const res = await http().get('/api/v1/position/export?snapshotDate=2026-09-01').set(bearer(tok.admin)).expect(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('Server-Timing và cache vị thế qua HTTP (AC-POS-01.83 → .85)', () => {
+  const loads = () => (app.get(POSITION_REPOSITORY) as FakePositionRepository).loads.length;
+
+  it('AC-POS-01.83, AC-POS-01.84: header Server-Timing có mốc sql/pos-domain/pos-cache; lần hai lấy từ cache, không chạy lại SP', async () => {
+    app.get(ReadCacheRegistry).invalidateAll();
+    const before = loads();
+    const first = await http().get('/api/v1/position').set(bearer(tok.admin)).expect(200);
+    expect(first.headers['server-timing']).toMatch(/pos-cache;desc="miss"/);
+    expect(first.headers['server-timing']).toMatch(/pos-domain;dur=\d+(\.\d)?/);
+    const second = await http().get('/api/v1/position/summary').set(bearer(tok.admin)).expect(200);
+    expect(second.headers['server-timing']).toMatch(/pos-cache;desc="hit"/);
+    expect(second.headers['server-timing']).not.toMatch(/pos-domain/);
+    expect(loads()).toBe(before + 1);
+    // Chỉ tên mốc + số ms: không lộ tên SP, tham số, ngày chốt.
+    expect(first.headers['server-timing']).not.toMatch(/usp_|snapshot|factory|\d{4}-\d{2}-\d{2}/i);
+  });
+
+  it('AC-POS-01.85: request ghi (kể cả lỗi 401) xóa cache → lần đọc sau tính lại; số vẫn đúng', async () => {
+    await http().get('/api/v1/position').set(bearer(tok.admin)).expect(200);
+    const before = loads();
+    await http().post('/api/v1/auth/login').send({ username: USERNAME.viewer, password: 'sai-mat-khau' }).expect(401);
+    const after = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200);
+    expect(after.headers['server-timing']).toMatch(/pos-cache;desc="miss"/);
+    expect(loads()).toBe(before + 1);
+    expect(after.body.meta.totalItems).toBe(10);
+  });
+
+  it('AC-POS-01.86 (G5): người FACTORY đọc sau ADMIN (cache đang giữ đủ 10 dòng) vẫn chỉ thấy nhà máy được gán', async () => {
+    await http().get('/api/v1/position?pageSize=all').set(bearer(tok.admin)).expect(200);
+    const res = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.factory)).expect(200);
+    expect((res.body.data as Row[]).every((r) => r.factoryCode === 'HG')).toBe(true);
+    expect(res.headers['server-timing']).toMatch(/pos-cache;desc="(miss|hit)"/);
   });
 });
