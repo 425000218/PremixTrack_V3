@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DASHBOARD_TABS, parseDashboardTab, withDashboardTab } from '../../../client/src/dashboard/dashboardTab.js';
-import { groupBySupplier, scheduleOfDay, tripsOfDay } from '../../../client/src/dashboard/deliverySchedule.js';
+import { groupBySupplier, nearestTripDay, scheduleOfDay, tripsOfDay } from '../../../client/src/dashboard/deliverySchedule.js';
 import type { PlanLine, PlanWeek } from '../../../client/src/delivery-plans/deliveryPlanApi.js';
 import { addDays, mondayOf, mondayOrEmpty, parseWeekLink, weekdayIndex, weekLinkPath } from '../../../client/src/delivery-plans/weekLink.js';
 import { en as dashEn, vi as dashVi } from '../../../client/src/i18n/messages/dashboard.js';
@@ -214,5 +214,40 @@ describe('AC-VIE-01.9: thiếu delivery-plan.view thì không thấy thẻ và k
     expect(domain).not.toMatch(/received\s*>=|receivedTons\s*>=/);
     expect(domain).not.toMatch(/new Date\(\)|Date\.now\(\)/);
     expect(read('dashboard/DeliveryScheduleCard.tsx')).not.toMatch(/\.reduce\(|\bMath\./);
+  });
+});
+
+// UI-2 (chủ dự án duyệt 30/11/2026): ngày trống nói chuyến gần nhất thay cho một câu chung chung. Đáp án tính tay trên WEEK:
+// Thứ 2 có 3 chuyến (dòng 0, 1, 2), Thứ 3 không (dòng 5 là ô 0 tấn), Thứ 4 có 1 (dòng 0), Thứ 5 có 2 (dòng 3, 4), Thứ 6 → CN không.
+describe('AC-VIE-01.14: lịch NCC giao ngày trống chỉ chuyến gần nhất trong tuần đã tải', () => {
+  it('ưu tiên ngày SAU gần nhất có chuyến: Thứ 3 17/11 → Thứ 4 18/11, 1 chuyến (bỏ qua Thứ 2 phía trước)', () => {
+    expect(nearestTripDay(WEEK, '2026-11-17', TODAY)).toEqual({ day: '2026-11-18', trips: 1 });
+  });
+
+  it('không còn ngày sau có chuyến thì lùi về ngày TRƯỚC gần nhất: Thứ 6 20/11 và CN 22/11 → Thứ 5 19/11, 2 chuyến', () => {
+    expect(nearestTripDay(WEEK, '2026-11-20', TODAY)).toEqual({ day: '2026-11-19', trips: 2 });
+    expect(nearestTripDay(WEEK, '2026-11-22', TODAY)).toEqual({ day: '2026-11-19', trips: 2 });
+  });
+
+  it('số chuyến cùng cách đếm với scheduleOfDay; ô 0 tấn không phải chuyến', () => {
+    const near = nearestTripDay(WEEK, '2026-11-17', TODAY)!;
+    expect(near.trips).toBe(scheduleOfDay(WEEK, near.day, TODAY).trips);
+    expect(scheduleOfDay(WEEK, '2026-11-17', TODAY).trips).toBe(0);
+  });
+
+  it('cả tuần không có chuyến, hoặc ngày không thuộc tuần → null (không gọi thêm API tuần khác)', () => {
+    expect(nearestTripDay({ ...WEEK, lines: [WEEK.lines[5]] }, '2026-11-18', TODAY)).toBeNull();
+    expect(nearestTripDay(WEEK, '2026-11-23', TODAY)).toBeNull();
+  });
+
+  it('mã nguồn: thẻ hiện câu chuyến gần nhất kèm nút nhảy tới ngày đó, tuần trống thì nói tuần trống; VI và EN đủ chữ', () => {
+    const card = read('dashboard/DeliveryScheduleCard.tsx');
+    expect(card).toContain('nearestTripDay(week, day, todayIso)');
+    expect(card).toContain('s.nearest(');
+    expect(card).toContain('onClick={() => setDay(nearest.day)}');
+    expect(card).toContain('s.weekEmpty');
+    expect(card).not.toMatch(/getWeek\([^)]*addDays/); // không tải thêm tuần để tìm chuyến
+    expect(dashVi.schedule.nearest('Thứ 5', '03/12/2026', 3)).toBe('Chuyến gần nhất trong tuần: Thứ 5 03/12/2026, 3 chuyến.');
+    expect(dashEn.schedule.nearest('Thursday', '03/12/2026', 1)).toBe('Nearest delivery this week: Thursday 03/12/2026, 1 delivery.');
   });
 });
