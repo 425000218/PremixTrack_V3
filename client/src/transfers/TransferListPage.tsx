@@ -12,7 +12,8 @@ import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQ
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { countActiveFilters } from '../ui/filterCount';
 import { MaterialCell } from '../ui/MaterialCell';
-import { listTransfers, type LineDisplayStatus, type TransferLine } from './transferApi';
+import { listTransfers, type TransferLine } from './transferApi';
+import { TransferStatus } from './TransferStatus';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
@@ -20,11 +21,6 @@ import { TransferRequestsTab } from './TransferRequestsTab';
 import { searchFromUrl } from '../position/pairLinks';
 import { canViewTransferRequests, defaultInTransitOnly, tabFromUrl, type TransferTab } from './transferRequestLogic';
 
-const STATUS_CLASS: Record<LineDisplayStatus, string> = {
-  NOT_SHIPPED: 'border border-line-strong bg-surface-muted text-fg',
-  IN_TRANSIT: 'border border-primary/40 bg-primary-tint text-primary',
-  RECEIVED: 'border border-success/40 bg-success-soft text-success-soft-fg',
-};
 const ORIGINAL_STATUSES = ['Created', 'Shipped', 'Received'];
 
 /** Ngày YYYY-MM-DD → DD/MM/YYYY (không đổi múi giờ). Còn export vì delivery-plans (nhóm T2) đang dùng; màn của T3 dùng `fmt.date`. */
@@ -32,11 +28,6 @@ export function formatDate(iso: string | null): string {
   if (!iso) return '—';
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
-}
-
-function StatusBadge({ status }: { status: LineDisplayStatus }) {
-  const { t } = useI18n();
-  return <span className={`rounded-chip px-2 py-0.5 text-xs ${STATUS_CLASS[status]}`}>{t.transfers.status[status]}</span>;
 }
 
 /** Bề rộng cột Số TO (cột cố định đầu bảng): số TO dài nhất (HQ/TO/00091246) rộng 113 px ở cỡ chữ 14 px + đệm 24 px = 137 px; 160 px chứa được số TO đến ~17 ký tự. */
@@ -154,14 +145,13 @@ function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
       label: t.transfers.col.status,
       locked: true,
       render: (r) => (
-        <span className="flex items-center gap-1 whitespace-nowrap">
-          <StatusBadge status={r.displayStatus} />
+        <TransferStatus status={r.displayStatus}>
           {r.longTransit && (
             <span title={t.transfers.longTransit} aria-label={t.transfers.longTransit} className="rounded-chip border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-xs text-warning-soft-fg">
               <span aria-hidden="true">⚠</span>
             </span>
           )}
-        </span>
+        </TransferStatus>
       ),
     },
     // Ngày xuất và ngày nhận gộp một cột hai dòng (giữ cả hai khóa sắp xếp) để bảng vừa khung 1280px.

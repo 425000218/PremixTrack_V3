@@ -7,6 +7,11 @@ export const vi = {
     PARTIAL: 'Một phần',
   },
   longTransit: 'Đi đường lâu',
+  steps: {
+    names: ['Tạo', 'Xuất', 'Nhận'],
+    fill: { done: 'xong', partial: 'một phần', todo: 'chưa' },
+    label: (list: string) => `Tiến trình TO: ${list}`,
+  },
   list: {
     title: 'Điều chuyển (TO)',
     subtitle: 'Danh sách theo dòng (số TO, nguyên liệu). Trạng thái tính tại ngày chốt mới nhất. Chỉ xem.',
@@ -56,6 +61,11 @@ export const en: typeof vi = {
     PARTIAL: 'Partial',
   },
   longTransit: 'Long transit',
+  steps: {
+    names: ['Created', 'Shipped', 'Received'],
+    fill: { done: 'done', partial: 'partly', todo: 'not yet' },
+    label: (list: string) => `TO progress: ${list}`,
+  },
   list: {
     title: 'Transfer orders (TO)',
     subtitle: 'Line-level list (TO number, material). Status is as of the latest snapshot date. Read-only.',

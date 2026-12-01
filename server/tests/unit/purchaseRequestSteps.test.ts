@@ -63,7 +63,7 @@ describe('AC-SUP-07.14: bản đầy đủ ở chi tiết, có chữ và ngày c
 describe('AC-SUP-07.15: bản thu gọn ở danh sách, không làm dòng cao hơn', () => {
   it('cột trạng thái có chấm nối cạnh nhãn chữ, chấm dùng cỡ cố định ≤ 10px', () => {
     const list = src('RequestListTab.tsx');
-    expect(list).toMatch(/<RequestStepDots status=\{r\.requestStatus\} \/>\s*<StatusChip status=\{r\.requestStatus\} \/>/);
+    expect(list).toMatch(/<RequestStepDots status=\{r\.requestStatus\} \/>\s*<RequestStatusChip status=\{r\.requestStatus\} /);
     const s = src('RequestStepper.tsx');
     expect(s).toContain('size-2.5');
     expect(s).toMatch(/role="img" aria-label=\{s\.compactLabel/);

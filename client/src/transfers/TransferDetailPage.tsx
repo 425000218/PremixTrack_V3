@@ -12,6 +12,7 @@ import { Card } from '../ui/Card';
 import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { getTransfer, type TransferDetail } from './transferApi';
+import { TransferStatus } from './TransferStatus';
 
 function errorText(err: unknown, t: Messages): string {
   if (err instanceof ApiError && err.status === 404) return t.transfers.detail.notFound;
@@ -78,7 +79,9 @@ export function TransferDetailPage() {
               </div>
               <div>
                 <dt className="text-fg-muted">{t.transfers.detail.headStatus}</dt>
-                <dd className="font-medium">{t.transfers.status[detail.displayStatus]}</dd>
+                <dd>
+                  <TransferStatus status={detail.displayStatus} />
+                </dd>
               </div>
               <div>
                 <dt className="text-fg-muted">{t.transfers.detail.asOf}</dt>
@@ -108,8 +111,9 @@ export function TransferDetailPage() {
                       <MaterialCell code={l.materialCode} name={l.materialName} />
                     </td>
                     <td className="px-3 py-2 align-top">
-                      {t.transfers.status[l.displayStatus]}
-                      {l.longTransit && <span className="ml-2 rounded-chip border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
+                      <TransferStatus status={l.displayStatus}>
+                        {l.longTransit && <span className="rounded-chip border border-warning/40 bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">{t.transfers.longTransit}</span>}
+                      </TransferStatus>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.shippedDate)}</td>
                     <td className="whitespace-nowrap px-3 py-2 align-top">{date(l.receivedDate)}</td>
