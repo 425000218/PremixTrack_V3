@@ -340,23 +340,17 @@
 }
 
 /* Quầng sáng nền `--page-glow` đã bỏ (D2, chủ dự án duyệt 30/11/2026, sửa AC-ALL-06.27): màu trang trí, không mang nghĩa. Nền trang là `page` đặc.
-   Ngoại lệ còn lại của quy tắc "không gradient": nền Đăng nhập và gạch chéo Chủ nhật bên dưới. */
+   Ngoại lệ còn lại của quy tắc "không gradient": gạch chéo Chủ nhật bên dưới. */
 
-/* Nền nửa trái màn Đăng nhập (AC-ALL-01.7), ngoại lệ của quy tắc "không gradient", chủ dự án duyệt 25/11/2026 (đề xuất A4).
-   Xanh LHU đậm → đỏ đô đậm, chỉ pha từ --brand-blue, --brand-red và mực --ink (không màu mới); một bản dùng cho cả hai chủ đề vì nền luôn tối
-   và chữ luôn sáng (--ink-dark): tương phản chữ trên nền ≥ 7:1. Ô thống kê là lớp mực mờ đặt trên nền đó. */
+/* Nền nửa trái màn Đăng nhập (AC-ALL-01.7, D5 chủ dự án duyệt 30/11/2026): một màu PHẲNG pha từ --brand-blue và mực --ink (không màu mới);
+   một bản dùng cho cả hai chủ đề vì nền luôn tối và chữ luôn sáng (--ink-dark): tương phản chữ trên nền ≥ 7:1. */
 :root {
-  --login-hero: linear-gradient(135deg, color-mix(in srgb, var(--brand-blue) 72%, var(--ink)) 0%, color-mix(in srgb, var(--brand-blue) 40%, var(--brand-red)) 55%, color-mix(in srgb, var(--brand-red) 78%, var(--ink)) 100%);
-  --login-hero-tile: color-mix(in srgb, var(--ink) 30%, transparent);
+  --login-hero: color-mix(in srgb, var(--brand-blue) 80%, var(--ink));
 }
 
 @utility bg-login-hero {
-  background-image: var(--login-hero);
+  background-color: var(--login-hero);
   color: var(--ink-dark);
-}
-
-@utility bg-login-hero-tile {
-  background-color: var(--login-hero-tile);
 }
 
 /* Gạch chéo nhạt của cột Chủ nhật ở lưới tuần Kế hoạch giao (AC-DEL-03.16), ngoại lệ của quy tắc "không gradient", chủ dự án duyệt 26/11/2026.
