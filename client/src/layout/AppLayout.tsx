@@ -126,7 +126,8 @@ function AppFrame() {
       <div className="group/app flex min-w-0 flex-1 flex-col md:min-h-0" data-fullscreen={fullscreen || undefined}>
         {/* Thanh trên duy nhất, cao 52px = cao khối logo của thanh bên để hai đường kẻ dưới thẳng hàng (AC-LAY-02.1). */}
         {/* Dính đầu khung nhìn, nền đặc theo token; z-40 (tầng menu nổi) để menu người dùng mở từ đây vẫn nằm trên thanh lọc dính z-30 của trang;
-            ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). */}
+            ngăn kéo z-50 và hộp thoại z-60 vẫn ở trên (AC-LAY-05.1, AC-ALL-07.17). Điều này chỉ đúng khi khung trang `.page-enter` bên dưới không tạo
+            stacking context: hiệu ứng của nó không được dùng fill-mode `both`/`forwards` (index.css, AC-LAY-05.4). */}
         {fullscreen && exitClaims === 0 && (
           <div className="flex justify-end px-4 pt-3 lg:px-6">
             <button

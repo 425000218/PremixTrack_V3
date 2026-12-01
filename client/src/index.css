@@ -63,8 +63,10 @@
   }
 }
 
+/* Fill-mode chỉ `backwards`: `both`/`forwards` giữ hiệu ứng opacity còn hiệu lực sau khi chạy xong, khung trang thành một stacking context và hộp thoại, ngăn kéo
+   bên trong bị thanh trên z-40 đè lên dù có z-index cao hơn (AC-LAY-05.4, test uiLayering). */
 .page-enter {
-  animation: page-in 260ms var(--ease-out) both;
+  animation: page-in 260ms var(--ease-out) backwards;
 }
 
 /* Thông báo nổi: hiện dần (chỉ đổi độ mờ, không dùng phép biến đổi như hiệu ứng đổi màn); chỉ chạy khi người dùng không chọn giảm chuyển động (AC-LAY-06.15). */
