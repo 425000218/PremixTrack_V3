@@ -3,26 +3,10 @@
 // Màn hình không tính gì: chỉ hiện số server trả (G3). Lỗi gọi (thiếu quyền xem lịch sử, mất mạng) thì ô hiện "—", không chặn việc nạp.
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-import { DEFAULT_TABLE_QUERY, toQueryString } from '../ui/DataTable';
 import { Skeleton } from '../ui/Skeleton';
+import { DAILY_TYPES, FILE_PATTERN, latestBatchQuery } from './dailyFileLogic';
 import { useImportFormat } from './importUi';
 import { listImportBatches, type DatedBatchType, type ImportBatch } from './importsApi';
-
-export const DAILY_TYPES: readonly DatedBatchType[] = ['ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER'];
-
-/** Mẫu tên file ERP: tên riêng của file nguồn, giống nhau ở hai ngôn ngữ (như ghi chú đầu `i18n/messages/imports.ts`). */
-const FILE_PATTERN: Record<DatedBatchType, string> = {
-  ONHAND: 'On Hand (Cut off 06h DDMMYY)',
-  MOVEMENT: 'Inventory Movement Report DDMMYY',
-  PO_PENDING: 'PO Pending (Cut off 06h DDMMYY)',
-  POR: 'PO receipt DDMMYY-DDMMYY',
-  TRANSFER: 'TransferOrderInquiry…',
-};
-
-/** Truy vấn "lần nạp mới nhất của một loại": trang 1, 10 dòng (cỡ trang nhỏ nhất server nhận), sắp theo lúc nạp giảm dần; chỉ lấy dòng đầu. */
-export function latestBatchQuery(batchType: DatedBatchType): string {
-  return toQueryString({ ...DEFAULT_TABLE_QUERY, pageSize: '10', sort: 'importedAt', order: 'desc' }, { batchType });
-}
 
 type Latest = Partial<Record<DatedBatchType, ImportBatch | null | 'error'>>;
 

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { en, vi } from '../../../client/src/i18n/messages/imports.js';
-import { DAILY_TYPES, latestBatchQuery } from '../../../client/src/imports/DailyFileTable.js';
+import { DAILY_TYPES, FILE_PATTERN, latestBatchQuery } from '../../../client/src/imports/dailyFileLogic.js';
 
 const client = path.resolve(__dirname, '../../../client/src');
 const src = (file: string) => readFileSync(path.join(client, file), 'utf8');
@@ -12,6 +12,8 @@ const src = (file: string) => readFileSync(path.join(client, file), 'utf8');
 describe('UI-8: tab Bộ ngày chốt', () => {
   it('AC-SUP-04.41: bảng đủ 5 loại của bộ theo thứ tự, mỗi dòng có loại, mẫu tên file, lần nạp gần nhất, kết quả', () => {
     expect([...DAILY_TYPES]).toEqual(['ONHAND', 'MOVEMENT', 'PO_PENDING', 'POR', 'TRANSFER']);
+    expect(Object.keys(FILE_PATTERN).sort()).toEqual([...DAILY_TYPES].sort());
+    expect(src('imports/dailyFileLogic.ts')).not.toMatch(/from 'react'|\.tsx'|^import (?!type)/m); // CI server không cài thư viện của client
     const table = src('imports/DailyFileTable.tsx');
     for (const k of ['f.col.type', 'f.col.pattern', 'f.col.last', 'f.col.result']) expect(table).toContain(k);
     expect(src('imports/DailySetTab.tsx')).toContain('<DailyFileTable reloadKey={historyKey} />');
