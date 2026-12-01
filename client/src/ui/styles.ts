@@ -37,6 +37,13 @@ export const CARD = 'rounded-card border border-line bg-surface-raised text-fg s
 export const CARD_INTERACTIVE = `${TRANSITION} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift`;
 
 // Thông báo: màu ngữ nghĩa (không dùng màu thương hiệu, kế hoạch 9.7). Không vạch mép trái (chủ dự án duyệt 01/12/2026, AC-ALL-07.21): nghĩa đọc bằng nền nhạt, màu chữ và nội dung.
+/**
+ * Hai nút tiện ích ở chân thanh bên, chân ngăn kéo và màn Đăng nhập (AC-LAY-06.2): cùng một cỡ cố định 56 × 40px (cao 36px từ 768px, thẳng
+ * hàng với thanh đáy bảng, AC-ALL-07.19), nên đổi VI/EN hay chủ đề không làm cụm nút xê dịch.
+ */
+export const UTILITY_BUTTON =
+  'inline-flex h-10 w-14 shrink-0 items-center justify-center gap-1 rounded border border-line-strong bg-surface text-xs font-semibold text-fg hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:h-9';
+
 export const ALERT_ERROR = 'rounded-control bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg';
 
 export const ALERT_WARN = 'rounded-control bg-warning-soft px-3 py-2 text-sm text-warning-soft-fg';

@@ -161,7 +161,7 @@ describe('AC-RPT-04.9: thẻ "Ngày nạp hiển thị" gọn', () => {
     expect(tab).toContain("on ? 'border-primary bg-primary font-semibold text-primary-fg'");
   });
 
-  it('mở trang (và mở lại thẻ đã thu gọn) cuộn tới ngày mới nhất', () => {
+  it('mỗi lần mở thẻ cuộn tới ngày mới nhất', () => {
     expect(tab).toContain('if (hidden && !nowHidden) el.scrollLeft = el.scrollWidth;');
     expect(tab).toContain('return () => observer.disconnect();');
   });
@@ -170,6 +170,22 @@ describe('AC-RPT-04.9: thẻ "Ngày nạp hiển thị" gọn', () => {
     const row = tab.slice(tab.indexOf('<div className="filter-bar flex flex-wrap items-end gap-x-1.5 gap-y-2">'), tab.indexOf('<DataTable'));
     for (const part of ['{m.versions.latest6}', '{m.versions.all}', '{m.compare.oldVersion}', '{m.compare.newVersion}', '<HelpButton help={help} kind="calc"', 'lines={[m.compare.hint]}']) expect(row, part).toContain(part);
     expect(tab).not.toContain('actions={<span');
+  });
+
+  it('AC-RPT-04.10: luôn gập khi vào trang (không nhớ), bấm tiêu đề hoặc ▾ để mở, tóm tắt lấy từ state sẵn có', () => {
+    expect(tab).toMatch(/<Card\n {10}collapsible\n {10}defaultOpen=\{false\}\n {10}titleToggles\n {10}summary=\{versionsSummary\}/);
+    expect(tab).not.toMatch(/localStorage|sessionStorage/);
+    expect(tab).toContain('chosen === null ? m.versions.summaryLatest(picked) : selected.length === versions.length ? m.versions.summaryAll(picked) : m.versions.summaryChosen(picked)');
+    expect(tab).toContain('m.versions.summaryCompare(fmt.date(data.compare.oldVersion, TIME_ZONE), fmt.date(data.compare.newVersion, TIME_ZONE))');
+    const card = read('ui/Card.tsx');
+    expect(card).toContain('useCollapsibleOpen(defaultOpen)');
+    expect(card).toContain('defaultOpen = true,');
+    expect(card).toContain('titleToggles = false,');
+    expect(card).toContain('collapsible && titleToggles ? { onClick: toggle');
+    expect(card).toContain('aria-expanded={open}');
+    expect(card).toContain('FOCUS_RING');
+    const msg = read('i18n/messages/reportsForecast.ts');
+    for (const s of ['lần gần nhất', 'So sánh ${oldDate} → ${newDate}', 'Latest ${n}', 'Compare ${oldDate} → ${newDate}']) expect(msg, s).toContain(s);
   });
 
   it('giữ hành vi cũ: tối thiểu 2 lần nạp, mặc định so sánh do API', () => {

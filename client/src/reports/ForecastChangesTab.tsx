@@ -54,7 +54,7 @@ function Sparkline({ cells, label, empty, describe }: { cells: (number | null)[]
 }
 
 /**
- * Hàng thẻ ngày nạp cuộn ngang (UI-10, AC-RPT-04.9): mỗi lần khung hiện ra (mở trang, mở lại thẻ đã thu gọn) thì cuộn tới cuối, nơi có các ngày mới nhất.
+ * Hàng thẻ ngày nạp cuộn ngang (UI-10, AC-RPT-04.9): mỗi lần khung hiện ra (người dùng mở thẻ; thẻ mặc định gập, AC-RPT-04.10) thì cuộn tới cuối, nơi có các ngày mới nhất.
  * Chọn / bỏ chọn ngày không làm đổi bề rộng khung nên giữ nguyên chỗ người dùng đang xem.
  */
 function useScrollToNewest() {
@@ -157,6 +157,14 @@ export function ForecastChangesTab() {
   /** Chú thích chấm: "06/11/2026 · dự báo T11: 1,018 kg". */
   const describePoint = (index: number, kg: number) => `${fmt.date(selected[index], TIME_ZONE)} · ${m.versions.monthTag(monthOf(selected[index]))}: ${fmt.kg(kg)} kg`;
   const versionsOldFirst = [...versions].reverse();
+  /** Dòng tóm tắt khi thẻ ngày nạp đang gập (AC-RPT-04.10): lựa chọn hiện tại + hai bản bảng đang so (cũ → mới). */
+  const picked = fmt.int(selected.length);
+  const versionsSummary = [
+    chosen === null ? m.versions.summaryLatest(picked) : selected.length === versions.length ? m.versions.summaryAll(picked) : m.versions.summaryChosen(picked),
+    data?.compare ? m.versions.summaryCompare(fmt.date(data.compare.oldVersion, TIME_ZONE), fmt.date(data.compare.newVersion, TIME_ZONE)) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const shownNew = newVersion || data?.compare?.newVersion || '';
   const shownOld = oldVersion || data?.compare?.oldVersion || '';
 
@@ -343,7 +351,9 @@ export function ForecastChangesTab() {
       {versions.length > 0 && (
         <Card
           collapsible
-          summary={m.versions.collapsed(fmt.int(selected.length), data?.compare ? m.compare.columnHint(dateLabel(data.compare.newVersion), dateLabel(data.compare.oldVersion)) : '')}
+          defaultOpen={false}
+          titleToggles
+          summary={versionsSummary}
           title={m.versions.title}
           compact
           bodyClassName="flex min-w-0 flex-col gap-1 px-3 pb-2 pt-1"

@@ -18,9 +18,9 @@ export function useFullscreenExit(): FullscreenExit | null {
 }
 
 /** Trạng thái mở của một khối thu gọn được: mở khi thường, đóng khi toàn màn hình; người dùng bấm nút vẫn đổi được trong từng chế độ. */
-export function useCollapsibleOpen(): [boolean, (open: boolean | ((o: boolean) => boolean)) => void] {
+export function useCollapsibleOpen(defaultOpen = true): [boolean, (open: boolean | ((o: boolean) => boolean)) => void] {
   const fullscreen = useFullscreen();
-  const [open, setOpen] = useState(!fullscreen);
-  useEffect(() => setOpen(!fullscreen), [fullscreen]);
+  const [open, setOpen] = useState(defaultOpen && !fullscreen);
+  useEffect(() => setOpen(defaultOpen && !fullscreen), [defaultOpen, fullscreen]);
   return [open, setOpen];
 }

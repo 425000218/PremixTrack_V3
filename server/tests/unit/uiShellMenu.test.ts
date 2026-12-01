@@ -219,9 +219,11 @@ describe('khung giao diện (AC-ALL-07.4, .10; AC-ALL-06.9)', () => {
     expect(menu).toContain('aria-controls={menuId}');
   });
 
-  it('AC-ALL-07.7: vàng ở sidebar chỉ làm nền nhỏ kèm highlight-fg, không làm chữ', () => {
+  // Sửa 02/12/2026 (chủ dự án yêu cầu): bỏ chấm vàng ở mục đang chọn; vàng chỉ còn là chấm số đếm, vẫn không làm chữ.
+  it('AC-ALL-07.7: mục đang chọn không có chấm vàng; vàng ở sidebar không làm chữ', () => {
     const side = noComments(sources[1]);
-    expect(side).toMatch(/bg-highlight text-highlight-fg/);
+    expect(side).not.toMatch(/active && [^\n]*bg-highlight/);
+    expect(side).toMatch(/active \? 'bg-primary font-semibold text-primary-fg shadow-card'/);
     expect(side).not.toMatch(/text-highlight(?!-fg)/);
   });
 });

@@ -88,7 +88,9 @@ describe('AC-LAY-01.1, .3, .4: Sidebar và AppLayout (kiểm tĩnh)', () => {
     expect(aside).toContain('self-start'); // không bị flex kéo cao bằng nội dung trang
     // `sticky` ở phần tử con bị `overflow-hidden` của aside vô hiệu: không được quay lại cấu trúc cũ.
     expect(sidebar).not.toContain('sticky top-0 flex h-screen');
-    expect(sidebar).toMatch(/<SidebarBrand[\s\S]*min-h-0 flex-1 overflow-y-auto[\s\S]*<NavList/);
+    // Sửa 02/12/2026 (AC-ALL-07.25): lớp của khung cuộn nằm ở hằng SCROLL_AREA dùng chung cho thanh bên và ngăn kéo.
+    expect(sidebar).toContain("const SCROLL_AREA = 'min-h-0 flex-1 overflow-y-auto");
+    expect(sidebar).toMatch(/<SidebarBrand[\s\S]*\$\{SCROLL_AREA\}[\s\S]*<NavList/);
     expect(sidebar).toContain('shrink-0 items-center border-b border-line'); // khối logo shrink-0
     expect(layout).not.toMatch(/(?<![:\w-])overflow-(y-)?(auto|hidden|scroll)/); // dưới 768px khung ngoài không tạo vùng cuộn (chỉ md: trở lên, AC-LAY-06.8)
   });

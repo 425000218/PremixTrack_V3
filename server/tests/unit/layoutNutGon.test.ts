@@ -12,37 +12,44 @@ const lang = strip(read('i18n/LanguageSwitch.tsx'));
 const theme = strip(read('theme/ThemeToggle.tsx'));
 const cluster = strip(read('layout/UtilityCluster.tsx'));
 const layout = strip(read('layout/AppLayout.tsx'));
+const button = read('ui/styles.ts').match(/export const UTILITY_BUTTON =\s*'([^']+)'/)![1].split(' ');
 
-describe('AC-LAY-06.2: hai nút gọn thay hai nhóm nút phân đoạn', () => {
-  it('nút ngôn ngữ: button, quả địa cầu, "VI (Tiếng Việt)"/"EN (English)", bấm đổi sang ngôn ngữ còn lại, aria-label có giá trị hiện tại và kế tiếp', () => {
+// Sửa 02/12/2026 (chủ dự án yêu cầu): nút chủ đề chỉ biểu tượng, nút ngôn ngữ chỉ mã VI/EN, hai nút cùng một cỡ cố định.
+describe('AC-LAY-06.2: hai nút gọn cùng cỡ thay hai nhóm nút phân đoạn', () => {
+  it('nút ngôn ngữ: button, quả địa cầu, chỉ mã "VI"/"EN", bấm đổi sang ngôn ngữ còn lại, aria-label và title nêu đầy đủ', () => {
     expect(lang).toContain('<button');
     expect(lang).toContain('type="button"');
     expect(lang).toContain('Globe');
-    expect(lang).toContain("vi: 'Tiếng Việt'");
-    expect(lang).toContain("en: 'English'");
+    expect(lang).toContain('<span>{language.toUpperCase()}</span>');
+    expect(lang).not.toMatch(/Tiếng Việt|English|NATIVE_NAME|compact/);
     expect(lang).toContain('setLanguage(next)');
     expect(lang).toContain('t.common.language.switchTo(');
+    expect(lang).toContain('aria-label={label}');
+    expect(lang).toContain('title={label}');
     expect(lang).not.toContain('aria-pressed');
     expect(lang).not.toContain('role="group"');
   });
-  it('nút chủ đề: vòng Theo máy → Sáng → Tối (giữ đủ ba chế độ), biểu tượng và tên chế độ hiện tại', () => {
+  it('nút chủ đề: vòng Theo máy → Sáng → Tối (giữ đủ ba chế độ), chỉ biểu tượng; tên chế độ ở aria-label và title', () => {
     expect(theme).toContain('THEME_CHOICES[(THEME_CHOICES.indexOf(choice) + 1) % THEME_CHOICES.length]');
     expect(theme).toContain('setChoice(next)');
     expect(theme).toContain('system: Monitor, light: Sun, dark: Moon');
-    expect(theme).toContain('t.layout.theme.switchTo(');
+    expect(theme).toContain('t.layout.theme.switchTo(t.layout.theme[choice], t.layout.theme[next])');
+    expect(theme).toContain('aria-label={label}');
+    expect(theme).toContain('title={label}');
+    expect(theme).not.toMatch(/<span|compact/);
     expect(theme).not.toContain('aria-pressed');
     expect(read('theme/themeStorage.ts')).toContain("THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']");
   });
-  it('vùng chạm ≥ 40px, vòng focus, chỉ token màu; dải biểu tượng chỉ còn biểu tượng (compact)', () => {
+  it('hai nút dùng chung một cỡ cố định 56×40 (cao 36 từ 768px), vòng focus, chỉ token màu', () => {
+    for (const cls of ['h-10', 'w-14', 'shrink-0', 'md:h-9', 'focus-visible:outline-2']) expect(button, cls).toContain(cls);
+    expect(button.filter((c) => /(^|:)(min-w|max-w|px)-/.test(c))).toEqual([]); // không giãn theo chữ
     for (const src of [lang, theme]) {
-      expect(src).toContain('min-h-10 min-w-10');
-      expect(src).toContain('focus-visible:outline-2');
+      expect(src).toContain('className={UTILITY_BUTTON}');
       expect(src).not.toMatch(/\b(?:slate|sky|gray)-\d|text-white/);
     }
-    expect(theme).toContain('{!compact && <span>');
-    expect(lang).toContain('compact ? language.toUpperCase()');
-    expect(cluster).toContain('<ThemeToggle compact={vertical} />');
-    expect(cluster).toContain('<LanguageSwitch compact={vertical} />');
+    expect(cluster).toContain('<ThemeToggle />');
+    expect(cluster).toContain('<LanguageSwitch />');
+    expect(cluster).toContain("vertical ? 'flex-col' : ''");
   });
   it('chuỗi VI và EN đủ: switchTo (ngôn ngữ, chủ đề), fullscreen.enter/exit', () => {
     const common = read('i18n/messages/common.ts');
