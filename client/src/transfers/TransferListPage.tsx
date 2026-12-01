@@ -53,7 +53,7 @@ function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
   tRef.current = t;
   const { user } = useAuth();
   const date = (iso: string | null) => fmt.date(iso, user?.timeZone ?? '');
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', search: initialSearch });
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'transferNumber', order: 'desc', search: initialSearch });
   const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS, inTransitOnly: defaultInTransitOnly(initialSearch) }));
   const [factories, setFactories] = useState<Factory[]>([]);
   const [rows, setRows] = useState<TransferLine[]>([]);

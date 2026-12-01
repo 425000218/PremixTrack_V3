@@ -86,7 +86,7 @@ export class SqlPurchaseRequestRepository implements PurchaseRequestRepository {
       DateFrom: { type: sql.Date, value: filter.dateFrom ?? null },
       DateTo: { type: sql.Date, value: filter.dateTo ?? null },
       OnlyUserID: { type: sql.Int, value: filter.onlyUserId },
-      SortColumn: { type: sql.NVarChar(20), value: filter.sort ?? 'createdAt' },
+      SortColumn: { type: sql.NVarChar(20), value: filter.sort ?? 'requestCode' },
       SortDesc: { type: sql.Bit, value: (filter.order ?? 'desc') === 'desc' },
       Offset: { type: sql.Int, value: filter.offset ?? 0 },
       Limit: { type: sql.Int, value: filter.limit ?? null },

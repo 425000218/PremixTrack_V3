@@ -184,7 +184,7 @@ export function TransferRequestsTab() {
   const canExport = canExportTransferRequests(user);
   const [params, setParams] = useSearchParams();
   const initial = useMemo(() => requestFiltersFromUrl(params), []); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ đọc lúc mở tab; đổi bộ lọc sau đó nằm trong state
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'createdAt', order: 'desc' });
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'requestCode', order: 'desc' });
   const [status, setStatus] = useState(initial.status);
   const [fromFactoryId, setFromFactoryId] = useState('');
   const [toFactoryId, setToFactoryId] = useState('');

@@ -38,7 +38,7 @@ export class ListSuggestionsQueryDto extends PaginationQueryDto {
 }
 
 export class ListRequestsQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: REQUEST_SORT_COLUMNS, default: 'createdAt', description: 'Mặc định: đề nghị mới nhất trước' })
+  @ApiPropertyOptional({ enum: REQUEST_SORT_COLUMNS, default: 'requestCode', description: 'Mặc định: số đề nghị giảm dần' })
   @IsOptional()
   @IsIn(REQUEST_SORT_COLUMNS as unknown as string[], { message: `Chỉ sắp xếp theo: ${REQUEST_SORT_COLUMNS.join(', ')}` })
   declare sort?: string;

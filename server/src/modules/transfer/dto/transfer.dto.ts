@@ -12,7 +12,7 @@ const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? 
 const sortMessage = { message: `Chỉ sắp xếp theo: ${TRANSFER_SORT_COLUMNS.join(', ')}` };
 
 export class ListTransfersQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: TRANSFER_SORT_COLUMNS, default: 'transferNumber' })
+  @ApiPropertyOptional({ enum: TRANSFER_SORT_COLUMNS, default: 'transferNumber', description: 'Mặc định: số TO giảm dần' })
   @IsOptional()
   @IsIn(TRANSFER_SORT_COLUMNS as unknown as string[], sortMessage)
   declare sort?: string;
