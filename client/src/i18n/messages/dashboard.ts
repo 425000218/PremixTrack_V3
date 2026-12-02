@@ -20,12 +20,12 @@ export const vi = {
   snapshot: 'Ngày chốt: ',
   totalPairs: 'Tổng số cặp: ',
   byLevelLabel: 'Số cặp theo mức',
+  pairsUnit: (_n: number) => 'cặp',
   levelAria: (level: string, n: number) => `${level}: ${n} cặp`,
   blocked: {
     title: 'Tồn bị khóa',
     pairs: (_n: number) => 'cặp',
-    kg: 'kg',
-    aria: (pairs: string, kg: string) => `Tồn bị khóa: ${pairs} cặp, ${kg} kg. Mở màn Tồn bị khóa`,
+    hint: (kg: string) => `${kg} kg đang khóa`,
   },
   urgent: {
     title: 'Cặp cần xử lý ngay',
@@ -39,13 +39,13 @@ export const vi = {
     total: (n: number) => `${n} cặp, DOI thấp nhất trước`,
     viewAll: 'Xem tất cả ở Vị thế →',
   },
-  band: {
-    title: (total: string, _n: number) => `${total} cặp đang theo dõi`,
-    hint: 'bấm một mức để mở Vị thế đã lọc',
-    legend: 'Chú giải các mức',
-    aria: (total: string, parts: string) => `Tỷ lệ mức trên ${total} cặp: ${parts}`,
+  share: {
+    title: 'Cơ cấu mức cặp',
+    subtitle: 'Tỉ lệ số cặp theo mức trên tổng số cặp',
+    pairs: (_n: number) => 'cặp',
+    legend: 'Chú giải cơ cấu mức',
+    aria: (total: string, parts: string) => `Cơ cấu mức cặp, tổng ${total} cặp: ${parts}`,
   },
-  signals: 'Tín hiệu dữ liệu',
   latestImport: 'Lần nạp gần nhất: ',
   flags: {
     title: 'Cờ dữ liệu',
@@ -115,12 +115,12 @@ export const en: typeof vi = {
   snapshot: 'Snapshot date: ',
   totalPairs: 'Total pairs: ',
   byLevelLabel: 'Pairs by level',
+  pairsUnit: (n: number) => (n === 1 ? 'pair' : 'pairs'),
   levelAria: (level: string, n: number) => `${level}: ${n} ${n === 1 ? 'pair' : 'pairs'}`,
   blocked: {
     title: 'Blocked stock',
     pairs: (n: number) => (n === 1 ? 'pair' : 'pairs'),
-    kg: 'kg',
-    aria: (pairs: string, kg: string) => `Blocked stock: ${pairs} ${pairs === '1' ? 'pair' : 'pairs'}, ${kg} kg. Open Blocked stock`,
+    hint: (kg: string) => `${kg} kg blocked`,
   },
   urgent: {
     title: 'Pairs needing action now',
@@ -134,13 +134,13 @@ export const en: typeof vi = {
     total: (n: number) => `${n} ${n === 1 ? 'pair' : 'pairs'}, lowest DOI first`,
     viewAll: 'View all in Position →',
   },
-  band: {
-    title: (total: string, n: number) => `${total} ${n === 1 ? 'pair' : 'pairs'} tracked`,
-    hint: 'click a level to open Position filtered by it',
-    legend: 'Level legend',
-    aria: (total: string, parts: string) => `Level share of ${total} pairs: ${parts}`,
+  share: {
+    title: 'Level mix',
+    subtitle: 'Share of pairs by level out of all pairs',
+    pairs: (n: number) => (n === 1 ? 'pair' : 'pairs'),
+    legend: 'Level mix legend',
+    aria: (total: string, parts: string) => `Level mix, ${total} pairs in total: ${parts}`,
   },
-  signals: 'Data signals',
   latestImport: 'Latest import: ',
   flags: {
     title: 'Data flags',

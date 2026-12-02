@@ -201,9 +201,10 @@ describe('Dialog (AC-ALL-06.14)', () => {
     expect(withoutShadowTokens(login)).not.toMatch(/shadow|bg-white|text-white/);
   });
 
-  it('AC-ALL-06.10: ô Không nhu cầu có viền line-strong (nền xám nhạt gần trùng nền trang)', async () => {
+  // Sửa 02/12/2026 (tối đa 3 màu): Không nhu cầu dùng chung ô trung tính với Cân đối, Tồn dư; viền mảnh level-neutral-line để ô xám nhạt vẫn thấy ranh giới.
+  it('AC-ALL-06.10: ô trung tính (Cân đối, Tồn dư, Không nhu cầu) có viền level-neutral-line (nền xám nhạt gần trùng nền trang)', async () => {
     const m = await load<{ LEVEL_STYLE: Record<string, string> }>('ui/levelStyle.ts');
-    expect(m.LEVEL_STYLE.NO_DEMAND).toContain('border-line-strong');
+    for (const l of ['BALANCED', 'OVERSTOCK', 'NO_DEMAND']) expect(m.LEVEL_STYLE[l], l).toContain('border-level-neutral-line');
   });
 
   it('AC-ALL-06.14: Dialog nghe Esc và Tab bằng hàm thuần, trả focus về nút đã mở; ChangePasswordDialog dùng Dialog nên đóng được bằng Esc', () => {
@@ -223,8 +224,9 @@ describe('badge mức cảnh báo (AC-ALL-06.10)', () => {
   type Mod = { LEVELS: readonly string[]; LEVEL_STYLE: Record<string, string>; LEVEL_SURFACE: Record<string, string>; LEVEL_ICON: Record<string, readonly string[]> };
   const FIVE = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'];
 
-  it('AC-ALL-06.10: đủ đúng năm mức, mỗi mức một cặp nền/chữ theo vai level-* (không màu thô, không màu ngữ nghĩa)', async () => {
-    const m = await load<Mod>('ui/levelStyle.ts');
+  // Sửa 02/12/2026 (chủ dự án yêu cầu tối đa 3 màu): chỉ Nguy cấp (đỏ) và Cảnh báo (vàng) có màu riêng; ba mức còn lại cùng một lớp trung tính.
+  it('AC-ALL-06.10: đủ đúng năm mức, mỗi mức một cặp nền/chữ theo vai level-* (không màu thô, không màu ngữ nghĩa); chỉ 2 mức có màu, 3 mức trung tính', async () => {
+    const m = await load<Mod & { LEVEL_NEUTRAL: string; COLORED_LEVELS: readonly string[] }>('ui/levelStyle.ts');
     expect([...m.LEVELS]).toEqual(FIVE);
     for (const l of FIVE) {
       const cls = m.LEVEL_STYLE[l];
@@ -234,8 +236,12 @@ describe('badge mức cảnh báo (AC-ALL-06.10)', () => {
       expect(cls, l).not.toMatch(/(?:bg|text|border)-(?:danger|success|info)\b|(?:bg|text|border)-warning(?:-|\b)/);
       expect(m.LEVEL_SURFACE[l], l).toBe(`border ${cls}`);
     }
-    expect(m.LEVEL_STYLE.OVERSTOCK).toContain('border-level-overstock-border'); // kiểu viền
-    expect(new Set(FIVE.map((l) => m.LEVEL_STYLE[l])).size).toBe(5);
+    expect([...m.COLORED_LEVELS]).toEqual(['CRITICAL', 'WARNING']);
+    expect(m.LEVEL_STYLE.CRITICAL).toContain('bg-level-critical');
+    expect(m.LEVEL_STYLE.WARNING).toContain('bg-level-warning');
+    expect(m.LEVEL_NEUTRAL).toBe('border-level-neutral-line bg-level-neutral text-level-neutral-fg');
+    for (const l of ['BALANCED', 'OVERSTOCK', 'NO_DEMAND']) expect(m.LEVEL_STYLE[l], l).toBe(m.LEVEL_NEUTRAL);
+    expect(new Set(FIVE.map((l) => m.LEVEL_STYLE[l])).size, 'đỏ, vàng, trung tính').toBe(3);
   });
 
   it('AC-ALL-06.10: mỗi mức có biểu tượng SVG riêng (hình khác nhau), không chỉ phân biệt bằng màu', async () => {
@@ -345,11 +351,14 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   it('AC-ALL-06.17: ô tổng quan, ô bản đồ nhiệt và chú giải của Dashboard có biểu tượng riêng của mức (cùng bộ với LevelBadge), nối với màu bảng mapping đã duyệt', async () => {
     const dash = read('dashboard/DashboardPage.tsx');
     expect(dash).toContain("import { LevelIcon } from '../ui/LevelBadge'");
-    expect(dash.match(/<LevelIcon level={/g)?.length, 'ô bản đồ nhiệt, chú giải ma trận').toBe(2);
-    const band = read('dashboard/LevelBand.tsx'); // UI-2: dải tỷ lệ mức thay 5 ô tổng quan
-    expect(band).toContain('<LevelIcon level={x.level}');
-    expect(band).toContain('LEVEL_CLASS[x.level]');
-    expect(dash).toContain('<LevelBand ');
+    // Sửa 02/12/2026 (2A, về bố cục trước UI-2): thẻ KPI theo mức + ô bản đồ nhiệt + chú giải ma trận; vòng "Cơ cấu mức cặp" ở LevelShareCard.
+    expect(dash.match(/<LevelIcon level={/g)?.length, 'thẻ KPI, ô bản đồ nhiệt, chú giải ma trận').toBe(3);
+    const share = read('dashboard/LevelShareCard.tsx');
+    expect(share).toContain('<LevelIcon level={x.level}');
+    expect(share).toContain('LEVEL_CLASS[x.level]');
+    expect(share).toContain('LEVEL_ARC[a.level]');
+    expect(dash).toContain('<LevelShareCard ');
+    expect(dash).toContain('LEVEL_CLASS[level]'); // ô biểu tượng thẻ KPI
     expect(dash).toContain('LEVEL_CLASS[c.level]'); // ô bản đồ nhiệt
     expect(dash).toContain('LEVEL_CLASS[l]'); // chú giải
     expect(dash).not.toMatch(/opacity-80/);
@@ -359,9 +368,7 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(new Set(LEVELS.map((l) => LEVEL_ICON[l].join('|'))).size, 'năm hình khác nhau').toBe(5);
     expect(LEVEL_SURFACE.CRITICAL).toContain('bg-level-critical'); // đỏ thương hiệu đặc
     expect(LEVEL_SURFACE.WARNING).toContain('text-level-warning-fg'); // vàng, chữ #1E2A3F
-    expect(LEVEL_SURFACE.BALANCED).toContain('bg-level-balanced'); // xanh đặc
-    expect(LEVEL_SURFACE.OVERSTOCK).toContain('border-level-overstock-border'); // viền xanh
-    expect(LEVEL_SURFACE.NO_DEMAND).toContain('bg-level-none'); // xám
+    for (const l of ['BALANCED', 'OVERSTOCK', 'NO_DEMAND'] as const) expect(LEVEL_SURFACE[l], l).toContain('bg-level-neutral'); // trung tính xám (02/12/2026)
   });
 
   it('AC-ALL-06.17: chip cờ vấn đề dùng vai warning, cờ chỉ để biết dùng vai info; chip "nháp" của lưới kế hoạch dùng vai nhấn highlight kèm highlight-fg', () => {
@@ -374,8 +381,9 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
   it('AC-ALL-07.15: tab, chip, ô bản đồ nhiệt, hộp chọn dòng đạt vùng chạm ≥ 40px ở màn dưới 768px; bảng cuộn ngang trong khung', () => {
     expect(read('ui/Tabs.tsx')).toMatch(/role="tab"[^]*max-md:min-h-10/); // tab của Đề nghị mua dùng ui/Tabs từ M4b
     const dash = read('dashboard/DashboardPage.tsx');
-    expect(dash.match(/max-md:min-h-10/g)?.length, 'liên kết tồn bị khóa + chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt').toBe(4);
-    for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelBand.tsx', 'dashboard/DeliveryScheduleCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
+    // 2A (02/12/2026): Tồn bị khóa lại là thẻ KPI (cả thẻ là vùng chạm), nên còn chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt.
+    expect(dash.match(/max-md:min-h-10/g)?.length, 'chip cờ + tóm tắt lần nạp + ô bản đồ nhiệt').toBe(3);
+    for (const f of ['dashboard/UrgentPairsCard.tsx', 'dashboard/LevelShareCard.tsx', 'dashboard/DeliveryScheduleCard.tsx']) expect(read(f), f).toContain('max-md:min-h-10');
     for (const f of ['purchase-requests/RequestListTab.tsx', 'purchase-requests/SuggestionsTab.tsx']) expect(read(f), f).toContain('max-md:size-10');
     expect(read('transfers/TransferListPage.tsx')).toContain('max-md:min-h-10');
     expect(read('ui/DataTable.tsx') + read('ui/StickyTableFrame.tsx')).toContain('overflow-x-auto');

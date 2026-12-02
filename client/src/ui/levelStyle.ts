@@ -1,19 +1,27 @@
-// Dữ liệu thuần của badge mức cảnh báo (AC-ALL-06.10): lớp màu theo vai `level-*` (chỉ ba màu thương hiệu + xám) và hình biểu tượng riêng từng mức.
-// Mức được phân biệt bằng NHÃN CHỮ + HÌNH DẠNG biểu tượng, không chỉ bằng màu. Đổi quy ước màu: sửa các dòng `--level-*` ở brand.css.
-// Tách khỏi LevelBadge.tsx để test tĩnh (server/tests/unit/uiComponents.test.ts) nạp được mà không cần React.
+// Dữ liệu thuần của màu mức cảnh báo (AC-ALL-06.10, AC-POS-01.63): ĐÂY LÀ NƠI DUY NHẤT gán lớp màu cho mức; mọi màn (dải thẻ đếm, nhãn mức, nền dòng,
+// Bảng điều khiển, Ma trận) đọc các bảng dưới đây. Tối đa 3 màu trên toàn app (chủ dự án yêu cầu 02/12/2026): xanh thương hiệu (primary: nút, liên kết,
+// mục đang chọn), ĐỎ = Nguy cấp, VÀNG HỔ PHÁCH = Cảnh báo. Ba mức không cảnh báo (Cân đối, Tồn dư, Không nhu cầu) là ô TRUNG TÍNH xám (`level-neutral*`),
+// phân biệt bằng NHÃN CHỮ + HÌNH biểu tượng riêng (LEVEL_ICON), không bằng màu. Giá trị màu ở brand.css (`--level-*`, `mc-*`, `mt-*`, `mr-*`).
+// Tách khỏi LevelBadge.tsx để test tĩnh (server/tests/unit/uiComponents.test.ts, levelColorsFe.test.ts) nạp được mà không cần React.
 export const LEVELS = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'] as const;
 export type Level = (typeof LEVELS)[number];
 
-/** Nền + chữ (+ viền) của từng mức. OVERSTOCK kiểu viền: nền thường, viền và chữ xanh. */
+/** Các mức có màu riêng: chỉ Nguy cấp và Cảnh báo (tối đa 3 màu, 02/12/2026). */
+export const COLORED_LEVELS: readonly Level[] = ['CRITICAL', 'WARNING'];
+
+/** Ba mức không cảnh báo: nền xám nhạt, chữ màu thường, viền mảnh (cùng một lớp cho cả ba; phân biệt bằng nhãn + biểu tượng). */
+export const LEVEL_NEUTRAL = 'border-level-neutral-line bg-level-neutral text-level-neutral-fg';
+
+/** Nền đặc + chữ (+ viền) của từng mức cho khối lớn (ô biểu tượng thẻ KPI, ô bản đồ nhiệt, chú giải): đỏ, vàng thương hiệu; còn lại trung tính. */
 export const LEVEL_STYLE: Record<Level, string> = {
   CRITICAL: 'border-transparent bg-level-critical text-level-critical-fg',
   WARNING: 'border-transparent bg-level-warning text-level-warning-fg',
-  BALANCED: 'border-transparent bg-level-balanced text-level-balanced-fg',
-  OVERSTOCK: 'border-level-overstock-border bg-level-overstock text-level-overstock-fg',
-  NO_DEMAND: 'border-line-strong bg-level-none text-level-none-fg', // viền rõ: nền xám nhạt gần trùng nền trang nên cần viền để thấy ranh giới
+  BALANCED: LEVEL_NEUTRAL,
+  OVERSTOCK: LEVEL_NEUTRAL,
+  NO_DEMAND: LEVEL_NEUTRAL,
 };
 
-/** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô tổng quan, ô bản đồ nhiệt, chú giải) để cùng kích thước giữa các mức. */
+/** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô thẻ KPI, ô bản đồ nhiệt, chú giải) để cùng kích thước giữa các mức. */
 export const LEVEL_SURFACE: Record<Level, string> = Object.fromEntries(LEVELS.map((l) => [l, `border ${LEVEL_STYLE[l]}`])) as Record<Level, string>;
 
 /** Tên biểu tượng `lucide-react` của từng mức (AC-ALL-06.30; bảng tên → hình ở ui/LevelBadge.tsx): tròn !, tam giác !, tròn dấu tích, tròn mũi tên lên, tròn gạch ngang. Năm hình khác nhau để không chỉ phân biệt bằng màu. */
@@ -40,30 +48,41 @@ export function parseLevels(value: string | null | undefined): Level[] {
 }
 
 /**
- * Nhãn mức theo FE (AC-POS-01.62): nền nhạt, chữ đậm màu, viền mảnh. Nguy cấp rose, Cảnh báo hổ phách, ba mức còn lại xám (Không nhu cầu đậm hơn một chút).
- * Màu ở token `mc-*` của brand.css (sáng và tối); mức vẫn được phân biệt bằng nhãn chữ + biểu tượng, không chỉ bằng màu. Bỏ kiểu nền đặc chữ trắng của LEVEL_STYLE
- * ở nhãn; LEVEL_STYLE, LEVEL_SURFACE vẫn dùng cho ô tổng quan, bản đồ nhiệt của Bảng điều khiển.
+ * Nhãn mức (AC-POS-01.62, sửa 02/12/2026): nền nhạt, chữ đậm màu, viền mảnh. Nguy cấp đỏ (rose), Cảnh báo hổ phách (token `mc-*`); ba mức còn lại trung tính.
+ * Mức vẫn được phân biệt bằng nhãn chữ + biểu tượng, không chỉ bằng màu.
  */
 export const LEVEL_BADGE: Record<Level, string> = {
   CRITICAL: 'border-mc-critical-line bg-mc-critical-bg text-mc-critical-fg',
   WARNING: 'border-mc-warning-line bg-mc-warning-bg text-mc-warning-fg',
-  BALANCED: 'border-mc-neutral-line bg-mc-neutral-bg text-mc-neutral-fg',
-  OVERSTOCK: 'border-mc-neutral-line bg-mc-neutral-bg text-mc-neutral-fg',
-  NO_DEMAND: 'border-mc-neutral-line bg-mc-none-bg text-mc-neutral-fg',
+  BALANCED: LEVEL_NEUTRAL,
+  OVERSTOCK: LEVEL_NEUTRAL,
+  NO_DEMAND: LEVEL_NEUTRAL,
 };
 
-/** Chip trên thẻ đếm theo mức (TILE_CHIP của FE): rose, hổ phách, lục, lam, xám. Token `mt-*`. */
+/** Chip trên thẻ đếm theo mức (AC-POS-01.63, sửa 02/12/2026): Nguy cấp đỏ, Cảnh báo hổ phách (token `mt-*`), ba mức còn lại trung tính. Luôn viền 1px để cùng cỡ. */
 export const LEVEL_TILE: Record<Level, string> = {
-  CRITICAL: 'bg-mt-critical-bg text-mt-critical-fg',
-  WARNING: 'bg-mt-warning-bg text-mt-warning-fg',
-  BALANCED: 'bg-mt-balanced-bg text-mt-balanced-fg',
-  OVERSTOCK: 'bg-mt-overstock-bg text-mt-overstock-fg',
-  NO_DEMAND: 'bg-mt-none-bg text-mt-none-fg',
+  CRITICAL: 'border border-transparent bg-mt-critical-bg text-mt-critical-fg',
+  WARNING: 'border border-transparent bg-mt-warning-bg text-mt-warning-fg',
+  BALANCED: `border ${LEVEL_NEUTRAL}`,
+  OVERSTOCK: `border ${LEVEL_NEUTRAL}`,
+  NO_DEMAND: `border ${LEVEL_NEUTRAL}`,
 };
 
 /**
- * Nền dòng bảng Vị thế (ROW_TONE của FE; AC-POS-01.64): chỉ Nguy cấp, Cảnh báo. Nền đặt lên MỌI ô (`[&>td]`, kể cả ô cố định, nên màu phải đục), rê chuột đậm hơn,
- * Không vạch mép trái (chủ dự án duyệt 01/12/2026, sửa AC-POS-01.40): mức đọc bằng nền dòng, nhãn chữ và biểu tượng. Mức khác: không lớp thêm.
+ * Nét cung của vòng "Cơ cấu mức cặp" (Bảng điều khiển, AC-VIE-01.11): đỏ, vàng thương hiệu; ba mức trung tính là ba sắc xám đậm / vừa / nhạt
+ * (token `level-mark-*`) để các cung kề nhau phân biệt được. Chú giải bên cạnh luôn có biểu tượng + chữ + số nên không chỉ dựa vào sắc xám.
+ */
+export const LEVEL_ARC: Record<Level, string> = {
+  CRITICAL: 'stroke-level-mark-critical',
+  WARNING: 'stroke-level-mark-warning',
+  BALANCED: 'stroke-level-mark-balanced',
+  OVERSTOCK: 'stroke-level-mark-overstock',
+  NO_DEMAND: 'stroke-level-mark-none',
+};
+
+/**
+ * Nền dòng bảng Vị thế và bảng "Cặp cần xử lý ngay" (AC-POS-01.64): chỉ Nguy cấp, Cảnh báo. Nền đặt lên MỌI ô (`[&>td]`, kể cả ô cố định, nên màu phải đục),
+ * rê chuột đậm hơn. Không vạch mép trái (chủ dự án duyệt 01/12/2026, sửa AC-POS-01.40). Ba mức trung tính: không tô nền dòng.
  */
 export const LEVEL_ROW: Partial<Record<Level, string>> = {
   CRITICAL: '[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover',

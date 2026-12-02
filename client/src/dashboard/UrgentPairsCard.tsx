@@ -1,6 +1,6 @@
 // Thẻ "Cặp cần xử lý ngay" của Bảng điều khiển (AC-VIE-01.10; UI-2 bảng gọn, chủ dự án duyệt 30/11/2026): các cặp Nguy cấp và Cảnh báo, DOI tăng dần.
 // Danh sách (lọc mức, xếp, cắt N dòng) do server tính ở domain/urgentPairs.ts; thẻ chỉ vẽ lại, không lọc, không xếp, không tính (G3).
-// Bảng gọn: mỗi cặp một hàng (chip mức | nhà máy | mã + tên NL, cờ dưới tên | DOI); hàng Nguy cấp, Cảnh báo tô nền và vạch trái như bảng Vị thế (LEVEL_ROW).
+// Bảng gọn: mỗi cặp một hàng (chip mức | nhà máy | mã + tên NL, cờ dưới tên | DOI); hàng Nguy cấp, Cảnh báo tô nền như bảng Vị thế (LEVEL_ROW; ba mức trung tính không tô).
 // Cả hàng bấm được: liên kết ở ô nguyên liệu phủ toàn hàng (`after:absolute after:inset-0`, hàng `relative`) → Vị thế mở chi tiết cặp (`?open=`).
 // Cột "Ngày hết hàng" của bản nháp chưa làm: API `urgentPairs` không trả ngày hết hàng, giao diện không tự cộng ngày chốt + DOI (G3), xem mô tả PR UI-2.
 import { Link } from 'react-router-dom';

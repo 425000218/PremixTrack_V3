@@ -47,18 +47,23 @@
   --utility-bar: var(--primary); /* thanh tiện ích xanh trên cùng (chữ nhỏ, canh phải); chữ trắng 7,80:1 */
   --utility-bar-fg: var(--primary-fg);
 
-  /* Badge mức cảnh báo: chỉ ba màu thương hiệu + xám (plan mục 3, 9.12). `-fg` là chữ/biểu tượng trên nền đó. */
+  /* Màu mức cảnh báo: tối đa 3 màu trên toàn app (chủ dự án yêu cầu 02/12/2026, AC-POS-01.63): Nguy cấp đỏ thương hiệu, Cảnh báo vàng thương hiệu;
+     Cân đối, Tồn dư, Không nhu cầu dùng CHUNG ô trung tính (nền xám nhạt, chữ thường, viền mảnh), phân biệt bằng nhãn + biểu tượng.
+     `-fg` là chữ/biểu tượng trên nền đó. Lớp nào dùng token nào: client/src/ui/levelStyle.ts (nơi duy nhất). */
   --level-critical: var(--accent);
   --level-critical-fg: var(--accent-fg);
   --level-warning: var(--highlight);
   --level-warning-fg: var(--highlight-fg);
-  --level-balanced: var(--primary);
-  --level-balanced-fg: var(--primary-fg);
-  --level-overstock: var(--surface); /* kiểu viền: nền thường, viền và chữ màu primary */
-  --level-overstock-fg: var(--primary);
-  --level-overstock-border: var(--primary);
-  --level-none: var(--surface-muted);
-  --level-none-fg: var(--fg-muted);
+  --level-neutral: var(--surface-muted);
+  --level-neutral-fg: var(--fg);
+  --level-neutral-line: var(--line);
+  /* Nét cung vòng "Cơ cấu mức cặp" (Bảng điều khiển): đỏ, vàng; ba mức trung tính là ba sắc xám đậm / vừa / nhạt, mỗi sắc ≥ 3:1 với nền thẻ.
+     Vàng thương hiệu trên nền trắng < 3:1 (như vòng trước UI-2): chú giải cạnh vòng luôn có biểu tượng + chữ + số. */
+  --level-mark-critical: var(--accent);
+  --level-mark-warning: var(--highlight);
+  --level-mark-balanced: color-mix(in srgb, var(--ink) 90%, var(--paper));
+  --level-mark-overstock: color-mix(in srgb, var(--ink) 72%, var(--paper));
+  --level-mark-none: color-mix(in srgb, var(--ink) 55%, var(--paper));
 
   /* Chuỗi biểu đồ của trang Báo cáo (Q-126, Gói M15; AC-RPT-00.8): 9 màu dựng từ ba màu thương hiệu, các sắc độ của chúng và xám,
      mỗi màu ≥ 3:1 với nền surface (brandTokens.test.ts đo). Thứ tự xen kẽ xanh, đỏ, vàng để hai chuỗi liền nhau khác sắc;
@@ -96,6 +101,9 @@
   --overlay: color-mix(in srgb, var(--paper-dark) 70%, transparent);
   --utility-bar: color-mix(in srgb, var(--brand-blue-dark) 35%, var(--paper-dark)); /* xanh sẫm suy từ primary tối, không phải xanh nhạt */
   --utility-bar-fg: var(--ink-dark);
+  --level-mark-balanced: color-mix(in srgb, var(--ink-dark) 90%, var(--paper-dark));
+  --level-mark-overstock: color-mix(in srgb, var(--ink-dark) 68%, var(--paper-dark));
+  --level-mark-none: color-mix(in srgb, var(--ink-dark) 45%, var(--paper-dark));
 
   --chart-1: var(--brand-blue-dark);
   --chart-2: var(--brand-red-dark);
@@ -130,33 +138,22 @@
   --info-soft: #f0f9ff;
   --info-soft-fg: #075985;
   /* Màu mức cảnh báo theo FE (PositionMatrixPage: LEVEL_BADGE, TILE_CHIP, ROW_TONE; chủ dự án yêu cầu 22/11/2026, AC-POS-01.62 → .65).
-     mc-* = nhãn mức (nền nhạt, chữ đậm màu, viền mảnh); mt-* = chip trên thẻ đếm mức; mr-* = nền dòng bảng Vị thế, rê chuột và vạch mép trái. */
+     mc-* = nhãn mức (nền nhạt, chữ đậm màu, viền mảnh); mt-* = chip trên thẻ đếm mức; mr-* = nền dòng bảng Vị thế và khi rê chuột.
+     Sửa 02/12/2026 (tối đa 3 màu): chỉ còn token của Nguy cấp và Cảnh báo; ba mức còn lại dùng --level-neutral* ở tầng vai trò. */
   --mc-critical-bg: #fff1f2;
   --mc-critical-fg: #be123c;
   --mc-critical-line: #fecdd3;
   --mc-warning-bg: color-mix(in srgb, #fbbf24 10%, var(--paper));
   --mc-warning-fg: #b45309;
   --mc-warning-line: color-mix(in srgb, #fbbf24 30%, var(--paper));
-  --mc-neutral-bg: color-mix(in srgb, #64748b 15%, var(--paper));
-  --mc-none-bg: color-mix(in srgb, #64748b 20%, var(--paper));
-  --mc-neutral-fg: #475569;
-  --mc-neutral-line: color-mix(in srgb, #64748b 30%, var(--paper));
   --mt-critical-bg: #fff1f2;
   --mt-critical-fg: #be123c;
   --mt-warning-bg: #fffbeb;
   --mt-warning-fg: #b45309;
-  --mt-balanced-bg: #ecfdf5;
-  --mt-balanced-fg: #047857;
-  --mt-overstock-bg: #eff6ff;
-  --mt-overstock-fg: #1d4ed8;
-  --mt-none-bg: #f1f5f9;
-  --mt-none-fg: #475569;
   --mr-critical-bg: #fef2f2;
   --mr-critical-hover: #fee6e6;
-  --mr-critical-stripe: #dc2626;
   --mr-warning-bg: #fffbeb;
   --mr-warning-hover: #fef3c7;
-  --mr-warning-stripe: #f59e0b;
 }
 
 :root.dark {
@@ -183,26 +180,14 @@
   --mc-warning-bg: color-mix(in srgb, #fbbf24 10%, var(--paper-dark));
   --mc-warning-fg: #fcd34d;
   --mc-warning-line: color-mix(in srgb, #fbbf24 30%, var(--paper-dark));
-  --mc-neutral-bg: color-mix(in srgb, #64748b 15%, var(--paper-dark));
-  --mc-none-bg: color-mix(in srgb, #64748b 20%, var(--paper-dark));
-  --mc-neutral-fg: #cbd5e1;
-  --mc-neutral-line: color-mix(in srgb, #64748b 30%, var(--paper-dark));
   --mt-critical-bg: color-mix(in srgb, #f43f5e 15%, var(--paper-dark));
   --mt-critical-fg: #fda4af;
   --mt-warning-bg: color-mix(in srgb, #f59e0b 15%, var(--paper-dark));
   --mt-warning-fg: #fcd34d;
-  --mt-balanced-bg: color-mix(in srgb, #10b981 15%, var(--paper-dark));
-  --mt-balanced-fg: #6ee7b7;
-  --mt-overstock-bg: color-mix(in srgb, #3b82f6 15%, var(--paper-dark));
-  --mt-overstock-fg: #93c5fd;
-  --mt-none-bg: color-mix(in srgb, #64748b 20%, var(--paper-dark));
-  --mt-none-fg: #cbd5e1;
   --mr-critical-bg: color-mix(in srgb, #ef4444 16%, var(--paper-dark));
   --mr-critical-hover: color-mix(in srgb, #ef4444 26%, var(--paper-dark));
-  --mr-critical-stripe: #ef4444;
   --mr-warning-bg: color-mix(in srgb, #f59e0b 9%, var(--paper-dark));
   --mr-warning-hover: color-mix(in srgb, #f59e0b 18%, var(--paper-dark));
-  --mr-warning-stripe: #f59e0b;
 }
 
 /* === CẦU NỐI TAILWIND === */
@@ -232,13 +217,14 @@
   --color-level-critical-fg: var(--level-critical-fg);
   --color-level-warning: var(--level-warning);
   --color-level-warning-fg: var(--level-warning-fg);
-  --color-level-balanced: var(--level-balanced);
-  --color-level-balanced-fg: var(--level-balanced-fg);
-  --color-level-overstock: var(--level-overstock);
-  --color-level-overstock-fg: var(--level-overstock-fg);
-  --color-level-overstock-border: var(--level-overstock-border);
-  --color-level-none: var(--level-none);
-  --color-level-none-fg: var(--level-none-fg);
+  --color-level-neutral: var(--level-neutral);
+  --color-level-neutral-fg: var(--level-neutral-fg);
+  --color-level-neutral-line: var(--level-neutral-line);
+  --color-level-mark-critical: var(--level-mark-critical);
+  --color-level-mark-warning: var(--level-mark-warning);
+  --color-level-mark-balanced: var(--level-mark-balanced);
+  --color-level-mark-overstock: var(--level-mark-overstock);
+  --color-level-mark-none: var(--level-mark-none);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -273,26 +259,14 @@
   --color-mc-warning-bg: var(--mc-warning-bg);
   --color-mc-warning-fg: var(--mc-warning-fg);
   --color-mc-warning-line: var(--mc-warning-line);
-  --color-mc-neutral-bg: var(--mc-neutral-bg);
-  --color-mc-none-bg: var(--mc-none-bg);
-  --color-mc-neutral-fg: var(--mc-neutral-fg);
-  --color-mc-neutral-line: var(--mc-neutral-line);
   --color-mt-critical-bg: var(--mt-critical-bg);
   --color-mt-critical-fg: var(--mt-critical-fg);
   --color-mt-warning-bg: var(--mt-warning-bg);
   --color-mt-warning-fg: var(--mt-warning-fg);
-  --color-mt-balanced-bg: var(--mt-balanced-bg);
-  --color-mt-balanced-fg: var(--mt-balanced-fg);
-  --color-mt-overstock-bg: var(--mt-overstock-bg);
-  --color-mt-overstock-fg: var(--mt-overstock-fg);
-  --color-mt-none-bg: var(--mt-none-bg);
-  --color-mt-none-fg: var(--mt-none-fg);
   --color-mr-critical-bg: var(--mr-critical-bg);
   --color-mr-critical-hover: var(--mr-critical-hover);
-  --color-mr-critical-stripe: var(--mr-critical-stripe);
   --color-mr-warning-bg: var(--mr-warning-bg);
   --color-mr-warning-hover: var(--mr-warning-hover);
-  --color-mr-warning-stripe: var(--mr-warning-stripe);
 }
 
 /* BO GÓC, BÓNG, CHUYỂN ĐỘNG (sửa 18/11/2026, chủ dự án duyệt áp giao diện bản mẫu; thay "phẳng, bo 4px, không bóng" của Q-060).

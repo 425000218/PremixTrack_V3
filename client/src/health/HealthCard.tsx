@@ -27,7 +27,7 @@ const BADGE: Record<string, string> = {
   UP: 'bg-success-soft text-success-soft-fg',
   DEGRADED: 'bg-warning-soft text-warning-soft-fg',
   DOWN: 'bg-danger-soft text-danger-soft-fg',
-  NOT_RUN: 'bg-level-none text-level-none-fg',
+  NOT_RUN: 'bg-surface-muted text-fg-muted',
 };
 
 export function Badge({ value }: { value: string }) {
