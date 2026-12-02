@@ -239,10 +239,15 @@ describe('AC-SUP-06.4: trang không còn chế độ chỉ xem do lọc và khô
 
   it('còn đủ chặn xung đột 409 (lastUpdatedAt gửi lại) và dải thông tin kèm nút Bỏ lọc, cả VI lẫn EN', () => {
     expect(page).toContain('lastUpdatedAt: week.lastUpdatedAt');
-    expect(page).toContain('dp.hiddenBanner(');
-    expect(page).toContain('dp.filter.clear');
+    // AC-DEL-03.24 (02/12/2026): khối xanh dương cũ `hiddenBanner` thành chip "n/m dòng · k ẩn do lọc" + Bỏ lọc ở PlanStatusStrip; câu "Lưu cả dòng ẩn" nằm sau nút ⓘ.
+    const strip = fs.readFileSync(path.join(clientDir, 'PlanStatusStrip.tsx'), 'utf8');
+    expect(page).toContain('<PlanStatusStrip');
+    expect(page).not.toContain('hiddenBanner');
+    expect(strip).toContain('dp.hiddenChip(');
+    expect(strip).toContain('dp.filter.clear');
+    expect(strip).toContain('dp.hiddenHelp');
     expect(messages).toContain('Lưu sẽ lưu cả dòng ẩn');
-    expect(messages).toContain('Save will also save the hidden rows');
+    expect(messages).toContain('Save will also save the rows hidden by the filter');
     expect(messages).toContain('Nút "Đề xuất" tác động cả nháp');
     expect(messages).toContain('acts on the whole draft');
   });

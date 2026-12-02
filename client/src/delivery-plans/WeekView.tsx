@@ -4,6 +4,7 @@
 // Không cuộn ngang (AC-DEL-03.12): số cột tự co theo bề rộng của VÙNG này (container query), từ 1 cột dọc (điện thoại) tới 7 cột.
 // 30/11/2026 (AC-DEL-03.17, chủ dự án yêu cầu): ngày đã qua tô nhạt bằng --danger-soft, thẻ không còn chip "Trễ", thẻ gọn ba dòng
 // (mã NL + tấn; tên NL; chip nhà máy + PO hoặc "PO bổ sung sau"); chỉ trạng thái cần để ý (Nháp, Đủ, Một phần) có nhãn nhỏ.
+import { AlertTriangle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { StatusChip, type ChipTone } from '../ui/StatusChip';
@@ -29,6 +30,8 @@ export interface WeekViewProps {
   flashCells: ReadonlySet<string>;
   /** Đang lọc đúng một NCC → ẩn tiêu đề nhóm NCC (trùng bộ lọc). */
   hideSupplier: boolean;
+  /** Dòng có cặp thiếu nguồn sau "Đề xuất" (AC-DEL-03.24): khóa dòng → nhãn chữ; thẻ chuyến của dòng đó có ⚠. */
+  shortageByLine?: ReadonlyMap<string, string>;
   onOpen: (trip: Trip) => void;
   onMove: (lineKey: string, from: number, to: number) => void;
 }
@@ -42,7 +45,7 @@ function columnTone(over: boolean, today: boolean, past: boolean, sunday: boolea
   return 'border-line bg-surface-raised';
 }
 
-export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSupplier, onOpen, onMove }: WeekViewProps) {
+export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSupplier, shortageByLine, onOpen, onMove }: WeekViewProps) {
   const { t, fmt } = useI18n();
   const c = t.deliveryPlans.calendar;
   const weekdays = t.deliveryPlans.weekdaysLong;
@@ -113,7 +116,7 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
                         </div>
                       )}
                       {g.trips.map((trip) => (
-                        <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
+                        <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} warn={shortageByLine?.get(trip.lineKey)} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
                       ))}
                     </div>
                   ))}
@@ -146,7 +149,7 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
   );
 }
 
-function TripCard({ trip, saved, canEdit, onOpen, onDragStart, onDragEnd }: { trip: Trip; saved: boolean; canEdit: boolean; onOpen: (t: Trip) => void; onDragStart: () => void; onDragEnd: () => void }) {
+function TripCard({ trip, warn, saved, canEdit, onOpen, onDragStart, onDragEnd }: { trip: Trip; warn?: string; saved: boolean; canEdit: boolean; onOpen: (t: Trip) => void; onDragStart: () => void; onDragEnd: () => void }) {
   const { t, fmt } = useI18n();
   const c = t.deliveryPlans.calendar;
   const tons = fmt.dec(trip.tons, 3);
@@ -161,7 +164,7 @@ function TripCard({ trip, saved, canEdit, onOpen, onDragStart, onDragEnd }: { tr
       draggable={canEdit}
       data-card={`${trip.lineKey}|${trip.day}`}
       aria-label={c.cardAria(`${trip.materialCode} ${trip.materialName}`, trip.factoryCode, poText, tons, status)}
-      title={`${trip.materialCode} · ${trip.materialName}\n${trip.factoryCode} · ${poText}\n${status}`}
+      title={`${trip.materialCode} · ${trip.materialName}\n${trip.factoryCode} · ${poText}\n${status}${warn ? `\n${warn}` : ''}`}
       className={`block w-full min-w-0 rounded border bg-surface px-2 py-1 text-left text-fg hover:border-primary hover:bg-primary-tint max-md:min-h-10 ${
         trip.status === 'draft' ? 'border-dashed border-line-strong' : 'border-line'
       } ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''} ${saved ? 'row-flash' : ''} ${FOCUS_RING}`}
@@ -178,7 +181,15 @@ function TripCard({ trip, saved, canEdit, onOpen, onDragStart, onDragEnd }: { tr
       onClick={() => onOpen(trip)}
     >
       <span className="flex items-baseline justify-between gap-2">
-        <b className="min-w-0 truncate text-xs font-semibold">{trip.materialCode}</b>
+        <b className="min-w-0 truncate text-xs font-semibold">
+          {trip.materialCode}
+          {warn && (
+            <>
+              <AlertTriangle aria-hidden="true" focusable="false" strokeWidth={2} className="ml-1 inline size-3.5 align-[-2px] text-warning" />
+              <span className="sr-only"> ({warn})</span>
+            </>
+          )}
+        </b>
         <span className="shrink-0 text-sm font-semibold tabular-nums">{tons}</span>
       </span>
       {/* Nhãn trạng thái nằm ở dòng tên NL (tên có title), để dòng PO luôn đủ chỗ. */}
