@@ -260,8 +260,8 @@ describe('tầng vai trò (AC-ALL-06.2)', () => {
   const REQUIRED = [
     'primary', 'primary-fg', 'primary-hover', 'accent', 'accent-fg', 'highlight', 'highlight-fg', 'surface', 'surface-raised',
     'surface-muted', 'page', 'fg', 'fg-muted', 'line', 'line-strong', 'overlay', 'level-critical', 'level-critical-fg', 'level-warning',
-    'level-warning-fg', 'level-balanced', 'level-balanced-fg', 'level-overstock', 'level-overstock-fg', 'level-overstock-border',
-    'level-none', 'level-none-fg',
+    'level-warning-fg', 'level-neutral', 'level-neutral-fg', 'level-neutral-line', // sửa 02/12/2026: tối đa 3 màu, ba mức không cảnh báo chung ô trung tính
+    'level-mark-critical', 'level-mark-warning', 'level-mark-balanced', 'level-mark-overstock', 'level-mark-none',
   ];
   const VAR_ONLY = /^var\(--[\w-]+\)$/;
   const MIX_OF_VARS = /^color-mix\(in srgb,\s*var\(--[\w-]+\)\s+[\d.]+%\s*,\s*(?:var\(--[\w-]+\)|transparent)\s*\)$/;
@@ -437,10 +437,12 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     ['line-strong', 'surface-raised', 3, 'viền trên thẻ nổi'],
     ['level-critical-fg', 'level-critical', 4.5, 'badge CRITICAL'],
     ['level-warning-fg', 'level-warning', 4.5, 'badge WARNING'],
-    ['level-balanced-fg', 'level-balanced', 4.5, 'badge BALANCED'],
-    ['level-overstock-fg', 'level-overstock', 4.5, 'badge OVERSTOCK (viền)'],
-    ['level-overstock-border', 'level-overstock', 3, 'viền badge OVERSTOCK'],
-    ['level-none-fg', 'level-none', 4.5, 'badge NO_DEMAND'],
+    ['level-neutral-fg', 'level-neutral', 4.5, 'ô trung tính Cân đối / Tồn dư / Không nhu cầu (02/12/2026)'],
+    // Cung vòng "Cơ cấu mức cặp" (thành phần đồ họa ≥ 3:1 với nền thẻ): đỏ và ba sắc xám; vàng thương hiệu < 3:1 trên nền trắng, có chú giải chữ + số (AC-VIE-01.11).
+    ...(['critical', 'balanced', 'overstock', 'none'] as const).flatMap((n): Pair[] => [
+      [`level-mark-${n}`, 'surface', 3, `cung vòng mức ${n}`],
+      [`level-mark-${n}`, 'surface-raised', 3, `cung vòng mức ${n} trên thẻ nổi`],
+    ]),
     ...(['danger', 'warning', 'success', 'info'] as const).flatMap((n): Pair[] => [
       [`${n}-fg`, n, 4.5, `nút/nhãn ${n}`],
       [`${n}-soft-fg`, `${n}-soft`, 4.5, `thông báo ${n}`],
@@ -476,11 +478,28 @@ describe('tương phản WCAG (AC-ALL-06.7, AC-ALL-06.8, AC-ALL-06.10)', () => {
     expect(themes.light.get('--highlight-fg')).toBe('var(--ink)');
   });
 
-  it('AC-ALL-06.10: năm vai level-* trỏ về ba màu thương hiệu hoặc xám trung tính, không về màu ngữ nghĩa', () => {
-    const roles = readRoots(section('TẦNG VAI TRÒ')).light;
-    const level = [...roles].filter(([k]) => k.startsWith('--level-'));
-    expect(level.length).toBe(11); // 5 mức: nền + chữ (10) và viền của OVERSTOCK (1)
-    for (const [k, v] of level) expect(v, k).toMatch(/^var\(--(accent|accent-fg|highlight|highlight-fg|primary|primary-fg|surface|surface-muted|fg-muted)\)$/);
+  it('AC-ALL-06.10 (sửa 02/12/2026, tối đa 3 màu): vai level-* chỉ có đỏ (accent) cho Nguy cấp, vàng (highlight) cho Cảnh báo; ba mức còn lại trung tính xám', () => {
+    const roles = readRoots(section('TẦNG VAI TRÒ'));
+    const keys = [...roles.light.keys()].filter((k) => k.startsWith('--level-')).sort();
+    // Nguy cấp, Cảnh báo: nền + chữ (4); trung tính: nền, chữ, viền (3); cung vòng cơ cấu: 5 mức (5). Không còn token riêng cho Cân đối / Tồn dư / Không nhu cầu.
+    const want = ['critical', 'critical-fg', 'warning', 'warning-fg', 'neutral', 'neutral-fg', 'neutral-line', 'mark-critical', 'mark-warning', 'mark-balanced', 'mark-overstock', 'mark-none'];
+    expect(keys).toEqual(want.map((x) => `--level-${x}`).sort());
+    const get = (k: string) => roles.light.get(`--level-${k}`);
+    expect([get('critical'), get('critical-fg'), get('mark-critical')]).toEqual(['var(--accent)', 'var(--accent-fg)', 'var(--accent)']);
+    expect([get('warning'), get('warning-fg'), get('mark-warning')]).toEqual(['var(--highlight)', 'var(--highlight-fg)', 'var(--highlight)']);
+    expect([get('neutral'), get('neutral-fg'), get('neutral-line')]).toEqual(['var(--surface-muted)', 'var(--fg)', 'var(--line)']);
+    // Ba sắc xám của cung: chỉ pha ink với paper (không sắc màu nào khác), đậm → vừa → nhạt; chủ đề tối pha ink-dark với paper-dark.
+    for (const [map, ink, paper] of [[roles.light, 'ink', 'paper'], [roles.dark, 'ink-dark', 'paper-dark']] as const) {
+      const pct = ['balanced', 'overstock', 'none'].map((k) => {
+        const v = map.get(`--level-mark-${k}`) ?? '';
+        const m = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(v);
+        expect(m, `${ink} ${k}: ${v}`).not.toBeNull();
+        expect([m![1], m![3]], k).toEqual([ink, paper]);
+        return Number(m![2]);
+      });
+      expect(pct[0]).toBeGreaterThan(pct[1]);
+      expect(pct[1]).toBeGreaterThan(pct[2]);
+    }
   });
 
   it('AC-ALL-06.21: brand.css không còn ghi đè thang slate/sky của Tailwind (M4b đã bỏ lớp cũ), index.css không còn mẹo text-slate-400', () => {

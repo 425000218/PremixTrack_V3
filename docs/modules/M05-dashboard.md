@@ -59,3 +59,8 @@ Chỉ giao diện (`client/src/dashboard/`), không đổi API, SP, quyền. Ngu
 - Story, AC: US-VIE-01 sửa `AC-VIE-01.1`, `.7`, `.10`, `.11` (vòng bỏ, số giữ), `.12`; thêm `.13` (dải tỷ lệ mức `LevelBand.tsx`, thay 5 ô mức và vòng "Cơ cấu mức cặp"), `.14` (lịch trống nói chuyến gần nhất trong tuần, `nearestTripDay`), `.15` (dòng tín hiệu: khóa, cờ, lần nạp).
 - G3: % và số cặp lấy từ `levelShares` của server; cột "Ngày hết hàng" của bản nháp chưa làm vì `urgentPairs` không trả ngày hết hàng (thêm trường ở server là việc riêng).
 - Test: `unit/dashboardOneScreen.test.ts` (.10, .12, .13, .15), `unit/dashboardTabSchedule.test.ts` (.14, đáp án tính tay).
+
+## 2A: về bố cục trước UI-2 + màu mức 1A (chủ dự án duyệt 02/12/2026)
+- Bố cục tab "Tổng quan" về như trước UI-2 (#275): hàng 6 thẻ KPI (5 mức + Tồn bị khóa) → ba cột "Lịch NCC giao" | "Cặp cần xử lý ngay" | "Cơ cấu mức cặp" (vòng tròn, `LevelShareCard.tsx` khôi phục) → dải "Cờ dữ liệu" + "Lần nạp gần nhất". `LevelBand.tsx` và dòng tín hiệu bỏ. Dựng lại, không revert #275: giữ bảng gọn "Cặp cần xử lý ngay", lịch trống nói chuyến gần nhất (AC-VIE-01.14), khung xương, bộ lọc không vạch trái, cache (#289, #290).
+- Màu mức tối đa 3 màu (1A): chỉ Nguy cấp đỏ, Cảnh báo vàng; ba mức còn lại ô trung tính, phân biệt bằng `LevelIcon`. Cung vòng dùng `LEVEL_ARC` (`level-mark-*`, ba sắc xám).
+- AC sửa: `AC-VIE-01.10` (cột giữa), `.11` (khôi phục vòng), `.12`, `.13` (6 thẻ KPI), `.15` (dải cuối); màu: `AC-ALL-06.10`, `.17`, `AC-POS-01.62` → `.65`. API, SP không đổi.

@@ -4,8 +4,10 @@
 // (UF-09) với bộ lọc giữ nhà máy, Category, Nhóm. Thanh "dữ liệu cũ" (BR-48, UF-11a) nằm ở đầu trang.
 // Chữ qua t, số và ngày giờ qua fmt (US-ALL-04); thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4).
 // Hai tab (AC-VIE-01.6): "Tổng quan" (mặc định; có thẻ "Lịch NCC giao" khi có delivery-plan.view, AC-VIE-01.7 → .9) và "Ma trận"; bộ lọc dùng chung.
-// Giao diện thương hiệu (M4a, US-ALL-06): dải mức, ô bản đồ nhiệt và chú giải đều có biểu tượng riêng của mức (cùng bộ với LevelBadge) bên cạnh màu và số.
-// UI-2 (chủ dự án duyệt 30/11/2026): tab Tổng quan = dải tỷ lệ mức (LevelBand) → dòng tín hiệu (khóa, cờ, lần nạp) → "Cặp cần xử lý ngay" | "Lịch NCC giao".
+// Giao diện thương hiệu (M4a, US-ALL-06): thẻ KPI, ô bản đồ nhiệt và chú giải đều có biểu tượng riêng của mức (LevelIcon, cùng bộ với LevelBadge) bên cạnh màu
+// và số. Màu mức lấy từ ui/levelStyle.ts (tối đa 3 màu, 02/12/2026): chỉ Nguy cấp đỏ, Cảnh báo vàng; ba mức còn lại ô trung tính.
+// Bố cục tab Tổng quan (sửa 02/12/2026: chủ dự án chọn về bố cục trước UI-2, 2A; AC-VIE-01.10, .11, .13 → .15): hàng 6 thẻ KPI (5 mức + Tồn bị khóa)
+// → ba cột "Lịch NCC giao" | "Cặp cần xử lý ngay" | "Cơ cấu mức cặp" → dải "Cờ dữ liệu" + "Lần nạp gần nhất" ở cuối.
 import { useEffect, useMemo, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,7 +18,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { can } from '../auth/authApi';
 import { listFactoryOptions, listMaterialCategories, type Factory } from '../catalog/catalogApi';
 import { StaleDataBanner } from '../data-freshness/StaleDataBanner';
-import { LEVELS, listSnapshotDates, type PositionFlag } from '../position/positionApi';
+import { LEVELS, listSnapshotDates, type AlertLevel, type PositionFlag } from '../position/positionApi';
 import { flagChipClass, flagLabel, INFO_FLAGS, LEVEL_CLASS, levelLabel, MATERIAL_GROUPS, useDisplay } from '../position/positionUi';
 import { PageHeader } from '../layout/PageHeader';
 import { Button } from '../ui/Button';
@@ -24,10 +26,10 @@ import { Card } from '../ui/Card';
 import { Field, Select } from '../ui/Field';
 import { LevelIcon } from '../ui/LevelBadge';
 import { TabPanel, Tabs } from '../ui/Tabs';
-import { ALERT_ERROR, CARD, FOCUS_RING } from '../ui/styles';
+import { ALERT_ERROR, CARD, CARD_INTERACTIVE, FOCUS_RING } from '../ui/styles';
 import { DASHBOARD_TABS, parseDashboardTab, withDashboardTab } from './dashboardTab';
 import { DeliveryScheduleCard } from './DeliveryScheduleCard';
-import { LevelBand } from './LevelBand';
+import { LevelShareCard } from './LevelShareCard';
 import { UrgentPairsCard } from './UrgentPairsCard';
 import { getDashboardSummary, type DashboardSummary, type ImportType, type MatrixCell } from './dashboardApi';
 import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
@@ -40,6 +42,8 @@ interface Filters {
 }
 
 const NO_FILTERS: Filters = { snapshotDate: '', factoryId: '', category: '', materialGroup: '' };
+/** Thứ tự thẻ KPI theo đặc tả 5.5: nặng → nhẹ, "không nhu cầu" cuối (LEVELS của positionApi có thứ tự khác, dùng cho chú giải ma trận). */
+const LEVELS_ORDER: readonly AlertLevel[] = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'];
 /** Tên loại file nạp: tên riêng của file nguồn, giữ nguyên ở cả hai ngôn ngữ. */
 const IMPORT_LABEL: Record<ImportType, string> = {
   ONHAND: 'On Hand',
@@ -66,8 +70,38 @@ function positionQuery(filters: Filters, snapshotDate: string | null, extra: Rec
   return q.toString();
 }
 
-/** Một mục của dòng tín hiệu (UI-2): ngăn với mục trước bằng vạch mảnh; mục đầu không vạch. */
-const SIGNAL = 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-line sm:border-l sm:pl-4 sm:first:border-l-0 sm:first:pl-0';
+/** Thẻ KPI theo mức (AC-VIE-01.13, khôi phục 02/12/2026): thẻ trắng bấm được, ô biểu tượng theo màu mức (LEVEL_CLASS: đỏ, vàng hoặc trung tính) + nhãn + số lớn.
+ *  Mức = biểu tượng + chữ (+ màu cho hai mức cảnh báo), không chỉ màu (AC-ALL-06.10, .17). Số do server trả (G3). */
+function Tile({ level, label, value, hint }: { level: AlertLevel; label: string; value: string; hint: string }) {
+  return (
+    <div data-level={level} className={`h-full ${CARD} ${CARD_INTERACTIVE} px-4 py-2.5`}>
+      <div className="flex items-center gap-2 text-sm font-semibold text-fg-muted">
+        <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-control ${LEVEL_CLASS[level]}`}>
+          <LevelIcon level={level} className="size-4" />
+        </span>
+        <span className="min-w-0">{label}</span>
+      </div>
+      <div className="mt-2 text-2xl font-bold tabular-nums text-fg">{value}</div>
+      <div className="text-xs text-fg-muted">{hint}</div>
+    </div>
+  );
+}
+
+/** Thẻ "Tồn bị khóa": cùng khuôn với thẻ mức nhưng không phải mức, nên ô biểu tượng trung tính (không LevelIcon, không màu mức). */
+function BlockedTile({ label, value, hint, interactive = false }: { label: string; value: string; hint: string; interactive?: boolean }) {
+  return (
+    <div className={`h-full ${CARD} ${interactive ? CARD_INTERACTIVE : ''} px-4 py-2.5`}>
+      <div className="flex items-center gap-2 text-sm font-semibold text-fg-muted">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-line bg-surface-muted text-fg">
+          <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-4" />
+        </span>
+        <span className="min-w-0">{label}</span>
+      </div>
+      <div className="mt-2 text-2xl font-bold tabular-nums text-fg">{value}</div>
+      <div className="text-xs text-fg-muted">{hint}</div>
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -254,30 +288,43 @@ export function DashboardPage() {
             <TabPanel idPrefix="dashboard" id={tab}>
             {tab === 'overview' && (
             <div className="flex flex-col gap-3">
-            {/* Dải tỷ lệ mức (UI-2, AC-VIE-01.13): thay 5 ô mức và vòng "Cơ cấu mức cặp"; chú giải bấm → Vị thế lọc đúng mức. */}
-            <LevelBand shares={data.levelShares} total={data.summary.total} levelTo={(level) => `/position?${positionQuery(filters, snapshotDate, { level })}`} />
-
-            {/* Dòng tín hiệu (UI-2, AC-VIE-01.15): tồn bị khóa, cờ dữ liệu, lần nạp gần nhất trên một dòng, không còn thẻ riêng. */}
-            <div data-testid="dashboard-signals" aria-label={d.signals} role="group" className="flex flex-col gap-2 px-1 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
-              <div data-testid="dashboard-blocked" className={SIGNAL}>
-                <Lock aria-hidden="true" focusable="false" strokeWidth={2.2} className="size-4 shrink-0 text-fg-muted" />
-                {canViewBlocks ? (
+            {/* Hàng 6 thẻ KPI (AC-VIE-01.13): 5 mức (bấm → Vị thế lọc đúng mức) + Tồn bị khóa (số cặp, kg). Hẹp 2 cột, từ sm 3, từ lg 6. */}
+            <ul data-testid="dashboard-kpis" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label={d.byLevelLabel}>
+              {LEVELS_ORDER.map((level) => (
+                <li key={level}>
                   <Link
-                    to="/blocks"
-                    aria-label={d.blocked.aria(fmt.int(data.summary.blocked.pairs), kg(data.summary.blocked.kg))}
-                    className={`rounded-control hover:underline max-md:min-h-10 max-md:content-center ${FOCUS_RING}`}
+                    to={`/position?${positionQuery(filters, snapshotDate, { level })}`}
+                    className={`block h-full rounded-card ${FOCUS_RING}`}
+                    aria-label={d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}
                   >
-                    <span className="font-semibold">{d.blocked.title}:</span> <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs(data.summary.blocked.pairs)} ·{' '}
-                    <span className="tabular-nums">{kg(data.summary.blocked.kg)}</span> {d.blocked.kg}
+                    <Tile level={level} label={levelLabel(t, level)} value={fmt.int(data.summary.byLevel[level])} hint={d.pairsUnit(data.summary.byLevel[level])} />
+                  </Link>
+                </li>
+              ))}
+              <li data-testid="dashboard-blocked">
+                {canViewBlocks ? (
+                  <Link to="/blocks" className={`block h-full rounded-card ${FOCUS_RING}`}>
+                    <BlockedTile label={d.blocked.title} value={fmt.int(data.summary.blocked.pairs)} hint={d.blocked.hint(kg(data.summary.blocked.kg))} interactive />
                   </Link>
                 ) : (
-                  <span>
-                    <span className="font-semibold">{d.blocked.title}:</span> <strong className="tabular-nums">{fmt.int(data.summary.blocked.pairs)}</strong> {d.blocked.pairs(data.summary.blocked.pairs)} ·{' '}
-                    <span className="tabular-nums">{kg(data.summary.blocked.kg)}</span> {d.blocked.kg}
-                  </span>
+                  <BlockedTile label={d.blocked.title} value={fmt.int(data.summary.blocked.pairs)} hint={d.blocked.hint(kg(data.summary.blocked.kg))} />
                 )}
-              </div>
-              <div data-testid="dashboard-flags" className={`${SIGNAL} sm:flex-1`}>
+              </li>
+            </ul>
+
+            {/* Ba cột (AC-VIE-01.10, .11): Lịch NCC giao | Cặp cần xử lý ngay | Cơ cấu mức cặp; chiều cao theo màn hình, mỗi thẻ cuộn bên trong; dưới lg xếp chồng. */}
+            <div
+              data-testid="dashboard-columns"
+              className={`grid grid-cols-1 gap-3 lg:h-[clamp(22rem,calc(100vh-29rem),44rem)] lg:grid-rows-[minmax(0,1fr)] ${canViewSchedule ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'}`}
+            >
+              {canViewSchedule && <DeliveryScheduleCard factoryId={filters.factoryId} todayIso={todayIso} />}
+              <UrgentPairsCard urgent={data.urgentPairs} snapshotDate={snapshotDate} viewAllTo={`/position?${positionQuery(filters, snapshotDate)}`} />
+              <LevelShareCard shares={data.levelShares} total={data.summary.total} levelTo={(level) => `/position?${positionQuery(filters, snapshotDate, { level })}`} />
+            </div>
+
+            {/* Dải cuối (AC-VIE-01.15): cờ dữ liệu và lần nạp gần nhất; chi tiết từng loại file mở lên trên. */}
+            <div data-testid="dashboard-footer" className={`${CARD} flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 text-sm`}>
+              <div data-testid="dashboard-flags" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold">{d.flags.title}:</span>
                 {data.summary.pairsWithWarnings === 0 ? (
                   <span className="text-fg-muted">{d.flags.none}</span>
@@ -303,11 +350,11 @@ export function DashboardPage() {
                   </>
                 )}
               </div>
-              <details data-testid="dashboard-imports" className={`relative ${SIGNAL}`}>
+              <details data-testid="dashboard-imports" className="relative">
                 <summary className={`cursor-pointer rounded-control text-fg-muted hover:text-fg max-md:min-h-10 max-md:content-center ${FOCUS_RING}`}>
                   <span className="font-semibold text-fg">{d.imports.title}:</span> {lastImportAt ? dateTime(lastImportAt) : d.imports.never}
                 </summary>
-                <dl aria-label={d.imports.toggle} className={`${CARD} absolute top-full z-20 mt-2 grid max-sm:left-0 sm:right-0 w-max max-w-[calc(100vw-2rem)] grid-cols-1 gap-x-6 gap-y-1 p-4 text-sm sm:grid-cols-2`}>
+                <dl aria-label={d.imports.toggle} className={`${CARD} absolute bottom-full z-20 mb-2 grid w-max max-w-[calc(100vw-2rem)] grid-cols-1 gap-x-6 gap-y-1 p-4 text-sm max-sm:left-0 sm:right-0 sm:grid-cols-2`}>
                   {data.latestImports.map((l) => (
                     <div key={l.batchType} className="flex flex-wrap justify-between gap-x-3">
                       <dt className="text-fg-muted">{IMPORT_LABEL[l.batchType]}</dt>
@@ -319,12 +366,6 @@ export function DashboardPage() {
                   ))}
                 </dl>
               </details>
-            </div>
-
-            {/* Hai cột (AC-VIE-01.10, .12): "Cặp cần xử lý ngay" rộng hơn | "Lịch NCC giao"; chiều cao theo màn hình, thẻ cuộn bên trong; dưới lg xếp chồng. */}
-            <div className={`grid grid-cols-1 gap-3 lg:h-[clamp(22rem,calc(100vh-26rem),44rem)] lg:grid-rows-[minmax(0,1fr)] ${canViewSchedule ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''}`}>
-              <UrgentPairsCard urgent={data.urgentPairs} snapshotDate={snapshotDate} viewAllTo={`/position?${positionQuery(filters, snapshotDate)}`} />
-              {canViewSchedule && <DeliveryScheduleCard factoryId={filters.factoryId} todayIso={todayIso} />}
             </div>
             </div>
             )}
@@ -411,8 +452,8 @@ export function DashboardPage() {
         <div data-testid="dashboard-loading" className="flex flex-col gap-3">
           <span className="sr-only">{t.common.loading}</span>
           <div aria-hidden="true" className="skeleton h-24 rounded-card" />
-          <div aria-hidden="true" className="skeleton h-6 rounded-card" />
           <div aria-hidden="true" className="skeleton h-80 rounded-card" />
+          <div aria-hidden="true" className="skeleton h-10 rounded-card" />
         </div>
       )}
     </section>

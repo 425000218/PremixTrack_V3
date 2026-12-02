@@ -1,8 +1,8 @@
-// Màu mức cảnh báo theo FE (PositionMatrixPage: LEVEL_BADGE, TILE_CHIP, ROW_TONE; chủ dự án yêu cầu 22/11/2026; AC-POS-01.62 → AC-POS-01.65).
-// Token `mc-*` (nhãn mức), `mt-*` (chip thẻ đếm), `mr-*` (nền dòng Vị thế) nằm ở brand.css, mục NGỮ NGHĨA: mã màu cố định chỉ ở file đó. Ở đây kiểm:
-// (1) token có đủ ở cả hai chủ đề và được cầu nối Tailwind; (2) chữ / nền đạt WCAG AA (≥ 4.5:1) ở sáng và tối; (3) thành phần chỉ dùng token (không mã màu).
-// Hàm đọc màu viết lại gọn (brandTokens.test.ts giữ bản riêng của nó); client/src/ui/levelStyle.ts không import React nên nạp được.
-import { readFileSync } from 'node:fs';
+// Màu mức cảnh báo (AC-POS-01.62 → AC-POS-01.65, AC-ALL-06.10). Ban đầu theo FE (PositionMatrixPage: LEVEL_BADGE, TILE_CHIP, ROW_TONE; 22/11/2026);
+// sửa 02/12/2026 (chủ dự án yêu cầu tối đa 3 màu): chỉ Nguy cấp đỏ, Cảnh báo hổ phách; Cân đối, Tồn dư, Không nhu cầu là ô trung tính phân biệt bằng biểu tượng.
+// Kiểm: (1) token đủ hai chủ đề, token cũ của lục / lam / xám đã bỏ; (2) chữ / nền ≥ 4.5:1 sáng và tối; (3) một nơi (ui/levelStyle.ts) gán lớp màu mức,
+// chỉ 2 mức có màu, mọi thành phần khác chỉ đọc bảng đó. Hàm đọc màu viết lại gọn (brandTokens.test.ts giữ bản riêng); levelStyle.ts không import React nên nạp được.
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -64,56 +64,55 @@ const ratio = (a: Rgb, b: Rgb) => {
 };
 const pair = (vars: VarMap, fg: string, bg: string) => ratio(color(`var(--${fg})`, vars), color(`var(--${bg})`, vars));
 
-const LEVELS = ['critical', 'warning', 'balanced', 'overstock', 'none'] as const;
-const MC = ['mc-critical-bg', 'mc-critical-fg', 'mc-critical-line', 'mc-warning-bg', 'mc-warning-fg', 'mc-warning-line', 'mc-neutral-bg', 'mc-none-bg', 'mc-neutral-fg', 'mc-neutral-line'];
-const MT = LEVELS.flatMap((l) => [`mt-${l}-bg`, `mt-${l}-fg`]);
-const MR = ['critical', 'warning'].flatMap((l) => [`mr-${l}-bg`, `mr-${l}-hover`, `mr-${l}-stripe`]);
+const MC = ['mc-critical-bg', 'mc-critical-fg', 'mc-critical-line', 'mc-warning-bg', 'mc-warning-fg', 'mc-warning-line'];
+const MT = ['critical', 'warning'].flatMap((l) => [`mt-${l}-bg`, `mt-${l}-fg`]);
+const MR = ['critical', 'warning'].flatMap((l) => [`mr-${l}-bg`, `mr-${l}-hover`]);
 const ALL = [...MC, ...MT, ...MR];
+/** Token riêng của ba mức trung tính trước 02/12/2026 (lục, lam, xám theo FE; vạch mép trái): không được quay lại. */
+const REMOVED = ['mc-neutral-bg', 'mc-none-bg', 'mc-neutral-fg', 'mc-neutral-line', 'mt-balanced-bg', 'mt-balanced-fg', 'mt-overstock-bg', 'mt-overstock-fg', 'mt-none-bg', 'mt-none-fg', 'mr-critical-stripe', 'mr-warning-stripe'];
 
-describe('AC-POS-01.62 → AC-POS-01.65: token màu mức theo FE ở brand.css', () => {
-  it('đủ ở cả hai chủ đề (sáng khai báo, tối ghi đè nền, chữ) và có cầu nối Tailwind `--color-*`', () => {
+// Sửa 02/12/2026 (chủ dự án yêu cầu tối đa 3 màu trên toàn app): chỉ Nguy cấp (đỏ rose) và Cảnh báo (hổ phách) còn token màu riêng ở mục NGỮ NGHĨA;
+// Cân đối, Tồn dư, Không nhu cầu dùng chung ô trung tính `level-neutral*` của tầng vai trò (brandTokens.test.ts đo). Trước đó: lục, lam, xám theo TILE_CHIP của FE.
+describe('AC-POS-01.62 → AC-POS-01.65: token màu mức ở brand.css (tối đa 3 màu, sửa 02/12/2026)', () => {
+  it('đủ token Nguy cấp, Cảnh báo ở cả hai chủ đề và có cầu nối Tailwind `--color-*`', () => {
     for (const n of ALL) {
       expect(light.has(`--${n}`), `sáng ${n}`).toBe(true);
       expect(css).toContain(`--color-${n}: var(--${n});`);
     }
-    for (const n of ALL.filter((x) => !/(-line|stripe)$/.test(x) || true)) expect(dark.has(`--${n}`), `tối ${n}`).toBe(true);
-    // phần ghi đè của chủ đề tối có đủ mọi token (nền, chữ, viền đổi theo tối)
     const darkOwn = roots(section('NGỮ NGHĨA')).dark;
     for (const n of ALL) expect(darkOwn.has(`--${n}`), `khối :root.dark ${n}`).toBe(true);
   });
-  it('giá trị theo FE: Nguy cấp rose-50 / rose-700 / rose-200; Cảnh báo amber-400 10% / amber-700; xám slate-500 15% (không nhu cầu 20%) / slate-600', () => {
+  it('không còn token màu riêng cho Cân đối, Tồn dư, Không nhu cầu (lục, lam, xám FE) hay vạch mép trái', () => {
+    for (const n of REMOVED) {
+      expect(light.has(`--${n}`), n).toBe(false);
+      expect(css).not.toContain(`--color-${n}:`);
+    }
+    expect(raw).not.toMatch(/--level-(?:balanced|overstock|none)(?:-fg|-border)?:/);
+  });
+  it('giá trị đỏ / hổ phách giữ như FE: Nguy cấp rose-50 / rose-700 / rose-200; Cảnh báo amber-400 10% / amber-700; nền dòng red-50, amber-50', () => {
     expect(light.get('--mc-critical-bg')).toBe('#fff1f2');
     expect(light.get('--mc-critical-fg')).toBe('#be123c');
     expect(light.get('--mc-critical-line')).toBe('#fecdd3');
     expect(light.get('--mc-warning-bg')).toBe('color-mix(in srgb, #fbbf24 10%, var(--paper))');
     expect(light.get('--mc-warning-fg')).toBe('#b45309');
-    expect(light.get('--mc-neutral-bg')).toBe('color-mix(in srgb, #64748b 15%, var(--paper))');
-    expect(light.get('--mc-none-bg')).toBe('color-mix(in srgb, #64748b 20%, var(--paper))');
-    expect(light.get('--mc-neutral-fg')).toBe('#475569');
     expect(dark.get('--mc-critical-bg')).toBe('color-mix(in srgb, #f43f5e 15%, var(--paper-dark))');
     expect(dark.get('--mc-critical-fg')).toBe('#fda4af');
-    // thẻ đếm: rose, hổ phách, lục, lam, xám
-    expect([light.get('--mt-critical-bg'), light.get('--mt-warning-bg'), light.get('--mt-balanced-bg'), light.get('--mt-overstock-bg'), light.get('--mt-none-bg')]).toEqual(['#fff1f2', '#fffbeb', '#ecfdf5', '#eff6ff', '#f1f5f9']);
-    // nền dòng: red-50 / giữa red-50 và red-100 (red-100 gốc cho chữ phụ 4.47:1, dưới AA) / red-600 và amber-50 / amber-100 / amber-500; tối: red-500 16% / 26%
-    expect([light.get('--mr-critical-bg'), light.get('--mr-critical-hover'), light.get('--mr-critical-stripe')]).toEqual(['#fef2f2', '#fee6e6', '#dc2626']);
-    expect([light.get('--mr-warning-bg'), light.get('--mr-warning-hover'), light.get('--mr-warning-stripe')]).toEqual(['#fffbeb', '#fef3c7', '#f59e0b']);
+    expect([light.get('--mt-critical-bg'), light.get('--mt-warning-bg')]).toEqual(['#fff1f2', '#fffbeb']);
+    expect([light.get('--mr-critical-bg'), light.get('--mr-critical-hover')]).toEqual(['#fef2f2', '#fee6e6']);
+    expect([light.get('--mr-warning-bg'), light.get('--mr-warning-hover')]).toEqual(['#fffbeb', '#fef3c7']);
     expect(dark.get('--mr-critical-bg')).toBe('color-mix(in srgb, #ef4444 16%, var(--paper-dark))');
     expect(dark.get('--mr-critical-hover')).toBe('color-mix(in srgb, #ef4444 26%, var(--paper-dark))');
-    expect(dark.get('--mr-critical-stripe')).toBe('#ef4444');
   });
 });
 
 describe('AC-POS-01.65: tương phản WCAG AA (≥ 4.5:1) chữ / nền ở sáng và tối', () => {
   const themes = [['sáng', light], ['tối', dark]] as const;
-  it('nhãn mức: chữ trên nền của chính nó', () => {
+  it('nhãn mức và chip thẻ đếm: chữ trên nền của chính nó (đỏ, hổ phách, trung tính)', () => {
     for (const [name, v] of themes) {
-      for (const [fg, bg] of [['mc-critical-fg', 'mc-critical-bg'], ['mc-warning-fg', 'mc-warning-bg'], ['mc-neutral-fg', 'mc-neutral-bg'], ['mc-neutral-fg', 'mc-none-bg']]) {
+      for (const [fg, bg] of [['mc-critical-fg', 'mc-critical-bg'], ['mc-warning-fg', 'mc-warning-bg'], ['mt-critical-fg', 'mt-critical-bg'], ['mt-warning-fg', 'mt-warning-bg'], ['level-neutral-fg', 'level-neutral']]) {
         expect(pair(v, fg, bg), `${name} ${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-  });
-  it('chip thẻ đếm: chữ trên nền của từng mức', () => {
-    for (const [name, v] of themes) for (const l of LEVELS) expect(pair(v, `mt-${l}-fg`, `mt-${l}-bg`), `${name} ${l}`).toBeGreaterThanOrEqual(4.5);
   });
   it('nền dòng Nguy cấp, Cảnh báo (và khi rê chuột): chữ chính, chữ phụ và nhãn mức nằm trên đó đều ≥ 4.5', () => {
     for (const [name, v] of themes) {
@@ -126,39 +125,71 @@ describe('AC-POS-01.65: tương phản WCAG AA (≥ 4.5:1) chữ / nền ở sá
       }
     }
   });
-  it('vạch mép trái Nguy cấp ≥ 3:1 với nền dòng (thành phần giao diện); vạch Cảnh báo chỉ nhấn mạnh, mức đã có nhãn chữ + biểu tượng', () => {
-    for (const [name, v] of themes) expect(pair(v, 'mr-critical-stripe', 'mr-critical-bg'), name).toBeGreaterThanOrEqual(3);
+  it('ô trung tính đặt trên thẻ (surface-raised) và trên nền trang vẫn đọc được: chữ ≥ 4.5', () => {
+    for (const [name, v] of themes) for (const bg of ['surface-raised', 'surface', 'page']) expect(pair(v, 'level-neutral-fg', bg), `${name} ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-describe('AC-POS-01.62 → AC-POS-01.64: thành phần chỉ dùng token, không mã màu', () => {
+describe('AC-POS-01.62 → AC-POS-01.64, AC-ALL-06.10: một nơi định nghĩa màu mức, chỉ 2 mức có màu, thành phần chỉ dùng token', () => {
   const read = (rel: string) => readFileSync(path.join(clientSrc, rel), 'utf8');
   const style = read('ui/levelStyle.ts');
-  it('LEVEL_BADGE, LEVEL_TILE, LEVEL_ROW dùng lớp token mc-*, mt-*, mr-*; không hex, rgb, thang màu thô', () => {
-    const block = style.slice(style.indexOf('export const LEVEL_BADGE'));
-    expect(block).not.toMatch(/#[0-9a-fA-F]{3,6}\b|rgb\(|\b(?:rose|amber|emerald|blue|slate|red|green)-\d{2,3}\b/);
-    expect(block).toContain('bg-mc-critical-bg text-mc-critical-fg');
-    expect(block).toContain('bg-mt-balanced-bg text-mt-balanced-fg');
-    expect(block).toContain('[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover');
-    expect(block).toContain('[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover');
+  type Mod = Record<'LEVEL_STYLE' | 'LEVEL_BADGE' | 'LEVEL_TILE' | 'LEVEL_ARC', Record<string, string>> & { LEVEL_ROW: Record<string, string>; LEVEL_NEUTRAL: string };
+  const load = async () => (await import(/* @vite-ignore */ pathToFileURL(path.join(clientSrc, 'ui/levelStyle.ts')).href)) as Mod;
+  const NEUTRAL3 = ['BALANCED', 'OVERSTOCK', 'NO_DEMAND'];
+
+  it('levelStyle.ts: không hex, rgb, thang màu thô; Nguy cấp, Cảnh báo dùng token mc-*, mt-*, mr-*', () => {
+    expect(style).not.toMatch(/#[0-9a-fA-F]{3,6}\b|rgb\(|\b(?:rose|amber|emerald|blue|slate|red|green|sky|lime)-\d{2,3}\b/);
+    expect(style).toContain('bg-mc-critical-bg text-mc-critical-fg');
+    expect(style).toContain('bg-mt-critical-bg text-mt-critical-fg');
+    expect(style).toContain('[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover');
+    expect(style).toContain('[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover');
+    expect(style).not.toMatch(/border-l-4|border-l-mr-/); // không vạch mép trái (AC-POS-01.40)
   });
-  it('Nền đặt lên mọi ô (kể cả ô cố định); không vạch mép trái (AC-POS-01.40 sửa 01/12/2026)', () => {
-    expect(style).toContain('[&>td]:bg-mr-critical-bg');
-    expect(style).toContain('[&>td]:bg-mr-warning-bg');
-    expect(style).not.toMatch(/border-l-4|border-l-mr-/);
+
+  it('mọi bảng màu mức: ba mức Cân đối, Tồn dư, Không nhu cầu đều là LEVEL_NEUTRAL (cùng một lớp); chỉ Nguy cấp, Cảnh báo khác', async () => {
+    const m = await load();
+    for (const map of ['LEVEL_STYLE', 'LEVEL_BADGE', 'LEVEL_TILE'] as const) {
+      for (const l of NEUTRAL3) expect(m[map][l], `${map}.${l}`).toContain(m.LEVEL_NEUTRAL);
+      expect(new Set(NEUTRAL3.map((l) => m[map][l])).size, map).toBe(1);
+      expect(new Set(Object.values(m[map])).size, `${map}: đỏ, vàng, trung tính`).toBe(3);
+      for (const l of ['CRITICAL', 'WARNING']) expect(m[map][l], `${map}.${l}`).not.toContain('level-neutral');
+    }
+    expect(Object.keys(m.LEVEL_ROW)).toEqual(['CRITICAL', 'WARNING']); // dòng trung tính không tô nền
+    expect(m.LEVEL_STYLE.CRITICAL).toBe('border-transparent bg-level-critical text-level-critical-fg');
+    // vòng cơ cấu: năm nét khác nhau (đỏ, vàng, ba sắc xám) để cung kề nhau tách được
+    expect(new Set(Object.values(m.LEVEL_ARC)).size).toBe(5);
+    for (const v of Object.values(m.LEVEL_ARC)) expect(v).toMatch(/^stroke-level-mark-[a-z]+$/);
   });
-  it('LevelBadge dùng LEVEL_BADGE (không còn nền đặc LEVEL_STYLE); dòng Nguy cấp chữ extrabold; thẻ đếm dùng LEVEL_TILE', () => {
+
+  // Lớp vai level-* (ô mức, trung tính, cung vòng) chỉ được gán ở levelStyle.ts. Token mc-* đỏ / hổ phách còn được dùng lại cho tín hiệu khác (Báo cáo: dự báo giảm,
+  // nhịp tiêu hao vượt) — vẫn nằm trong 3 màu, và token lục / lam / xám riêng đã bỏ hẳn (kiểm ở trên) nên không thể tô lại mức trung tính bằng màu.
+  it('không file giao diện nào ngoài levelStyle.ts tự gán lớp màu mức level-* (ô mức, trung tính, cung vòng)', () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(tsx?|css)$/.test(e.name)) files.push(p);
+      }
+    };
+    walk(clientSrc);
+    const offenders = files
+      .filter((f) => !/[\\/]ui[\\/]levelStyle\.ts$|[\\/]theme[\\/]brand\.css$/.test(f))
+      .filter((f) => /\b(?:bg|text|border|stroke|fill)-level-/.test(readFileSync(f, 'utf8')))
+      .map((f) => path.relative(clientSrc, f));
+    expect(offenders).toEqual([]);
+  });
+
+  it('LevelBadge dùng LEVEL_BADGE; dòng Nguy cấp chữ extrabold; thẻ đếm dùng LEVEL_TILE; biểu tượng mức chỉ qua LevelIcon', () => {
     const badge = read('ui/LevelBadge.tsx');
     expect(badge).toContain('LEVEL_BADGE[level]');
     expect(badge).not.toContain('LEVEL_STYLE');
     expect(badge).toContain("'font-extrabold'");
     expect(read('position/positionUi.tsx')).toContain("<LevelBadge level={level} compact strong={level === 'CRITICAL'} />");
     expect(read('ui/LevelStrip.tsx')).toContain('LEVEL_TILE[level]');
-    expect(read('ui/LevelStrip.tsx')).not.toContain('LEVEL_STYLE');
-  });
-  it('LEVEL_STYLE, LEVEL_SURFACE (ô tổng quan, bản đồ nhiệt của Bảng điều khiển) không đổi', async () => {
-    const m = (await import(/* @vite-ignore */ pathToFileURL(path.join(clientSrc, 'ui/levelStyle.ts')).href)) as { LEVEL_STYLE: Record<string, string>; LEVEL_ROW: Record<string, string> };
-    expect(m.LEVEL_STYLE.CRITICAL).toBe('border-transparent bg-level-critical text-level-critical-fg');
-    expect(Object.keys(m.LEVEL_ROW)).toEqual(['CRITICAL', 'WARNING']);
+    expect(read('ui/LevelStrip.tsx')).toContain('<LevelIcon level={level}');
+    for (const f of ['dashboard/DashboardPage.tsx', 'dashboard/LevelShareCard.tsx', 'dashboard/UrgentPairsCard.tsx', 'ui/LevelStrip.tsx']) {
+      expect(read(f), f).not.toMatch(/\b(?:CircleAlert|TriangleAlert|CircleCheck|CircleArrowUp|CircleMinus)\b/); // icon mức đi qua LevelIcon
+    }
   });
 });

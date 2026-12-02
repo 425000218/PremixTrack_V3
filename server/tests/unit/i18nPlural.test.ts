@@ -34,8 +34,9 @@ describe('số ít/số nhiều tiếng Anh', () => {
     expect(en.position.detail.usage.activeDays(5)).toBe('5 production days');
     expect(en.dashboard.levelAria('Critical', 1)).toBe('Critical: 1 pair');
     expect(en.dashboard.levelAria('Critical', 30)).toBe('Critical: 30 pairs');
-    expect(en.dashboard.band.title('1', 1)).toBe('1 pair tracked'); // UI-2: đơn vị "cặp" của ô mức cũ chuyển vào tiêu đề dải mức
-    expect(en.dashboard.band.title('0', 0)).toBe('0 pairs tracked');
+    expect(en.dashboard.pairsUnit(1)).toBe('pair'); // 2A (02/12/2026): đơn vị dưới số của thẻ KPI mức
+    expect(en.dashboard.share.pairs(1)).toBe('pair');
+    expect(en.dashboard.pairsUnit(0)).toBe('pairs');
     expect(en.dashboard.blocked.pairs(1)).toBe('pair');
     expect(en.dashboard.blocked.pairs(9)).toBe('pairs');
     expect(en.purchaseRequests.suggestions.col.baseCell('10', 1)).toBe('10 (1 day)');
@@ -43,7 +44,7 @@ describe('số ít/số nhiều tiếng Anh', () => {
 
   it('tiếng Việt không đổi theo số', () => {
     expect(vi.common.table.rows('1')).toBe('1 dòng');
-    expect(vi.dashboard.band.title('1', 1)).toBe('1 cặp đang theo dõi');
+    expect(vi.dashboard.pairsUnit(1)).toBe('cặp');
     expect(vi.dashboard.blocked.pairs(1)).toBe('cặp');
     expect(vi.purchaseRequests.page.created('1', 'X')).toBe('Đã tạo 1 đề nghị (SENT): X');
   });
