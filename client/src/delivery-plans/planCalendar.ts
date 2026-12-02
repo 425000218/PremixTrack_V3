@@ -227,7 +227,7 @@ export interface MonthGrid {
   cells: MonthCell[];
 }
 
-const lineMatches = (l: PlanLine, f: ViewFilter): boolean => matchesFilter({ ...l, key: '', cells: [], short: l.short } as unknown as DraftLine, f);
+const lineMatches = (l: PlanLine, f: ViewFilter): boolean => matchesFilter({ ...l, key: '', cells: l.planned.map((v) => (v === null ? '' : String(v))), short: l.short } as unknown as DraftLine, f);
 
 /**
  * Lưới tháng từ dữ liệu ĐÃ LƯU của các tuần chạm tháng. `weeks[mondayIso]` là tuần đã tải; `null` = tải lỗi; thiếu khóa = chưa tải (coi như lỗi).

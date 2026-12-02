@@ -137,6 +137,20 @@ describe('planChanges', () => {
     const c = planChanges(existing, [r(MON, 2000, { poNumber: null, note: 'b' }), r(MON, 1000, { poNumber: null, note: 'a' })]);
     expect(c).toEqual({ deletes: [], updates: [], inserts: [] });
   });
+  it('AC-DEL-03.29: chỉ đổi ghi chú dòng có PO (lượng giữ nguyên) → cập nhật Note của MỌI ngày có lượng của dòng, không xóa, không thêm', () => {
+    const existing = [{ ...r(MON, 1000, { note: 'cũ' }), planId: 1 }, { ...r(TUE, 2000, { note: 'cũ' }), planId: 2 }];
+    const c = planChanges(existing, [r(MON, 1000, { note: 'giao sáng' }), r(TUE, 2000, { note: 'giao sáng' })]);
+    expect(c).toEqual({
+      deletes: [],
+      updates: [
+        { planId: 1, plannedKg: 1000, note: 'giao sáng' },
+        { planId: 2, plannedKg: 2000, note: 'giao sáng' },
+      ],
+      inserts: [],
+    });
+    // xóa ghi chú: null
+    expect(planChanges(existing, [r(MON, 1000), r(TUE, 2000)]).updates.map((u) => u.note)).toEqual([null, null]);
+  });
 });
 
 describe('reconcile (BR-26b)', () => {
