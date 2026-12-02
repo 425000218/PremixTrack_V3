@@ -1164,7 +1164,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const page = read('delivery-plans/DeliveryPlanPage.tsx');
     expect(page).toContain('<FilterCard');
     expect(page).toContain('className="z-30 md:sticky md:top-(--sticky-top)"');
-    expect(page, 'đếm lọc gồm nhà máy, NL, NCC, tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, search })');
+    expect(page, 'đếm lọc gồm nhà máy, NL, NCC, trạng thái giao (AC-DEL-03.28), tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, delivery, search })');
     expect(page, 'tên NL hai dòng, tooltip mã + tên').toContain('line-clamp-2');
     expect(page).toContain('title={`${line.materialCode} — ${line.materialName}`}');
     expect(page, 'tên NL không còn bị truncate một dòng').not.toMatch(/truncate`} title={line.materialName}/);

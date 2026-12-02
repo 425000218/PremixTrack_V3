@@ -32,7 +32,8 @@ import { SupplierLabel } from '../ui/SupplierLabel';
 import { supplierLabelText } from '../ui/supplierNames';
 import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, poLabel, shiftMonth, undoMove, weeksOfMonth, withViewParams, type MoveRecord, type ViewMode } from './planCalendar';
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
-import { buildSaveLines, cellChanged, countChangedCells, dayTotals, editedCellIds, editedWarningKeys, isFiltering, orderWarnings, savedCellKeys, toBaseline, todayIn, visibleLines, type Baseline, type OrderedWarnings } from './planView';
+import { buildSaveLines, cellChanged, countChangedCells, countChangedNotes, dayTotals, editedCellIds, editedWarningKeys, isFiltering, noteChanged, normalizeNote, orderWarnings, savedCellKeys, toBaseline, toNoteBaseline, todayIn, visibleLines, type Baseline, type DeliveryState, type NoteBaseline, type OrderedWarnings } from './planView';
+import { NoteEditor } from './NoteEditor';
 import { RowMenu } from '../imports/RowMenu';
 import { Button } from '../ui/Button';
 import { Field, Input, Select } from '../ui/Field';
@@ -108,12 +109,15 @@ export function DeliveryPlanPage() {
   // Lọc NCC và tìm chỉ ẩn dòng khi vẽ (Q-062): không đi vào truy vấn tải lưới.
   const [supplierId, setSupplierId] = useState('');
   const [search, setSearch] = useState('');
+  // AC-DEL-03.28: lọc theo trạng thái giao của dòng (tổng tuần); cùng cách với NCC: chỉ ẩn dòng khi vẽ, Lưu vẫn gửi đủ dòng.
+  const [delivery, setDelivery] = useState<DeliveryState | ''>('');
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [week, setWeek] = useState<PlanWeek | null>(null);
   const [draft, setDraft] = useState<DraftLine[]>([]);
   const [baseline, setBaseline] = useState<Baseline>({});
+  const [noteBaseline, setNoteBaseline] = useState<NoteBaseline>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<Held | null>(null);
@@ -226,6 +230,7 @@ export function DeliveryPlanPage() {
         setLoadedScope(`${weekRequest}|${factoryId}|${materialId}`);
         setDraft(lines);
         setBaseline(toBaseline(lines));
+        setNoteBaseline(toNoteBaseline(lines));
         setSaveErrors([]);
         setCellErrors(new Set());
         setConflict(false);
@@ -266,7 +271,8 @@ export function DeliveryPlanPage() {
     return () => controller.abort();
   }, [mode, linkReady, month, factoryId, materialId, monthReload]);
 
-  const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
+  // Ghi chú đã sửa tính như một ô đổi (AC-DEL-03.29): cùng nút Lưu, thanh nổi và cảnh báo chưa lưu.
+  const changed = useMemo(() => countChangedCells(draft, baseline) + countChangedNotes(draft, noteBaseline), [draft, baseline, noteBaseline]);
   const dirty = changed > 0;
   const suggestedCells = useMemo(() => countSuggestedCells(draft), [draft]);
   // "Kế hoạch giao có thay đổi chưa lưu" là việc chưa xong trong chuông: tự mất khi đã lưu, bỏ thay đổi hoặc rời màn (AC-LAY-06.19).
@@ -281,7 +287,7 @@ export function DeliveryPlanPage() {
     } else notify.remove(UNSAVED_KEY);
   }, [changed, notify, fmt]);
   useEffect(() => () => notify.remove(UNSAVED_KEY), [notify]);
-  const filter = useMemo(() => ({ supplierId, search }), [supplierId, search]);
+  const filter = useMemo(() => ({ supplierId, search, delivery }), [supplierId, search, delivery]);
   const filtering = isFiltering(filter);
   const view = useMemo(() => visibleLines(draft, filter), [draft, filter]);
   const totals = useMemo(() => dayTotals(view.rows), [view.rows]);
@@ -554,6 +560,13 @@ export function DeliveryPlanPage() {
   function clearFilter() {
     setSupplierId('');
     setSearch('');
+    setDelivery('');
+  }
+
+  /** Sửa ghi chú của một dòng: chỉ đổi nháp (AC-DEL-03.29); server cập nhật Note của mọi ngày có lượng của dòng khi Lưu. */
+  function setNote(key: string, value: string) {
+    const note = normalizeNote(value);
+    setDraft((rows) => rows.map((r) => (r.key === key && normalizeNote(r.note) !== note ? { ...r, note } : r)));
   }
 
   /** Enter / ↓ xuống ô cùng ngày của dòng kế, Shift+Enter / ↑ lên dòng trước (Tab đi sang ô kế theo thứ tự DOM: hết ngày thì xuống dòng sau). */
@@ -611,7 +624,7 @@ export function DeliveryPlanPage() {
       <FilterCard
         label={dp.filter.bar}
         className="z-30 md:sticky md:top-(--sticky-top)"
-        toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, search })))}
+        toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, delivery, search })))}
         leading={
           <Tabs
             idPrefix={VIEW_TABS}
@@ -694,6 +707,18 @@ export function DeliveryPlanPage() {
               {suppliers.map((s) => (
                 <option key={s.supplierId} value={s.supplierId}>
                   {s.supplierCode}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={dp.filter.delivery} className="sm:w-32">
+          {(c) => (
+            <Select {...c} value={delivery} onChange={(e) => setDelivery(e.target.value as DeliveryState | '')}>
+              <option value="">{t.common.table.all}</option>
+              {(['none', 'partial', 'full'] as const).map((v) => (
+                <option key={v} value={v}>
+                  {dp.filter.deliveryOption[v]}
                 </option>
               ))}
             </Select>
@@ -819,6 +844,8 @@ export function DeliveryPlanPage() {
                         cellErrors={cellErrors}
                         highlighted={l.key === highlightKey}
                         baseline={baseline}
+                        noteEdited={noteChanged(noteBaseline, l)}
+                        onNote={setNote}
                         todayIndex={days.indexOf(today)}
                         onCell={setCell}
                         onKey={onCellKey}
@@ -900,6 +927,10 @@ export function DeliveryPlanPage() {
           trip={openTrip}
           days={week.days}
           canEdit={editable}
+          onNote={(value) => {
+            setNote(openTrip.lineKey, value);
+            setOpenTrip((o) => (o ? { ...o, note: normalizeNote(value) ?? '' } : o));
+          }}
           onMove={(to) => {
             handleMove(openTrip.lineKey, openTrip.day, to);
             setOpenTrip(null);
@@ -948,6 +979,8 @@ function PlanRows({
   cellErrors,
   highlighted,
   baseline,
+  noteEdited,
+  onNote,
   todayIndex,
   onCell,
   onKey,
@@ -966,6 +999,9 @@ function PlanRows({
   /** Dòng được tô vì vào từ "+ Lịch giao" mà PO đã có dòng trong tuần (AC-SUP-06.11). */
   highlighted: boolean;
   baseline: Baseline;
+  /** Ghi chú đã khác lúc tải (AC-DEL-03.29). */
+  noteEdited: boolean;
+  onNote(key: string, value: string): void;
   todayIndex: number;
   onCell(key: string, day: number, value: string): void;
   onKey(e: KeyboardEvent<HTMLInputElement>): void;
@@ -1021,8 +1057,22 @@ function PlanRows({
           <div className="hidden truncate max-xl:block text-xs font-semibold text-primary" title={supplierTitle}>
             {supplierLabelText({ name: line.supplierName || line.supplierCode, shortName: line.supplierShortName })}
           </div>
-          <div className={`${muted} hidden truncate max-xl:block tabular-nums ${po.kind === 'later' ? 'italic text-warning-soft-fg' : ''}`} title={`${poFull}${line.note ? ` · ${line.note}` : ''}`}>
-            {[poShort, line.note].filter(Boolean).join(' · ')}
+          <div className="hidden max-xl:block">
+            <NoteEditor
+              note={line.note}
+              editable={editable}
+              edited={noteEdited}
+              addLabel={g.noteAdd}
+              editAria={g.noteEditAria(line.factoryCode, line.materialCode)}
+              inputAria={g.noteInputAria(line.factoryCode, line.materialCode)}
+              editedLabel={g.noteEdited}
+              onCommit={(v) => onNote(line.key, v)}
+              prefix={
+                <span className={`shrink-0 tabular-nums ${po.kind === 'later' ? 'italic text-warning-soft-fg' : ''}`} title={poFull}>
+                  {poShort}
+                </span>
+              }
+            />
           </div>
         </td>
         <td className={`${COL2} xl:z-[1] border-t border-line px-2 py-1.5 align-top`}>
@@ -1037,11 +1087,16 @@ function PlanRows({
           ) : (
             <div className="mt-0.5 w-fit max-w-full truncate rounded-chip bg-warning-soft px-1 text-[11px] font-medium italic text-warning-soft-fg">{g.poLater}</div>
           )}
-          {line.note && (
-            <div className={`${muted} truncate`} title={line.note}>
-              {line.note}
-            </div>
-          )}
+          <NoteEditor
+            note={line.note}
+            editable={editable}
+            edited={noteEdited}
+            addLabel={g.noteAdd}
+            editAria={g.noteEditAria(line.factoryCode, line.materialCode)}
+            inputAria={g.noteInputAria(line.factoryCode, line.materialCode)}
+            editedLabel={g.noteEdited}
+            onCommit={(v) => onNote(line.key, v)}
+          />
         </td>
         {line.cells.map((c, d) => {
           const bad = cellErrors.has(`${line.key}:${d}`);
