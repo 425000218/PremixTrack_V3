@@ -5,6 +5,7 @@
 // bị xóa nhầm. Chỉ Tuần, Nhà máy, Nguyên liệu mới tải lại từ server (đổi phạm vi). Mọi luật (BR-26, BR-26a, BR-26c, BR-26d, 409) do server kiểm.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04). Thông báo, lỗi do client sinh cất dạng hàm `(t) => chữ` (heldMessage.ts) và dịch lúc vẽ; lời giải thích
 // đề xuất dựng lúc vẽ từ dữ liệu trong nháp (planDraft.ts): đổi ngôn ngữ khi lưới đang sửa dở không làm mất ô nào. Lỗi do server trả giữ nguyên (AC-ALL-04.4).
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
@@ -14,13 +15,12 @@ import { listCatalogOptions, listFactoryOptions, type Factory, type Material, ty
 import { useI18n, type Messages } from '../i18n';
 import { useNotify, useToast } from '../notifications/NotificationProvider';
 import { PageHeader } from '../layout/PageHeader';
-import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
-import { addNeed } from '../purchase-requests/purchaseNeedApi';
-import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
+import { held, heldLoadError, type Held } from '../purchase-requests/heldMessage';
+import { ALERT_ERROR, ALERT_INFO, CARD } from '../ui/styles';
 import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath, withoutOneShotParams } from '../position/pairLinks';
 import { AddLineDialog, type AddLinePrefill, type NewLine, type NewLineCell } from './AddLineDialog';
 import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
-import { applySuggestions, explainLines, type DraftLine } from './planDraft';
+import { applySuggestions, countSuggestedCells, explainLines, type DraftLine } from './planDraft';
 import { exportPlanXlsx, planExportFileName } from './planExport';
 import { tripsFromDraft, type Trip } from './planTrips';
 import { SnapshotDialog } from './SnapshotDialog';
@@ -39,7 +39,8 @@ import { Field, Input, Select } from '../ui/Field';
 import { FilterCard } from '../ui/FilterCard';
 import { countActiveFilters } from '../ui/filterCount';
 import { TabPanel, Tabs } from '../ui/Tabs';
-import { HelpToggle } from '../ui/help/HelpToggle';
+import { Dialog } from '../ui/Dialog';
+import { PlanStatusStrip } from './PlanStatusStrip';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -80,6 +81,7 @@ const COL2 = 'max-xl:hidden xl:sticky xl:left-48 xl:w-28 xl:min-w-28 xl:max-w-28
 const ACT = 'xl:sticky xl:right-0 z-[1] w-18 min-w-18 bg-surface-raised px-2';
 
 const RESULT_KEY = 'delivery-plan:result';
+const SUGGEST_KEY = 'delivery-plan:suggest';
 const SAVE_ERROR_KEY = 'delivery-plan:save-error';
 const OVER_PO_KEY = 'delivery-plan:over-po';
 const UNSAVED_KEY = 'delivery-plan:unsaved';
@@ -123,7 +125,8 @@ export function DeliveryPlanPage() {
   const [suggesting, setSuggesting] = useState(false);
   /** Kết quả "Đề xuất" lần bấm gần nhất (khung thiếu nguồn, thông báo); bỏ khi đổi tuần, bộ lọc, tải lại. */
   const [suggestion, setSuggestion] = useState<PlanSuggestions | null>(null);
-  const [suggestNotes, setSuggestNotes] = useState<Held[]>([]);
+  // Bấm "Đề xuất" lúc đang có dòng ẩn do lọc: hỏi xác nhận trước (AC-DEL-03.24).
+  const [confirmSuggest, setConfirmSuggest] = useState(false);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   // Số phạm vi "Đã gửi" của tuần (AC-DEL-02.9, localStorage trình duyệt này); tăng tick khi hộp thoại đổi trạng thái để đọc lại
   const [snapSentTick, setSnapSentTick] = useState(0);
@@ -227,7 +230,6 @@ export function DeliveryPlanPage() {
         setCellErrors(new Set());
         setConflict(false);
         setSuggestion(null);
-        setSuggestNotes([]);
         setMoves([]);
         setMoveInfo(null);
         setOpenTrip(null);
@@ -266,6 +268,7 @@ export function DeliveryPlanPage() {
 
   const changed = useMemo(() => countChangedCells(draft, baseline), [draft, baseline]);
   const dirty = changed > 0;
+  const suggestedCells = useMemo(() => countSuggestedCells(draft), [draft]);
   // "Kế hoạch giao có thay đổi chưa lưu" là việc chưa xong trong chuông: tự mất khi đã lưu, bỏ thay đổi hoặc rời màn (AC-LAY-06.19).
   useEffect(() => {
     if (changed > 0) {
@@ -444,31 +447,31 @@ export function DeliveryPlanPage() {
     try {
       const sug = await getSuggestions({ weekStart: week.weekStart, factoryId: factoryId || undefined, materialId: materialId || undefined });
       setSuggestion(sug);
+      // AC-DEL-03.24: kết quả Đề xuất không còn khối xanh lá; số ô đã điền hiện ở thanh nổi đáy ("m từ Đề xuất"), thông tin khác vào thông báo nổi.
       if (sug.status !== 'OK') {
         const serverMessage = sug.message;
-        setSuggestNotes([
-          serverMessage ? held(() => localizeApiMessage(serverMessage)) : held((m) => (sug.status === 'PAST_WEEK' ? m.deliveryPlans.suggestion.pastWeek : m.deliveryPlans.suggestion.noSnapshot)),
-        ]);
+        toast.warn(serverMessage ? () => localizeApiMessage(serverMessage) : (m) => (sug.status === 'PAST_WEEK' ? m.deliveryPlans.suggestion.pastWeek : m.deliveryPlans.suggestion.noSnapshot), { key: SUGGEST_KEY });
         return;
       }
       const name = (id: number) => suppliers.find((s) => s.supplierId === id)?.supplierName;
       const shortName = (id: number) => suppliers.find((s) => s.supplierId === id)?.shortName;
       const result = applySuggestions(draft, sug, name, nextKey, shortName);
       setDraft(result.rows);
-      const notes: Held[] = [
-        result.filled > 0 ? held((m) => m.deliveryPlans.suggestion.filled(fmt.int(result.filled))) : held((m) => m.deliveryPlans.suggestion.none),
-      ];
-      if (result.kept.length > 0) notes.push(held((m) => m.deliveryPlans.suggestion.kept(fmt.int(result.kept.length), result.kept.join('; '))));
-      if (result.skipped.length > 0) {
-        notes.push(held((m) => m.deliveryPlans.suggestion.skipped(result.skipped.map((s) => m.deliveryPlans.suggestion.skippedItem(s.where, s.poNumber)).join('; '))));
-      }
+      if (result.filled === 0) toast.info((m) => m.deliveryPlans.suggestion.none, { key: SUGGEST_KEY });
+      const info: ((m: Messages) => string)[] = [];
+      if (result.kept.length > 0) info.push((m) => m.deliveryPlans.suggestion.kept(fmt.int(result.kept.length), result.kept.join('; ')));
       for (const p of sug.pairs) {
-        if (p.beforeWeekCount > 0) notes.push(held((m) => m.deliveryPlans.suggestion.beforeWeek(`${p.factoryCode} · ${p.materialCode}`, fmt.int(p.beforeWeekCount))));
+        if (p.beforeWeekCount > 0) info.push((m) => m.deliveryPlans.suggestion.beforeWeek(`${p.factoryCode} · ${p.materialCode}`, fmt.int(p.beforeWeekCount)));
       }
-      setSuggestNotes(notes);
+      if (info.length > 0) toast.info((m) => info.map((f) => f(m)).join('; '), { key: `${SUGGEST_KEY}:info` });
+      // PO chưa có NCC: người dùng phải sửa nên là cảnh báo (ở lại tới khi đóng).
+      if (result.skipped.length > 0) {
+        toast.warn((m) => m.deliveryPlans.suggestion.skipped(result.skipped.map((x) => m.deliveryPlans.suggestion.skippedItem(x.where, x.poNumber)).join('; ')), { key: `${SUGGEST_KEY}:skipped` });
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return;
-      setSuggestNotes([heldLoadError(err, (m) => m.deliveryPlans.suggestion.failed)]);
+      const failed = heldLoadError(err, (m) => m.deliveryPlans.suggestion.failed);
+      toast.error((m) => failed.msg(m), { key: SUGGEST_KEY });
     } finally {
       setSuggesting(false);
     }
@@ -568,6 +571,20 @@ export function DeliveryPlanPage() {
     [],
   );
 
+  // AC-DEL-03.24: cặp thiếu nguồn (server trả sau "Đề xuất") đánh dấu ⚠ ngay trên dòng của lưới Bảng và thẻ chuyến của Tuần; không tính lại số (G3).
+  const shortageText = useMemo(() => {
+    const byPair = new Map<string, string>();
+    for (const p of suggestion?.pairs ?? []) if (p.shortage) byPair.set(`${p.factoryId}|${p.materialId}`, dp.shortage.gridMark(fmt.date(p.shortage.fromDate, timeZone), fmt.dec(p.shortage.tons, 3)));
+    return byPair;
+  }, [suggestion, dp, fmt, timeZone]);
+  const shortageByLine = useMemo(() => {
+    const byLine = new Map<string, string>();
+    for (const l of draft) {
+      const text = shortageText.get(`${l.factoryId}|${l.materialId}`);
+      if (text) byLine.set(l.key, text);
+    }
+    return byLine;
+  }, [draft, shortageText]);
   const excelDisabled = !week || mode === 'month' || exportTrips.length === 0 || exporting;
   const snapDisabled = !week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId);
   const exportItems = [
@@ -628,7 +645,7 @@ export function DeliveryPlanPage() {
             )}
             {canEdit && mode !== 'month' && (
               <>
-                <Button variant="ghost" disabled={!editable || suggesting} onClick={() => void suggest()} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
+                <Button variant="ghost" disabled={!editable || suggesting} onClick={() => (view.summary.hidden > 0 ? setConfirmSuggest(true) : void suggest())} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
                   {suggesting ? dp.suggesting : dp.suggest}
                 </Button>
                 <Button variant="ghost" disabled={!editable} onClick={() => setAdding(true)}>
@@ -722,25 +739,16 @@ export function DeliveryPlanPage() {
           <Button onClick={undoLastMove}>{dp.calendar.undo}</Button>
         </div>
       )}
-      {filtering && !loadError && week !== null && (
-        <div role="status" className={`${ALERT_INFO} flex flex-wrap items-center justify-between gap-2`}>
-          <div>
-            <p>{dp.hiddenBanner(fmt.int(view.summary.shown), fmt.int(view.summary.total), fmt.int(view.summary.hidden))}</p>
-            {canEdit && <p className="text-xs">{dp.suggestScope}</p>}
-          </div>
-          <Button onClick={clearFilter}>{dp.filter.clear}</Button>
-        </div>
+      {/* AC-DEL-03.24: một dải trạng thái một dòng thay ba khối thông báo (đang lọc, đã điền ô nháp, thiếu nguồn). */}
+      {mode !== 'month' && !loadError && week !== null && (
+        <PlanStatusStrip
+          hidden={filtering && view.summary.hidden > 0 ? view.summary : null}
+          pairs={suggestion?.pairs ?? []}
+          canEdit={canEdit}
+          canAddNeed={canAddNeed}
+          onClearFilter={clearFilter}
+        />
       )}
-      {suggestNotes.length > 0 && (
-        <div role="status" className={suggestion?.status === 'OK' ? ALERT_OK : ALERT_WARN}>
-          <ul className="list-disc pl-5">
-            {suggestNotes.map((m, i) => (
-              <li key={i}>{m.msg(t)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <ShortagePanel suggestion={suggestion} canAddNeed={canAddNeed} />
       {saveErrors.length > 0 && (
         <div role="alert" className={`${ALERT_ERROR} flex flex-wrap items-start justify-between gap-2`}>
           <ul className="list-disc pl-5">
@@ -766,7 +774,7 @@ export function DeliveryPlanPage() {
           )}
           {mode !== 'month' && loading && <p className="p-4 text-sm text-fg-muted">{t.common.loading}</p>}
           {mode === 'week' && !loading && !loadError && week !== null && (
-            <WeekView trips={exportTrips} days={week.days} todayIso={today} flashCells={flashCells} canEdit={editable} hideSupplier={supplierId !== ''} onOpen={setOpenTrip} onMove={handleMove} />
+            <WeekView trips={exportTrips} days={week.days} todayIso={today} flashCells={flashCells} canEdit={editable} hideSupplier={supplierId !== ''} shortageByLine={shortageByLine} onOpen={setOpenTrip} onMove={handleMove} />
           )}
           {mode === 'table' && !loading && empty && <p className="p-4 text-sm text-fg-muted">{factoryId || materialId ? dp.emptyFiltered(editable) : dp.emptyWeek(editable)}</p>}
           {mode !== 'month' && allHidden && <p className="p-4 text-sm text-fg-muted">{dp.emptyFiltered(false)}</p>}
@@ -805,6 +813,7 @@ export function DeliveryPlanPage() {
                         key={l.key}
                         line={l}
                         row={r}
+                        shortage={shortageByLine.get(l.key)}
                         editable={editable}
                         shortVisible={!dirty}
                         cellErrors={cellErrors}
@@ -854,7 +863,10 @@ export function DeliveryPlanPage() {
             aria-label={dp.floatBar.label}
             className="pointer-events-auto absolute bottom-0 left-1/2 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded border border-line-strong bg-fg px-3 py-2 text-sm text-surface shadow-card"
           >
-            <span className="font-semibold tabular-nums">{dp.floatBar.count(fmt.int(changed))}</span>
+            <span className="font-semibold tabular-nums">
+              {dp.floatBar.count(fmt.int(changed))}
+              {suggestedCells > 0 && <span className="ml-1 font-normal">{dp.floatBar.fromSuggest(fmt.int(suggestedCells))}</span>}
+            </span>
             <Button className="min-h-10" disabled={saving} title={dp.floatBar.undoTitle} onClick={() => guard(() => setReloadKey((k) => k + 1))}>
               {dp.floatBar.undo}
             </Button>
@@ -865,6 +877,24 @@ export function DeliveryPlanPage() {
         </div>
       )}
 
+      {confirmSuggest && (
+        <Dialog title={dp.suggestConfirm.title} onClose={() => setConfirmSuggest(false)}>
+          <p className="text-sm">{dp.suggestScope}</p>
+          <p className="text-sm text-fg-muted">{dp.hiddenHelp}</p>
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setConfirmSuggest(false)}>{t.common.cancel}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmSuggest(false);
+                void suggest();
+              }}
+            >
+              {dp.suggestConfirm.ok}
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {openTrip && week && (
         <TripDialog
           trip={openTrip}
@@ -912,6 +942,7 @@ export function DeliveryPlanPage() {
 function PlanRows({
   line,
   row,
+  shortage,
   editable,
   shortVisible,
   cellErrors,
@@ -924,6 +955,8 @@ function PlanRows({
   flashCells,
 }: {
   line: DraftLine;
+  /** Cặp thiếu nguồn sau "Đề xuất" (AC-DEL-03.24): nhãn ⚠ đọc được bằng chữ; undefined = không thiếu. */
+  shortage?: string;
   /** Chỉ số dòng trong danh sách ĐANG HIỆN: dùng cho phím Enter/mũi tên giữa các ô. */
   row: number;
   editable: boolean;
@@ -972,6 +1005,12 @@ function PlanRows({
             <span className="truncate" title={line.materialCode}>
               {line.materialCode}
             </span>
+            {shortage && (
+              <span title={shortage} className="shrink-0 text-warning">
+                <AlertTriangle aria-hidden="true" focusable="false" strokeWidth={1.8} className="size-4" />
+                <span className="sr-only">{shortage}</span>
+              </span>
+            )}
             {line.draft && <span className="shrink-0 rounded-chip bg-highlight px-1.5 py-0.5 text-xs font-semibold text-highlight-fg">{g.draft}</span>}
           </div>
           <div className={`${muted} line-clamp-2 leading-tight`} title={`${line.materialCode} — ${line.materialName}`}>
@@ -1065,77 +1104,5 @@ function PlanRows({
         {editable && <td className={ACT} />}
       </tr>
     </>
-  );
-}
-
-type NeedMark = { state: 'busy' } | { state: 'added' | 'updated'; kg: number } | { state: 'error'; held: Held };
-
-/**
- * Khung "thiếu nguồn" (AC-SUP-05.2): PO còn lại không đủ. Nút "Đưa vào danh sách cần mua" (F08b, AC-SUP-10.1, .2; cần purchase-need.edit) chỉ gửi cặp;
- * lượng ghi vào danh sách do server tính tới hết 28 ngày dự phóng + mức an toàn (Q-027), khác số "thiếu" của tuần đang xem ở trên.
- * Hệ thống không tự tạo đề nghị mua (đặc tả 5.9).
- */
-function ShortagePanel({ suggestion, canAddNeed }: { suggestion: PlanSuggestions | null; canAddNeed: boolean }) {
-  const { t, fmt } = useI18n();
-  const { user } = useAuth();
-  const sp = t.deliveryPlans.shortage;
-  const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có
-  const [marks, setMarks] = useState<Record<string, NeedMark>>({});
-  const short = suggestion?.pairs.filter((p) => p.shortage) ?? [];
-  if (short.length === 0) return null;
-
-  async function put(factoryId: number, materialId: number) {
-    const key = `${factoryId}|${materialId}`;
-    setMarks((m) => ({ ...m, [key]: { state: 'busy' } }));
-    try {
-      const { need, created } = await addNeed(factoryId, materialId);
-      setMarks((m) => ({ ...m, [key]: { state: created ? 'added' : 'updated', kg: need.shortageKg } }));
-    } catch (err) {
-      const message = heldError(err, (m) => m.deliveryPlans.shortage.putFailed);
-      if (message !== null) setMarks((m) => ({ ...m, [key]: { state: 'error', held: message } }));
-    }
-  }
-
-  function mark(m: NeedMark | undefined) {
-    if (!m) return null;
-    if (m.state === 'busy') return <span className="text-xs">{sp.busy}</span>;
-    if (m.state === 'error') {
-      return (
-        <span role="alert" className="text-xs text-danger">
-          {m.held.msg(t)}
-        </span>
-      );
-    }
-    return (
-      <span role="status" className="text-xs font-semibold text-success-soft-fg">
-        {m.state === 'added' ? sp.added : sp.updated}
-        {sp.markTons(fmt.dec(m.kg / 1000, 3))}
-      </span>
-    );
-  }
-
-  return (
-    <div role="status" className={ALERT_WARN} aria-label={sp.aria}>
-      <p className="font-semibold">{sp.title}</p>
-      <ul className="mt-1 flex flex-col gap-1">
-        {short.map((p) => (
-          <li key={`${p.factoryId}|${p.materialId}`} className="flex flex-wrap items-center justify-between gap-2">
-            <span>{sp.item(`${p.factoryCode} · ${p.materialCode}`, p.materialName, fmt.date(p.shortage!.fromDate, timeZone), fmt.dec(p.shortage!.tons, 3))}</span>
-            <span className="flex flex-wrap items-center gap-2">
-              {mark(marks[`${p.factoryId}|${p.materialId}`])}
-              <Button
-                disabled={!canAddNeed || marks[`${p.factoryId}|${p.materialId}`]?.state === 'busy'}
-                title={canAddNeed ? sp.putTitle : sp.needPermission}
-                onClick={() => put(p.factoryId, p.materialId)}
-              >
-                {sp.put}
-              </Button>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {/* Danh sách cặp thiếu nguồn luôn hiện; cách tính lượng ghi vào danh sách cần mua ẩn sau nút (AC-ALL-07.22). */}
-      <HelpToggle topic="delivery.shortage" kind="calc" lines={[sp.note]} className="mt-1" />
-    </div>
   );
 }

@@ -109,7 +109,7 @@ describe('AC-ALL-07.22: mỗi ý một dòng, không đổi chữ', () => {
     ['catalog/ThresholdsTab.tsx', ['h.intro']],
     ['dashboard/DashboardPage.tsx', ['d.matrix.help']],
     ['delivery-plans/WeekView.tsx', ['c.dragHint']],
-    ['delivery-plans/DeliveryPlanPage.tsx', ['sp.note']],
+    ['delivery-plans/PlanStatusStrip.tsx', ['sp.note']], // chuyển từ DeliveryPlanPage khi khung thiếu nguồn thành bảng nổi (AC-DEL-03.26)
     ['delivery-plans/SnapshotDialog.tsx', ['s.intro']],
     ['imports/DailySetTab.tsx', ['d.introTail', 'd.previewNote']],
     ['imports/ErpPullCard.tsx', ['e.hint(host)']],

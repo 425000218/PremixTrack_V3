@@ -27,7 +27,6 @@ describe('số ít/số nhiều tiếng Anh', () => {
   it('AC-ALL-04.2: ô, chuyến, cặp, ngày, dòng', () => {
     expect(en.deliveryPlans.saved('1')).toBe('Delivery plan saved (1 cell changed)');
     expect(en.deliveryPlans.saved('2')).toBe('Delivery plan saved (2 cells changed)');
-    expect(en.deliveryPlans.suggestion.filled('1')).toContain('Filled 1 draft cell ');
     expect(en.deliveryPlans.suggestion.beforeWeek('A', '1')).toBe('A: 1 suggested delivery before this week are not planned yet');
     expect(en.position.detail.po.title(1)).toBe('Undelivered POs (1 row, oldest first)');
     expect(en.position.detail.po.title(0)).toBe('Undelivered POs (0 rows, oldest first)');

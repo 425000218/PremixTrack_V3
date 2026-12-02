@@ -108,3 +108,13 @@ function newDraftLine(pair: PairSuggestion, supplierId: number, supplierCode: st
     hints: { [day]: hint },
   };
 }
+
+/** Số ô đang có số mà do "Đề xuất" điền (AC-DEL-03.24): đếm từ `hints` của nháp, không tính số nghiệp vụ (G3). Ô người dùng đã gõ đè thành rỗng thì không tính. */
+export function countSuggestedCells(rows: readonly DraftLine[]): number {
+  let n = 0;
+  for (const r of rows) {
+    if (!r.hints) continue;
+    for (const d of Object.keys(r.hints)) if ((r.cells[Number(d)] ?? '').trim() !== '') n++;
+  }
+  return n;
+}
