@@ -209,6 +209,14 @@ export const vi = {
     needSupplier: 'Chọn nhà cung cấp',
     submit: 'Thêm dòng',
     poGone: (po: string) => `PO ${po} không còn trong danh sách PO còn lại. Chọn "Không PO" hoặc một PO khác.`,
+    /** Ngày giao + số tấn tùy chọn (AC-DEL-03.23, chủ dự án duyệt 02/12/2026): có nhập thì dòng nháp có số ở ô ngày đó. */
+    day: 'Ngày giao (tùy chọn)',
+    noDay: '— Chưa chọn ngày —',
+    tons: 'Số lượng (tấn, tùy chọn)',
+    tonsHint: 'Chọn ngày và nhập tấn thì dòng hiện ngay thành thẻ chuyến (nháp) ở thẻ Tuần',
+    needDayAndTons: 'Nhập cả ngày giao và số tấn, hoặc để trống cả hai',
+    badTons: 'Số tấn phải lớn hơn 0, tối đa 3 số lẻ',
+    supplierDefault: (code: string) => `Điền sẵn NCC mặc định của cặp (${code}); đổi được`,
   },
   /** Mở từ chi tiết cặp ở Vị thế (AC-SUP-06.11, .13). */
   /** Chế độ Tuần (thẻ theo ngày) và Tháng (US-DEL-03, AC-DEL-03.1 → .14). */
@@ -498,6 +506,13 @@ export const en: typeof vi = {
     needSupplier: 'Choose a supplier',
     submit: 'Add row',
     poGone: (po: string) => `PO ${po} is no longer in the list of remaining POs. Choose "No PO" or another PO.`,
+    day: 'Delivery date (optional)',
+    noDay: '— No date yet —',
+    tons: 'Quantity (tons, optional)',
+    tonsHint: 'Pick a date and enter tons to show the row straight away as a (draft) trip card on the Week tab',
+    needDayAndTons: 'Enter both the delivery date and the tons, or leave both empty',
+    badTons: 'Tons must be greater than 0, with at most 3 decimals',
+    supplierDefault: (code: string) => `Prefilled with the pair's default supplier (${code}); can be changed`,
   },
   /** Week (day cards) and Month views (US-DEL-03, AC-DEL-03.1 to .14). */
   calendar: {

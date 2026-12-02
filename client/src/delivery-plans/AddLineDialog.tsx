@@ -1,8 +1,15 @@
 // Hộp thoại "Thêm dòng" của lưới kế hoạch giao (F07): chọn nhà máy, nguyên liệu, PO còn lại (FIFO) hoặc không PO, nhà cung cấp, ghi chú.
 // Chọn PO thì nhà cung cấp điền theo PO. Chỉ thêm dòng vào bản nháp trên màn hình; kiểm thật và ghi do server khi bấm Lưu kế hoạch.
+// AC-DEL-03.23 (chủ dự án duyệt 02/12/2026): thêm Ngày giao (một ngày của tuần đang xem) + Số tấn, tùy chọn; có nhập thì dòng nháp có số ở ô ngày đó
+// nên thẻ Tuần hiện ngay thẻ chuyến nháp, không phải sang Bảng. "Không PO" (PO bổ sung sau) điền sẵn NCC mặc định của cặp (BR-27d, server trả ở
+// GET /position/detail, AC-POS-01.91) khi người dùng có position.view và ô NCC còn trống.
 // Chữ qua t, số qua fmt (US-ALL-04); lỗi cất dạng hàm để đổi ngôn ngữ khi hộp thoại đang mở vẫn đúng.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthProvider';
+import { can } from '../auth/authApi';
 import { listCatalogOptions, listFactoryOptions, type Factory, type FactoryMaterial, type Supplier } from '../catalog/catalogApi';
+import { getPositionDetail } from '../position/positionApi';
+import { parseCell } from './planView';
 import { useI18n } from '../i18n';
 import { held, type Held } from '../purchase-requests/heldMessage';
 import { Dialog } from '../ui/Dialog';
@@ -37,9 +44,33 @@ export interface AddLinePrefill {
   missingPo: string | null;
 }
 
-export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose, onAdd }: { defaultFactoryId?: string; prefill?: AddLinePrefill; onClose(): void; onAdd(line: NewLine): void }) {
+/** Ô ngày giao điền kèm khi thêm dòng (AC-DEL-03.23): chỉ số ngày trong tuần (0 = Thứ 2) và chuỗi tấn như ô lưới. */
+export interface NewLineCell {
+  day: number;
+  tons: string;
+}
+
+export function AddLineDialog({
+  defaultFactoryId,
+  prefill: prefillProp,
+  days,
+  onClose,
+  onAdd,
+}: {
+  defaultFactoryId?: string;
+  prefill?: AddLinePrefill;
+  /** 7 ngày ISO của tuần đang xem; không có thì không hiện ô ngày, số lượng. */
+  days?: readonly string[];
+  onClose(): void;
+  onAdd(line: NewLine, cell: NewLineCell | null): void;
+}) {
   const { t, fmt } = useI18n();
+  const { user } = useAuth();
   const d = t.deliveryPlans.dialog;
+  const [day, setDay] = useState('');
+  const [tons, setTons] = useState('');
+  const [defaultSupplier, setDefaultSupplier] = useState<{ supplierId: number; supplierCode: string } | null>(null);
+  const canReadPosition = can(user, 'position.view');
   const [factories, setFactories] = useState<Factory[]>([]);
   const [materials, setMaterials] = useState<FactoryMaterial[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -88,6 +119,22 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
     return () => controller.abort();
   }, [factoryId, materialId]);
 
+  // NCC mặc định của cặp (BR-27d) do server trả trong chi tiết cặp; lỗi (thiếu quyền, cặp chưa có dữ liệu) thì bỏ qua, người dùng chọn tay.
+  useEffect(() => {
+    setDefaultSupplier(null);
+    if (!factoryId || !materialId || !canReadPosition) return;
+    const controller = new AbortController();
+    getPositionDetail({ factoryId, materialId }, controller.signal)
+      .then((detail) => setDefaultSupplier(detail.defaultSupplier ? { supplierId: detail.defaultSupplier.supplierId, supplierCode: detail.defaultSupplier.supplierCode } : null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [factoryId, materialId, canReadPosition]);
+
+  // "Không PO" và ô NCC còn trống → điền NCC mặc định (người dùng đổi được; chọn PO thì NCC theo PO như cũ).
+  useEffect(() => {
+    if (defaultSupplier && poNumber === '' && supplierId === '') setSupplierId(String(defaultSupplier.supplierId));
+  }, [defaultSupplier, poNumber]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function pickPo(value: string) {
     setPoNumber(value);
     const po = pos.find((p) => p.poNumber === value);
@@ -101,6 +148,11 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
     const supplier = suppliers.find((s) => String(s.supplierId) === supplierId);
     if (!factory || !material) return setError(held((m) => m.deliveryPlans.dialog.needFactoryMaterial));
     if (!supplier) return setError(held((m) => m.deliveryPlans.dialog.needSupplier));
+    // Ngày + tấn: cả hai hoặc không gì; tấn kiểm như ô lưới (parseCell), server kiểm lại khi Lưu (BR-26c).
+    if ((day === '') !== (tons.trim() === '')) return setError(held((m) => m.deliveryPlans.dialog.needDayAndTons));
+    const parsed = tons.trim() === '' ? null : parseCell(tons);
+    if (parsed !== null && (Number.isNaN(parsed) || parsed <= 0)) return setError(held((m) => m.deliveryPlans.dialog.badTons));
+    const cell: NewLineCell | null = day === '' ? null : { day: Number(day), tons: tons.trim() };
     onAdd({
       factoryId: factory.factoryId,
       factoryCode: factory.factoryCode,
@@ -113,7 +165,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
       supplierShortName: supplier.shortName,
       poNumber: poNumber || null,
       note: note.trim() || null,
-    });
+    }, cell);
   }
 
   const poLocksSupplier = poNumber !== '';
@@ -162,7 +214,7 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
             </Select>
           )}
         </Field>
-        <Field label={d.supplier}>
+        <Field label={d.supplier} hint={!poLocksSupplier && defaultSupplier && supplierId === String(defaultSupplier.supplierId) ? d.supplierDefault(defaultSupplier.supplierCode) : undefined}>
           {(c) => (
             <Select {...c} value={supplierId} onChange={(e) => setSupplierId(e.target.value)} disabled={poLocksSupplier}>
             <option value="">{d.chooseSupplier}</option>
@@ -174,6 +226,25 @@ export function AddLineDialog({ defaultFactoryId, prefill: prefillProp, onClose,
             </Select>
           )}
         </Field>
+        {days && days.length === 7 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={d.day}>
+              {(c) => (
+                <Select {...c} value={day} onChange={(e) => setDay(e.target.value)}>
+                  <option value="">{d.noDay}</option>
+                  {days.map((iso, i) => (
+                    <option key={iso} value={i}>
+                      {t.deliveryPlans.days[i]} · {fmt.date(iso, user?.timeZone ?? 'UTC')}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label={d.tons} hint={d.tonsHint}>
+              {(c) => <Input {...c} inputMode="decimal" autoComplete="off" value={tons} onChange={(e) => setTons(e.target.value)} />}
+            </Field>
+          </div>
+        )}
         <Field label={d.note}>
           {(c) => <Input {...c} value={note} maxLength={250} onChange={(e) => setNote(e.target.value)} />}
         </Field>

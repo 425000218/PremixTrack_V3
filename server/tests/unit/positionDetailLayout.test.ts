@@ -178,7 +178,7 @@ describe('AC-POS-01.26: bảng "PO chưa giao" chồng ô', () => {
     expect(po.indexOf('date(l.createdDate)')).toBeLessThan(po.indexOf('formatAge(t, l.age)'));
     expect(po).toContain('d.po.late');
     expect(po).toContain('showPlanButtons && (');
-    expect(po).toContain('to={planPath(l.poNumber)}');
+    expect(po).toContain('onClick={() => openSchedule(l)}'); // AC-POS-01.88: mở hộp tại chỗ (sửa 02/12/2026)
   });
 
   it('trang đầy đủ vẫn có cột "Trạng thái dòng" (AC-POS-01.21), khung trượt không', () => {

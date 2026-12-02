@@ -8,14 +8,18 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, type Mo
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
+import { useToast } from '../notifications/NotificationProvider';
 import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../blocks/BlockDialogs';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
-import { blockOpenByDefault, canShowCreateBlock, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey, type MainBlockKey } from './detailLogic';
-import { deliveryPlanPath, transfersSearchPath } from './pairLinks';
+import { blockOpenByDefault, canShowCreateBlock, canShowCreatePurchase, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey, type MainBlockKey } from './detailLogic';
+import { transfersSearchPath } from './pairLinks';
+import { CreatePurchaseDialog, QuickScheduleDialog, type DialogPo } from './PairActionDialogs';
+import { planWeekPath, purchaseRequestCreatedPath } from './scheduleDraft';
+import { listSuggestions, type Suggestion } from '../purchase-requests/purchaseRequestApi';
 import { ManualTransferDialog } from '../transfers/ManualTransferDialog';
 import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs';
 import { canCreateTransferRequest, canViewTransferRequests, pairCreatedPath } from '../transfers/transferRequestLogic';
@@ -135,6 +139,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const { t, kg, doi, date } = useDisplay();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
   const d = t.position.detail;
   const [detail, setDetail] = useState<PositionDetail | null>(null);
   const [error, setError] = useState<Failure | null>(null);
@@ -157,7 +162,17 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   // TO đang đi đường và Phiếu nhận sau ngày chốt đóng mặc định, ở cả khung trượt và trang đầy đủ (AC-POS-01.27, sửa 30/11/2026, UI-5).
   const [transitOpen, setTransitOpen] = useState(false);
   const [receiptsOpen, setReceiptsOpen] = useState(false);
+  // Hộp "Thêm lịch giao" ngay tại chỗ (AC-POS-01.88): po = dòng PO đã bấm, null = nút chung "PO bổ sung sau".
+  const [scheduleFor, setScheduleFor] = useState<{ po: DialogPo | null } | null>(null);
+  // Hộp "Tạo đề nghị mua" (AC-POS-01.92) và dòng Gợi ý mua của cặp do server tính (BR-25) để điền sẵn.
+  const [purchaseOpen, setPurchaseOpen] = useState(false);
+  const [pairSuggestion, setPairSuggestion] = useState<Suggestion | null>(null);
+  // Thông báo sau khi lưu lịch giao / tạo đề nghị: chữ dựng lúc vẽ (đổi ngôn ngữ vẫn đúng) kèm liên kết.
+  const [actionNotice, setActionNotice] = useState<{ text: (m: typeof t) => string; warn?: (m: typeof t) => string; link: { to: string; label: (m: typeof t) => string } } | null>(null);
   useEffect(() => {
+    setScheduleFor(null);
+    setPurchaseOpen(false);
+    setActionNotice(null);
     setTransitFrom('');
     setNotice(null);
     setBlockDialog(null);
@@ -229,10 +244,37 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     ...(requests.state === 'ready' && requestList.length === 0 ? [t.transferRequests.pair.requestsShort('0')] : requests.state === 'error' ? [t.transferRequests.pair.requestsLoadError] : []),
   ];
   const jumpLabel = (key: JumpKey) => (key === 'transfer' ? t.transferRequests.pair.jump : d.jump[key]);
-  // Nút lịch giao (AC-SUP-06.10, .14): chỉ ẩn / hiện; quyền và phạm vi nhà máy do server kiểm khi mở Kế hoạch giao (G5).
+  // Nút lịch giao (AC-SUP-06.10 sửa 02/12/2026, AC-POS-01.88): mở hộp "Thêm lịch giao" tại chỗ; chỉ ẩn / hiện, server kiểm quyền và phạm vi khi lưu (G5).
   const showPlanButtons = p ? canShowPlanButtons(user, p.factoryId) : false;
-  const planPath = (po: string | null) => (p && detail ? deliveryPlanPath(p, po, detail.snapshotDate) : '#');
+  const openSchedule = (po: DialogPo | null) => {
+    setActionNotice(null);
+    setScheduleFor({ po });
+  };
   const planButton = `${BUTTON} min-h-8 px-2 py-0.5 text-xs`;
+  const planButtonSize = 'min-h-8 px-2 py-0.5 text-xs';
+  // Nút "Tạo đề nghị mua" (AC-POS-01.92): đọc dòng Gợi ý mua của cặp (server tính) chỉ khi có quyền; lỗi đọc thì coi như không có gợi ý.
+  const showPurchase = p ? canShowCreatePurchase(user, p.factoryId) : false;
+  useEffect(() => {
+    setPairSuggestion(null);
+    if (!showPurchase || !p || !detail) return;
+    const controller = new AbortController();
+    const qs = new URLSearchParams({ snapshotDate: detail.snapshotDate, factoryId: String(p.factoryId), search: p.materialCode, pageSize: 'all' }).toString();
+    listSuggestions(qs, controller.signal)
+      .then((res) => setPairSuggestion(res.data.find((r) => r.materialId === p.materialId && r.factoryId === p.factoryId) ?? null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [showPurchase, p?.factoryId, p?.materialId, p?.materialCode, detail?.snapshotDate, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shortage = detail?.projection?.tier2.sourceShortage ?? null;
+  const openPurchase = () => {
+    setActionNotice(null);
+    setPurchaseOpen(true);
+  };
+  const purchaseButton =
+    showPurchase && p ? (
+      <Button size="sm" className={planButtonSize} aria-label={t.position.createPr.aria(p.factoryCode, p.materialCode)} onClick={openPurchase}>
+        {t.position.createPr.button}
+      </Button>
+    ) : null;
   const showTransferLink = canShowTransferLink(user);
   const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
@@ -504,27 +546,39 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
           <Group title={d.group.projection}>
             <JumpTarget id="projection">
-              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} {...fold('projection')} />
+              {/* AC-POS-01.92: "Tạo đề nghị mua" đứng cạnh "Thiếu nguồn từ …" khi dự phóng báo thiếu nguồn. */}
+              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} shortageAction={shortage ? purchaseButton : null} {...fold('projection')} />
             </JumpTarget>
           </Group>
 
           <Group title={d.group.orders}>
             <JumpTarget id="orders">
+              {actionNotice && (
+                <div role="status" className={`${ALERT_OK} my-2 flex flex-col gap-1`}>
+                  <span>{actionNotice.text(t)}</span>
+                  {actionNotice.warn && <span>{actionNotice.warn(t)}</span>}
+                  <Link className="font-medium underline" to={actionNotice.link.to}>
+                    {actionNotice.link.label(t)}
+                  </Link>
+                </div>
+              )}
               <Section
                 tight
                 title={d.po.title(detail.lines.purchaseOrders.length)}
                 summary={`${kg(p.poPendingKg)} kg`}
                 {...fold('orders')}
                 actions={
-                  (showPlanButtons || showTransferLink) && (
+                  (showPlanButtons || showTransferLink || (pairSuggestion && purchaseButton)) && (
                     <span className="flex flex-wrap items-center gap-2">
                       {showPlanButtons && (
-                        <Link className={`${planButton}`} to={planPath(null)} aria-label={d.po.addScheduleGeneral}>
+                        <Button size="sm" className={planButtonSize} onClick={() => openSchedule(null)} aria-label={d.po.addScheduleGeneral}>
                           {/* AC-POS-01.31: dưới 640 px nhãn rút gọn; tên đầy đủ vẫn là nhãn cho trình đọc màn hình. */}
                           <span className="sm:hidden">{d.po.addScheduleShort}</span>
                           <span className="max-sm:hidden">{d.po.addScheduleGeneral}</span>
-                        </Link>
+                        </Button>
                       )}
+                      {/* AC-POS-01.92: cặp đang có gợi ý mua (BR-25, server tính) thì có "Tạo đề nghị mua" ngay ở khối PO. */}
+                      {pairSuggestion && purchaseButton}
                       {/* AC-POS-01.36: cùng dòng với nút lịch giao nên không thêm hàng; hiện cả khi không có TO đang đi đường; dưới 640 px nhãn ngắn, tên đầy đủ là nhãn cho trình đọc màn hình. */}
                       {showTransferLink && (
                         <Link className={planButton} to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}>
@@ -572,9 +626,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                             {l.lateReceipt && <span className="inline-block rounded-chip border border-danger/40 bg-surface px-1.5 py-0 text-xs font-semibold text-danger">{d.po.late}</span>}
                           </span>
                           {showPlanButtons && (
-                            <Link className={`${planButton} shrink-0`} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
+                            <Button size="sm" className={`${planButtonSize} shrink-0`} onClick={() => openSchedule(l)} aria-label={d.po.addScheduleAria(l.poNumber)}>
                               {d.po.addSchedule}
-                            </Link>
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -614,9 +668,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                                   </>
                                 )}
                                 {showPlanButtons && (
-                                  <Link className={planButton} to={planPath(l.poNumber)} aria-label={d.po.addScheduleAria(l.poNumber)}>
+                                  <Button size="sm" className={planButtonSize} onClick={() => openSchedule(l)} aria-label={d.po.addScheduleAria(l.poNumber)}>
                                     {d.po.addSchedule}
-                                  </Link>
+                                  </Button>
                                 )}
                               </div>
                             </td>
@@ -743,6 +797,44 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           </Group>
           </div>
 
+          {scheduleFor && lockPair && (
+            <QuickScheduleDialog
+              pair={lockPair}
+              po={scheduleFor.po}
+              projection={detail.projection}
+              defaultSupplier={detail.defaultSupplier ?? null}
+              onClose={() => setScheduleFor(null)}
+              onSaved={({ kg: savedKg, date: savedDate, result }) => {
+                setScheduleFor(null);
+                toast.success((m) => m.position.quickAdd.saved(kg(savedKg), date(savedDate)));
+                const over = result.warnings.map((w) => w.poNumber);
+                setActionNotice({
+                  text: (m) => m.position.quickAdd.saved(kg(savedKg), date(savedDate)),
+                  warn: over.length > 0 ? (m) => over.map((po) => m.position.quickAdd.overPo(po)).join(' · ') : undefined,
+                  link: { to: planWeekPath(p.factoryId, p.materialId, savedDate), label: (m) => m.position.quickAdd.viewOnPlan },
+                });
+                changed(); // tải lại chi tiết: dự phóng, PO, kế hoạch (cache vị thế ở server đã xóa sau request ghi, #289)
+              }}
+            />
+          )}
+          {purchaseOpen && lockPair && (
+            <CreatePurchaseDialog
+              pair={lockPair}
+              suggestion={pairSuggestion}
+              shortage={shortage}
+              defaultSupplier={detail.defaultSupplier ?? null}
+              onClose={() => setPurchaseOpen(false)}
+              onCreated={(r) => {
+                setPurchaseOpen(false);
+                toast.success((m) => m.position.createPr.created(r.requestCode));
+                setActionNotice({
+                  text: (m) => m.position.createPr.created(r.requestCode),
+                  link: { to: purchaseRequestCreatedPath(r.requestId, r.requestCode), label: (m) => m.position.createPr.openList },
+                });
+                changed(); // dòng "PO bổ sung sau" của dự phóng ghi theo đề nghị SENT mới (BR-36), gợi ý mua trừ đề nghị SENT (BR-25a)
+              }}
+            />
+          )}
           {createSource && (
             <CreateTransferRequestDialog
               source={createSource}

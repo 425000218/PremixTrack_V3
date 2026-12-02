@@ -106,12 +106,14 @@ describe('AC-SUP-06.10: nút "+ Lịch giao" ở mục "PO chưa giao" của chi
     expect(new URLSearchParams(url.split('?')[1]).get('po')).toBe('PO 12&x=1');
   });
 
-  it('mã nguồn: mỗi dòng PO có "+ Lịch giao" kèm aria, đầu mục có nút chung; cả khung trượt và trang đầy đủ', () => {
+  // Sửa 02/12/2026 (chủ dự án duyệt, AC-POS-01.88): hai nút mở hộp "Thêm lịch giao" ngay tại chỗ thay vì điều hướng sang Kế hoạch giao.
+  it('mã nguồn: mỗi dòng PO có "+ Lịch giao" kèm aria, đầu mục có nút chung; cả khung trượt và trang đầy đủ; bấm mở hộp tại chỗ', () => {
     const src = read('position/PositionDetailBody.tsx');
-    expect(src).toContain('to={planPath(l.poNumber)}');
-    expect(src).toContain('to={planPath(null)}');
+    expect(src).toContain('onClick={() => openSchedule(l)}');
+    expect(src).toContain('onClick={() => openSchedule(null)}');
+    expect(src).not.toContain('planPath('); // không còn Link sang /delivery-plans
     expect(src).toContain('d.po.addScheduleAria(l.poNumber)');
-    expect(src).not.toMatch(/layout === 'drawer' &&[^\n]*planPath/); // không giới hạn theo khung
+    expect(src).not.toMatch(/layout === 'drawer' &&[^\n]*openSchedule/); // không giới hạn theo khung
     expect(posVi.detail.po.addSchedule).toBe('+ Lịch giao');
     expect(posVi.detail.po.addScheduleGeneral).toBe('Thêm lịch giao (PO bổ sung sau)');
     expect(posEn.detail.po.addSchedule).toBeTruthy();
@@ -121,7 +123,7 @@ describe('AC-SUP-06.10: nút "+ Lịch giao" ở mục "PO chưa giao" của chi
   it('mã nguồn: nút nằm trong ô số PO, không thêm cột (khung trượt không cuộn ngang, AC-POS-01.21)', () => {
     const src = read('position/PositionDetailBody.tsx');
     expect(src.match(/<th className=\{TH_C\}>/g)?.length).toBe(3); // ô chồng: Số PO + NCC, Ngày tạo + tuổi, Trạng thái dòng (AC-POS-01.26); Còn lại có lớp riêng
-    expect(src.indexOf('to={planPath(l.poNumber)}')).toBeLessThan(src.indexOf('<div>{kg(l.remainingKg)}</div>')); // nút nằm ở dòng dưới của ô Số PO, không thêm cột
+    expect(src.lastIndexOf('onClick={() => openSchedule(l)}')).toBeLessThan(src.indexOf('<div>{kg(l.remainingKg)}</div>')); // nút nằm ở dòng dưới của ô Số PO, không thêm cột
   });
 });
 
@@ -174,11 +176,15 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
     expect(src).toContain('scrollIntoView');
   });
 
-  it('mã nguồn: hộp "Thêm dòng" nhận điền sẵn, không có ô số lượng nào được điền', () => {
+  // Sửa 02/12/2026 (AC-DEL-03.23): hộp có thêm Ngày giao + Số tấn TÙY CHỌN do người dùng nhập; liên kết từ Vị thế vẫn chỉ điền sẵn id và số PO (không số lượng, G3).
+  it('mã nguồn: hộp "Thêm dòng" nhận điền sẵn không có số lượng; ô ngày + tấn tùy chọn do người dùng nhập', () => {
     const src = read('delivery-plans/AddLineDialog.tsx');
     expect(src).toContain('prefill?: AddLinePrefill');
-    expect(src).not.toMatch(/quantity|planned/i);
-    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain("cells: Array(7).fill('')"); // dòng mới luôn trống
+    const prefillType = src.slice(src.indexOf('export interface AddLinePrefill'), src.indexOf('export interface NewLineCell'));
+    expect(prefillType).not.toMatch(/quantity|planned|tons|kg\b/i);
+    const page = read('delivery-plans/DeliveryPlanPage.tsx');
+    expect(page).toContain("const cells: string[] = Array(7).fill('');"); // không nhập ngày + tấn thì dòng mới trống như cũ
+    expect(page).toContain('if (cell) cells[cell.day] = cell.tons;');
   });
 
   it('mã nguồn: tuần mở ra là tuần mặc định (không đặt weekRequest từ URL hay từ ngày đề xuất)', () => {

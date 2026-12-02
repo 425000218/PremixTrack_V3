@@ -34,6 +34,14 @@ export interface PoLineDetail extends PoLine {
   lateReceipt: boolean;
 }
 
+/** NCC mặc định của cặp (BR-27d) để điền sẵn "PO bổ sung sau" và đề nghị mua; chỉ id và tên, không lead time. */
+export interface DefaultSupplier {
+  supplierId: number;
+  supplierCode: string;
+  supplierName: string;
+  supplierShortName: string | null;
+}
+
 export interface PositionDetail {
   snapshotDate: string;
   position: PositionRow & { demandOverride: DemandOverrideInEffect | null };
@@ -47,6 +55,12 @@ export interface PositionDetail {
     blocks: BlockLine[];
     receiptsAfter: ReceiptAfterLine[];
   };
+  /**
+   * NCC mặc định của cặp (BR-27d) cho hộp "Thêm lịch giao" và "Tạo đề nghị mua" ở chi tiết cặp (chủ dự án duyệt 02/12/2026): hiện là MỨC ĐẦU
+   * của BR-27d, NCC dòng PO Pending gần nhất tính đến C (cùng nguồn với NCC điền sẵn của Gợi ý mua); null khi cặp chưa có dòng PO nào.
+   * Ba mức sau (phiếu nhận, kế hoạch giao, đề nghị mua) chưa có ở SP nào (Q-134).
+   */
+  defaultSupplier: DefaultSupplier | null;
 }
 
 export interface GetPositionDetailInput {
@@ -102,6 +116,12 @@ export class GetPositionDetailService {
         inTransit: pair.transit,
         blocks: pair.blocks,
         receiptsAfter: pair.receiptsAfter,
+      },
+      defaultSupplier: pair.lastSupplier && {
+        supplierId: pair.lastSupplier.supplierId,
+        supplierCode: pair.lastSupplier.supplierCode,
+        supplierName: pair.lastSupplier.supplierName,
+        supplierShortName: pair.lastSupplier.supplierShortName,
       },
     };
   }

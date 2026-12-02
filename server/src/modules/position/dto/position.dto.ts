@@ -229,11 +229,24 @@ export class PositionLinesView {
   @ApiProperty({ type: [ReceiptAfterLineView] }) receiptsAfter: ReceiptAfterLineView[];
 }
 
+export class DefaultSupplierView {
+  @ApiProperty() supplierId: number;
+  @ApiProperty() supplierCode: string;
+  @ApiProperty() supplierName: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Tên viết tắt NCC (Q-130); null = chưa có' }) supplierShortName: string | null;
+}
+
 export class PositionDetailView {
   @ApiProperty({ type: String, format: 'date' }) snapshotDate: string;
   @ApiProperty({ type: PositionDetailRowView }) position: PositionDetailRowView;
   @ApiProperty({ type: PoAgeBasisView }) poAgeBasis: PoAgeBasisView;
   @ApiProperty({ type: PositionLinesView }) lines: PositionLinesView;
+  @ApiProperty({
+    type: DefaultSupplierView,
+    nullable: true,
+    description: 'NCC mặc định của cặp (BR-27d, mức đầu: NCC dòng PO Pending gần nhất tính đến C), điền sẵn "PO bổ sung sau" và đề nghị mua; null = cặp chưa có PO (Q-134)',
+  })
+  defaultSupplier: DefaultSupplierView | null;
 }
 
 /** GET /position/export: cùng tham số lọc, tìm, sắp xếp như GET /position (page, pageSize được chấp nhận nhưng bỏ qua: luôn xuất mọi dòng khớp). */
