@@ -18,7 +18,7 @@ import { held, heldError, heldLoadError, type Held } from '../purchase-requests/
 import { addNeed } from '../purchase-requests/purchaseNeedApi';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, CARD } from '../ui/styles';
 import { decideDeliveryPlanLinkAction, parseDeliveryPlanLink, positionOpenPath, withoutOneShotParams } from '../position/pairLinks';
-import { AddLineDialog, type AddLinePrefill, type NewLine } from './AddLineDialog';
+import { AddLineDialog, type AddLinePrefill, type NewLine, type NewLineCell } from './AddLineDialog';
 import { getSuggestions, getWeek, listPoOptions, saveWeek, type PlanLine, type PlanSuggestions, type PlanWeek } from './deliveryPlanApi';
 import { applySuggestions, explainLines, type DraftLine } from './planDraft';
 import { exportPlanXlsx, planExportFileName } from './planExport';
@@ -539,10 +539,13 @@ export function DeliveryPlanPage() {
     return () => window.clearTimeout(timer);
   }, [highlightKey, view.rows.length]);
 
-  function addLine(line: NewLine) {
+  /** Dòng mới (chưa lưu, short = null nên thẻ Tuần vẽ thành chuyến nháp); có ô ngày + tấn từ hộp thì điền sẵn ô đó (AC-DEL-03.23). */
+  function addLine(line: NewLine, cell: NewLineCell | null) {
     setAdding(false);
     setPrefill(null);
-    setDraft((rows) => [...rows, { ...line, key: nextKey(), cells: Array(7).fill(''), received: Array(7).fill(0), short: null }]);
+    const cells: string[] = Array(7).fill('');
+    if (cell) cells[cell.day] = cell.tons;
+    setDraft((rows) => [...rows, { ...line, key: nextKey(), cells, received: Array(7).fill(0), short: null }]);
   }
 
   function clearFilter() {
@@ -894,6 +897,7 @@ export function DeliveryPlanPage() {
         <AddLineDialog
           defaultFactoryId={factoryId}
           prefill={prefill ?? undefined}
+          days={week?.days}
           onClose={() => {
             setAdding(false);
             setPrefill(null);

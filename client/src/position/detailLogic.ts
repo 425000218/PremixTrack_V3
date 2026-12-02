@@ -48,6 +48,13 @@ export const showPoLineStatus = (layout: 'page' | 'drawer'): boolean => layout =
 export const canShowPlanButtons = (user: Actor | null, factoryId: number): boolean =>
   user !== null && user.permissions.includes('delivery-plan.edit') && inScope(user, factoryId);
 
+/**
+ * Nút "Tạo đề nghị mua" ở chi tiết cặp (AC-POS-01.92): cần `purchase-request.create` (tạo) và `purchase-request.view` (đọc gợi ý mua để điền sẵn),
+ * cặp thuộc nhà máy được gán. Không có nút "Tạo PO": PO do bộ phận mua hàng tạo trên D365 (đặc tả mục 3).
+ */
+export const canShowCreatePurchase = (user: Actor | null, factoryId: number): boolean =>
+  user !== null && user.permissions.includes('purchase-request.create') && user.permissions.includes('purchase-request.view') && inScope(user, factoryId);
+
 /** Phần của một ngày dự phóng mà việc chọn "ngày có sự kiện" cần đọc (giá trị và trạng thái do server trả, không tính lại, G3). */
 export interface ProjectionDayLike {
   plannedKg: number;

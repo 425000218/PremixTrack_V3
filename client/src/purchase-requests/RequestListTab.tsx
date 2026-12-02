@@ -3,7 +3,10 @@
 // đổi trạng thái đề nghị SENT bằng cách bấm chip trạng thái (AC-SUP-07.34; MATCHED cần số PO, hủy phải xác nhận), dòng vừa đổi sáng nhẹ. Lọc, cắt trang, phạm vi nhà máy do API xử lý.
 // Chữ qua t, số và ngày qua fmt (US-ALL-04); thông báo cất dạng hàm (heldMessage.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError, type PageMeta } from '../api/client';
+import { searchFromUrl } from '../position/pairLinks';
+import { highlightFromUrl } from '../transfers/transferRequestLogic';
 import { useAuth } from '../auth/AuthProvider';
 import { listFactoryOptions, type Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
@@ -43,7 +46,9 @@ export function RequestListTab({
   const { t, fmt } = useI18n();
   const pr = t.purchaseRequests;
   const timeZone = user?.timeZone ?? 'UTC'; // màn hình nằm sau RouteGuards nên user luôn có
-  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'requestCode', order: 'desc' });
+  const [params, setParams] = useSearchParams();
+  // ?search= từ liên kết "Xem trong Danh sách đề nghị" (AC-SUP-07.38) đặt sẵn ô tìm khi mở tab.
+  const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'requestCode', order: 'desc', search: searchFromUrl(params) });
   const [status, setStatus] = useState('');
   const [factoryId, setFactoryId] = useState('');
   const [dateFrom, setDateFrom] = useState('');
@@ -61,6 +66,23 @@ export function RequestListTab({
   const [detail, setDetail] = useState<PurchaseRequest | null>(null); // dòng đang mở ở panel chi tiết
   const tableRef = useRef<HTMLDivElement>(null);
   const rowFlash = useRowFlash(rows, (r) => flashKey(r.requestId, r.requestStatus));
+  // Dòng vừa tạo từ chi tiết cặp (AC-SUP-07.38): ?highlight=<id> chỉ đọc một lần; tìm thấy thì cuộn tới, tô, rồi gỡ tham số (F5 không tô lại).
+  const [highlightId] = useState(() => highlightFromUrl(params));
+  const highlightDone = useRef(false);
+  useEffect(() => {
+    if (highlightId === null || highlightDone.current) return;
+    const row = rows.find((r) => r.requestId === highlightId);
+    if (!row) return;
+    highlightDone.current = true;
+    const el = tableRef.current?.querySelector<HTMLElement>(`tr[data-row-key="${highlightId}"]`);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+    rowFlash.flash(flashKey(row.requestId, row.requestStatus));
+    const next = new URLSearchParams(params);
+    next.delete('highlight');
+    next.delete('search');
+    setParams(next, { replace: true });
+  }, [rows, highlightId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const queryString = useMemo(() => toQueryString(query, { status, factoryId, dateFrom, dateTo }), [query, status, factoryId, dateFrom, dateTo]);
 
@@ -265,7 +287,7 @@ export function RequestListTab({
           emptyText={error ? pr.emptyError : filtered ? pr.list.emptyFiltered : pr.list.empty}
           filters={filterControls}
           onRowClick={(r: PurchaseRequest) => setDetail(r)}
-          selectedKey={detail ? detail.requestId : null}
+          selectedKey={detail ? detail.requestId : highlightId}
           rowClassName={rowFlash.rowClassName}
         />
       </div>

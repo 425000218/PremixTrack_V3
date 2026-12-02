@@ -127,6 +127,15 @@ export interface PositionDetail {
     blocks: { blockId: number; blockedKg: number; reason: string | null; startDate: string; endDate: string | null }[];
     receiptsAfter: { receiptNumber: string; poNumber: string; inventoryDate: string; receivedKg: number }[];
   };
+  /** NCC mặc định của cặp (BR-27d, mức đầu; server trả, AC-POS-01.91); null = cặp chưa có PO. Điền sẵn "PO bổ sung sau" và đề nghị mua. */
+  defaultSupplier: DefaultSupplier | null;
+}
+
+export interface DefaultSupplier {
+  supplierId: number;
+  supplierCode: string;
+  supplierName: string;
+  supplierShortName: string | null;
 }
 
 export type UsagePaceStatus = 'ABOVE' | 'ON_PACE' | 'BELOW';

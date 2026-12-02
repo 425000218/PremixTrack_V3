@@ -50,7 +50,7 @@ describe('AC-POS-01.36: liên kết "Xem tất cả TO của nguyên liệu này
   it('mã nguồn: ở cả khung trượt và trang đầy đủ, không phụ thuộc có TO đang đi đường; chung dòng với nút lịch giao (không thêm hàng)', () => {
     const src = read('position/PositionDetailBody.tsx');
     expect(src).toContain('const showTransferLink = canShowTransferLink(user);');
-    expect(src).toContain('(showPlanButtons || showTransferLink) && (');
+    expect(src).toContain('(showPlanButtons || showTransferLink || (pairSuggestion && purchaseButton)) && ('); // thêm nút Tạo đề nghị mua cùng dòng (AC-POS-01.92, 02/12/2026)
     expect(src).toContain('to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}');
     // liên kết nằm trong thẻ PO (luôn vẽ), không nằm trong nhánh `!transitEmpty` hay `drawer`
     const link = src.indexOf('{showTransferLink && (');

@@ -140,11 +140,15 @@ flowchart TD
   S --> T["Lưu xong: tải lại chi tiết cặp và bảng Vị thế"] --> I
   R -- "Không có quyền" --> U["Không hiện nút; API vẫn 403"] --> Z2
   I --> V{"Muốn lên lịch giao cho cặp?"}
-  V -- "Có delivery-plan.edit, trong phạm vi" --> W["Bấm + Lịch giao: sang Kế hoạch giao đã lọc cặp, hộp Thêm dòng điền sẵn (UF-03)"]
-  W --> X["Lưu kế hoạch hoặc bỏ; bấm Quay lại Vị thế"] --> Y["Về bảng Vị thế, khung chi tiết của cặp tự mở (open= trên URL)"] --> I
+  V -- "Có delivery-plan.edit, trong phạm vi" --> W["Bấm + Lịch giao (dòng PO) hoặc Thêm lịch giao (PO bổ sung sau): hộp Thêm lịch giao mở ngay trong chi tiết cặp, điền sẵn ngày, kg, NCC"]
+  W --> X["Lưu lịch giao: tải tuần của cặp, PUT cùng phạm vi cặp; lỗi 400/409 hiện trong hộp"] --> Y["Thông báo + liên kết Xem trên Kế hoạch giao; chi tiết cặp tải lại"] --> I
+  I --> PR{"Thiếu nguồn hoặc có gợi ý mua, có purchase-request.create?"}
+  PR -- "Có" --> PR2["Tạo đề nghị mua: hộp điền sẵn theo gợi ý mua / thiếu nguồn, POST /purchase-requests"] --> PR3["Thông báo + liên kết Danh sách đề nghị (dòng vừa tạo nổi); chi tiết cặp tải lại"] --> I
 ```
 
 Điểm vào từ Bảng điều khiển: bấm ô cặp thì sang bảng Vị thế và khung chi tiết tự mở (AC-VIE-01.5, AC-POS-01.22). Nhánh V → Y: AC-SUP-06.10 → AC-SUP-06.14. Chủ dự án duyệt 15/11/2026, **chưa code**.
+
+Sửa 02/12/2026 (chủ dự án duyệt): nhánh V → Y không rời Vị thế nữa (trước đây sang Kế hoạch giao, hộp Thêm dòng không có số lượng nên phải sang thẻ Bảng, 5–7 bước; nay 2–3 bước: bấm nút → kiểm số điền sẵn → Lưu) — AC-POS-01.88 → .91, AC-SUP-06.10 sửa. Nhánh PR → PR3: AC-POS-01.92, AC-SUP-07.38. Liên kết cũ `add=1` vẫn mở hộp Thêm dòng của Kế hoạch giao, nay có Ngày giao + Số tấn (AC-DEL-03.23).
 
 Nhánh R → T (AC-LOC-02.6 → AC-LOC-02.8) và bố cục gọn của mục "Nhu cầu tháng" (AC-LOC-03.6, AC-LOC-03.7), bảng PO không cuộn ngang (AC-POS-01.21): chủ dự án duyệt 15/11/2026, **chưa code**. Luật khóa, mở khóa không đổi (UF-04).
 

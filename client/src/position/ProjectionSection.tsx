@@ -1,6 +1,6 @@
 // Dự phóng tồn 28 ngày của một cặp (F04c, BR-34, BR-34a; AC-POS-01.3, AC-LOC-01.1): hai tầng, "đã lên lịch" (kế hoạch giao + TO đi đường)
 // và "theo đề xuất" (thêm các lần giao đề xuất BR-36). Mọi số do server tính ở domain (G3); đây chỉ hiển thị, không dùng xếp mức (BR-10).
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
 import { Button } from '../ui/Button';
 import { Skeleton } from '../ui/Skeleton';
 import { projectionEventIndexes } from './detailLogic';
@@ -29,7 +29,7 @@ function Milestone({ label, value, hint }: { label: string; value: string; hint?
   );
 }
 
-export function ProjectionSection({ projection, compact = false, open, onToggle }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null }) {
+export function ProjectionSection({ projection, compact = false, open, onToggle, shortageAction = null }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null; /** Nút đặt cạnh mốc "Thiếu nguồn" (AC-POS-01.92: "Tạo đề nghị mua"); null = không có. */ shortageAction?: ReactNode }) {
   const { t, fmt, kg, date } = useDisplay();
   const help = useHelp('position.projection');
   const tableId = useId();
@@ -64,6 +64,7 @@ export function ProjectionSection({ projection, compact = false, open, onToggle 
         <Milestone label={pj.orderBy} value={tier2.orderByDate ? date(tier2.orderByDate) : t.position.dash} hint={tier2.orderByMissing ? pj.missing[tier2.orderByMissing] : null} />
         <Milestone label={pj.shortage} value={tier2.sourceShortage ? pj.shortageValue(date(tier2.sourceShortage.fromDate), kg(tier2.sourceShortage.kg)) : pj.shortageNone} />
       </dl>
+      {tier2.sourceShortage && shortageAction && <div className="flex justify-end">{shortageAction}</div>}
       {/* AC-POS-01.67, .68: biểu đồ đường 28 ngày phía trên bảng; cao 240 px ở trang, 160 px ở ngăn kéo; chú giải nằm trong biểu đồ. */}
       <Suspense
         fallback={
