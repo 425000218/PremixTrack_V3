@@ -23,6 +23,7 @@ describe('AC-VIE-01.16: không có khoảng trống thừa do chữ ẩn lọt k
   it('khung cuộn dùng chung có chữ ẩn hoặc phần tử absolute bên trong cũng kèm relative', () => {
     for (const [file, needle] of [
       ['ui/Drawer.tsx', 'overflow-y-auto'],
+      ['delivery-plans/SnapshotDialog.tsx', 'overflow-y-auto'],
       ['notifications/NotificationBell.tsx', 'flex-1 divide-y'],
       ['position/ProjectionSection.tsx', 'max-h-96'],
       ['position/PositionDetailBody.tsx', 'max-sm:overflow-x-auto'],

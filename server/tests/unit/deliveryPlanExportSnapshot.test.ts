@@ -158,6 +158,11 @@ const snap = await load<ModelModule>('snapshotModel.ts');
 const zip = await load<ZipModule>('zipStore.ts');
 const groups = await load<GroupsModule>('snapshotGroups.ts');
 const store = await load<StoreModule>('snapshotStore.ts');
+const sentLogic = await load<{
+  sentSupplierCodes(log: Array<{ scope: { supplier: string }; sent: boolean }>): Set<string>;
+  sortBySent<T extends { code: string }>(list: T[], sent: Set<string>): T[];
+  sentSummary(codes: string[], sent: Set<string>): { sent: number; total: number };
+}>('snapshotSent.ts');
 
 const DAYS = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25'];
 const TODAY = '2026-10-21'; // Thứ 4
@@ -639,6 +644,75 @@ describe('US-DEL-02: "Đã gửi" và nhật ký (AC-DEL-02.9, snapshotStore.ts 
   });
 });
 
+describe('US-DEL-02: NCC đã gửi trong ô chọn và bố cục hộp thoại (AC-DEL-02.15 → .19)', () => {
+  const W = '2026-10-19';
+  const NOW = new Date('2026-10-21T03:00:00Z');
+  const codes = ['S1', 'S2', 'S3'];
+  const list = codes.map((code) => ({ code }));
+  const memory = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  };
+  const scopeOf = (supplier: string, factory = '', category = '', weekStart = W) => ({ weekStart, factory, supplier, category });
+  const sentOf = (st: ReturnType<typeof memory>) => sentLogic.sentSupplierCodes(store.logOfWeek(st, W));
+  const order = (st: ReturnType<typeof memory>) => sentLogic.sortBySent(list, sentOf(st)).map((x) => x.code);
+
+  it('AC-DEL-02.15: phạm vi có đúng NCC (kể cả lọc nhà máy, loại hàng) đã tick là NCC đã gửi; "Tất cả NCC" và tuần khác không tính', () => {
+    const st = memory();
+    store.markSent(st, scopeOf(''), 3, NOW);
+    store.markSent(st, scopeOf('S3', '', '', '2026-10-26'), 1, NOW);
+    expect([...sentOf(st)]).toEqual([]);
+    store.markSent(st, scopeOf('S1', 'BD', 'Khoáng'), 1, NOW);
+    expect([...sentOf(st)]).toEqual(['S1']);
+  });
+
+  it('AC-DEL-02.15: chưa gửi lên trước, đã gửi xuống cuối, trong nhóm giữ thứ tự; không sửa mảng gốc', () => {
+    const st = memory();
+    store.markSent(st, scopeOf('S1'), 1, NOW);
+    expect(order(st)).toEqual(['S2', 'S3', 'S1']);
+    expect(list.map((x) => x.code)).toEqual(codes);
+  });
+
+  it('AC-DEL-02.16: dòng đếm chỉ tính NCC có chuyến trong tuần, mỗi NCC một lần', () => {
+    expect(sentLogic.sentSummary(['S1', 'S1', 'S2', 'S3'], new Set(['S1', 'S9']))).toEqual({ sent: 1, total: 3 });
+    expect(sentLogic.sentSummary([], new Set(['S1']))).toEqual({ sent: 0, total: 0 });
+  });
+
+  it('AC-DEL-02.17: bỏ tick hết thì mất ✓, về nhóm chưa gửi, số đếm giảm, phạm vi chụp lại được; còn phạm vi khác đang tick thì vẫn ✓', () => {
+    const st = memory();
+    store.markSent(st, scopeOf('S1'), 1, NOW);
+    store.markSent(st, scopeOf('S1', 'BD'), 1, NOW);
+    store.unmarkSent(st, scopeOf('S1'));
+    expect(store.isSent(st, scopeOf('S1'))).toBe(false);
+    expect([...sentOf(st)]).toEqual(['S1']);
+    store.unmarkSent(st, scopeOf('S1', 'BD'));
+    expect(order(st)).toEqual(codes);
+    expect(sentLogic.sentSummary(codes, sentOf(st))).toEqual({ sent: 0, total: 3 });
+  });
+
+  const dialog = fs.readFileSync(path.join(clientDir, 'SnapshotDialog.tsx'), 'utf8');
+
+  it('AC-DEL-02.15, AC-DEL-02.16: ô chọn NCC dùng thứ tự mới, chữ ✓ và dòng đếm', () => {
+    expect(dialog).toContain('sortBySent(suppliers, sentCodes)');
+    expect(dialog).toContain("sentCodes.has(x.code) ? '✓ ' : ''");
+    expect(dialog).toContain('hint={s.supplierSent(');
+  });
+
+  it('AC-DEL-02.18: từ 1280 px hộp thoại hai cột, cột phải cuộn riêng, vẫn dùng Dialog chung', () => {
+    expect(dialog).toContain("useMediaQuery('(min-width: 1280px)')");
+    expect(dialog).toContain('<Dialog title={s.title} onClose={onClose} split>');
+    expect(dialog).toContain('grid-cols-[minmax(0,1fr)_26rem]');
+    expect(dialog).toContain('relative max-h-[30vh] overflow-y-auto'); // lịch sử ghim đáy cột phải
+  });
+
+  it('AC-DEL-02.19: dưới 1280 px lịch sử gập thành nút "Lịch sử tuần này (n)", bấm mới mở', () => {
+    expect(dialog).toContain('(split || logOpen)');
+    expect(dialog).toContain('aria-expanded={logOpen}');
+    expect(dialog).toContain('s.logToggle(fmt.int(log.length))');
+    expect(dialog).toContain('const [logOpen, setLogOpen] = useState(false)');
+  });
+});
+
 describe('US-DEL-02: ZIP', () => {
   /** Đọc lại ZIP không nén: trả tên, dữ liệu, CRC đã ghi trong thư mục trung tâm. */
   async function readZip(blob: Blob) {
@@ -720,7 +794,7 @@ describe('US-DEL-02 và AC-ALL-07.4: ràng buộc mã nguồn', () => {
       .split('\n')
       .filter((l) => !l.trim().startsWith('//'))
       .join('\n');
-  const newFiles = ['SnapshotDialog.tsx', 'snapshotCanvas.ts', 'snapshotModel.ts', 'snapshotGroups.ts', 'snapshotStore.ts', 'planTrips.ts', 'planExport.ts', 'zipStore.ts', 'downloadBlob.ts'];
+  const newFiles = ['SnapshotDialog.tsx', 'snapshotCanvas.ts', 'snapshotModel.ts', 'snapshotGroups.ts', 'snapshotStore.ts', 'snapshotSent.ts', 'planTrips.ts', 'planExport.ts', 'zipStore.ts', 'downloadBlob.ts'];
 
   // Sửa 29/11/2026 (chủ dự án duyệt, như FE): AC-DEL-02.6 bỏ phần cấm "Đã gửi"/localStorage; localStorage CHỈ được đụng ở snapshotStore.ts (AC-DEL-02.9).
   it('AC-DEL-02.6, AC-DEL-02.9: localStorage chỉ ở snapshotStore.ts; không sessionStorage/indexedDB, không gửi email, không gọi API ghi', () => {

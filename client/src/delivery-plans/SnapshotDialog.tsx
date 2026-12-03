@@ -2,11 +2,14 @@
 // bấm "Chụp hình" → ảnh PNG nền trắng lịch giao tuần; tải ảnh hoặc sao chép ảnh. "Xuất theo" (AC-DEL-02.8): một ảnh theo bộ lọc, hoặc mỗi nhà máy / NCC /
 // loại hàng / nguyên liệu một ảnh, gom một ZIP. Chụp xong tự tick "Đã gửi" và khóa nút Chụp của đúng phạm vi + tuần đó tới khi bỏ tick; nhật ký tuần
 // (AC-DEL-02.9): lưu ở localStorage của trình duyệt này qua snapshotStore.ts (chủ dự án duyệt 29/11/2026, như FE), bị chặn thì báo và vẫn chụp được.
+// Ô chọn NCC đánh dấu ✓ NCC đã gửi, xếp xuống cuối, kèm dòng đếm (AC-DEL-02.15 → .17, snapshotSent.ts). Từ 1280 px hộp thoại hai cột: ảnh xem trước
+// bên trái, điều khiển và lịch sử bên phải; hẹp hơn một cột, lịch sử gập lại (AC-DEL-02.18, .19).
 // Ảnh CHỈ gồm chuyến ĐÃ LƯU: hộp thoại tự tải tuần từ server (quyền xem, đã lọc phạm vi nhà máy ở server, AC-DEL-02.6), không lấy từ lưới đang sửa nên
 // không có nháp hay ô chưa lưu (AC-DEL-02.2). Ảnh dựng ở trình duyệt, ứng dụng không gửi email; ô "Lưu vào folder server" gửi từng ảnh lên POST /delivery-plans/snapshots (AC-DEL-02.11).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Copy, Download } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useMediaQuery } from '../layout/useMediaQuery';
 import { held, heldError, heldLoadError, type Held } from '../purchase-requests/heldMessage';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -19,6 +22,7 @@ import { tripsFromSaved, type Trip } from './planTrips';
 import { canvasToBlob, copyCanvas, drawSnapshot, waitForSnapshotFonts } from './snapshotCanvas';
 import { EXPORT_KINDS, exportZipName, fileSafe, filterSnapshotTrips, groupFileName, groupSnapshotTrips, snapshotCategories, type ExportKind, type SnapshotScopeFilter } from './snapshotGroups';
 import { buildSnapshotModel, cleanNote, NOTE_MAX, snapshotFactories, snapshotRows, snapshotSuppliers } from './snapshotModel';
+import { sentSupplierCodes, sentSummary, sortBySent } from './snapshotSent';
 import { browserStorage, isSent, logOfWeek, markSent, noteOf, scopeKey, setNote, unmarkSent, type SnapshotScope } from './snapshotStore';
 import { buildZip, zipTimeIn, type ZipEntry } from './zipStore';
 import { HelpToggle } from '../ui/help/HelpToggle';
@@ -56,6 +60,8 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Held | null>(null);
   const [, bump] = useState(0);
+  const [logOpen, setLogOpen] = useState(false);
+  const split = useMediaQuery('(min-width: 1280px)');
   const urlRef = useRef<string | null>(null);
 
   // Tuần đã lưu từ server; chỉ theo tuần (bộ lọc của trang không làm hẹp dữ liệu, AC-DEL-02.2)
@@ -95,6 +101,9 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   const shown = image && image.key === imageKey ? image : null;
   const groups = useMemo(() => groupSnapshotTrips(exportKind, trips, { factory, supplier, category }, catOf), [exportKind, trips, factory, supplier, category, catOf]);
   const log = logOfWeek(storage, weekStart);
+  // Đọc lại mỗi lần vẽ nên tick / bỏ tick là ✓, thứ tự và dòng đếm đổi ngay (AC-DEL-02.17)
+  const sentCodes = sentSupplierCodes(log);
+  const supplierCount = sentSummary(all.map((tr) => tr.supplierCode), sentCodes);
 
   // Ghi chú nhớ theo phạm vi (trình duyệt này)
   useEffect(() => {
@@ -244,8 +253,18 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   }
 
   const ready = week !== null;
+  const hasTrips = ready && all.length > 0;
+  const twoColumns = split && hasTrips;
+  // Ảnh luôn nền trắng nên khung xem trước cũng trắng ở chế độ tối; cuộn trong khung, trang không tràn (AC-ALL-07.6)
+  const preview = shown ? (
+    <div className="relative max-h-[46vh] shrink-0 overflow-auto rounded-card border border-line xl:max-h-none xl:min-h-0 xl:flex-1" style={{ background: 'var(--snapshot-paper)', color: 'var(--snapshot-ink)' }} tabIndex={0} role="region" aria-label={s.title}>
+      <img src={shown.url} alt={s.imageAlt(scopeText(scope))} className="block h-auto w-[56rem] max-w-none" />
+    </div>
+  ) : (
+    <div className="grid min-h-28 place-items-center rounded-card border border-dashed border-line-strong p-4 text-center text-sm text-fg-muted xl:flex-1">{locked ? s.locked : s.noImage}</div>
+  );
   return (
-    <Dialog title={s.title} onClose={onClose} wide>
+    <Dialog title={s.title} onClose={onClose} split>
       <HelpToggle topic="delivery.snapshot" lines={[s.intro]} />
       {unsaved && (
         <div role="status" className={ALERT_WARN}>
@@ -264,147 +283,155 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
           {s.none}
         </div>
       )}
-      {ready && all.length > 0 && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={s.factory}>
-              {(c) => (
-                <Select {...c} value={factory} disabled={busy} onChange={(e) => setChoice({ ...choice, factory: e.target.value })}>
-                  <option value="">{s.allFactories}</option>
-                  {factories.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={s.supplier}>
-              {(c) => (
-                <Select {...c} value={supplier} disabled={busy} onChange={(e) => setChoice({ ...choice, supplier: e.target.value })}>
-                  <option value="">{s.allSuppliers}</option>
-                  {suppliers.map((x) => (
-                    <option key={x.code} value={x.code}>
-                      {x.code} · {supplierLabelText({ name: x.name, shortName: x.shortName })}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={s.category}>
-              {(c) => (
-                <Select {...c} value={category} disabled={busy} onChange={(e) => setChoice({ ...choice, category: e.target.value })}>
-                  <option value="">{s.allCategories}</option>
-                  {categories.map((x) => (
-                    <option key={x} value={x}>
-                      {x}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </div>
-          <p className="text-xs text-fg-muted">{s.summary(range, scopeText(scope), fmt.int(rows))}</p>
-          <Field label={s.note} hint={s.noteHint(fmt.int(note.length), fmt.int(NOTE_MAX))}>
-            {(c) => (
-              <Input
-                {...c}
-                type="text"
-                maxLength={NOTE_MAX}
-                value={note}
-                placeholder={s.notePlaceholder}
-                disabled={locked}
-                onChange={(e) => {
-                  setNoteText(e.target.value);
-                  setNote(storage, snapScope, e.target.value);
-                }}
-              />
+      {/* Từ 1280 px: ảnh bên trái, điều khiển và lịch sử bên phải (điều khiển cuộn riêng, lịch sử ghim ở đáy cột). Hẹp hơn: `contents` để mọi khối nằm thẳng một cột như trước. */}
+      <div className={twoColumns ? 'grid min-h-0 grid-cols-[minmax(0,1fr)_26rem] grid-rows-[minmax(0,1fr)] gap-4' : 'contents'}>
+        {twoColumns && <div className="flex min-h-0 min-w-0 flex-col">{preview}</div>}
+        <div className={twoColumns ? 'flex min-h-0 flex-col gap-3' : 'contents'}>
+          <div className={twoColumns ? 'relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1' : 'contents'}>
+            {hasTrips && (
+              <>
+                <div className="grid shrink-0 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+                  <Field label={s.factory}>
+                    {(c) => (
+                      <Select {...c} value={factory} disabled={busy} onChange={(e) => setChoice({ ...choice, factory: e.target.value })}>
+                        <option value="">{s.allFactories}</option>
+                        {factories.map((f) => (
+                          <option key={f} value={f}>
+                            {f}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <Field label={s.supplier} className="xl:order-last xl:col-span-2" hint={s.supplierSent(fmt.int(supplierCount.sent), fmt.int(supplierCount.total))}>
+                    {(c) => (
+                      <Select {...c} value={supplier} disabled={busy} onChange={(e) => setChoice({ ...choice, supplier: e.target.value })}>
+                        <option value="">{s.allSuppliers}</option>
+                        {sortBySent(suppliers, sentCodes).map((x) => (
+                          <option key={x.code} value={x.code}>
+                            {sentCodes.has(x.code) ? '✓ ' : ''}
+                            {x.code} · {supplierLabelText({ name: x.name, shortName: x.shortName })}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <Field label={s.category}>
+                    {(c) => (
+                      <Select {...c} value={category} disabled={busy} onChange={(e) => setChoice({ ...choice, category: e.target.value })}>
+                        <option value="">{s.allCategories}</option>
+                        {categories.map((x) => (
+                          <option key={x} value={x}>
+                            {x}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                </div>
+                <p className="text-xs text-fg-muted">{s.summary(range, scopeText(scope), fmt.int(rows))}</p>
+                <Field label={s.note} hint={s.noteHint(fmt.int(note.length), fmt.int(NOTE_MAX))}>
+                  {(c) => (
+                    <Input
+                      {...c}
+                      type="text"
+                      maxLength={NOTE_MAX}
+                      value={note}
+                      placeholder={s.notePlaceholder}
+                      disabled={locked}
+                      onChange={(e) => {
+                        setNoteText(e.target.value);
+                        setNote(storage, snapScope, e.target.value);
+                      }}
+                    />
+                  )}
+                </Field>
+                {!split && preview}
+                {(shown || locked) && (
+                  <label className={`flex items-start gap-2.5 rounded-card border p-3 text-sm ${locked ? 'border-success bg-success-soft text-success-soft-fg' : 'border-line bg-surface-muted'}`}>
+                    <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={locked} onChange={(e) => setSent(snapScope, e.target.checked)} />
+                    <span>
+                      <b className="block">{locked ? s.sent : s.notSent}</b>
+                      <small className="text-xs leading-relaxed">
+                        {locked ? s.sentHelp : s.notSentHelp} {s.noEmail} {s.localNote}
+                      </small>
+                    </span>
+                  </label>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="primary" disabled={locked || busy || trips.length === 0} onClick={() => void capture()}>
+                    <Camera aria-hidden="true" className={ICON} />
+                    {locked ? s.lockedLabel : s.capture}
+                  </Button>
+                  <Button disabled={!shown || busy} onClick={() => void download()}>
+                    <Download aria-hidden="true" className={ICON} />
+                    {s.download}
+                  </Button>
+                  <Button disabled={!shown || busy} onClick={() => void copy()}>
+                    <Copy aria-hidden="true" className={ICON} />
+                    {s.copy}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-end gap-3 rounded-card border border-line p-3">
+                  <Field label={s.exportKind} className="w-full sm:w-56">
+                    {(c) => (
+                      <Select {...c} value={exportKind} disabled={busy} onChange={(e) => setExportKind(e.target.value as ExportKind)}>
+                        {EXPORT_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {s.kinds[k]}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <label className="flex items-center gap-1.5 pb-2 text-sm font-medium" title={s.saveToServerHint}>
+                    <input type="checkbox" className="size-4 accent-primary" checked={saveToServer} disabled={busy} onChange={(e) => setSaveToServer(e.target.checked)} />
+                    {s.saveToServer}
+                  </label>
+                  <Button className="sm:ml-auto" disabled={busy || groups.length === 0} onClick={() => void exportAll()}>
+                    <Download aria-hidden="true" className={ICON} />
+                    {s.exportButton(fmt.int(groups.length))}
+                  </Button>
+                  <p className="w-full text-xs text-fg-muted">{s.exportHint}</p>
+                </div>
+              </>
             )}
-          </Field>
-          {/* Ảnh luôn nền trắng nên khung xem trước cũng trắng ở chế độ tối; cuộn ngang trong khung, trang không tràn (AC-ALL-07.6) */}
-          {shown ? (
-            <div className="max-h-[46vh] shrink-0 overflow-auto rounded-card border border-line" style={{ background: 'var(--snapshot-paper)', color: 'var(--snapshot-ink)' }} tabIndex={0} role="region" aria-label={s.title}>
-              <img src={shown.url} alt={s.imageAlt(scopeText(scope))} className="block h-auto w-[56rem] max-w-none" />
-            </div>
-          ) : (
-            <div className="grid min-h-28 place-items-center rounded-card border border-dashed border-line-strong p-4 text-center text-sm text-fg-muted">{locked ? s.locked : s.noImage}</div>
-          )}
-          {(shown || locked) && (
-            <label className={`flex items-start gap-2.5 rounded-card border p-3 text-sm ${locked ? 'border-success bg-success-soft text-success-soft-fg' : 'border-line bg-surface-muted'}`}>
-              <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={locked} onChange={(e) => setSent(snapScope, e.target.checked)} />
-              <span>
-                <b className="block">{locked ? s.sent : s.notSent}</b>
-                <small className="text-xs leading-relaxed">
-                  {locked ? s.sentHelp : s.notSentHelp} {s.noEmail} {s.localNote}
-                </small>
-              </span>
-            </label>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" disabled={locked || busy || trips.length === 0} onClick={() => void capture()}>
-              <Camera aria-hidden="true" className={ICON} />
-              {locked ? s.lockedLabel : s.capture}
-            </Button>
-            <Button disabled={!shown || busy} onClick={() => void download()}>
-              <Download aria-hidden="true" className={ICON} />
-              {s.download}
-            </Button>
-            <Button disabled={!shown || busy} onClick={() => void copy()}>
-              <Copy aria-hidden="true" className={ICON} />
-              {s.copy}
-            </Button>
+            {notice && (
+              <div role="status" className={ALERT_INFO}>
+                {notice.msg(t)}
+              </div>
+            )}
           </div>
-          <div className="flex flex-wrap items-end gap-3 rounded-card border border-line p-3">
-            <Field label={s.exportKind} className="w-full sm:w-56">
-              {(c) => (
-                <Select {...c} value={exportKind} disabled={busy} onChange={(e) => setExportKind(e.target.value as ExportKind)}>
-                  {EXPORT_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {s.kinds[k]}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <label className="flex items-center gap-1.5 pb-2 text-sm font-medium" title={s.saveToServerHint}>
-              <input type="checkbox" className="size-4 accent-primary" checked={saveToServer} disabled={busy} onChange={(e) => setSaveToServer(e.target.checked)} />
-              {s.saveToServer}
-            </label>
-            <Button className="sm:ml-auto" disabled={busy || groups.length === 0} onClick={() => void exportAll()}>
-              <Download aria-hidden="true" className={ICON} />
-              {s.exportButton(fmt.int(groups.length))}
+          {log.length > 0 && !split && (
+            <Button className="shrink-0" aria-expanded={logOpen} onClick={() => setLogOpen((o) => !o)}>
+              {s.logToggle(fmt.int(log.length))}
+              <span aria-hidden="true">{logOpen ? '▴' : '▾'}</span>
             </Button>
-            <p className="w-full text-xs text-fg-muted">{s.exportHint}</p>
-          </div>
-        </>
-      )}
-      {notice && (
-        <div role="status" className={ALERT_INFO}>
-          {notice.msg(t)}
+          )}
+          {log.length > 0 && (split || logOpen) && (
+            <section className={`shrink-0 rounded-card border border-line ${split ? 'relative max-h-[30vh] overflow-y-auto' : 'overflow-hidden'}`}>
+              <h3 className="flex flex-wrap justify-between gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
+                <span>{s.logTitle}</span>
+                <span className="font-normal text-fg-muted">{s.logHint}</span>
+              </h3>
+              <ul>
+                {log.map((e) => (
+                  <li key={scopeKey(e.scope)} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2 text-xs last:border-b-0">
+                    <b className="min-w-0 break-words">{scopeText(e.scope)}</b>
+                    <span className="text-fg-muted">
+                      {s.logRows(fmt.int(e.rows))} · {fmt.dateTime(new Date(e.at), timeZone)}
+                    </span>
+                    <label className="ml-auto flex items-center gap-1.5 font-semibold">
+                      <input type="checkbox" className="size-4 accent-primary" checked={e.sent} onChange={(ev) => setSent(e.scope, ev.target.checked)} />
+                      {s.sent}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
-      )}
-      {log.length > 0 && (
-        <section className="overflow-hidden rounded-card border border-line">
-          <h3 className="flex flex-wrap justify-between gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
-            <span>{s.logTitle}</span>
-            <span className="font-normal text-fg-muted">{s.logHint}</span>
-          </h3>
-          <ul>
-            {log.map((e) => (
-              <li key={scopeKey(e.scope)} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2 text-xs last:border-b-0">
-                <b className="min-w-0 break-words">{scopeText(e.scope)}</b>
-                <span className="text-fg-muted">
-                  {s.logRows(fmt.int(e.rows))} · {fmt.dateTime(new Date(e.at), timeZone)}
-                </span>
-                <label className="ml-auto flex items-center gap-1.5 font-semibold">
-                  <input type="checkbox" className="size-4 accent-primary" checked={e.sent} onChange={(ev) => setSent(e.scope, ev.target.checked)} />
-                  {s.sent}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      </div>
     </Dialog>
   );
 }
