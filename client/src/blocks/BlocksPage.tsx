@@ -16,6 +16,7 @@ import { MATERIAL_CELL_WIDTH, MaterialCell } from '../ui/MaterialCell';
 import { CreateBlockDialog, ReleaseBlockDialog } from './BlockDialogs';
 import { getBlockSummary, listBlocks, type Block, type BlockSummary as BlockSummaryData } from './blocksApi';
 import { BlockStatusChips, BlockSummaryCards } from './BlockSummary';
+import { blockEmptyKind, DEFAULT_STATUS_FILTER, statusFilterForCount } from './blockStatusFilter';
 import { Button } from '../ui/Button';
 
 const STATUS_CLASS = {
@@ -34,7 +35,7 @@ export function BlocksPage() {
   const canRelease = can(user, 'block.release');
   const [query, setQuery] = useState<TableQuery>({ ...DEFAULT_TABLE_QUERY, sort: 'startDate', order: 'desc' });
   const [factoryId, setFactoryId] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<string>(DEFAULT_STATUS_FILTER);
   const [factories, setFactories] = useState<Factory[]>([]);
   const [rows, setRows] = useState<Block[]>([]);
   const [meta, setMeta] = useState<PageMeta | null>(null);
@@ -171,7 +172,7 @@ export function BlocksPage() {
     </>
   );
 
-  const filtered = query.search.trim() !== '' || factoryId !== '' || status !== '';
+  const emptyKind = blockEmptyKind(query.search, factoryId, status);
 
   return (
     <section className="flex flex-col gap-2">
@@ -209,7 +210,7 @@ export function BlocksPage() {
       <div>
         <DataTable
           toolbarCard
-          activeFilterCount={countActiveFilters({ factoryId, status })}
+          activeFilterCount={countActiveFilters({ factoryId, status: statusFilterForCount(status) })}
           wrap
           columnsId="blocks"
           columns={columns}
@@ -220,7 +221,7 @@ export function BlocksPage() {
           onQueryChange={setQuery}
           loading={loading}
           searchPlaceholder={t.blocks.searchPlaceholder}
-          emptyText={error ? t.blocks.emptyLoadFailed : filtered ? t.blocks.emptyFiltered : t.blocks.emptyNoData}
+          emptyText={error ? t.blocks.emptyLoadFailed : t.blocks[emptyKind]}
           filters={filterControls}
         />
       </div>

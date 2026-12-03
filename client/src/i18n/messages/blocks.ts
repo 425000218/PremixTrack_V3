@@ -15,6 +15,7 @@ export const vi = {
   emptyLoadFailed: 'Không tải được dữ liệu',
   emptyFiltered: 'Không có lệnh khóa nào khớp bộ lọc',
   emptyNoData: 'Chưa có lệnh khóa nào',
+  emptyActive: 'Không có lệnh nào đang khóa',
   summary: {
     group: 'Tổng quan lệnh khóa',
     active: 'Đang khóa',
@@ -98,6 +99,7 @@ export const en: typeof vi = {
   emptyLoadFailed: 'Could not load the data',
   emptyFiltered: 'No blocks match the filters',
   emptyNoData: 'No blocks yet',
+  emptyActive: 'No active blocks',
   summary: {
     group: 'Block overview',
     active: 'Blocked',

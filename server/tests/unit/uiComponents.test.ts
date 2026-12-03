@@ -1140,7 +1140,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(blocks, 'giữ đủ khóa sắp xếp cũ trong ô gộp').toContain("sortKey: 'materialName'");
     expect(blocks).toContain("sortKey: 'factoryCode'");
     expect(blocks, 'hành động Mở khóa giữ nguyên').toContain('setReleasing(r)');
-    expect(blocks).toContain("activeFilterCount={countActiveFilters({ factoryId, status })}");
+    expect(blocks).toContain("activeFilterCount={countActiveFilters({ factoryId, status: statusFilterForCount(status) })}");
     const list = read('transfers/TransferListPage.tsx');
     expect(list).toContain('toolbarCard');
     expect(list).toContain('columnsId="transfers"');
