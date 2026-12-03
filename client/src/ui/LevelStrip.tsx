@@ -1,13 +1,15 @@
-// Dải thẻ mức nhấp được (AC-POS-01.14, AC-POS-01.72): 5 thẻ Nguy cấp / Cảnh báo / Cân đối / Tồn dư / Không nhu cầu, mỗi thẻ hiện số cặp và là nút
+// Dải thẻ đếm theo mức dùng chung cho Vị thế và Bảng điều khiển (AC-VIE-01.13, sửa 03/12/2026): cùng khung, cùng chip, khác hành vi theo prop:
+// Vị thế truyền `active` + `onChange` (thẻ là nút bật/tắt lọc tại chỗ), Bảng điều khiển truyền `levelTo` (thẻ là liên kết sang Vị thế).
+// Vị thế (AC-POS-01.14, AC-POS-01.72): 5 thẻ Nguy cấp / Cảnh báo / Cân đối / Tồn dư / Không nhu cầu, mỗi thẻ hiện số cặp và là nút
 // thêm/bỏ mức đó khỏi bộ lọc "Mức" (chọn được nhiều mức, mỗi thẻ đang chọn `aria-pressed`). Số do server tính (GET /dashboard/summary), thẻ không
 // tự tính mức hay đếm lại (G3) và không đổi theo lựa chọn. `extra`: thẻ "Tồn bị khóa" (nút bật/tắt lọc, AC-POS-01.73) và thẻ thông tin không nhấp.
 // Bố cục (AC-POS-01.82) theo độ rộng của chính dải (container query, vì thanh bên đổi bề rộng nội dung): mỗi nhãn, mỗi số một dòng, thẻ cùng cao;
 // hẹp thì nhãn trên, số dưới; từ 1400 px nhãn và số cùng hàng. Dưới 940 px chia 2 / 3 / 4 cột, thẻ cuối (nhịp chuẩn) lấp phần còn lại của hàng.
 // Đang tải số (`loading`, AC-POS-01.79): ô số là khung chờ `.skeleton` và dải đặt `aria-busy`; "—" chỉ còn khi lỗi hoặc thiếu quyền.
-// Màu (AC-POS-01.63): chip biểu tượng + tên mức theo TILE_CHIP của FE (LEVEL_TILE, token `mt-*` của brand.css: rose, hổ phách, lục, lam, xám); thẻ đang chọn viền `primary`.
+// Màu (AC-POS-01.63; sửa 03/12/2026: chủ dự án bỏ icon mức, chỉ chữ + màu): chip tên mức theo TILE_CHIP của FE (LEVEL_TILE, token `mt-*` của brand.css: rose, hổ phách, lục, lam, xám); thẻ đang chọn viền `primary`.
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { LevelIcon } from './LevelBadge';
 import { Skeleton } from './Skeleton';
 import { LEVELS, LEVEL_TILE, toggleLevel, type Level } from './levelStyle';
 import { CARD_INTERACTIVE, FOCUS_RING } from './styles';
@@ -18,6 +20,8 @@ const TILE =
 const VALUE = 'min-h-6 whitespace-nowrap text-lg leading-6 font-semibold tabular-nums @min-[1400px]:min-h-7 @min-[1400px]:leading-7';
 /** Từ 940 px: 7 cột rộng theo nội dung (thẻ nhãn dài được rộng hơn); `minmax(0,…)` để dải không đẩy trang cuộn ngang. */
 const GRID = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[640px]:grid-cols-4 @min-[940px]:grid-cols-[repeat(7,minmax(0,auto))]';
+/** Dải không có thẻ "Nhịp chuẩn" (Bảng điều khiển): 6 thẻ chia hết 2, 3 và 6 cột. */
+const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-6';
 /** Thẻ cuối lấp phần trống của hàng cuối khi chia 2 / 3 / 4 cột. */
 const LAST_TILE_SPAN = 'col-span-2 @min-[480px]:col-span-3 @min-[640px]:col-span-2 @min-[940px]:col-span-1';
 /** Thẻ bấm được; thẻ đang chọn viền và nền `primary`. */
@@ -27,32 +31,47 @@ export function LevelStrip({
   label,
   counts,
   loading = false,
-  active,
-  onChange,
   extra,
+  ...mode
 }: {
   label: string;
   /** Số cặp theo mức; null = chưa có: đang tải (`loading`) thì khung chờ, lỗi hoặc không đủ quyền thì "—". */
   counts: Record<Level, number> | null;
   loading?: boolean;
-  /** Các mức đang lọc (rỗng = không lọc). */
-  active: readonly Level[];
-  onChange: (levels: Level[]) => void;
   extra?: ReactNode;
-}) {
+} & (
+  | {
+      /** Các mức đang lọc (rỗng = không lọc). */
+      active: readonly Level[];
+      onChange: (levels: Level[]) => void;
+    }
+  | {
+      /** Thẻ là liên kết: đường dẫn khi bấm và tên truy cập của thẻ (AC-VIE-01.13). */
+      levelTo: (level: Level) => string;
+      levelAria: (level: Level) => string;
+    }
+)) {
   const { t, fmt } = useI18n();
   return (
     <div className="@container">
-      <div role="group" aria-label={label} aria-busy={loading || undefined} className={GRID}>
+      <div role="group" aria-label={label} aria-busy={loading || undefined} className={'levelTo' in mode ? GRID_SIX : GRID}>
         {LEVELS.map((level) => {
-          const pressed = active.includes(level);
-          return (
-            <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => onChange(toggleLevel(active, level))} className={toggleTile(pressed)}>
-              <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>
-                <LevelIcon level={level} className="size-3" />
-                {t.position.level[level]}
-              </span>
+          const body = (
+            <>
+              <span className={`inline-flex items-center whitespace-nowrap rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>{t.position.level[level]}</span>
               <span className={VALUE}>{counts ? fmt.int(counts[level]) : loading ? <LoadingValue /> : t.position.dash}</span>
+            </>
+          );
+          if ('levelTo' in mode)
+            return (
+              <Link key={level} to={mode.levelTo(level)} data-level-tile={level} aria-label={mode.levelAria(level)} className={toggleTile(false)}>
+                {body}
+              </Link>
+            );
+          const pressed = mode.active.includes(level);
+          return (
+            <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => mode.onChange(toggleLevel(mode.active, level))} className={toggleTile(pressed)}>
+              {body}
             </button>
           );
         })}
@@ -79,6 +98,21 @@ function StatText({ label, value, loading = false }: { label: string; value: str
       <span className="whitespace-nowrap text-xs leading-5 text-fg-muted">{label}</span>
       <span className={VALUE}>{loading ? <LoadingValue /> : value}</span>
     </>
+  );
+}
+
+/** Thẻ số liệu cùng khung với thẻ mức, mở màn khác (Bảng điều khiển: "Tồn bị khóa" → /blocks); không có `to` (thiếu quyền) thì chỉ để xem. */
+export function StripLink({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
+  if (!to)
+    return (
+      <div data-strip-link className={TILE} title={hint}>
+        <StatText label={label} value={value} />
+      </div>
+    );
+  return (
+    <Link data-strip-link to={to} title={hint} className={toggleTile(false)}>
+      <StatText label={label} value={value} />
+    </Link>
   );
 }
 

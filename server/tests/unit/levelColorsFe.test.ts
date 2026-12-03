@@ -180,14 +180,16 @@ describe('AC-POS-01.62 → AC-POS-01.64, AC-ALL-06.10: một nơi định nghĩa
     expect(offenders).toEqual([]);
   });
 
-  it('LevelBadge dùng LEVEL_BADGE; dòng Nguy cấp chữ extrabold; thẻ đếm dùng LEVEL_TILE; biểu tượng mức chỉ qua LevelIcon', () => {
+  it('LevelBadge dùng LEVEL_BADGE; dòng Nguy cấp chữ extrabold; thẻ đếm dùng LEVEL_TILE; chip có chữ không kèm icon, icon chỉ còn ở ma trận qua LevelIcon', () => {
     const badge = read('ui/LevelBadge.tsx');
     expect(badge).toContain('LEVEL_BADGE[level]');
     expect(badge).not.toContain('LEVEL_STYLE');
     expect(badge).toContain("'font-extrabold'");
     expect(read('position/positionUi.tsx')).toContain("<LevelBadge level={level} compact strong={level === 'CRITICAL'} />");
     expect(read('ui/LevelStrip.tsx')).toContain('LEVEL_TILE[level]');
-    expect(read('ui/LevelStrip.tsx')).toContain('<LevelIcon level={level}');
+    // Sửa 03/12/2026 (chủ dự án bỏ icon mức, chỉ chữ + màu)
+    expect(badge.slice(badge.indexOf('export function LevelBadge'))).not.toContain('<LevelIcon');
+    for (const f of ['ui/LevelStrip.tsx', 'dashboard/LevelShareCard.tsx', 'dashboard/UrgentPairsCard.tsx']) expect(read(f), f).not.toMatch(/LevelIcon|lucide-react/);
     for (const f of ['dashboard/DashboardPage.tsx', 'dashboard/LevelShareCard.tsx', 'dashboard/UrgentPairsCard.tsx', 'ui/LevelStrip.tsx']) {
       expect(read(f), f).not.toMatch(/\b(?:CircleAlert|TriangleAlert|CircleCheck|CircleArrowUp|CircleMinus)\b/); // icon mức đi qua LevelIcon
     }

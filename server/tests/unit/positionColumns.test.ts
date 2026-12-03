@@ -184,10 +184,10 @@ describe('AC-POS-01.48, AC-POS-01.57, AC-POS-01.58: ô SOH: một dòng khi khô
 });
 
 describe('AC-POS-01.59, AC-POS-01.60: mỗi dòng cao đúng hai dòng chữ; nhãn mức và chip cờ thu nhỏ trong bảng Vị thế', () => {
-  it('LevelBadge có chế độ compact (không đệm dọc, chữ 14 px, biểu tượng 12 px), bản thường giữ nguyên; bảng Vị thế dùng compact', () => {
+  it('LevelBadge có chế độ compact (không đệm dọc, chữ 14 px, không icon từ 03/12/2026), bản thường giữ nguyên; bảng Vị thế dùng compact', () => {
     const badge = read('ui/LevelBadge.tsx');
     expect(badge).toContain('compact = false');
-    expect(badge).toContain("compact ? 'px-1.5 py-0 leading-[14px] [&_svg]:size-3' : 'px-2 py-0.5'");
+    expect(badge).toContain("compact ? 'px-1.5 py-0 leading-[14px]' : 'px-2 py-0.5'");
     expect(ui).toContain("<LevelBadge level={level} compact strong={level === 'CRITICAL'} />");
     expect(read('position/PositionDetailBody.tsx')).toContain('<LevelBadge level={p.level} />');
   });

@@ -1,7 +1,7 @@
 // Dữ liệu thuần của màu mức cảnh báo (AC-ALL-06.10, AC-POS-01.63): ĐÂY LÀ NƠI DUY NHẤT gán lớp màu cho mức; mọi màn (dải thẻ đếm, nhãn mức, nền dòng,
 // Bảng điều khiển, Ma trận) đọc các bảng dưới đây. Tối đa 3 màu trên toàn app (chủ dự án yêu cầu 02/12/2026): xanh thương hiệu (primary: nút, liên kết,
 // mục đang chọn), ĐỎ = Nguy cấp, VÀNG HỔ PHÁCH = Cảnh báo. Ba mức không cảnh báo (Cân đối, Tồn dư, Không nhu cầu) là ô TRUNG TÍNH xám (`level-neutral*`),
-// phân biệt bằng NHÃN CHỮ + HÌNH biểu tượng riêng (LEVEL_ICON), không bằng màu. Giá trị màu ở brand.css (`--level-*`, `mc-*`, `mt-*`, `mr-*`).
+// phân biệt bằng NHÃN CHỮ, không bằng màu (sửa 03/12/2026: chủ dự án bỏ icon mức ở chip có chữ; icon (LEVEL_ICON) chỉ còn ở ô ma trận không có chữ mức và chú giải của nó). Giá trị màu ở brand.css (`--level-*`, `mc-*`, `mt-*`, `mr-*`).
 // Tách khỏi LevelBadge.tsx để test tĩnh (server/tests/unit/uiComponents.test.ts, levelColorsFe.test.ts) nạp được mà không cần React.
 export const LEVELS = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'] as const;
 export type Level = (typeof LEVELS)[number];
@@ -9,10 +9,10 @@ export type Level = (typeof LEVELS)[number];
 /** Các mức có màu riêng: chỉ Nguy cấp và Cảnh báo (tối đa 3 màu, 02/12/2026). */
 export const COLORED_LEVELS: readonly Level[] = ['CRITICAL', 'WARNING'];
 
-/** Ba mức không cảnh báo: nền xám nhạt, chữ màu thường, viền mảnh (cùng một lớp cho cả ba; phân biệt bằng nhãn + biểu tượng). */
+/** Ba mức không cảnh báo: nền xám nhạt, chữ màu thường, viền mảnh (cùng một lớp cho cả ba; phân biệt bằng nhãn chữ). */
 export const LEVEL_NEUTRAL = 'border-level-neutral-line bg-level-neutral text-level-neutral-fg';
 
-/** Nền đặc + chữ (+ viền) của từng mức cho khối lớn (ô biểu tượng thẻ KPI, ô bản đồ nhiệt, chú giải): đỏ, vàng thương hiệu; còn lại trung tính. */
+/** Nền đặc + chữ (+ viền) của từng mức cho khối lớn (ô bản đồ nhiệt, chú giải ma trận): đỏ, vàng thương hiệu; còn lại trung tính. */
 export const LEVEL_STYLE: Record<Level, string> = {
   CRITICAL: 'border-transparent bg-level-critical text-level-critical-fg',
   WARNING: 'border-transparent bg-level-warning text-level-warning-fg',
@@ -21,10 +21,10 @@ export const LEVEL_STYLE: Record<Level, string> = {
   NO_DEMAND: LEVEL_NEUTRAL,
 };
 
-/** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô thẻ KPI, ô bản đồ nhiệt, chú giải) để cùng kích thước giữa các mức. */
+/** Cùng bảng màu nhưng có viền 1px, dùng cho khối lớn (ô bản đồ nhiệt, chú giải ma trận) để cùng kích thước giữa các mức. */
 export const LEVEL_SURFACE: Record<Level, string> = Object.fromEntries(LEVELS.map((l) => [l, `border ${LEVEL_STYLE[l]}`])) as Record<Level, string>;
 
-/** Tên biểu tượng `lucide-react` của từng mức (AC-ALL-06.30; bảng tên → hình ở ui/LevelBadge.tsx): tròn !, tam giác !, tròn dấu tích, tròn mũi tên lên, tròn gạch ngang. Năm hình khác nhau để không chỉ phân biệt bằng màu. */
+/** Tên biểu tượng `lucide-react` của từng mức, CHỈ cho ô ma trận (ô chỉ có số DOI) và chú giải của ma trận (sửa 03/12/2026; AC-ALL-06.30; bảng tên → hình ở ui/LevelBadge.tsx): tròn !, tam giác !, tròn dấu tích, tròn mũi tên lên, tròn gạch ngang. Năm hình khác nhau để không chỉ phân biệt bằng màu. */
 export const LEVEL_ICON: Record<Level, readonly string[]> = {
   CRITICAL: ['CircleAlert'],
   WARNING: ['TriangleAlert'],
@@ -49,7 +49,7 @@ export function parseLevels(value: string | null | undefined): Level[] {
 
 /**
  * Nhãn mức (AC-POS-01.62, sửa 02/12/2026): nền nhạt, chữ đậm màu, viền mảnh. Nguy cấp đỏ (rose), Cảnh báo hổ phách (token `mc-*`); ba mức còn lại trung tính.
- * Mức vẫn được phân biệt bằng nhãn chữ + biểu tượng, không chỉ bằng màu.
+ * Mức vẫn được phân biệt bằng nhãn chữ, không chỉ bằng màu (không icon, sửa 03/12/2026).
  */
 export const LEVEL_BADGE: Record<Level, string> = {
   CRITICAL: 'border-mc-critical-line bg-mc-critical-bg text-mc-critical-fg',
@@ -70,7 +70,7 @@ export const LEVEL_TILE: Record<Level, string> = {
 
 /**
  * Nét cung của vòng "Cơ cấu mức cặp" (Bảng điều khiển, AC-VIE-01.11): đỏ, vàng thương hiệu; ba mức trung tính là ba sắc xám đậm / vừa / nhạt
- * (token `level-mark-*`) để các cung kề nhau phân biệt được. Chú giải bên cạnh luôn có biểu tượng + chữ + số nên không chỉ dựa vào sắc xám.
+ * (token `level-mark-*`) để các cung kề nhau phân biệt được. Chú giải bên cạnh luôn có chữ + số, rê chuột / focus một mục làm cung đó nổi, nên không chỉ dựa vào sắc xám.
  */
 export const LEVEL_ARC: Record<Level, string> = {
   CRITICAL: 'stroke-level-mark-critical',
@@ -87,4 +87,13 @@ export const LEVEL_ARC: Record<Level, string> = {
 export const LEVEL_ROW: Partial<Record<Level, string>> = {
   CRITICAL: '[&>td]:bg-mr-critical-bg hover:[&>td]:bg-mr-critical-hover',
   WARNING: '[&>td]:bg-mr-warning-bg hover:[&>td]:bg-mr-warning-hover',
+};
+
+/** Chấm màu ở chú giải và tooltip của vòng (AC-VIE-01.17): cùng token với cung tương ứng ở LEVEL_ARC. */
+export const LEVEL_DOT: Record<Level, string> = {
+  CRITICAL: 'bg-level-mark-critical',
+  WARNING: 'bg-level-mark-warning',
+  BALANCED: 'bg-level-mark-balanced',
+  OVERSTOCK: 'bg-level-mark-overstock',
+  NO_DEMAND: 'bg-level-mark-none',
 };

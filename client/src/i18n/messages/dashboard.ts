@@ -20,12 +20,10 @@ export const vi = {
   snapshot: 'Ngày chốt: ',
   totalPairs: 'Tổng số cặp: ',
   byLevelLabel: 'Số cặp theo mức',
-  pairsUnit: (_n: number) => 'cặp',
   levelAria: (level: string, n: number) => `${level}: ${n} cặp`,
   blocked: {
     title: 'Tồn bị khóa',
     pairs: (_n: number) => 'cặp',
-    hint: (kg: string) => `${kg} kg đang khóa`,
   },
   urgent: {
     title: 'Cặp cần xử lý ngay',
@@ -115,12 +113,10 @@ export const en: typeof vi = {
   snapshot: 'Snapshot date: ',
   totalPairs: 'Total pairs: ',
   byLevelLabel: 'Pairs by level',
-  pairsUnit: (n: number) => (n === 1 ? 'pair' : 'pairs'),
   levelAria: (level: string, n: number) => `${level}: ${n} ${n === 1 ? 'pair' : 'pairs'}`,
   blocked: {
     title: 'Blocked stock',
     pairs: (n: number) => (n === 1 ? 'pair' : 'pairs'),
-    hint: (kg: string) => `${kg} kg blocked`,
   },
   urgent: {
     title: 'Pairs needing action now',

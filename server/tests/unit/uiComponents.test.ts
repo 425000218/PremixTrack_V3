@@ -244,16 +244,16 @@ describe('badge mức cảnh báo (AC-ALL-06.10)', () => {
     expect(new Set(FIVE.map((l) => m.LEVEL_STYLE[l])).size, 'đỏ, vàng, trung tính').toBe(3);
   });
 
-  it('AC-ALL-06.10: mỗi mức có biểu tượng SVG riêng (hình khác nhau), không chỉ phân biệt bằng màu', async () => {
+  it('AC-ALL-06.10: ô ma trận (không có chữ mức) có biểu tượng riêng mỗi mức (hình khác nhau)', async () => {
     const m = await load<Mod>('ui/levelStyle.ts');
     const shapes = FIVE.map((l) => m.LEVEL_ICON[l].join('|'));
     for (const l of FIVE) expect(m.LEVEL_ICON[l].length, l).toBeGreaterThan(0);
     expect(new Set(shapes).size).toBe(5);
   });
 
-  it('AC-ALL-06.10: LevelBadge luôn vẽ biểu tượng aria-hidden VÀ nhãn chữ theo ngôn ngữ (t.position.level), bo 4px, không viên thuốc; vị thế và Bảng điều khiển dùng chung', () => {
+  it('AC-ALL-06.10: LevelBadge chỉ vẽ nhãn chữ (không icon, sửa 03/12/2026) theo ngôn ngữ (t.position.level), bo 4px, không viên thuốc; vị thế và Bảng điều khiển dùng chung', () => {
     const badge = read('ui/LevelBadge.tsx');
-    expect(badge).toContain('<LevelIcon level={level} />');
+    expect(badge.slice(badge.indexOf('export function LevelBadge'))).not.toMatch(/<LevelIcon|<svg/);
     expect(badge).toContain('{t.position.level[level]}');
     expect(badge).toContain('aria-hidden="true"');
     expect(badge).not.toMatch(/rounded-full/);
@@ -348,17 +348,17 @@ describe('nhóm trang vị thế (AC-ALL-06.16, AC-ALL-06.17, AC-ALL-07.15)', ()
     expect(read('transfers/TransferDetailPage.tsx')).toMatch(/<Card title=\{t\.transfers\.detail\.lines\} band/);
   });
 
-  it('AC-ALL-06.17: ô tổng quan, ô bản đồ nhiệt và chú giải của Dashboard có biểu tượng riêng của mức (cùng bộ với LevelBadge), nối với màu bảng mapping đã duyệt', async () => {
+  it('AC-ALL-06.17: thẻ đếm và vòng cơ cấu dùng chữ (không icon); ô bản đồ nhiệt và chú giải ma trận có biểu tượng riêng của mức, nối với màu bảng mapping đã duyệt', async () => {
     const dash = read('dashboard/DashboardPage.tsx');
     expect(dash).toContain("import { LevelIcon } from '../ui/LevelBadge'");
-    // Sửa 02/12/2026 (2A, về bố cục trước UI-2): thẻ KPI theo mức + ô bản đồ nhiệt + chú giải ma trận; vòng "Cơ cấu mức cặp" ở LevelShareCard.
-    expect(dash.match(/<LevelIcon level={/g)?.length, 'thẻ KPI, ô bản đồ nhiệt, chú giải ma trận').toBe(3);
+    // Sửa 03/12/2026 (chủ dự án bỏ icon mức, chỉ chữ + màu): thẻ đếm = LevelStrip dùng chung (chữ), vòng cơ cấu dùng chấm màu; icon chỉ còn ở ma trận (ô chỉ có số DOI) và chú giải của nó.
+    expect(dash.match(/<LevelIcon level={/g)?.length, 'ô bản đồ nhiệt, chú giải ma trận').toBe(2);
     const share = read('dashboard/LevelShareCard.tsx');
-    expect(share).toContain('<LevelIcon level={x.level}');
-    expect(share).toContain('LEVEL_CLASS[x.level]');
+    expect(share).not.toContain('LevelIcon');
+    expect(share).toContain('LEVEL_DOT[x.level]');
     expect(share).toContain('LEVEL_ARC[a.level]');
     expect(dash).toContain('<LevelShareCard ');
-    expect(dash).toContain('LEVEL_CLASS[level]'); // ô biểu tượng thẻ KPI
+    expect(dash).toContain('<LevelStrip');
     expect(dash).toContain('LEVEL_CLASS[c.level]'); // ô bản đồ nhiệt
     expect(dash).toContain('LEVEL_CLASS[l]'); // chú giải
     expect(dash).not.toMatch(/opacity-80/);
@@ -1095,7 +1095,7 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     expect(toggleLevel(['WARNING'], 'WARNING'), 'bấm lại → bỏ mức đó').toEqual([]);
     const strip = read('ui/LevelStrip.tsx');
     expect(strip).toContain('aria-pressed={pressed}');
-    expect(strip).toContain('onChange(toggleLevel(active, level))');
+    expect(strip).toContain('mode.onChange(toggleLevel(mode.active, level))'); // 03/12/2026: dải dùng chung, hành vi theo prop
     expect(strip).toContain('LEVEL_TILE[level]');
     expect(strip).toContain('grid-cols-2');
     expect(strip, 'StripStat là div, không phải nút').toMatch(/<div data-strip-stat/);
