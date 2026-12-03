@@ -118,7 +118,7 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
           </Button>
         )}
       </div>
-      <div id={tableId} className={showAll ? 'max-h-96 overflow-y-auto' : undefined}>
+      <div id={tableId} className={showAll ? 'relative max-h-96 overflow-y-auto' : undefined}>
         <table className="w-full text-right text-sm">
           <thead className={`bg-surface-muted text-fg-muted ${showAll ? "sticky top-0" : ""}`}>
             <tr>

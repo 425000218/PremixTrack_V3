@@ -111,7 +111,7 @@ export function Drawer({ title, subtitle, onClose, children, footer, size = 'lg'
             </svg>
           </button>
         </div>
-        <div className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'p-3' : 'p-5'}`} data-drawer-body>{children}</div>
+        <div className={`relative min-h-0 flex-1 overflow-y-auto ${compact ? 'p-3' : 'p-5'}`} data-drawer-body>{children}</div>
         {/* Khung gọn (compact): dưới 640 px đệm hẹp để chân khung chỉ một hàng (AC-POS-01.32). */}
         {footer && <div className={`flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-raised ${compact ? 'px-3 py-2 sm:px-5 sm:py-3' : 'px-5 py-3'}`}>{footer}</div>}
       </div>

@@ -108,7 +108,7 @@ export function NotificationBell() {
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-fg-muted">{n.empty}</p>
           ) : (
-            <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
+            <ul className="relative min-h-0 flex-1 divide-y divide-line overflow-y-auto">
               {items.map((it) => {
                 const { icon, tone } = LEVEL_ICON[it.level];
                 const p = it.payload;

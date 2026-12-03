@@ -107,7 +107,7 @@ function NavList({ items, collapsed, counts, onNavigate, groups }: { items: Menu
   const { pathname } = useLocation();
   const sections = groupMenu(items);
   return (
-    <nav aria-label={t.layout.mainMenu} className={`flex flex-col gap-1 py-2 ${collapsed ? 'px-1' : 'px-2'}`}>
+    <nav aria-label={t.layout.mainMenu} className={`relative flex flex-col gap-1 py-2 ${collapsed ? 'px-1' : 'px-2'}`}>
       {sections.map((s, i) => {
         const title = t.layout.groups[s.group];
         const links = s.items.map((m) => {
