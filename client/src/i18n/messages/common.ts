@@ -19,6 +19,8 @@ export const vi = {
     en: 'Tiếng Anh',
     switchTo: (current: string, next: string) => `Ngôn ngữ: ${current}. Bấm để chuyển sang ${next}`,
   },
+  /** Ô ngày dùng chung (ui/DateInput.tsx, AC-ALL-04.9). */
+  date: { pick: 'Mở lịch chọn ngày', invalid: 'Nhập ngày theo dạng dd/mm/yyyy', min: (d: string) => `Ngày sớm nhất là ${d}`, max: (d: string) => `Ngày muộn nhất là ${d}` },
   table: {
     search: 'Tìm kiếm',
     pageSize: 'Số dòng mỗi trang',
@@ -83,6 +85,7 @@ export const en: typeof vi = {
     en: 'English',
     switchTo: (current: string, next: string) => `Language: ${current}. Click to switch to ${next}`,
   },
+  date: { pick: 'Open the calendar', invalid: 'Enter the date as dd/mm/yyyy', min: (d: string) => `The earliest date is ${d}`, max: (d: string) => `The latest date is ${d}` },
   table: {
     search: 'Search',
     pageSize: 'Rows per page',

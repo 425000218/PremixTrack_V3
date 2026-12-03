@@ -15,11 +15,12 @@ import { MaterialCell } from '../ui/MaterialCell';
 import { listTransfers, type TransferLine } from './transferApi';
 import { TransferStatus } from './TransferStatus';
 import { Button } from '../ui/Button';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { TransferRequestsTab } from './TransferRequestsTab';
 import { searchFromUrl } from '../position/pairLinks';
 import { canViewTransferRequests, defaultInTransitOnly, tabFromUrl, type TransferTab } from './transferRequestLogic';
+import { DateInput } from '../ui/DateInput';
 
 const ORIGINAL_STATUSES = ['Created', 'Shipped', 'Received'];
 
@@ -214,10 +215,10 @@ function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
         )}
       </Field>
       <Field label={t.transfers.list.shippedFrom} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.shippedFrom} onChange={(e) => setFilter('shippedFrom', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.shippedFrom} onChange={(value) => setFilter('shippedFrom', value)} />}
       </Field>
       <Field label={t.transfers.list.shippedTo} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.shippedTo} onChange={(e) => setFilter('shippedTo', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.shippedTo} onChange={(value) => setFilter('shippedTo', value)} />}
       </Field>
       <label className="flex items-center gap-2 self-end pb-2 text-sm max-md:min-h-10">
         <input type="checkbox" className="size-4 accent-primary" checked={filters.inTransitOnly} onChange={(e) => setFilter('inTransitOnly', e.target.checked)} />

@@ -14,12 +14,13 @@ import { useCollapsibleOpen } from '../../layout/fullscreenContext';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../../ui/DataTable';
-import { Field, Input, Select } from '../../ui/Field';
+import { Field, Select } from '../../ui/Field';
 import { countActiveFilters } from '../../ui/filterCount';
 import { ALERT_ERROR, FOCUS_RING } from '../../ui/styles';
 import { StackedBarChart } from '../charts/ReportCharts';
 import { hasChartData, type ReportChartData } from '../charts/chartData';
 import { getInboundSchedule, type InboundScheduleReport, type InboundScheduleRow } from './inboundApi';
+import { DateInput } from '../../ui/DateInput';
 
 interface Filters {
   from: string;
@@ -153,10 +154,10 @@ export function InboundScheduleTab({ onOpenPoTab }: InboundScheduleTabProps) {
   const filterControls = (
     <>
       <Field label={tr.filter.from} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.from} onChange={(e) => setFilter('from', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.from} onChange={(value) => setFilter('from', value)} />}
       </Field>
       <Field label={tr.filter.to} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.to} onChange={(value) => setFilter('to', value)} />}
       </Field>
       <Field label={tr.filter.granularity} className="sm:w-28">
         {(c) => (

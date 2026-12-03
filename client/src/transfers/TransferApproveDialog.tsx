@@ -10,11 +10,12 @@ import type { Held } from '../purchase-requests/heldMessage';
 import { transfersSearchPath } from '../position/pairLinks';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { Field, Input } from '../ui/Field';
+import { Field } from '../ui/Field';
 import { ALERT_ERROR, ALERT_INFO, ALERT_OK, ALERT_WARN, BUTTON, BUTTON_PRIMARY } from '../ui/styles';
 import { approveTransferRequest, type ApprovedTransferRequest, type TransferRequest } from './transferRequestApi';
 import { heldApproveError } from './transferRequestErrors';
 import { checkShipDate, classifyActionFailure, wasSentToErp } from './transferRequestLogic';
+import { DateInput } from '../ui/DateInput';
 
 export function ApproveTransferDialog({ request: r, onClose, onApproved, onStale }: { request: TransferRequest; onClose(): void; onApproved(request: ApprovedTransferRequest): void; onStale(): void }) {
   const { t, fmt } = useI18n();
@@ -110,15 +111,14 @@ export function ApproveTransferDialog({ request: r, onClose, onApproved, onStale
         {!finished && (
           <Field label={a.shipDate} error={dateError} hint={dateError ? undefined : a.shipHint}>
             {(ctl) => (
-              <Input
+              <DateInput
                 {...ctl}
-                type="date"
                 min={today}
                 required
                 disabled={busy}
                 value={dateText}
-                onChange={(e) => {
-                  setDateText(e.target.value);
+                onChange={(value) => {
+                  setDateText(value);
                   setTouched(true);
                 }}
                 autoFocus

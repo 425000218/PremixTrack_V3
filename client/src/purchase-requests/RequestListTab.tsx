@@ -18,7 +18,7 @@ import { held, heldError, heldLoadError, type Held } from './heldMessage';
 import { exportRequests, listRequests, REQUEST_STATUSES, type PurchaseRequest } from './purchaseRequestApi';
 import { ChangeStatusDialog } from './RequestDialogs';
 import { Button } from '../ui/Button';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { RequestDetail } from './DetailPanels';
 import { ErpStatusSection } from './ErpStatusSection';
@@ -26,6 +26,7 @@ import { RequestStepDots } from './RequestStepper';
 import { canChangeRequest, flashKey } from './statusChange';
 import { RequestStatusChip } from './StatusChips';
 import { useRowFlash } from '../ui/useRowFlash';
+import { DateInput } from '../ui/DateInput';
 
 export function RequestListTab({
   canCreate,
@@ -241,10 +242,10 @@ export function RequestListTab({
         )}
       </Field>
       <Field label={pr.filter.from}>
-        {(c) => <Input {...c} type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); resetPage(); }} />}
+        {(c) => <DateInput {...c} value={dateFrom} max={dateTo || undefined} onChange={(value) => { setDateFrom(value); resetPage(); }} />}
       </Field>
       <Field label={pr.filter.to}>
-        {(c) => <Input {...c} type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); resetPage(); }} />}
+        {(c) => <DateInput {...c} value={dateTo} min={dateFrom || undefined} onChange={(value) => { setDateTo(value); resetPage(); }} />}
       </Field>
     </>
   );

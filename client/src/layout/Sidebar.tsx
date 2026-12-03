@@ -27,6 +27,8 @@ const FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focu
  * khi nội dung tràn hay hết tràn. Dải biểu tượng giữ chỗ cả hai bên để biểu tượng vẫn nằm giữa 80px.
  */
 const SCROLL_AREA = 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]';
+/** Dải chân chừa đúng rãnh thanh cuộn của danh sách mục, để mép hai nút thẳng với mép các mục menu (AC-LAY-06.2, sửa 03/12/2026). */
+const FOOTER_GUTTER = 'overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]';
 
 /** Chip số đếm (B7, AC-LAY-09.4): Nguy cấp = nền đỏ nhạt chữ đỏ như nhãn mức; hai số đề nghị = nền xanh nhạt. Mục đang chọn (nền xanh đặc) dùng chip sáng để vẫn đọc được. */
 function countChipClass(key: NavBadge['key'] | null, active: boolean): string {
@@ -243,8 +245,8 @@ export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mod
           <NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />
         </div>
         {/* Chân thanh bên: nút chủ đề và nút ngôn ngữ cùng cỡ (AC-LAY-06.2). Dải biểu tượng chỉ rộng 80px nên hai nút xếp dọc. */}
-        <div className="flex shrink-0 justify-center border-t border-line p-2">
-          <UtilityCluster vertical={mode !== 'full'} />
+        <div className={`shrink-0 border-t border-line p-2 ${mode === 'full' ? FOOTER_GUTTER : 'flex justify-center'}`}>
+          <UtilityCluster vertical={mode !== 'full'} fill={mode === 'full'} />
         </div>
       </div>
     </aside>
@@ -349,8 +351,8 @@ export function NavDrawer({
         <div className={`${SCROLL_AREA} [scrollbar-gutter:stable]`}>
           <NavList items={items} collapsed={false} counts={counts} />
         </div>
-        <div className="flex shrink-0 justify-center border-t border-line p-2">
-          <UtilityCluster />
+        <div className={`shrink-0 border-t border-line p-2 ${FOOTER_GUTTER}`}>
+          <UtilityCluster fill />
         </div>
       </div>
     </div>

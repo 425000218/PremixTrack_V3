@@ -13,6 +13,7 @@ import { ALERT_ERROR, ALERT_INFO, ALERT_WARN } from '../ui/styles';
 import { changeTransferRequestStatus, createTransferRequest, type TransferRequest, type TransferSource, type TransferTargetStatus } from './transferRequestApi';
 import { heldCloseError } from './transferRequestErrors';
 import { parseNeedByDate, parseRequestedKg, wasSentToErp } from './transferRequestLogic';
+import { DateInput } from '../ui/DateInput';
 
 export interface CreatePair {
   toFactoryCode: string;
@@ -106,7 +107,7 @@ export function CreateTransferRequestDialog({ source, pair, onClose, onCreated }
           {(ctl) => <Input {...ctl} inputMode="numeric" value={kgText} onChange={(e) => setKgText(e.target.value)} autoFocus />}
         </Field>
         <Field label={c.needBy} error={dateError} hint={dateError ? undefined : c.needByHint}>
-          {(ctl) => <Input {...ctl} type="date" value={dateText} onChange={(e) => setDateText(e.target.value)} />}
+          {(ctl) => <DateInput {...ctl} value={dateText} onChange={(value) => setDateText(value)} />}
         </Field>
         {errorBox}
         <div className="flex justify-end gap-2">

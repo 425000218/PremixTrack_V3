@@ -20,6 +20,7 @@ import { defaultEditableMonth, demandActions } from './detailLogic';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { DemandOverrideInEffect } from './positionApi';
 import { useDisplay } from './positionUi';
+import { DateInput } from '../ui/DateInput';
 
 /** Chữ chọn theo ngôn ngữ lúc vẽ. Bọc trong object khi cất vào state để React không tưởng là hàm cập nhật. */
 type Msg = (t: Messages) => string;
@@ -109,7 +110,7 @@ function EditDemandDialog({ factoryId, materialId, months, month: initial, onClo
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />}
         </Field>
         <Field label={dd.editDialog.effective}>
-          {(c) => <Input {...c} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />}
+          {(c) => <DateInput {...c} min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(value) => setEffectiveDate(value)} required />}
         </Field>
         <p className="text-xs text-fg-muted">{dd.editDialog.help}</p>
         {error && (
@@ -166,7 +167,7 @@ function ClearDemandDialog({ factoryId, materialId, month, onClose, onSaved, kin
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} required />}
         </Field>
         <Field label={dd.editDialog.effective}>
-          {(c) => <Input {...c} type="date" min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} required />}
+          {(c) => <DateInput {...c} min={month.minEffectiveDate} max={month.defaultEffectiveDate} value={effectiveDate} onChange={(value) => setEffectiveDate(value)} required />}
         </Field>
         {error && (
           <p role="alert" className={ALERT_ERROR}>

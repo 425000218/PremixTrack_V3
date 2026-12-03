@@ -14,6 +14,7 @@ import { createBlock, releaseBlock, type Block } from './blocksApi';
 import { formatBlockServerMessage, keepFieldError, validateCreateBlock, validateReleaseBlock, type BlockField, type BlockFieldError } from './blockValidation';
 import { Button } from '../ui/Button';
 import { Field, Input, Select, Textarea } from '../ui/Field';
+import { DateInput } from '../ui/DateInput';
 
 function errorText(err: unknown, fallback: string, fmt: Formatters): string | null {
   if (err instanceof ApiError) {
@@ -141,7 +142,7 @@ export function CreateBlockDialog({ onClose, onSaved, pair, defaultStartDate }: 
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         <Field label={t.blocks.create.startDate} error={fieldErr('startDate')}>
-          {(c) => <Input {...c} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />}
+          {(c) => <DateInput {...c} value={startDate} onChange={(value) => setStartDate(value)} />}
         </Field>
         <p className="text-xs text-fg-muted">{t.blocks.create.hint}</p>
         {error && (
@@ -205,7 +206,7 @@ export function ReleaseBlockDialog({ block, onClose, onSaved }: { block: Releasa
           {t.blocks.release.summary(block.factoryCode, block.materialCode, block.materialName, fmt.dec(block.blockedKg, 3), fmt.date(block.startDate, user?.timeZone ?? ''))}
         </p>
         <Field label={t.blocks.release.endDate} error={fieldError?.field === 'endDate' ? fieldError.text : null}>
-          {(c) => <Input {...c} type="date" min={block.startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
+          {(c) => <DateInput {...c} min={block.startDate} value={endDate} onChange={(value) => setEndDate(value)} />}
         </Field>
         <Field label={t.blocks.release.note}>
           {(c) => <Textarea {...c} rows={2} maxLength={250} value={note} onChange={(e) => setNote(e.target.value)} />}

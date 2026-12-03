@@ -15,6 +15,7 @@ import { ALERT_ERROR } from '../ui/styles';
 import { AuditDetail } from './AuditDetail';
 import * as api from './auditApi';
 import type { AuditLogEntry } from './auditApi';
+import { DateInput } from '../ui/DateInput';
 
 interface UserOption {
   userId: number;
@@ -194,10 +195,10 @@ export function AuditPage() {
                 )}
               </Field>
               <Field label={t.audit.filter.from} error={invalidRange ? t.audit.invalidRange : null}>
-                {(c) => <Input {...c} className="w-auto" type="date" value={fromDate} onChange={(e) => back(setFromDate)(e.target.value)} />}
+                {(c) => <DateInput {...c} className="w-auto" value={fromDate} onChange={(value) => back(setFromDate)(value)} />}
               </Field>
               <Field label={t.audit.filter.to}>
-                {(c) => <Input {...c} className="w-auto" type="date" value={toDate} aria-invalid={invalidRange || undefined} onChange={(e) => back(setToDate)(e.target.value)} />}
+                {(c) => <DateInput {...c} className="w-auto" value={toDate} aria-invalid={invalidRange || undefined} onChange={(value) => back(setToDate)(value)} />}
               </Field>
             </>
           }

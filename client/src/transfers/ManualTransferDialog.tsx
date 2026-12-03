@@ -12,6 +12,7 @@ import { ALERT_ERROR, ALERT_INFO, ALERT_WARN, FOCUS_RING } from '../ui/styles';
 import { createManualTransferRequest, getManualTransferOptions, type ManualDirection, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
 import { classifyManualFailure, manualBlock, manualRoute, manualTrackingHint, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
 import { HelpToggle } from '../ui/help/HelpToggle';
+import { DateInput } from '../ui/DateInput';
 
 export interface ManualTransferPair {
   factoryId: number;
@@ -332,7 +333,7 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
             )}
           </Field>
           <Field label={m.needBy} error={dateError}>
-            {(c) => <Input {...c} type="date" value={dateText} disabled={block !== null} onChange={(e) => setDateText(e.target.value)} />}
+            {(c) => <DateInput {...c} value={dateText} disabled={block !== null} onChange={(value) => setDateText(value)} />}
           </Field>
         </div>
 

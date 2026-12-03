@@ -170,7 +170,7 @@ describe('AC-LAY-02.4, .5: menu người dùng', () => {
   it('AC-LAY-06.1: chân thanh bên có cụm (xếp dọc khi không đầy đủ) và chân ngăn kéo có cụm (hình nút: AC-LAY-06.2 ở layoutNutGon.test.ts)', () => {
     const sidebar = read('layout/Sidebar.tsx');
     expect(sidebar).toContain("import { UtilityCluster } from './UtilityCluster'");
-    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} />");
+    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} fill={mode === 'full'} />");
     expect(sidebar.match(/<UtilityCluster\b/g)?.length).toBe(2); // Sidebar + NavDrawer
     expect(read('layout/UtilityCluster.tsx')).toContain('vertical');
   });

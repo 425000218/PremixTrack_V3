@@ -15,6 +15,7 @@ import { useRevealOnOpen } from '../ui/useRevealOnOpen';
 import { RULE_CODES, useImportFormat } from './importUi';
 import { ImportFileViewer } from './ImportFileViewer';
 import { BATCH_TYPES, downloadImportFile, getImportBatch, listImportBatches, type BatchType, type ImportBatch, type ImportBatchDetail, type ImportIssue } from './importsApi';
+import { DateInput } from '../ui/DateInput';
 
 interface Filters {
   batchType: string;
@@ -281,12 +282,12 @@ export function HistoryTab() {
               </Field>
               <Field label={h.filter.from}>
                 {(c) => (
-                  <Input {...c} className="w-auto" type="date" value={filters.snapshotFrom} onChange={(e) => setFilter('snapshotFrom', e.target.value)} />
+                  <DateInput {...c} className="w-auto" value={filters.snapshotFrom} onChange={(value) => setFilter('snapshotFrom', value)} />
                 )}
               </Field>
               <Field label={h.filter.to}>
                 {(c) => (
-                  <Input {...c} className="w-auto" type="date" value={filters.snapshotTo} onChange={(e) => setFilter('snapshotTo', e.target.value)} />
+                  <DateInput {...c} className="w-auto" value={filters.snapshotTo} onChange={(value) => setFilter('snapshotTo', value)} />
                 )}
               </Field>
               <Field label={h.filter.importedBy}>

@@ -20,6 +20,7 @@ import { supplierLabelText } from '../ui/supplierNames';
 import type { DefaultSupplier, Projection } from './positionApi';
 import { useDisplay } from './positionUi';
 import { defaultDeliveryDate, kgToTons, mergeIntoWeek, parseKgInput, planWeekPath, purchasePrefill, suggestedFill, weekOfDate } from './scheduleDraft';
+import { DateInput } from '../ui/DateInput';
 
 export interface DialogPair {
   factoryId: number;
@@ -177,7 +178,7 @@ export function QuickScheduleDialog({
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={q.date} hint={milestone ? q.dateFromMilestone(date(milestone)) : q.dateToday}>
-            {(c) => <Input {...c} type="date" required min={today} value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />}
+            {(c) => <DateInput {...c} required min={today} value={deliveryDate} onChange={(value) => setDeliveryDate(value)} />}
           </Field>
           <Field label={q.kg} hint={po ? q.kgFromPo(kg(po.remainingKg)) : q.kgEmpty}>
             {(c) => <Input {...c} inputMode="numeric" autoComplete="off" required value={qty} onChange={(e) => setQty(e.target.value)} />}
@@ -289,7 +290,7 @@ export function CreatePurchaseDialog({
             </Select>
           )}
         </Field>
-        <Field label={c.needBy}>{(f) => <Input {...f} type="date" min={today} value={needBy} onChange={(e) => setNeedBy(e.target.value)} />}</Field>
+        <Field label={c.needBy}>{(f) => <DateInput {...f} min={today} value={needBy} onChange={(value) => setNeedBy(value)} />}</Field>
         {errors.length > 0 && (
           <div role="alert" className={`${ALERT_ERROR} flex flex-col gap-1`}>
             {errors.map((m, i) => (

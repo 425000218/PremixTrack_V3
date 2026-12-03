@@ -62,6 +62,21 @@ describe('AC-LAY-06.2: hai nút gọn cùng cỡ thay hai nhóm nút phân đo�
   });
 });
 
+// Sửa 03/12/2026 (chủ dự án yêu cầu): ở thanh bên đầy đủ và ngăn kéo hai nút chia đều bề ngang, cao 40px, mép thẳng với mục menu.
+describe('AC-LAY-06.2 (sửa 03/12/2026): hai nút chia đều dải chân', () => {
+  const sidebar = read('layout/Sidebar.tsx');
+  it('cụm `fill`: rộng hết khung, mỗi nút một nửa, cao 40px cả từ 768px, khoảng giữa 8px bằng lề mục menu', () => {
+    expect(cluster).toContain("fill ? 'flex w-full gap-2 [&>button]:w-auto [&>button]:flex-1 md:[&>button]:h-10'");
+    expect(sidebar).toContain("collapsed ? 'px-1' : 'px-2'"); // lề mục menu = p-2 của dải chân
+  });
+  it('thanh bên đầy đủ và ngăn kéo dùng fill, chừa cùng rãnh thanh cuộn với danh sách; dải biểu tượng vẫn xếp dọc', () => {
+    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} fill={mode === 'full'} />");
+    expect(sidebar).toContain('<UtilityCluster fill />');
+    expect(sidebar).toContain("FOOTER_GUTTER = 'overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]'");
+    expect(sidebar.match(/\$\{[^}]*FOOTER_GUTTER[^}]*\}/g)).toHaveLength(2);
+  });
+});
+
 describe('AC-LAY-06.3: màn Đăng nhập dùng cùng cụm', () => {
   it('LoginPage render UtilityCluster', () => {
     expect(read('auth/LoginPage.tsx')).toContain('<UtilityCluster />');
