@@ -58,7 +58,7 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
                   const shown = problems.slice(0, MAX_FLAG_CHIPS);
                   const hidden = problems.slice(MAX_FLAG_CHIPS);
                   return (
-                    <tr key={`${p.factoryId}-${p.materialId}`} data-level={p.level} className={`relative border-b border-line align-top ${LEVEL_ROW[p.level] ?? ''}`}>
+                    <tr key={`${p.factoryId}-${p.materialId}`} data-level={p.level} className={`relative border-b border-line align-baseline ${LEVEL_ROW[p.level] ?? ''}`}>
                       <td className="px-3 py-2">
                         <span className={`inline-block rounded-chip border px-1.5 py-0.5 text-xs font-semibold max-sm:px-1 ${LEVEL_BADGE[p.level]}`}>{levelLabel(t, p.level)}</span>
                       </td>

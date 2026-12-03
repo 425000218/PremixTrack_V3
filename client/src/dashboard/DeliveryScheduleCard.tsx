@@ -104,14 +104,14 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
         )}
         {schedule && schedule.groups.length > 0 && (
           <div className="flex flex-col gap-3">
-            <p className="text-xs text-fg-muted">{s.summary(schedule.trips, tons(schedule.tons))}</p>
+            <p className="px-2 text-xs text-fg-muted">{s.summary(schedule.trips, tons(schedule.tons))}</p>
             {schedule.groups.map((g) => (
               <section key={g.supplierCode} aria-label={`${g.supplierCode} ${g.supplierName}`}>
-                <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1 text-sm font-semibold">
+                <div className="flex items-baseline justify-between gap-3 border-b border-line px-2 pb-1 text-sm font-semibold">
                   <span className="min-w-0 truncate">
                     {g.supplierCode} · <SupplierLabel name={g.supplierName} shortName={g.supplierShortName} />
                   </span>
-                  <span className="shrink-0 tabular-nums">
+                  <span className="shrink-0 text-right tabular-nums">
                     {tons(g.tons)} {s.tons}
                   </span>
                 </div>
@@ -121,18 +121,18 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
                       <Link
                         to={weekLinkPath(trip.factoryId, day)}
                         aria-label={s.openAria(trip.materialCode, trip.factoryCode, trip.supplierName)}
-                        className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-1.5 text-sm hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
+                        className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 rounded-control px-2 py-1.5 text-sm hover:bg-primary-tint max-md:min-h-10 ${FOCUS_RING}`}
                       >
-                        <span className="order-1 min-w-0 flex-1 basis-40">
+                        <span className="min-w-0">
                           <span className="font-medium">{trip.materialCode}</span>
                           <span className="block truncate text-xs text-fg-muted" title={trip.materialName}>
                             {trip.materialName}
                           </span>
                         </span>
-                        <span className="order-2 text-right font-semibold tabular-nums sm:w-24">
+                        <span className="text-right font-semibold tabular-nums">
                           {tons(trip.tons)} {s.tons}
                         </span>
-                        <span className="order-3 flex basis-full flex-wrap items-center gap-x-2 gap-y-1 sm:basis-auto">
+                        <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 text-xs">{trip.factoryCode}</span>
                           <span className="text-xs text-fg-muted">{trip.poNumber ?? s.noPo}</span>
                           <StatusChip tone={STATUS_TONE[trip.status]}>{statusLabel(trip)}</StatusChip>

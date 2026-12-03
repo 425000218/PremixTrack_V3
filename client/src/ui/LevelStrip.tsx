@@ -18,6 +18,13 @@ const TILE =
   'flex min-w-0 flex-col items-start justify-center rounded-card border border-line bg-surface-raised px-2.5 py-1 text-left shadow-card @min-[1400px]:flex-row @min-[1400px]:items-center @min-[1400px]:justify-between @min-[1400px]:gap-2 @min-[1400px]:px-3';
 /** Số của thẻ: luôn một dòng. */
 const VALUE = 'min-h-6 whitespace-nowrap text-lg leading-6 font-semibold tabular-nums @min-[1400px]:min-h-7 @min-[1400px]:leading-7';
+/**
+ * Thẻ liên kết (Bảng điều khiển, AC-VIE-01.18): thẻ đủ rộng thì chip / nhãn và số cùng hàng, số sát phải, giữa theo chiều dọc; không đủ chỗ (theo bề rộng
+ * của chính thẻ, kể cả khi số dài) thì `flex-wrap` đưa số xuống dưới, thẳng mép trái của chip.
+ */
+const LINK_TILE = 'flex min-h-14 min-w-0 flex-wrap content-center items-center justify-between gap-x-2 gap-y-1 rounded-card border border-line bg-surface-raised px-3 py-2 text-left shadow-card';
+const LINK_VALUE = 'whitespace-nowrap text-xl leading-7 font-semibold tabular-nums';
+const linkTile = `${LINK_TILE} ${CARD_INTERACTIVE} ${FOCUS_RING}`;
 /** Từ 940 px: 7 cột rộng theo nội dung (thẻ nhãn dài được rộng hơn); `minmax(0,…)` để dải không đẩy trang cuộn ngang. */
 const GRID = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[640px]:grid-cols-4 @min-[940px]:grid-cols-[repeat(7,minmax(0,auto))]';
 /** Dải không có thẻ "Nhịp chuẩn" (Bảng điều khiển): 6 thẻ chia hết 2, 3 và 6 cột. */
@@ -56,22 +63,20 @@ export function LevelStrip({
     <div className="@container">
       <div role="group" aria-label={label} aria-busy={loading || undefined} className={'levelTo' in mode ? GRID_SIX : GRID}>
         {LEVELS.map((level) => {
-          const body = (
-            <>
-              <span className={`inline-flex items-center whitespace-nowrap rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>{t.position.level[level]}</span>
-              <span className={VALUE}>{counts ? fmt.int(counts[level]) : loading ? <LoadingValue /> : t.position.dash}</span>
-            </>
-          );
+          const chip = <span className={`inline-flex items-center whitespace-nowrap rounded-chip px-2 py-0.5 text-xs font-bold ${LEVEL_TILE[level]}`}>{t.position.level[level]}</span>;
+          const value = counts ? fmt.int(counts[level]) : loading ? <LoadingValue /> : t.position.dash;
           if ('levelTo' in mode)
             return (
-              <Link key={level} to={mode.levelTo(level)} data-level-tile={level} aria-label={mode.levelAria(level)} className={toggleTile(false)}>
-                {body}
+              <Link key={level} to={mode.levelTo(level)} data-level-tile={level} aria-label={mode.levelAria(level)} className={linkTile}>
+                {chip}
+                <span className={LINK_VALUE}>{value}</span>
               </Link>
             );
           const pressed = mode.active.includes(level);
           return (
             <button key={level} type="button" data-level-tile={level} aria-pressed={pressed} onClick={() => mode.onChange(toggleLevel(mode.active, level))} className={toggleTile(pressed)}>
-              {body}
+              {chip}
+              <span className={VALUE}>{value}</span>
             </button>
           );
         })}
@@ -103,15 +108,21 @@ function StatText({ label, value, loading = false }: { label: string; value: str
 
 /** Thẻ số liệu cùng khung với thẻ mức, mở màn khác (Bảng điều khiển: "Tồn bị khóa" → /blocks); không có `to` (thiếu quyền) thì chỉ để xem. */
 export function StripLink({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
+  const body = (
+    <>
+      <span className="whitespace-nowrap text-xs leading-5 text-fg-muted">{label}</span>
+      <span className={LINK_VALUE}>{value}</span>
+    </>
+  );
   if (!to)
     return (
-      <div data-strip-link className={TILE} title={hint}>
-        <StatText label={label} value={value} />
+      <div data-strip-link className={LINK_TILE} title={hint}>
+        {body}
       </div>
     );
   return (
-    <Link data-strip-link to={to} title={hint} className={toggleTile(false)}>
-      <StatText label={label} value={value} />
+    <Link data-strip-link to={to} title={hint} className={linkTile}>
+      {body}
     </Link>
   );
 }

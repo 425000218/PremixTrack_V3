@@ -159,6 +159,36 @@ describe('AC-VIE-01.17: rê chuột / focus ở vòng "Cơ cấu mức cặp" (0
   });
 });
 
+describe('AC-VIE-01.18: căn số trên Bảng điều khiển (03/12/2026)', () => {
+  const strip = read('ui/LevelStrip.tsx');
+
+  it('thẻ đếm: cùng hàng số sát phải, không đủ chỗ thì số xuống dưới thẳng mép chip (flex-wrap + justify-between), tabular-nums', () => {
+    const tile = strip.match(/const LINK_TILE = '([^']*)'/)![1].split(' ');
+    expect(tile).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'items-center', 'content-center', 'justify-between']));
+    expect(strip).toMatch(/const LINK_VALUE = '[^']*whitespace-nowrap[^']*tabular-nums'/);
+    expect(strip.match(/className=\{LINK_VALUE\}/g), 'thẻ mức và thẻ Tồn bị khóa').toHaveLength(2);
+  });
+
+  it('bảng cặp: hàng căn theo đường chữ, DOI căn phải', () => {
+    const card = read('dashboard/UrgentPairsCard.tsx');
+    expect(card).toContain('align-baseline');
+    expect(card).toContain('text-right font-semibold tabular-nums">{doi(p.doi)}');
+  });
+
+  it('lịch giao: số tấn của NCC và của từng dòng cùng một cột phải (cùng đệm ngang px-2)', () => {
+    const card = read('dashboard/DeliveryScheduleCard.tsx');
+    expect(card).toContain('grid-cols-[minmax(0,1fr)_auto]');
+    expect(card).toContain('border-b border-line px-2 pb-1');
+    expect(card).not.toMatch(/order-[123]|sm:w-24/);
+  });
+
+  it('chú giải cơ cấu: hai cột số rộng cố định, căn phải, tabular-nums', () => {
+    const card = read('dashboard/LevelShareCard.tsx');
+    expect(card).toContain('w-10 text-right font-semibold tabular-nums');
+    expect(card).toContain('w-12 text-right tabular-nums');
+  });
+});
+
 describe('AC-VIE-01.15: dải cuối "Cờ dữ liệu" + "Lần nạp gần nhất" (2A, 02/12/2026)', () => {
   const page = read('dashboard/DashboardPage.tsx');
   const overview = page.slice(page.indexOf("tab === 'overview'"), page.indexOf("tab === 'matrix'"));
