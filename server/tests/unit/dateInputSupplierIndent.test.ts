@@ -71,18 +71,26 @@ describe('AC-ALL-04.9: một ô ngày dùng chung cho cả client', () => {
   });
 });
 
-describe('AC-DEL-03.30: tab Tuần thụt thẻ 6px dưới tên NCC, có vạch dọc mảnh', () => {
-  it('khung thẻ của nhóm: viền trái 1px cùng tông + đệm 5px; ẩn tiêu đề NCC thì không thụt', () => {
-    expect(read('delivery-plans/WeekView.tsx')).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[5px] pt-1'}`}");
+describe('AC-DEL-03.30: tab Tuần thụt thẻ 6px dưới tên NCC, không vạch dọc', () => {
+  it('khung thẻ của nhóm: đệm trái 6px; ẩn tiêu đề NCC thì không thụt', () => {
+    const week = read('delivery-plans/WeekView.tsx');
+    expect(week).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'pl-[6px] pt-1'}`}");
+    expect(week).not.toContain('border-l border-primary/35');
+    expect(week).toContain('border-l-2 border-primary'); // thanh màu ở đầu tiêu đề NCC giữ nguyên
   });
 });
 
 describe('AC-DEL-02.14: ảnh Chụp lịch thụt thẻ như tab Tuần', () => {
-  it('thụt 6px và vẽ vạch dọc chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
+  it('thụt 6px chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
     const canvas = read('delivery-plans/snapshotCanvas.ts');
-    for (const s of ['const INDENT = 6;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'ctx.fillRect(x + 8, y - 4, 1.5, height + 4)', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
+    for (const s of ['const INDENT = 6;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'const cardX = x + 8 + indent;', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
       expect(canvas, s).toContain(s);
     }
+  });
+  it('AC-DEL-02.14: không vẽ vạch dọc dọc theo khối NCC', () => {
+    const canvas = read('delivery-plans/snapshotCanvas.ts');
+    expect(canvas).not.toContain('ctx.fillRect(x + 8,');
+    expect(canvas).not.toContain('ctx.globalAlpha = 0.35');
   });
   it('AC-DEL-02.14: chip, mã, tên, PO neo theo mép thẻ đã thụt (không tràn qua viền trái)', () => {
     const canvas = read('delivery-plans/snapshotCanvas.ts');
