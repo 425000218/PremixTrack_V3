@@ -3,9 +3,10 @@
 // UI-8: nằm trong tab "Lấy từ ERP" của khối "Nạp bộ mới" nên không còn khung và tiêu đề riêng (tên tab là tiêu đề).
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Select } from '../ui/Field';
 import type { ErpStatus } from './importsApi';
 import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
+import { DateInput } from '../ui/DateInput';
 
 export function ErpPullCard({
   status,
@@ -65,7 +66,7 @@ export function ErpPullCard({
       )}
       <div className="flex flex-wrap items-end gap-2">
         <Field label={e.dateLabel}>
-          {(c) => <Input {...c} type="date" className="w-auto max-md:min-h-10" value={dateValue} disabled={disabled} onChange={(ev) => onDate(ev.target.value)} />}
+          {(c) => <DateInput {...c} className="w-auto max-md:min-h-10" value={dateValue} disabled={disabled} onChange={(value) => onDate(value)} />}
         </Field>
         <Button variant="primary" disabled={disabled || dateValue === ''} onClick={onPull} className="max-md:min-h-10">
           {busy ? e.pulling : e.pull}

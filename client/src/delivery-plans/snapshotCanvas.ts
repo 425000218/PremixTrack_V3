@@ -61,6 +61,8 @@ const NOTE_LINE_H = 20;
 const NAME_LINE_H = 15;
 const BLOCK_H = 26;
 const SCALE = 2;
+/** Thẻ chuyến thụt dưới tiêu đề khối NCC, như tab Tuần (AC-DEL-02.14). */
+const INDENT = 4;
 
 /** Chờ Roboto tải xong (ba độ đậm, kèm ký tự tiếng Việt) rồi mới vẽ; lỗi tải font không chặn (canvas dùng font dự phòng). */
 export async function waitForSnapshotFonts(): Promise<void> {
@@ -162,8 +164,10 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
   if (!probe || !ctx) return cv;
   const W = SNAPSHOT_WIDTH;
   const C = readColors();
-  const innerW = CW - 16 - 24; // chữ trong thẻ
   const layout = snapshotLayout(model);
+  const indent = layout.supplierBlocks ? INDENT : 0;
+  const cardW = CW - 16 - indent;
+  const innerW = cardW - 24; // chữ trong thẻ
   const blockH = layout.supplierBlocks ? BLOCK_H + 4 : 0; // thanh khối NCC + khoảng cách; ảnh một NCC không vẽ
 
   // Đo trước để biết chiều cao: tên nguyên liệu ngắt tối đa 2 dòng
@@ -289,8 +293,17 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
         ctx.fillText(fit(ctx, b.shortName || b.supplierName || b.supplierCode, CW - 32 - blockTonsW - 8), x + 16, y + 17);
         y += BLOCK_H + 4;
       }
+      const cardX = x + 8 + indent;
+      if (indent) {
+        // Vạch dọc mảnh từ dưới tiêu đề NCC tới hết thẻ cuối của khối (AC-DEL-02.14)
+        const height = cards.reduce((a, card) => a + card.h + 6, 0) - 6;
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = C.brand;
+        ctx.fillRect(x + 8, y - 4, 1.5, height + 4);
+        ctx.globalAlpha = 1;
+      }
       for (const { it, nameLines, h } of cards) {
-        roundRect(ctx, x + 8, y, CW - 16, h, 6);
+        roundRect(ctx, cardX, y, cardW, h, 6);
         ctx.fillStyle = C.paper;
         ctx.fill();
         ctx.strokeStyle = C.line;
@@ -302,7 +315,7 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
         ctx.fillStyle = C.paper;
         ctx.font = `700 11px ${FONT}`;
         ctx.textAlign = 'center';
-        ctx.fillText(it.factoryCode, x + 35, y + 21);
+        ctx.fillText(it.factoryCode, cardX + 27, y + 21);
         // Số tấn (phải) rồi mã NL (giữa chip và số tấn)
         ctx.fillStyle = C.ink;
         ctx.font = `700 15px ${FONT}`;

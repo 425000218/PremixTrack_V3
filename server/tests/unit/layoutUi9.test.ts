@@ -77,7 +77,7 @@ describe('AC-ALL-07.19: thanh phân trang và chân thanh bên chung chiều cao
 
   it('trang có bảng: đáy <main> cách 0.5rem, bằng khoảng p-2 quanh hai nút chân thanh bên', () => {
     expect(css).toMatch(/main\[data-app-scroll\]:has\(\.table-fill\) \{\n {4}padding-bottom: 0\.5rem;/);
-    expect(sidebar).toContain('border-t border-line p-2">\n          <UtilityCluster');
+    expect(sidebar).toContain("border-t border-line p-2 ${mode === 'full' ? FOOTER_GUTTER : 'flex justify-center'}`}>\n          <UtilityCluster"); // p-2 giữ nguyên nên đáy vẫn thẳng hàng
   });
 });
 

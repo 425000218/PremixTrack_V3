@@ -42,6 +42,7 @@ import { countActiveFilters } from '../ui/filterCount';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { Dialog } from '../ui/Dialog';
 import { PlanStatusStrip } from './PlanStatusStrip';
+import { DateInput } from '../ui/DateInput';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -640,7 +641,7 @@ export function DeliveryPlanPage() {
               ‹
             </Button>
             <Field label={dp.filter.weekStart} className="min-w-0 flex-1 sm:w-32 sm:flex-none">
-              {(c) => <Input {...c} type="date" className="max-sm:px-1.5" value={weekStart} onChange={(e) => e.target.value && guard(() => setWeekRequest(mondayOf(e.target.value)))} />}
+              {(c) => <DateInput {...c} inputClassName="max-sm:pl-1.5 max-sm:pr-7! max-sm:text-[13px]" value={weekStart} onChange={(v) => v && guard(() => setWeekRequest(mondayOf(v)))} />}
             </Field>
             <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
               ›
@@ -666,8 +667,19 @@ export function DeliveryPlanPage() {
                 </Button>
               </>
             )}
-            {/* AC-DEL-03.19: hai việc xuất gom vào một menu; quyền xem là đủ nên menu luôn có, khóa khi cả hai mục đều khóa. */}
-            <RowMenu label={dp.exportMenu.label} text={dp.exportMenu.button} disabled={excelDisabled && snapDisabled} items={exportItems} />
+            {/* AC-DEL-03.19 (sửa 03/12/2026): nút tách, mặc định mở "Chụp lịch"; ▾ mở menu; quyền xem là đủ nên luôn có. */}
+            <RowMenu
+              label={dp.exportMenu.label}
+              disabled={excelDisabled && snapDisabled}
+              items={exportItems}
+              primary={{
+                text: dp.exportMenu.button,
+                label: [dp.exportMenu.imageLabel, snapSentCount > 0 ? dp.snap.sentCount(fmt.int(snapSentCount)) : ''].filter(Boolean).join(' · '),
+                badge: snapSentCount > 0 ? `✓ ${fmt.int(snapSentCount)}` : undefined,
+                disabled: snapDisabled,
+                onClick: () => setSnapshotOpen(true),
+              }}
+            />
             {canEdit && mode !== 'month' && (
               <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
                 {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}

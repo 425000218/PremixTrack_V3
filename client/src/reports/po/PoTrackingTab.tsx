@@ -10,7 +10,7 @@ import { listSnapshotDates } from '../../position/positionApi';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../../ui/DataTable';
-import { Field, Input, Select } from '../../ui/Field';
+import { Field, Select } from '../../ui/Field';
 import { countActiveFilters } from '../../ui/filterCount';
 import { MaterialCell } from '../../ui/MaterialCell';
 import { StatusChip } from '../../ui/StatusChip';
@@ -18,6 +18,7 @@ import { ALERT_ERROR, ALERT_WARN } from '../../ui/styles';
 import { hasChartData } from '../charts/chartData';
 import { TrendLineChart } from '../charts/ReportCharts';
 import { getPoSuppliers, getPoTracking, type PoSupplierSummaryData, type PoSupplierSummaryRow, type PoTrackingData, type PoTrackingRow } from './poTrackingApi';
+import { DateInput } from '../../ui/DateInput';
 
 const REPORT_QUERY: TableQuery = { ...DEFAULT_TABLE_QUERY, pageSize: '50' };
 
@@ -326,10 +327,10 @@ export function PoTrackingTab() {
       <Card collapsible summary={trend ? m.chartCollapsed(date(trend.from), date(trend.to)) : undefined} title={m.chartTitle} bodyClassName="flex flex-col gap-3 p-4">
         <div className="filter-bar flex flex-wrap items-end gap-3 [&_label]:text-xs">
           <Field label={m.filters.trendFrom} className="sm:w-36">
-            {(c) => <Input {...c} type="date" value={detailFilters.trendFrom || trend?.from || ''} onChange={(e) => setDetailFilter('trendFrom', e.target.value)} />}
+            {(c) => <DateInput {...c} value={detailFilters.trendFrom || trend?.from || ''} onChange={(value) => setDetailFilter('trendFrom', value)} />}
           </Field>
           <Field label={m.filters.trendTo} className="sm:w-36">
-            {(c) => <Input {...c} type="date" value={detailFilters.trendTo || trend?.to || ''} onChange={(e) => setDetailFilter('trendTo', e.target.value)} />}
+            {(c) => <DateInput {...c} value={detailFilters.trendTo || trend?.to || ''} onChange={(value) => setDetailFilter('trendTo', value)} />}
           </Field>
         </div>
         {detail.data && trend && hasChartData(detail.data.chart) ? (

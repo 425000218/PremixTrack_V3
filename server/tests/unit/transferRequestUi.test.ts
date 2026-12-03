@@ -115,7 +115,8 @@ describe('AC-SUP-13.3: hộp tạo: kg nguyên > 0, ngày cần mặc định c�
     expect(src).toContain('useState(source.needByDate)');
     expect(src).toContain('fromFactoryId: source.fromFactoryId, toFactoryId: source.toFactoryId, materialId: source.materialId');
     const form = src.slice(src.indexOf('<Dialog title={c.title}'), src.indexOf('export function ChangeTransferStatusDialog'));
-    expect(form.match(/<Input /g)).toHaveLength(2); // chỉ số kg và ngày cần là ô nhập
+    expect(form.match(/<Input /g)).toHaveLength(1); // số kg
+    expect(form.match(/<DateInput /g)).toHaveLength(1); // ngày cần: ô ngày dùng chung (AC-ALL-04.9, 03/12/2026)
   });
 
   it('mã nguồn: API tạo chỉ gọi ở nút "Xác nhận tạo" của hộp tóm tắt, không gọi ở bước nhập', () => {

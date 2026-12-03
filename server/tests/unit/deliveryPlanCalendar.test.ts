@@ -408,9 +408,19 @@ describe('AC-DEL-03.19 → .21: thanh công cụ, tab chế độ xem, không kh
     expect(items).toContain('dp.snap.sentCount(fmt.int(snapSentCount))');
     expect(page).toMatch(/const excelDisabled = !week \|\| mode === 'month' \|\| exportTrips\.length === 0 \|\| exporting;/);
     expect(page).toMatch(/const snapDisabled = !week \|\| mode === 'month' \|\| \(week\.lines\.length === 0 && !factoryId && !materialId\);/);
-    expect(actions).toContain('<RowMenu label={dp.exportMenu.label} text={dp.exportMenu.button} disabled={excelDisabled && snapDisabled} items={exportItems} />');
-    expect(msgs).toContain("button: 'Xuất', label:");
-    expect(msgs).toContain("button: 'Export', label:");
+    expect(actions).toMatch(/<RowMenu\s+label=\{dp\.exportMenu\.label\}\s+disabled=\{excelDisabled && snapDisabled\}\s+items=\{exportItems\}\s+primary=\{\{/);
+    expect(msgs).toContain("button: 'Xuất ảnh', imageLabel:");
+    expect(msgs).toContain("button: 'Export image', imageLabel:");
+  });
+  // Sửa 03/12/2026 (chủ dự án yêu cầu): nút tách, phần chính mở ngay Chụp lịch; trước đó là một nút mở menu.
+  it('AC-DEL-03.19: phần chính mở hộp Chụp lịch, khóa như mục Chụp lịch, mang số đã gửi; ▾ là nút riêng mở menu', () => {
+    expect(actions).toMatch(/primary=\{\{[\s\S]*?disabled: snapDisabled,\s+onClick: \(\) => setSnapshotOpen\(true\),/);
+    expect(actions).toContain('badge: snapSentCount > 0 ? `✓ ${fmt.int(snapSentCount)}` : undefined');
+    expect(actions).toContain('dp.snap.sentCount(fmt.int(snapSentCount))'); // trình đọc màn hình đọc đủ
+    expect(menu).toContain('<button type="button" aria-label={primary.label} title={primary.label} disabled={primary.disabled} onClick={primary.onClick}');
+    expect(menu).toContain('aria-label={label}');
+    expect(menu).toContain('aria-expanded={open}');
+    expect(menu).toContain('{trigger}');
   });
   it('AC-DEL-03.19: menu đóng bằng Esc (trả focus), đi bằng ↑ ↓ Home End, aria menu', () => {
     expect(menu).toMatch(/e\.key === 'Escape'[\s\S]*?close\(true\)/);

@@ -106,7 +106,7 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
                 </header>
                 <div className="flex min-h-10 flex-1 flex-col gap-1.5 p-1.5">
                   {groups.map((g) => (
-                    <div key={g.supplierCode} className="flex min-w-0 flex-col gap-1">
+                    <div key={g.supplierCode} className="flex min-w-0 flex-col">
                       {!hideSupplier && (
                         <div className="flex items-baseline justify-between gap-2 border-l-2 border-primary px-1.5 text-xs font-semibold text-primary">
                           <span className="min-w-0 truncate" title={`${g.supplierCode} · ${g.supplierName}`}>
@@ -115,9 +115,12 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
                           <span className="shrink-0 tabular-nums">{fmt.dec(g.tons, 3)}</span>
                         </div>
                       )}
-                      {g.trips.map((trip) => (
-                        <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} warn={shortageByLine?.get(trip.lineKey)} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
-                      ))}
+                      {/* Thẻ thụt 4px dưới tên NCC, kèm vạch dọc mảnh tới hết nhóm (AC-DEL-03.30); ẩn tiêu đề NCC thì không thụt. */}
+                      <div data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[3px] pt-1'}`}>
+                        {g.trips.map((trip) => (
+                          <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} warn={shortageByLine?.get(trip.lineKey)} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>

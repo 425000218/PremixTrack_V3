@@ -7,13 +7,14 @@ import { listCatalogOptions, listFactoryOptions, type Factory, type Material, ty
 import { useI18n } from '../i18n';
 import { Button } from '../ui/Button';
 import { DataTable, DEFAULT_TABLE_QUERY, toQueryString, type Column, type TableQuery } from '../ui/DataTable';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Select } from '../ui/Field';
 import { countActiveFilters } from '../ui/filterCount';
 import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR } from '../ui/styles';
 import { hasChartData, type ReportGranularity } from './charts/chartData';
 import { StackedBarChart } from './charts/ReportCharts';
 import { getSupplierReceipts, type SupplierReceiptRow, type SupplierReceiptsData } from './supplierReceiptsApi';
+import { DateInput } from '../ui/DateInput';
 
 interface Filters {
   from: string;
@@ -121,10 +122,10 @@ export function SupplierReceiptsTab() {
   const filterControls = (
     <>
       <Field label={m.filters.from} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.from || range?.from || ''} onChange={(e) => setFilter('from', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.from || range?.from || ''} onChange={(value) => setFilter('from', value)} />}
       </Field>
       <Field label={m.filters.to} className="sm:w-36">
-        {(c) => <Input {...c} type="date" value={filters.to || range?.to || ''} onChange={(e) => setFilter('to', e.target.value)} />}
+        {(c) => <DateInput {...c} value={filters.to || range?.to || ''} onChange={(value) => setFilter('to', value)} />}
       </Field>
       <Field label={m.filters.granularity} className="sm:w-28">
         {(c) => (

@@ -21,6 +21,7 @@ import { Field, Input, Select } from '../ui/Field';
 import { Drawer } from '../ui/Drawer';
 import { PairLink, SuggestionDetail } from './DetailPanels';
 import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
+import { DateInput } from '../ui/DateInput';
 
 /** Dòng đang chọn: giá trị người dùng sửa (chuỗi, để gõ dở được). Khóa = nhà máy | nguyên liệu. */
 interface Draft {
@@ -295,7 +296,7 @@ export function SuggestionsTab({ canCreate, onCreated }: { canCreate: boolean; o
             render: (r: Suggestion) => {
               const d = selected.get(keyOf(r));
               if (!d) return date(r.needByDate);
-              return <Input className="w-32!" type="date" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(e) => patch(r, { needBy: e.target.value })} />;
+              return <DateInput className="w-32!" aria-label={sg.needByAria(whereOf(r))} value={d.needBy} onChange={(value) => patch(r, { needBy: value })} />;
             },
           } satisfies Column<Suggestion>,
         ]
