@@ -58,7 +58,8 @@ describe('AC-ALL-07.18: thanh lọc một hàng nhãn, một chiều cao điều
   });
 
   it('mọi thanh lọc dùng chung mẫu: Kế hoạch giao và DataTable qua FilterCard; hai hàng chọn ở Báo cáo gắn cùng lớp', () => {
-    expect(read('delivery-plans/DeliveryPlanPage.tsx')).toContain('<FilterCard');
+    expect(read('delivery-plans/PlanToolbar.tsx')).toContain('<FilterCard'); // điện thoại
+    expect(read('delivery-plans/PlanToolbar.tsx')).toContain('`filter-bar relative flex flex-nowrap'); // từ 640px: thanh một hàng cùng chiều cao điều khiển
     expect(read('ui/DataTable.tsx')).toContain('<FilterCard search={searchBox}');
     expect(read('reports/po/PoTrackingTab.tsx')).toContain('className="filter-bar flex flex-wrap items-end');
     expect(read('reports/ForecastChangesTab.tsx')).toContain('className="filter-bar flex flex-wrap items-end');

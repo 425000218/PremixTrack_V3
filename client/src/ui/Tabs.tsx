@@ -16,6 +16,8 @@ export interface TabItem<K extends string> {
   label: ReactNode;
   /** Tên đọc cho trình đọc màn hình khi nhãn có ký hiệu (ví dụ số bước); nên chứa chữ đang hiện. */
   ariaLabel?: string;
+  /** Mô tả khi rê chuột (vd. tên tab khi nhãn chỉ còn biểu tượng). */
+  title?: string;
 }
 
 export const tabDomId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
@@ -28,7 +30,7 @@ interface IndicatorBox {
   h: number;
 }
 
-export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix }: { label: string; tabs: readonly TabItem<K>[]; active: K; onChange(id: K): void; idPrefix: string }) {
+export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix, tone = 'soft' }: { label: string; tabs: readonly TabItem<K>[]; active: K; onChange(id: K): void; idPrefix: string; /** `solid`: tab chọn nền màu chính (Kế hoạch giao, AC-DEL-03.31). */ tone?: 'soft' | 'solid' }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<IndicatorBox | null>(null);
@@ -84,7 +86,7 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
           aria-hidden="true"
           data-tab-indicator
           data-ready={ready || undefined}
-          className="tab-indicator pointer-events-none absolute top-0 left-0 rounded-chip border border-line bg-surface shadow-card"
+          className={`tab-indicator pointer-events-none absolute top-0 left-0 rounded-chip border shadow-card ${tone === 'solid' ? 'border-primary bg-primary' : 'border-line bg-surface'}`}
           style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }}
         />
       )}
@@ -101,10 +103,11 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
             id={tabDomId(idPrefix, tab.id)}
             aria-selected={selected}
             aria-label={tab.ariaLabel}
+            title={tab.title}
             aria-controls={panelDomId(idPrefix, tab.id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`relative inline-flex items-center rounded-chip border px-3 py-1.5 text-sm transition-colors duration-200 ease-out max-md:min-h-10 ${FOCUS_RING} ${tabTone(selected, measured)}`}
+            className={`relative inline-flex items-center rounded-chip border px-3 py-1.5 text-sm transition-colors duration-200 ease-out max-md:min-h-10 ${FOCUS_RING} ${tone === 'solid' && selected ? solidTone(measured) : tabTone(selected, measured)}`}
           >
             {tab.label}
           </button>
@@ -118,6 +121,11 @@ export function Tabs<K extends string>({ label, tabs, active, onChange, idPrefix
 function tabTone(selected: boolean, measured: boolean): string {
   if (!selected) return 'border-transparent text-fg-muted hover:bg-primary-tint hover:text-primary';
   return measured ? 'border-transparent font-semibold text-primary' : 'border-line bg-surface font-semibold text-primary shadow-card';
+}
+
+/** Tab chọn kiểu `solid`: chữ trên nền màu chính; chưa đo được thanh thì nút tự tô nền. */
+function solidTone(measured: boolean): string {
+  return measured ? 'border-transparent font-semibold text-primary-fg' : 'border-primary bg-primary font-semibold text-primary-fg';
 }
 
 /** Vùng nội dung của một tab, nối aria với nút tab tương ứng. */

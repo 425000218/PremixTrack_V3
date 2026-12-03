@@ -1,9 +1,8 @@
 // Menu "⋯" nhỏ ở cột Thao tác (hành động theo CẢ FILE chỉ nằm trong menu, không lặp thành nút lớn ở mỗi dòng nhà máy; AC-SUP-11.7).
 // Bảng nằm trong khung cuộn ngang nên popover dùng position: fixed theo tọa độ nút (không bị cắt). Bàn phím: Enter/Space/↓ mở và focus mục đầu,
-// ↑/↓ đổi mục, Home/End về đầu/cuối, Esc đóng và trả focus về nút, Tab đóng, bấm ra ngoài hoặc cuộn/đổi cỡ cửa sổ thì đóng. Vùng bấm ≥ 40px ở màn hẹp.
-// 03/12/2026 (AC-DEL-03.19): có `primary` thì là NÚT TÁCH: nút chính làm ngay việc mặc định, nút ▾ cạnh bên mở menu; không có thì giữ nút "⋯".
+// ↑/↓ đổi mục, Esc đóng và trả focus về nút, Tab đóng, bấm ra ngoài hoặc cuộn/đổi cỡ cửa sổ thì đóng. Vùng bấm ≥ 40px ở màn hẹp.
 import { useEffect, useId, useRef, useState } from 'react';
-import { BUTTON, FOCUS_RING } from '../ui/styles';
+import { FOCUS_RING } from '../ui/styles';
 
 export interface RowMenuItem {
   key: string;
@@ -12,21 +11,9 @@ export interface RowMenuItem {
   /** Khóa mục: vẫn hiện để người dùng biết có thao tác này; `hint` nêu lý do ngay dưới nhãn. */
   disabled?: boolean;
   hint?: string;
-  /** Chú thích khi rê chuột. */
-  title?: string;
 }
 
-export interface RowMenuPrimary {
-  text: string;
-  /** Tên đầy đủ cho trình đọc màn hình và chú thích khi rê chuột. */
-  label: string;
-  /** Chữ phụ nhỏ trong nút (vd "✓ 1"). */
-  badge?: string;
-  disabled?: boolean;
-  onClick(): void;
-}
-
-export function RowMenu({ label, items, primary, disabled = false }: { label: string; items: RowMenuItem[]; primary?: RowMenuPrimary; disabled?: boolean }) {
+export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
   const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -74,21 +61,18 @@ export function RowMenu({ label, items, primary, disabled = false }: { label: st
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length]?.focus();
-    } else if (e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      els[e.key === 'Home' ? 0 : els.length - 1]?.focus();
     } else if (e.key === 'Tab') {
       setPos(null);
     }
   }
 
-  const trigger = (
+  return (
+    <>
       <button
         ref={buttonRef}
         type="button"
         aria-label={label}
         title={label}
-        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -99,35 +83,14 @@ export function RowMenu({ label, items, primary, disabled = false }: { label: st
             openMenu();
           }
         }}
-        className={primary ? `${BUTTON} -ml-px rounded-l-none px-2! focus-visible:relative` : `inline-flex size-8 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-fg hover:bg-surface-muted max-md:size-10 ${FOCUS_RING}`}
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-fg hover:bg-surface-muted max-md:size-10 ${FOCUS_RING}`}
       >
-        {primary ? (
-          <span aria-hidden="true" className="text-xs">
-            ▾
-          </span>
-        ) : (
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
-            <circle cx="5" cy="12" r="1.8" />
-            <circle cx="12" cy="12" r="1.8" />
-            <circle cx="19" cy="12" r="1.8" />
-          </svg>
-        )}
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
       </button>
-  );
-
-  return (
-    <>
-      {primary ? (
-        <span className="inline-flex shrink-0">
-          <button type="button" aria-label={primary.label} title={primary.label} disabled={primary.disabled} onClick={primary.onClick} className={`${BUTTON} rounded-r-none focus-visible:relative`}>
-            {primary.text}
-            {primary.badge && <span className="rounded-chip bg-success-soft px-1 text-[11px] font-semibold text-success-soft-fg">{primary.badge}</span>}
-          </button>
-          {trigger}
-        </span>
-      ) : (
-        trigger
-      )}
       {open && (
         <div
           ref={menuRef}
@@ -144,7 +107,6 @@ export function RowMenu({ label, items, primary, disabled = false }: { label: st
               type="button"
               role="menuitem"
               disabled={it.disabled}
-              title={it.title}
               onClick={() => {
                 close(false);
                 it.onSelect();

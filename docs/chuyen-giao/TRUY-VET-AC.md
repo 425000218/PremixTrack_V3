@@ -855,3 +855,12 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | RPT-04.8 | AC-POS-01.70, BR-79, G3 | Test thật (kiểm tĩnh): `unit/reportsForecastUi.test.ts` "AC-RPT-04.8" (không còn dòng tổng trong thân bảng; `summaryLabel`; ô tổng lấy từ `data.total`); `unit/positionSummary.test.ts` (DataTable vẽ hàng tổng trên tiêu đề); số tổng: `e2e/report-forecast-changes.e2e.test.ts` "AC-RPT-04.4" (không đổi khi đổi trang) | Đo trình duyệt thật (vị trí, dính khi cuộn, sáng / tối, 1707 / 1900 px): ở mô tả PR |
 | RPT-04.9 | `unit/helpToggle.test.ts` AC-RPT-04.9; `unit/reportsForecastUi.test.ts` AC-RPT-04.2 (lớp CSS nhãn đổi theo hàng ngang) | Playwright + API giả 13 lần nạp: thẻ 263 → 140 px (1280), 675 → 326 px (375); dải ngày cuộn sẵn tới cuối; không cuộn ngang trang. Ảnh `ui10-*-bien-dong-*.png` | `ĐÃ CÓ` (chưa xem trên dữ liệu thật) |
 | RPT-04.10 | `unit/helpToggle.test.ts` AC-RPT-04.10; `unit/uiComponents.test.ts` AC-ALL-06.34 (`useCollapsibleOpen(defaultOpen)`) | Playwright + API giả 02/12/2026: vào trang thẻ gập, có dòng tóm tắt, bấm tiêu đề / ▾ mở. Ảnh `ngay-nap-gap-*.png` | `ĐÃ CÓ` (chưa xem trên dữ liệu thật) |
+
+## 03/12/2026: Kế hoạch giao, thanh một hàng (nhánh `feat/b11-ke-hoach-thanh-mot-hang`; chỉ giao diện)
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| DEL-03.19 (sửa), .20 (sửa), SUP-06.8 (sửa) | Chủ dự án duyệt bản mẫu 03/12/2026 | `unit/deliveryPlanCalendar.test.ts` AC-DEL-03.19, .20; `unit/uiComponents.test.ts` AC-SUP-06.8; trình duyệt với API giả | PASS |
+| DEL-03.31, .32 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts`; đo trên trình duyệt (bậc, bề rộng ô tìm, `scrollWidth`/`clientWidth`) ở mô tả PR | PASS (API giả; chưa xem trên dữ liệu thật) |
+| DEL-03.33 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts` AC-DEL-03.33; trình duyệt gõ "muoi" | PASS (API giả) |
+| DEL-03.34 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts` AC-DEL-03.34; trình duyệt rê chuột | PASS (API giả) |

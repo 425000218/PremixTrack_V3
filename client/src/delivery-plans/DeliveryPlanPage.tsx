@@ -34,15 +34,13 @@ import { modeHeading, monthGrid, moveTrip, parseMonth, parseViewMode, poLabel, s
 import { addDays, mondayOf, parseWeekLink } from './weekLink';
 import { buildSaveLines, cellChanged, countChangedCells, countChangedNotes, dayTotals, editedCellIds, editedWarningKeys, isFiltering, noteChanged, normalizeNote, orderWarnings, savedCellKeys, toBaseline, toNoteBaseline, todayIn, visibleLines, type Baseline, type DeliveryState, type NoteBaseline, type OrderedWarnings } from './planView';
 import { NoteEditor } from './NoteEditor';
-import { RowMenu } from '../imports/RowMenu';
 import { Button } from '../ui/Button';
-import { Field, Input, Select } from '../ui/Field';
-import { FilterCard } from '../ui/FilterCard';
-import { countActiveFilters } from '../ui/filterCount';
-import { TabPanel, Tabs } from '../ui/Tabs';
+import { Input } from '../ui/Field';
+import { TabPanel } from '../ui/Tabs';
 import { Dialog } from '../ui/Dialog';
 import { PlanStatusStrip } from './PlanStatusStrip';
-import { DateInput } from '../ui/DateInput';
+import { PlanToolbar } from './PlanToolbar';
+import { weekSupplierOptions } from './toolbarLogic';
 
 const CELL_FIELD = /^lines\[(\d+)\]\.planned\[(\d+)\]$/;
 
@@ -601,17 +599,13 @@ export function DeliveryPlanPage() {
   }, [draft, shortageText]);
   const excelDisabled = !week || mode === 'month' || exportTrips.length === 0 || exporting;
   const snapDisabled = !week || mode === 'month' || (week.lines.length === 0 && !factoryId && !materialId);
-  const exportItems = [
-    { key: 'xlsx', label: dp.xlsx.button, title: dp.xlsx.title, disabled: excelDisabled, onSelect: () => void exportExcel() },
-    {
-      key: 'snapshot',
-      label: dp.snap.button,
-      title: dp.snap.buttonTitle,
-      disabled: snapDisabled,
-      hint: snapSentCount > 0 ? dp.snap.sentCount(fmt.int(snapSentCount)) : undefined,
-      onSelect: () => setSnapshotOpen(true),
-    },
-  ];
+  // AC-DEL-03.33: ô NCC chỉ liệt kê NCC có chuyến trong tuần đang xem (cả nháp, không theo bộ lọc đang bật) kèm số chuyến.
+  const supplierOptions = useMemo(
+    () => (week ? weekSupplierOptions(tripsFromDraft(draft, week.days, today, baseline), new Map(draft.map((l) => [l.supplierCode, l.supplierId] as const))) : []),
+    [week, draft, today, baseline],
+  );
+  const pickedSupplier = suppliers.find((x) => String(x.supplierId) === supplierId);
+  const supplierLabel = pickedSupplier ? supplierLabelText({ name: pickedSupplier.supplierName, shortName: pickedSupplier.shortName }) : '';
 
   const days = week?.days ?? [];
   const empty = !loading && !loadError && draft.length === 0;
@@ -621,125 +615,54 @@ export function DeliveryPlanPage() {
     <section className="flex flex-col gap-2">
       <PageHeader title={dp.title} subtitle={heading.subtitle} />
 
-      {/* Khung lọc dùng chung với Vị thế (AC-SUP-06.8): tuần luôn hiện; nhà máy, NL, NCC, tìm gập sau "Bộ lọc (n)" dưới 640px; nút hành động luôn hiện. Dính đầu trang từ md. */}
-      <FilterCard
-        label={dp.filter.bar}
+      {/* AC-DEL-03.31 → .34: thanh một hàng riêng của Kế hoạch giao (PlanToolbar); Vị thế vẫn dùng FilterCard. Dính đầu trang từ md. */}
+      <PlanToolbar
         className="z-30 md:sticky md:top-(--sticky-top)"
-        toggleLabel={t.common.table.filters(fmt.int(countActiveFilters({ factoryId, materialId, supplierId, delivery, search })))}
-        leading={
-          <Tabs
-            idPrefix={VIEW_TABS}
-            label={dp.calendar.modeGroup}
-            tabs={(['week', 'month', 'table'] as const).map((id) => ({ id, label: dp.calendar[id] }))}
-            active={mode}
-            onChange={(next) => next !== mode && setMode(next)}
-          />
-        }
-        search={
-          <div className="flex min-w-0 flex-1 items-end gap-1 sm:flex-none">
-            <Button aria-label={dp.filter.prevWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, -7)))}>
-              ‹
-            </Button>
-            <Field label={dp.filter.weekStart} className="min-w-0 flex-1 sm:w-32 sm:flex-none">
-              {(c) => <DateInput {...c} inputClassName="max-sm:pl-1.5 max-sm:pr-7! max-sm:text-[13px]" value={weekStart} onChange={(v) => v && guard(() => setWeekRequest(mondayOf(v)))} />}
-            </Field>
-            <Button aria-label={dp.filter.nextWeek} disabled={!week} onClick={() => guard(() => setWeekRequest(addDays(week!.weekStart, 7)))}>
-              ›
-            </Button>
-          </div>
-        }
-        actions={
-          <>
-            {link.fromPosition && linkValid && (
-              <Button onClick={() => guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId)))}>
-                {dp.fromPosition.back(
+        tabsPrefix={VIEW_TABS}
+        mode={mode}
+        onMode={(next) => setMode(next)}
+        weekStart={weekStart}
+        weekReady={week !== null}
+        onShiftWeek={(n) => guard(() => setWeekRequest(addDays(week!.weekStart, n)))}
+        onPickWeek={(v) => guard(() => setWeekRequest(mondayOf(v)))}
+        search={search}
+        onSearch={setSearch}
+        factoryId={factoryId}
+        materialId={materialId}
+        supplierId={supplierId}
+        delivery={delivery}
+        factories={factories}
+        materials={materials}
+        supplierOptions={supplierOptions}
+        supplierLabel={supplierLabel}
+        onFactory={(v) => guard(() => setFactoryId(v))}
+        onMaterial={(v) => guard(() => setMaterialId(v))}
+        onSupplier={setSupplierId}
+        onDelivery={setDelivery}
+        back={
+          link.fromPosition && linkValid
+            ? {
+                label: dp.fromPosition.back(
                   [factories.find((f) => String(f.factoryId) === link.factoryId)?.factoryCode, materials.find((m) => String(m.materialId) === link.materialId)?.materialCode].filter(Boolean).join(' · '),
-                )}
-              </Button>
-            )}
-            {canEdit && mode !== 'month' && (
-              <>
-                <Button variant="ghost" disabled={!editable || suggesting} onClick={() => (view.summary.hidden > 0 ? setConfirmSuggest(true) : void suggest())} title={`${dp.suggestTitle}. ${dp.suggestScope}`}>
-                  {suggesting ? dp.suggesting : dp.suggest}
-                </Button>
-                <Button variant="ghost" disabled={!editable} onClick={() => setAdding(true)}>
-                  {dp.addLine}
-                </Button>
-              </>
-            )}
-            {/* AC-DEL-03.19 (sửa 03/12/2026): nút tách, mặc định mở "Chụp lịch"; ▾ mở menu; quyền xem là đủ nên luôn có. */}
-            <RowMenu
-              label={dp.exportMenu.label}
-              disabled={excelDisabled && snapDisabled}
-              items={exportItems}
-              primary={{
-                text: dp.exportMenu.button,
-                label: [dp.exportMenu.imageLabel, snapSentCount > 0 ? dp.snap.sentCount(fmt.int(snapSentCount)) : ''].filter(Boolean).join(' · '),
-                badge: snapSentCount > 0 ? `✓ ${fmt.int(snapSentCount)}` : undefined,
-                disabled: snapDisabled,
-                onClick: () => setSnapshotOpen(true),
-              }}
-            />
-            {canEdit && mode !== 'month' && (
-              <Button variant="primary" disabled={!editable || !dirty || saving} onClick={() => void save()}>
-                {saving ? dp.saving : dirty ? dp.saveWithCount(fmt.int(changed)) : dp.save}
-              </Button>
-            )}
-          </>
+                ),
+                onClick: () => guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId))),
+              }
+            : undefined
         }
-      >
-        <Field label={dp.filter.factory} className="sm:w-20">
-          {(c) => (
-            <Select {...c} value={factoryId} onChange={(e) => guard(() => setFactoryId(e.target.value))}>
-              <option value="">{t.common.table.all}</option>
-              {factories.map((f) => (
-                <option key={f.factoryId} value={f.factoryId}>
-                  {f.factoryCode}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={dp.filter.material} className="sm:w-24">
-          {(c) => (
-            <Select {...c} value={materialId} onChange={(e) => guard(() => setMaterialId(e.target.value))}>
-              <option value="">{t.common.table.all}</option>
-              {materials.map((m) => (
-                <option key={m.materialId} value={m.materialId}>
-                  {m.materialCode}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={dp.filter.supplier} className="sm:w-24">
-          {(c) => (
-            <Select {...c} value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-              <option value="">{t.common.table.all}</option>
-              {suppliers.map((s) => (
-                <option key={s.supplierId} value={s.supplierId}>
-                  {s.supplierCode}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={dp.filter.delivery} className="sm:w-32">
-          {(c) => (
-            <Select {...c} value={delivery} onChange={(e) => setDelivery(e.target.value as DeliveryState | '')}>
-              <option value="">{t.common.table.all}</option>
-              {(['none', 'partial', 'full'] as const).map((v) => (
-                <option key={v} value={v}>
-                  {dp.filter.deliveryOption[v]}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={dp.filter.search} className="sm:min-w-20 sm:flex-1">
-          {(c) => <Input {...c} type="search" placeholder={dp.filter.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />}
-        </Field>
-      </FilterCard>
+        canWrite={canEdit && mode !== 'month'}
+        editable={editable}
+        suggesting={suggesting}
+        onSuggest={() => (view.summary.hidden > 0 ? setConfirmSuggest(true) : void suggest())}
+        onAdd={() => setAdding(true)}
+        excelDisabled={excelDisabled}
+        onExcel={() => void exportExcel()}
+        snapDisabled={snapDisabled}
+        snapSent={snapSentCount}
+        onSnapshot={() => setSnapshotOpen(true)}
+        saving={saving}
+        changed={changed}
+        onSave={() => void save()}
+      />
 
       {mode === 'month' && (
         <div className="flex items-center justify-end gap-1">

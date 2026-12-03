@@ -164,8 +164,10 @@ describe('AC-DEL-03.28: bộ lọc ẩn dòng như lọc NCC, giữ đủ nháp'
 
   it('giao diện: ô chọn nằm trong khung lọc, tính vào "Bộ lọc (n)", Bỏ lọc xóa luôn; không có công thức thứ hai ở trang (dùng lineDeliveryState trong planView)', () => {
     const page = read('delivery-plans/DeliveryPlanPage.tsx');
-    expect(page).toContain('dp.filter.delivery');
-    expect(page).toContain('countActiveFilters({ factoryId, materialId, supplierId, delivery, search })');
+    const toolbar = read('delivery-plans/PlanToolbar.tsx');
+    expect(toolbar).toContain('dp.filter.delivery');
+    expect(toolbar).toContain('const filters = { factoryId: p.factoryId, supplierId: p.supplierId, materialId: p.materialId, delivery: p.delivery };');
+    expect(toolbar).toContain('countActiveFilters({ ...filters, search: p.search })');
     expect(page).toMatch(/function clearFilter\(\) \{[^}]*setDelivery\(''\)/);
     expect(page).toContain('({ supplierId, search, delivery })');
     expect(page).not.toMatch(/receivedTotal\s*[<>]=?\s*plannedTotal/);
