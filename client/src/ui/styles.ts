@@ -38,11 +38,15 @@ export const CARD_INTERACTIVE = `${TRANSITION} hover:-translate-y-0.5 hover:bord
 
 // Thông báo: màu ngữ nghĩa (không dùng màu thương hiệu, kế hoạch 9.7). Không vạch mép trái (chủ dự án duyệt 01/12/2026, AC-ALL-07.21): nghĩa đọc bằng nền nhạt, màu chữ và nội dung.
 /**
- * Hai nút tiện ích ở chân thanh bên, chân ngăn kéo và màn Đăng nhập (AC-LAY-06.2): cùng một cỡ cố định 56 × 40px (cao 36px từ 768px, thẳng
- * hàng với thanh đáy bảng, AC-ALL-07.19), nên đổi VI/EN hay chủ đề không làm cụm nút xê dịch.
+ * Công tắc nhiều nấc ở chân thanh bên, chân ngăn kéo và màn Đăng nhập (AC-ALL-07.27): khung nền xám nhạt không viền đậm, nấc cao 26px,
+ * nấc đang chọn nền `surface`, chữ `primary`, vòng 1px. Dưới 768px vùng chạm 44px: nấc rộng 44px, chiều cao nới bằng `::after` (±9px).
  */
-export const UTILITY_BUTTON =
-  'inline-flex h-10 w-14 shrink-0 items-center justify-center gap-1 rounded border border-line-strong bg-surface text-xs font-semibold text-fg hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:h-9';
+export const SEGMENT_GROUP = 'inline-flex shrink-0 gap-0.5 rounded-control bg-surface-muted p-0.5';
+export const SEGMENT =
+  'relative inline-flex h-[26px] min-w-[30px] items-center justify-center rounded px-2 text-xs font-medium text-fg-muted hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-line max-md:min-w-11 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[9px]';
+/** Dải biểu tượng (80px): nút 30px chỉ hiện giá trị hiện tại, bấm đổi sang giá trị kế tiếp. */
+export const SEGMENT_COMPACT =
+  'inline-flex size-[30px] shrink-0 items-center justify-center rounded-control bg-surface-muted text-xs font-bold text-primary hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
 
 export const ALERT_ERROR = 'rounded-control bg-danger-soft px-3 py-2 text-sm text-danger-soft-fg';
 
