@@ -644,7 +644,7 @@ describe('US-DEL-02: "Đã gửi" và nhật ký (AC-DEL-02.9, snapshotStore.ts 
   });
 });
 
-describe('US-DEL-02: NCC đã gửi trong ô chọn và bố cục hộp thoại (AC-DEL-02.15 → .19)', () => {
+describe('US-DEL-02: NCC đã gửi trong ô chọn và bố cục hộp thoại (AC-DEL-02.15 → .20)', () => {
   const W = '2026-10-19';
   const NOW = new Date('2026-10-21T03:00:00Z');
   const codes = ['S1', 'S2', 'S3'];
@@ -702,14 +702,32 @@ describe('US-DEL-02: NCC đã gửi trong ô chọn và bố cục hộp thoại
     expect(dialog).toContain("useMediaQuery('(min-width: 1280px)')");
     expect(dialog).toContain('<Dialog title={s.title} onClose={onClose} split>');
     expect(dialog).toContain('grid-cols-[minmax(0,1fr)_26rem]');
-    expect(dialog).toContain('relative max-h-[30vh] overflow-y-auto'); // lịch sử ghim đáy cột phải
+    expect(dialog).toContain('relative max-h-[30vh] overflow-y-auto'); // lịch sử mở ra thì cuộn trong khung ở đáy cột phải
   });
 
-  it('AC-DEL-02.19: dưới 1280 px lịch sử gập thành nút "Lịch sử tuần này (n)", bấm mới mở', () => {
-    expect(dialog).toContain('(split || logOpen)');
+  it('AC-DEL-02.18, AC-DEL-02.19: mọi bề rộng lịch sử mặc định gập thành nút "Lịch sử chụp và gửi của tuần (n)", bấm mới mở', () => {
+    expect(dialog).toContain('{log.length > 0 && logOpen && (');
+    expect(dialog).not.toMatch(/split \|\| logOpen|!split && \(\s*<Button/);
+    expect(dialog).toContain('onClick={() => setLogOpen((o) => !o)}');
     expect(dialog).toContain('aria-expanded={logOpen}');
     expect(dialog).toContain('s.logToggle(fmt.int(log.length))');
     expect(dialog).toContain('const [logOpen, setLogOpen] = useState(false)');
+  });
+
+  it('AC-DEL-02.20: ảnh xem trước là URL data: từ canvas, không dùng blob: (CSP img-src không có blob:)', () => {
+    expect(dialog).toContain("canvas.toDataURL('image/png')");
+    expect(dialog).toContain('<img src={shown.url}');
+    expect(dialog).not.toMatch(/createObjectURL|revokeObjectURL/);
+  });
+
+  it('AC-DEL-02.20: không file nào của client vừa tạo URL của Blob vừa đưa vào ảnh (img, nền, poster)', () => {
+    const src = path.join(clientDir, '..');
+    const files = fs.readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+    expect(files.length).toBeGreaterThan(50);
+    for (const f of files) {
+      const text = fs.readFileSync(path.join(src, f), 'utf8');
+      if (text.includes('createObjectURL(')) expect(text, f).not.toMatch(/<img[\s>]|<image[\s>]|new Image\(|backgroundImage|poster=/);
+    }
   });
 });
 
