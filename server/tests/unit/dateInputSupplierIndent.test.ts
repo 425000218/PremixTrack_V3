@@ -71,16 +71,16 @@ describe('AC-ALL-04.9: một ô ngày dùng chung cho cả client', () => {
   });
 });
 
-describe('AC-DEL-03.30: tab Tuần thụt thẻ 10px dưới tên NCC, có vạch dọc mảnh', () => {
-  it('khung thẻ của nhóm: viền trái 1px cùng tông + đệm 9px; ẩn tiêu đề NCC thì không thụt', () => {
-    expect(read('delivery-plans/WeekView.tsx')).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[9px] pt-1'}`}");
+describe('AC-DEL-03.30: tab Tuần thụt thẻ 6px dưới tên NCC, có vạch dọc mảnh', () => {
+  it('khung thẻ của nhóm: viền trái 1px cùng tông + đệm 5px; ẩn tiêu đề NCC thì không thụt', () => {
+    expect(read('delivery-plans/WeekView.tsx')).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[5px] pt-1'}`}");
   });
 });
 
 describe('AC-DEL-02.14: ảnh Chụp lịch thụt thẻ như tab Tuần', () => {
-  it('thụt 10px và vẽ vạch dọc chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
+  it('thụt 6px và vẽ vạch dọc chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
     const canvas = read('delivery-plans/snapshotCanvas.ts');
-    for (const s of ['const INDENT = 10;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'ctx.fillRect(x + 8, y - 4, 1.5, height + 4)', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
+    for (const s of ['const INDENT = 6;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'ctx.fillRect(x + 8, y - 4, 1.5, height + 4)', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
       expect(canvas, s).toContain(s);
     }
   });

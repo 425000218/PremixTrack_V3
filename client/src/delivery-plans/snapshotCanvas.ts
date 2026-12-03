@@ -62,7 +62,7 @@ const NAME_LINE_H = 15;
 const BLOCK_H = 26;
 const SCALE = 2;
 /** Thẻ chuyến thụt dưới tiêu đề khối NCC, như tab Tuần (AC-DEL-02.14). */
-const INDENT = 10;
+const INDENT = 6;
 
 /** Chờ Roboto tải xong (ba độ đậm, kèm ký tự tiếng Việt) rồi mới vẽ; lỗi tải font không chặn (canvas dùng font dự phòng). */
 export async function waitForSnapshotFonts(): Promise<void> {
