@@ -93,7 +93,7 @@ describe('AC-VIE-01.13: dải 6 thẻ đếm dùng chung với Vị thế (sửa
   });
 
   it('dải 6 thẻ chia 2 / 3 / 6 cột theo bề rộng của chính dải; G3: số lấy nguyên từ summary của server', () => {
-    expect(strip).toContain("const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-6';");
+    expect(strip).toContain("const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-[repeat(6,minmax(0,auto))]';");
     expect(overview).toContain('counts={data.summary.byLevel}');
     expect(overview).not.toMatch(/\.reduce\(|Math\./);
   });
@@ -178,6 +178,8 @@ describe('AC-VIE-01.18: căn số trên Bảng điều khiển (03/12/2026)', ()
   it('lịch giao: số tấn của NCC và của từng dòng cùng một cột phải (cùng đệm ngang px-2)', () => {
     const card = read('dashboard/DeliveryScheduleCard.tsx');
     expect(card).toContain('grid-cols-[minmax(0,1fr)_auto]');
+    expect(card.match(/whitespace-nowrap(?: shrink-0)? text-right[^"]*tabular-nums/g), 'số tấn của NCC và của dòng không xuống dòng').toHaveLength(2);
+    expect(card).toContain('block truncate text-xs'); // cột hẹp thì cắt tên nguyên liệu
     expect(card).toContain('border-b border-line px-2 pb-1');
     expect(card).not.toMatch(/order-[123]|sm:w-24/);
   });

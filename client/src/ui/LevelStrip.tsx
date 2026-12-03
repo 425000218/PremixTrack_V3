@@ -27,8 +27,8 @@ const LINK_VALUE = 'whitespace-nowrap text-xl leading-7 font-semibold tabular-nu
 const linkTile = `${LINK_TILE} ${CARD_INTERACTIVE} ${FOCUS_RING}`;
 /** Từ 940 px: 7 cột rộng theo nội dung (thẻ nhãn dài được rộng hơn); `minmax(0,…)` để dải không đẩy trang cuộn ngang. */
 const GRID = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[640px]:grid-cols-4 @min-[940px]:grid-cols-[repeat(7,minmax(0,auto))]';
-/** Dải không có thẻ "Nhịp chuẩn" (Bảng điều khiển): 6 thẻ chia hết 2, 3 và 6 cột. */
-const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-6';
+/** Dải không có thẻ "Nhịp chuẩn" (Bảng điều khiển): 6 thẻ chia hết 2, 3 và 6 cột; từ 940 px cột rộng theo nội dung (như dải Vị thế) để thẻ chữ dài ("Tồn bị khóa") vẫn vừa một hàng. */
+const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-[repeat(6,minmax(0,auto))]';
 /** Thẻ cuối lấp phần trống của hàng cuối khi chia 2 / 3 / 4 cột. */
 const LAST_TILE_SPAN = 'col-span-2 @min-[480px]:col-span-3 @min-[640px]:col-span-2 @min-[940px]:col-span-1';
 /** Thẻ bấm được; thẻ đang chọn viền và nền `primary`. */

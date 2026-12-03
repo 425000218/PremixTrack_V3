@@ -111,7 +111,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
                   <span className="min-w-0 truncate">
                     {g.supplierCode} · <SupplierLabel name={g.supplierName} shortName={g.supplierShortName} />
                   </span>
-                  <span className="shrink-0 text-right tabular-nums">
+                  <span className="shrink-0 whitespace-nowrap text-right tabular-nums">
                     {tons(g.tons)} {s.tons}
                   </span>
                 </div>
@@ -129,7 +129,7 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
                             {trip.materialName}
                           </span>
                         </span>
-                        <span className="text-right font-semibold tabular-nums">
+                        <span className="whitespace-nowrap text-right font-semibold tabular-nums">
                           {tons(trip.tons)} {s.tons}
                         </span>
                         <span className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
