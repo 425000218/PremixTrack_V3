@@ -3,10 +3,11 @@
 // loại hàng / nguyên liệu một ảnh, gom một ZIP. Chụp xong tự tick "Đã gửi" và khóa nút Chụp của đúng phạm vi + tuần đó tới khi bỏ tick; nhật ký tuần
 // (AC-DEL-02.9): lưu ở localStorage của trình duyệt này qua snapshotStore.ts (chủ dự án duyệt 29/11/2026, như FE), bị chặn thì báo và vẫn chụp được.
 // Ô chọn NCC đánh dấu ✓ NCC đã gửi, xếp xuống cuối, kèm dòng đếm (AC-DEL-02.15 → .17, snapshotSent.ts). Từ 1280 px hộp thoại hai cột: ảnh xem trước
-// bên trái, điều khiển và lịch sử bên phải; hẹp hơn một cột, lịch sử gập lại (AC-DEL-02.18, .19).
+// bên trái, điều khiển và lịch sử bên phải; hẹp hơn một cột. Lịch sử tuần mặc định gập ở mọi bề rộng (AC-DEL-02.18, .19). Ảnh xem trước dùng URL data:
+// vì CSP của server (helmet mặc định) có img-src 'self' data:, không có blob: (AC-DEL-02.20).
 // Ảnh CHỈ gồm chuyến ĐÃ LƯU: hộp thoại tự tải tuần từ server (quyền xem, đã lọc phạm vi nhà máy ở server, AC-DEL-02.6), không lấy từ lưới đang sửa nên
 // không có nháp hay ô chưa lưu (AC-DEL-02.2). Ảnh dựng ở trình duyệt, ứng dụng không gửi email; ô "Lưu vào folder server" gửi từng ảnh lên POST /delivery-plans/snapshots (AC-DEL-02.11).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Camera, Copy, Download } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useMediaQuery } from '../layout/useMediaQuery';
@@ -62,7 +63,6 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
   const [, bump] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
   const split = useMediaQuery('(min-width: 1280px)');
-  const urlRef = useRef<string | null>(null);
 
   // Tuần đã lưu từ server; chỉ theo tuần (bộ lọc của trang không làm hẹp dữ liệu, AC-DEL-02.2)
   useEffect(() => {
@@ -74,12 +74,6 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
     });
     return () => controller.abort();
   }, [weekStart, reloadKey]);
-  useEffect(
-    () => () => {
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    },
-    [],
-  );
 
   const catOf = useMemo(() => (code: string) => categoryOf.get(code) ?? '', [categoryOf]);
   const all = useMemo(() => (week ? tripsFromSaved(week.lines, week.days, todayIso) : []), [week, todayIso]);
@@ -155,12 +149,11 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
     try {
       const now = new Date();
       const canvas = await makeCanvas(trips, scopeText(scope), now);
-      const blob = await canvasToBlob(canvas);
-      if (!blob) throw new Error('empty');
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-      urlRef.current = URL.createObjectURL(blob);
+      // data: chứ không phải URL của Blob: CSP chặn blob: trong <img> (AC-DEL-02.20). Canvas không dựng được ảnh thì trả "data:,".
+      const url = canvas.toDataURL('image/png');
+      if (!url.startsWith('data:image/png')) throw new Error('empty');
       const label = groupSnapshotTrips('scope', trips, scope, catOf)[0]?.label ?? 'tat-ca';
-      setImage({ key: imageKey, url: urlRef.current, canvas, name: groupFileName(label, weekStart) });
+      setImage({ key: imageKey, url, canvas, name: groupFileName(label, weekStart) });
       const saved = markSent(storage, snapScope, rows, now);
       // Khác FE: bị chặn thì không nói "đã tự đánh dấu" (thực ra không lưu được), chỉ báo storageBlocked
       setNotice(held((m) => (saved ? m.deliveryPlans.snap.captured : m.deliveryPlans.snap.storageBlocked)));
@@ -283,7 +276,7 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
           {s.none}
         </div>
       )}
-      {/* Từ 1280 px: ảnh bên trái, điều khiển và lịch sử bên phải (điều khiển cuộn riêng, lịch sử ghim ở đáy cột). Hẹp hơn: `contents` để mọi khối nằm thẳng một cột như trước. */}
+      {/* Từ 1280 px: ảnh bên trái, điều khiển và lịch sử bên phải (điều khiển cuộn riêng, nút lịch sử ghim ở đáy cột). Hẹp hơn: `contents` để mọi khối nằm thẳng một cột như trước. */}
       <div className={twoColumns ? 'grid min-h-0 grid-cols-[minmax(0,1fr)_26rem] grid-rows-[minmax(0,1fr)] gap-4' : 'contents'}>
         {twoColumns && <div className="flex min-h-0 min-w-0 flex-col">{preview}</div>}
         <div className={twoColumns ? 'flex min-h-0 flex-col gap-3' : 'contents'}>
@@ -402,18 +395,15 @@ export function SnapshotDialog({ weekStart, todayIso, timeZone, unsaved, categor
               </div>
             )}
           </div>
-          {log.length > 0 && !split && (
+          {log.length > 0 && (
             <Button className="shrink-0" aria-expanded={logOpen} onClick={() => setLogOpen((o) => !o)}>
               {s.logToggle(fmt.int(log.length))}
               <span aria-hidden="true">{logOpen ? '▴' : '▾'}</span>
             </Button>
           )}
-          {log.length > 0 && (split || logOpen) && (
+          {log.length > 0 && logOpen && (
             <section className={`shrink-0 rounded-card border border-line ${split ? 'relative max-h-[30vh] overflow-y-auto' : 'overflow-hidden'}`}>
-              <h3 className="flex flex-wrap justify-between gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
-                <span>{s.logTitle}</span>
-                <span className="font-normal text-fg-muted">{s.logHint}</span>
-              </h3>
+              <p className="border-b border-line px-3 py-2 text-xs text-fg-muted">{s.logHint}</p>
               <ul>
                 {log.map((e) => (
                   <li key={scopeKey(e.scope)} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2 text-xs last:border-b-0">
