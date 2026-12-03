@@ -418,6 +418,7 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | LOC-02.10 | BR-35, G5 | Test thật: `e2e/blocks.e2e.test.ts` AC-LOC-02.10 (FACTORY chỉ HG, nhà máy khác 403, VIEWER 200, không token 401) | |
 | LOC-02.11 | BR-28 | Test thật: `unit/blockSummaryFilter.test.ts` AC-LOC-02.11 (3 chip, giá trị ACTIVE / RELEASED); lọc ở SP đã có ở `e2e/blocks.e2e.test.ts` (lọc trạng thái) | |
 | LOC-02.12 | BR-28 | Test thật: `unit/blockSummaryFilter.test.ts` AC-LOC-02.12 (bấm thẻ đặt chip, bấm lại về Tất cả) | |
+| LOC-02.13 | BR-28 | Test thật: `unit/blockSummaryFilter.test.ts` AC-LOC-02.13 (hằng mặc định ACTIVE, BlocksPage dùng hằng, số "Bộ lọc (n)", câu bảng trống) | Đo trình duyệt 03/12/2026 trên Vite + API giả (mở trang, đổi chip, bấm lại thẻ) |
 
 ## 3. Story code sau cùng (bước 12, 15; trước đây là "story chưa code, chưa có test")
 
