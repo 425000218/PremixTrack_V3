@@ -14,7 +14,7 @@ const constant = (name: string) => {
 
 describe('AC-POS-01.82: mỗi nhãn, mỗi số một dòng; thẻ cùng cao', () => {
   it('nhãn mức, nhãn thẻ số liệu và số đều không xuống dòng, không bị cắt (…)', () => {
-    expect(strip).toMatch(/inline-flex items-center gap-1\.5 whitespace-nowrap rounded-chip [^`]*\$\{LEVEL_TILE\[level\]\}/);
+    expect(strip).toMatch(/inline-flex items-center whitespace-nowrap rounded-chip [^`]*\$\{LEVEL_TILE\[level\]\}/);
     expect(strip).toContain('<span className="whitespace-nowrap text-xs leading-5 text-fg-muted">{label}</span>');
     expect(constant('VALUE')).toContain('whitespace-nowrap');
     expect(strip.match(/className=\{VALUE\}/g), 'số của thẻ mức và của thẻ số liệu').toHaveLength(2);

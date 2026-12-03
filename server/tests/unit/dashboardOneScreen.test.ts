@@ -2,6 +2,7 @@
 // Phần React kiểm bằng quét mã nguồn (cùng thông lệ với dashboardTabSchedule.test.ts); số liệu do server tính, test đáp án tính tay ở dashboardUrgentPairs.test.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { en as dashEn, vi as dashVi } from '../../../client/src/i18n/messages/dashboard.js';
 
@@ -11,12 +12,12 @@ const read = (file: string) => readFileSync(path.join(client, file), 'utf8').rep
 describe('AC-VIE-01.10: thẻ "Cặp cần xử lý ngay" (bảng gọn của UI-2, cột giữa từ 02/12/2026)', () => {
   const card = read('dashboard/UrgentPairsCard.tsx');
 
-  it('bảng mỗi cặp một hàng: chip mức (biểu tượng + chữ), nhà máy, mã và tên nguyên liệu, DOI, cờ; hàng mở chi tiết cặp ở Vị thế bằng ?open=; cuối thẻ có liên kết sang Vị thế', () => {
+  it('bảng mỗi cặp một hàng: chip mức (chỉ chữ), nhà máy, mã và tên nguyên liệu, DOI, cờ; hàng mở chi tiết cặp ở Vị thế bằng ?open=; cuối thẻ có liên kết sang Vị thế', () => {
     expect(card).toContain('<table');
     expect(card).toContain('<thead');
     for (const col of ['u.colLevel', 'u.colFactory', 'u.colMaterial', '{u.doi}']) expect(card, col).toContain(col);
     expect(card).toContain('positionOpenPath(snapshotDate, p.factoryId, p.materialId)');
-    expect(card).toContain('<LevelIcon level={p.level}');
+    expect(card).not.toContain('LevelIcon'); // Sửa 03/12/2026 (chủ dự án bỏ icon mức, chỉ chữ + màu)
     expect(card).toContain('LEVEL_BADGE[p.level]');
     expect(card).toContain('p.factoryCode');
     expect(card).toContain('p.materialCode');
@@ -28,11 +29,12 @@ describe('AC-VIE-01.10: thẻ "Cặp cần xử lý ngay" (bảng gọn của UI
     expect(card).toContain('overflow-y-auto'); // cuộn trong thẻ
   });
 
-  it('cả hàng bấm được (liên kết phủ hàng `relative`), hàng Nguy cấp / Cảnh báo tô nền như bảng Vị thế (LEVEL_ROW); ở màn hẹp chip mức chỉ còn biểu tượng, chữ cho trình đọc màn hình', () => {
+  it('cả hàng bấm được (liên kết phủ hàng `relative`), hàng Nguy cấp / Cảnh báo tô nền như bảng Vị thế (LEVEL_ROW); ở màn hẹp chip mức vẫn hiện chữ', () => {
     expect(card).toMatch(/<tr[^>]*className=\{`relative /);
     expect(card).toContain("after:absolute after:inset-0 after:content-['']");
     expect(card).toContain('LEVEL_ROW[p.level]');
-    expect(card).toContain('max-sm:sr-only');
+    expect(card).not.toContain('max-sm:sr-only'); // không còn icon thay chữ nên chữ phải luôn thấy
+    expect(card).toContain('{levelLabel(t, p.level)}</span>');
     expect(card).toContain('aria-label={u.rowAria(');
   });
 
@@ -61,38 +63,38 @@ describe('AC-VIE-01.10: thẻ "Cặp cần xử lý ngay" (bảng gọn của UI
 });
 
 // Sửa 02/12/2026 (chủ dự án chọn về bố cục trước UI-2, 2A): dải tỷ lệ mức và dòng tín hiệu của UI-2 bỏ; khôi phục hàng 6 thẻ KPI, vòng "Cơ cấu mức cặp" và dải cuối.
-describe('AC-VIE-01.13: hàng 6 thẻ KPI (5 mức + Tồn bị khóa) (2A, 02/12/2026)', () => {
+// Sửa 03/12/2026 (chủ dự án bỏ icon mức, chỉ chữ + màu); hàng thẻ KPI cao (ô biểu tượng, số, "cặp") đổi sang dải thẻ đếm dùng chung với Vị thế.
+describe('AC-VIE-01.13: dải 6 thẻ đếm dùng chung với Vị thế (sửa 03/12/2026)', () => {
   const page = read('dashboard/DashboardPage.tsx');
+  const strip = read('ui/LevelStrip.tsx');
   const overview = page.slice(page.indexOf("tab === 'overview'"), page.indexOf("tab === 'matrix'"));
 
-  it('5 thẻ mức theo thứ tự nặng → nhẹ, mỗi thẻ là liên kết sang Vị thế lọc đúng mức (giữ bộ lọc trang); thẻ thứ 6 "Tồn bị khóa" kèm kg', () => {
-    expect(page).toContain("const LEVELS_ORDER: readonly AlertLevel[] = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'];");
-    expect(overview).toContain('LEVELS_ORDER.map((level) =>');
-    expect(overview).toContain('to={`/position?${positionQuery(filters, snapshotDate, { level })}`}');
-    expect(overview).toContain('aria-label={d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}');
-    expect(overview).toContain('<BlockedTile');
-    expect(overview).toContain('d.blocked.hint(kg(data.summary.blocked.kg))');
+  it('Dashboard và Vị thế cùng dùng LevelStrip (một kiểu thẻ); không còn thẻ KPI riêng', () => {
+    for (const f of ['dashboard/DashboardPage.tsx', 'position/PositionPage.tsx']) expect(read(f), f).toContain('<LevelStrip');
+    expect(page).not.toMatch(/function Tile\(|function BlockedTile\(|lucide-react/);
+    expect(strip.match(/\$\{LEVEL_TILE\[level\]\}/g), 'một chip cho cả nút lẫn liên kết').toHaveLength(1);
+  });
+
+  it('5 thẻ mức theo thứ tự LEVELS (nặng → nhẹ), mỗi thẻ là liên kết sang Vị thế lọc đúng mức (giữ bộ lọc trang)', () => {
+    expect(read('ui/levelStyle.ts')).toContain("export const LEVELS = ['CRITICAL', 'WARNING', 'BALANCED', 'OVERSTOCK', 'NO_DEMAND'] as const;");
+    expect(strip).toContain('LEVELS.map((level) =>');
+    expect(strip).toMatch(/<Link key=\{level\} to=\{mode\.levelTo\(level\)\}[^>]*aria-label=\{mode\.levelAria\(level\)\}/);
+    expect(overview).toContain('levelTo={(level) => `/position?${positionQuery(filters, snapshotDate, { level })}`}');
+    expect(overview).toContain('levelAria={(level) => d.levelAria(levelLabel(t, level), data.summary.byLevel[level])}');
     expect(read('position/PositionPage.tsx')).toContain("params.get('level')");
   });
 
-  it('thẻ mức: ô biểu tượng qua LevelIcon tô theo LEVEL_CLASS (chỉ Nguy cấp đỏ, Cảnh báo vàng; ba mức kia trung tính); thẻ khóa không dùng màu mức', () => {
-    const tile = page.slice(page.indexOf('function Tile('), page.indexOf('function BlockedTile('));
-    expect(tile).toContain('${LEVEL_CLASS[level]}');
-    expect(tile).toContain('<LevelIcon level={level} className="size-4" />');
-    const blocked = page.slice(page.indexOf('function BlockedTile('), page.indexOf('export function DashboardPage'));
-    expect(blocked).not.toMatch(/LEVEL_|LevelIcon|bg-primary|text-primary/);
-    expect(blocked).toContain('border border-line bg-surface-muted text-fg');
-  });
-
-  it('tồn bị khóa chỉ là liên kết sang /blocks khi có block.view; không có tỷ lệ khóa (Q-017)', () => {
+  it('thẻ "Tồn bị khóa" như ở Vị thế (kg), số cặp ở title; là liên kết /blocks chỉ khi có block.view; không tỷ lệ khóa (Q-017)', () => {
     expect(page).toContain("can(user, 'block.view')");
-    expect(overview).toMatch(/canViewBlocks \? \(\s*<Link to="\/blocks"/);
+    expect(overview).toContain('value={`${kg(data.summary.blocked.kg)} kg`}');
+    expect(overview).toContain('d.blocked.pairs(data.summary.blocked.pairs)');
+    expect(overview).toContain("to={canViewBlocks ? '/blocks' : undefined}");
     expect(overview).not.toMatch(/blocked\.kg\s*\/|percent/);
   });
 
-  it('lưới 2 cột (hẹp) → 3 cột (sm) → 6 cột (lg); G3: số lấy nguyên từ summary của server', () => {
-    expect(overview).toContain('grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6');
-    expect(overview).toContain('fmt.int(data.summary.byLevel[level])');
+  it('dải 6 thẻ chia 2 / 3 / 6 cột theo bề rộng của chính dải; G3: số lấy nguyên từ summary của server', () => {
+    expect(strip).toContain("const GRID_SIX = 'grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[940px]:grid-cols-[repeat(6,minmax(0,auto))]';");
+    expect(overview).toContain('counts={data.summary.byLevel}');
     expect(overview).not.toMatch(/\.reduce\(|Math\./);
   });
 });
@@ -100,10 +102,11 @@ describe('AC-VIE-01.13: hàng 6 thẻ KPI (5 mức + Tồn bị khóa) (2A, 02/1
 describe('AC-VIE-01.11: thẻ "Cơ cấu mức cặp" (vòng tròn, khôi phục 2A 02/12/2026)', () => {
   const card = read('dashboard/LevelShareCard.tsx');
 
-  it('vòng SVG role="img" kèm aria-label tóm tắt, tổng số cặp ở giữa; chú giải 5 mức biểu tượng + chữ + số + %, bấm sang Vị thế lọc mức', () => {
+  it('vòng SVG role="img" kèm aria-label tóm tắt, tổng số cặp ở giữa; chú giải 5 mức chấm màu + chữ + số + %, bấm sang Vị thế lọc mức', () => {
     expect(card).toContain('<svg viewBox="0 0 40 40" role="img" aria-label={s.aria(');
     expect(card).toContain('{fmt.int(total)}');
-    expect(card).toContain('<LevelIcon level={x.level}');
+    expect(card).toContain('LEVEL_DOT[x.level]'); // Sửa 03/12/2026 (chủ dự án bỏ icon mức, chỉ chữ + màu)
+    expect(card).not.toContain('LevelIcon');
     expect(card).toContain('fmt.int(x.count)');
     expect(card).toContain('{x.percent}%');
     expect(card).toContain('to={levelTo(x.level)}');
@@ -118,10 +121,73 @@ describe('AC-VIE-01.11: thẻ "Cơ cấu mức cặp" (vòng tròn, khôi phục
   });
 
   it('màu cung qua LEVEL_ARC của ui/levelStyle.ts (một nơi), không mã màu; không import Recharts (AC-RPT-00.11)', () => {
-    expect(card).toContain('className={LEVEL_ARC[a.level]}');
+    expect(card).toContain('${LEVEL_ARC[a.level]}');
     expect(card).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(|stroke-level-/);
     for (const f of ['DashboardPage.tsx', 'UrgentPairsCard.tsx', 'LevelShareCard.tsx', 'DeliveryScheduleCard.tsx']) expect(read(`dashboard/${f}`), f).not.toMatch(/from ['"]recharts/);
     expect(existsSync(path.join(client, 'dashboard/LevelBand.tsx')), 'dải tỷ lệ UI-2 đã bỏ').toBe(false);
+  });
+});
+
+describe('AC-VIE-01.17: rê chuột / focus ở vòng "Cơ cấu mức cặp" (03/12/2026)', () => {
+  const card = read('dashboard/LevelShareCard.tsx');
+
+  it('cung: rê chuột đặt mức đang trỏ (kèm vị trí), bấm mở Vị thế đúng mức; cung đang trỏ dày hơn, cung khác mờ', () => {
+    expect(card).toContain('onMouseMove={(e) => point(a.level, e)}');
+    expect(card).toContain('onMouseLeave={() => setHover(null)}');
+    expect(card).toContain('onClick={() => navigate(levelTo(a.level))}');
+    expect(card).toContain('strokeWidth={hover?.level === a.level ? 7 : 5}');
+    expect(card).toContain("hover && hover.level !== a.level ? 'opacity-40' : ''");
+  });
+
+  it('chú giải: chuột và bàn phím (focus / blur) cho cùng hiệu ứng, mục đang trỏ được tô nền, có vòng focus', () => {
+    for (const h of ['onMouseEnter', 'onFocus']) expect(card).toContain(`${h}={() => setHover({ level: x.level })}`);
+    expect(card).toContain('onBlur={() => setHover(null)}');
+    expect(card).toContain("hover?.level === x.level ? 'bg-primary-tint' : ''");
+    expect(card).toContain('FOCUS_RING');
+  });
+
+  it('nhãn nổi: tên mức, số cặp và % của server; không chặn chuột; chuyển động ngắn bằng token và tắt khi giảm chuyển động', () => {
+    const tip = card.slice(card.indexOf('data-testid="share-tooltip"'), card.indexOf('<ul '));
+    for (const part of ['levelLabel(t, tip.level)', 'fmt.int(tip.count)', '{tip.percent}%', 'LEVEL_DOT[tip.level]']) expect(tip, part).toContain(part);
+    expect(card).toContain('pointer-events-none absolute');
+    expect(card).toContain('motion-safe:transition-[stroke-width,opacity] motion-safe:duration-(--dur-fast)');
+  });
+
+  it('chấm chú giải cùng token màu với cung (LEVEL_DOT khớp LEVEL_ARC)', async () => {
+    const m = (await import(/* @vite-ignore */ pathToFileURL(path.join(client, 'ui/levelStyle.ts')).href)) as { LEVELS: string[]; LEVEL_ARC: Record<string, string>; LEVEL_DOT: Record<string, string> };
+    for (const l of m.LEVELS) expect(m.LEVEL_DOT[l], l).toBe(m.LEVEL_ARC[l].replace(/^stroke-/, 'bg-'));
+  });
+});
+
+describe('AC-VIE-01.18: căn số trên Bảng điều khiển (03/12/2026)', () => {
+  const strip = read('ui/LevelStrip.tsx');
+
+  it('thẻ đếm: cùng hàng số sát phải, không đủ chỗ thì số xuống dưới thẳng mép chip (flex-wrap + justify-between), tabular-nums', () => {
+    const tile = strip.match(/const LINK_TILE = '([^']*)'/)![1].split(' ');
+    expect(tile).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'items-center', 'content-center', 'justify-between']));
+    expect(strip).toMatch(/const LINK_VALUE = '[^']*whitespace-nowrap[^']*tabular-nums'/);
+    expect(strip.match(/className=\{LINK_VALUE\}/g), 'thẻ mức và thẻ Tồn bị khóa').toHaveLength(2);
+  });
+
+  it('bảng cặp: hàng căn theo đường chữ, DOI căn phải', () => {
+    const card = read('dashboard/UrgentPairsCard.tsx');
+    expect(card).toContain('align-baseline');
+    expect(card).toContain('text-right font-semibold tabular-nums">{doi(p.doi)}');
+  });
+
+  it('lịch giao: số tấn của NCC và của từng dòng cùng một cột phải (cùng đệm ngang px-2)', () => {
+    const card = read('dashboard/DeliveryScheduleCard.tsx');
+    expect(card).toContain('grid-cols-[minmax(0,1fr)_auto]');
+    expect(card.match(/whitespace-nowrap(?: shrink-0)? text-right[^"]*tabular-nums/g), 'số tấn của NCC và của dòng không xuống dòng').toHaveLength(2);
+    expect(card).toContain('block truncate text-xs'); // cột hẹp thì cắt tên nguyên liệu
+    expect(card).toContain('border-b border-line px-2 pb-1');
+    expect(card).not.toMatch(/order-[123]|sm:w-24/);
+  });
+
+  it('chú giải cơ cấu: hai cột số rộng cố định, căn phải, tabular-nums', () => {
+    const card = read('dashboard/LevelShareCard.tsx');
+    expect(card).toContain('w-10 text-right font-semibold tabular-nums');
+    expect(card).toContain('w-12 text-right tabular-nums');
   });
 });
 
@@ -184,9 +250,6 @@ describe('AC-VIE-01.12: bố cục một màn hình (2A, 02/12/2026)', () => {
     expect(dashVi.urgent.title).toBe('Cặp cần xử lý ngay');
     expect(dashVi.share.title).toBe('Cơ cấu mức cặp');
     expect(dashEn.share.title).toBe('Level mix');
-    expect(dashVi.blocked.hint('999,5')).toBe('999,5 kg đang khóa');
-    expect(dashEn.pairsUnit(1)).toBe('pair');
-    expect(dashEn.pairsUnit(8)).toBe('pairs');
     expect(dashEn.share.pairs(72)).toBe('pairs');
   });
 });

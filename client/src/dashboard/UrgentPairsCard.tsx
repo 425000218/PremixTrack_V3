@@ -7,7 +7,6 @@ import { Link } from 'react-router-dom';
 import { positionOpenPath } from '../position/pairLinks';
 import { flagChipClass, flagLabel, INFO_FLAGS, levelLabel, useDisplay } from '../position/positionUi';
 import { Card } from '../ui/Card';
-import { LevelIcon } from '../ui/LevelBadge';
 import { LEVEL_BADGE, LEVEL_ROW } from '../ui/levelStyle';
 import { FOCUS_RING } from '../ui/styles';
 import type { UrgentPairs } from './dashboardApi';
@@ -27,8 +26,7 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
         actions={
           <span className="flex items-center gap-2 text-xs font-semibold tabular-nums">
             {(['CRITICAL', 'WARNING'] as const).map((level) => (
-              <span key={level} data-level={level} className={`inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 ${LEVEL_BADGE[level]}`}>
-                <LevelIcon level={level} />
+              <span key={level} data-level={level} className={`inline-flex items-center rounded-chip border px-2 py-0.5 ${LEVEL_BADGE[level]}`}>
                 {levelLabel(t, level)} {fmt.int(urgent.byLevel[level])}
               </span>
             ))}
@@ -41,7 +39,7 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
           <div className="relative min-h-0 flex-1 overflow-y-auto max-lg:max-h-[26rem]">
             <table className="w-full table-fixed border-collapse text-sm" aria-label={u.title}>
               <colgroup>
-                <col className="w-12 sm:w-28" />
+                <col className="w-[5.5rem] sm:w-28" />
                 <col className="w-12" />
                 <col />
                 <col className="w-16" />
@@ -60,12 +58,9 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
                   const shown = problems.slice(0, MAX_FLAG_CHIPS);
                   const hidden = problems.slice(MAX_FLAG_CHIPS);
                   return (
-                    <tr key={`${p.factoryId}-${p.materialId}`} data-level={p.level} className={`relative border-b border-line align-top ${LEVEL_ROW[p.level] ?? ''}`}>
+                    <tr key={`${p.factoryId}-${p.materialId}`} data-level={p.level} className={`relative border-b border-line align-baseline ${LEVEL_ROW[p.level] ?? ''}`}>
                       <td className="px-3 py-2">
-                        <span title={levelLabel(t, p.level)} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-chip border px-1.5 py-0.5 text-xs font-semibold ${LEVEL_BADGE[p.level]}`}>
-                          <LevelIcon level={p.level} />
-                          <span className="max-sm:sr-only">{levelLabel(t, p.level)}</span>
-                        </span>
+                        <span className={`inline-block rounded-chip border px-1.5 py-0.5 text-xs font-semibold max-sm:px-1 ${LEVEL_BADGE[p.level]}`}>{levelLabel(t, p.level)}</span>
                       </td>
                       <td className="px-2 py-2">
                         <span className="rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 text-xs">{p.factoryCode}</span>
