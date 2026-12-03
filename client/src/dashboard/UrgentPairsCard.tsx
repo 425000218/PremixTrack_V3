@@ -38,7 +38,7 @@ export function UrgentPairsCard({ urgent, snapshotDate, viewAllTo }: { urgent: U
         {urgent.items.length === 0 ? (
           <p className="px-5 pb-4 text-sm text-fg-muted">{u.empty}</p>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto max-lg:max-h-[26rem]">
+          <div className="relative min-h-0 flex-1 overflow-y-auto max-lg:max-h-[26rem]">
             <table className="w-full table-fixed border-collapse text-sm" aria-label={u.title}>
               <colgroup>
                 <col className="w-12 sm:w-28" />

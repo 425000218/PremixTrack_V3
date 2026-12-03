@@ -62,7 +62,7 @@ export function Dialog({ title, onClose, children, wide = false, full = false }:
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`flex max-h-full w-full ${full ? 'max-w-6xl' : wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-5 text-fg shadow-lift outline-none`}
+        className={`relative flex max-h-full w-full ${full ? 'max-w-6xl' : wide ? 'max-w-lg' : 'max-w-sm'} flex-col gap-4 overflow-y-auto rounded-card border border-line-strong bg-surface-raised p-5 text-fg shadow-lift outline-none`}
       >
         <div className="sticky -top-5 z-10 -mx-5 -mt-5 flex items-center justify-between gap-2 border-b border-line bg-primary-soft py-2 pl-5 pr-2">
           <SectionTitle id={titleId}>{title}</SectionTitle>

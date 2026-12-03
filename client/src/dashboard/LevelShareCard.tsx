@@ -31,7 +31,7 @@ export function LevelShareCard({ shares, total, levelTo }: { shares: LevelShare[
   });
   return (
     <div data-testid="dashboard-share" className="h-full">
-      <Card title={s.title} band className="flex h-full flex-col" bodyClassName="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 max-lg:max-h-[30rem]">
+      <Card title={s.title} band className="flex h-full flex-col" bodyClassName="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 max-lg:max-h-[30rem]">
         <p className="text-xs text-fg-muted">{s.subtitle}</p>
         <div className="relative mx-auto aspect-square w-full max-w-32 shrink-0">
           <svg viewBox="0 0 40 40" role="img" aria-label={s.aria(fmt.int(total), summary)} className="size-full">

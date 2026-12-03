@@ -755,7 +755,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                     )
                   }
                 >
-                  <div className={drawer ? 'max-sm:overflow-x-auto' : 'overflow-x-auto'}>
+                  <div className={drawer ? 'relative max-sm:overflow-x-auto' : 'relative overflow-x-auto'}>
                     <table className={`w-full text-left text-sm ${drawer ? '' : 'min-w-max'}`}>
                       <thead className={HEAD}>
                         <tr>
