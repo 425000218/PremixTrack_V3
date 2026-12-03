@@ -294,14 +294,6 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
         y += BLOCK_H + 4;
       }
       const cardX = x + 8 + indent;
-      if (indent) {
-        // Vạch dọc mảnh từ dưới tiêu đề NCC tới hết thẻ cuối của khối (AC-DEL-02.14)
-        const height = cards.reduce((a, card) => a + card.h + 6, 0) - 6;
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = C.brand;
-        ctx.fillRect(x + 8, y - 4, 1.5, height + 4);
-        ctx.globalAlpha = 1;
-      }
       for (const { it, nameLines, h } of cards) {
         roundRect(ctx, cardX, y, cardW, h, 6);
         ctx.fillStyle = C.paper;
