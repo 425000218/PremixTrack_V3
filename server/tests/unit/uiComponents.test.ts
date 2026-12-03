@@ -501,7 +501,8 @@ describe('nhóm trang quản trị (AC-ALL-06.18, AC-ALL-06.19, AC-ALL-06.20, AC
     const tabs = read('ui/Tabs.tsx');
     expect(tabs).toContain('className="relative inline-flex w-fit max-w-full flex-wrap gap-1 rounded-control border border-line bg-surface-muted p-1"');
     // Khối nổi của tab chọn là thanh chỉ báo trượt (AC-ALL-06.37); chưa đo được thì nút tự tô khối nổi như cũ.
-    expect(tabs).toContain('className="tab-indicator pointer-events-none absolute top-0 left-0 rounded-chip border border-line bg-surface shadow-card"');
+    expect(tabs).toContain("'border-line bg-surface'}`");
+    expect(tabs).toContain("tone = 'soft'"); // mặc định giữ khối nổi nền bề mặt; `solid` chỉ Kế hoạch giao dùng
     expect(tabs).toContain("'border-transparent font-semibold text-primary'");
     expect(tabs).toContain("'border-line bg-surface font-semibold text-primary shadow-card'");
     expect(tabs).not.toMatch(/border-b-2|rounded-t-control/);
@@ -1170,9 +1171,11 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     const card = read('ui/FilterCard.tsx');
     expect(card, 'nút hành động nằm ngoài khối gập, luôn hiện').toContain('{actions && <div className="flex flex-wrap items-end gap-2 sm:ml-auto">{actions}</div>}');
     const page = read('delivery-plans/DeliveryPlanPage.tsx');
-    expect(page).toContain('<FilterCard');
+    // AC-DEL-03.31 (03/12/2026): từ 640px trang có thanh một hàng riêng; điện thoại vẫn là FilterCard.
+    const toolbar = read('delivery-plans/PlanToolbar.tsx');
+    expect(toolbar).toContain('<FilterCard');
     expect(page).toContain('className="z-30 md:sticky md:top-(--sticky-top)"');
-    expect(page, 'đếm lọc gồm nhà máy, NL, NCC, trạng thái giao (AC-DEL-03.28), tìm').toContain('countActiveFilters({ factoryId, materialId, supplierId, delivery, search })');
+    expect(toolbar, 'đếm lọc gồm nhà máy, NL, NCC, trạng thái giao (AC-DEL-03.28), tìm').toContain('countActiveFilters({ ...filters, search: p.search })');
     expect(page, 'tên NL hai dòng, tooltip mã + tên').toContain('line-clamp-2');
     expect(page).toContain('title={`${line.materialCode} — ${line.materialName}`}');
     expect(page, 'tên NL không còn bị truncate một dòng').not.toMatch(/truncate`} title={line.materialName}/);

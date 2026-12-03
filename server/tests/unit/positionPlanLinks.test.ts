@@ -253,7 +253,7 @@ describe('AC-SUP-06.13: nút "← Quay lại Vị thế · <nhà máy> · <nguy�
   it('mã nguồn: bấm qua guard() (hộp hỏi bỏ thay đổi hiện có), đích dựng bằng positionOpenPath', () => {
     const src = read('delivery-plans/DeliveryPlanPage.tsx');
     expect(src).toContain('guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId)))');
-    expect(src).toContain('{link.fromPosition && linkValid && (');
+    expect(src).toMatch(/back=\{\s*link\.fromPosition && linkValid\s*\?/);
     expect(src).toContain('window.confirm(dp.unsavedConfirm)');
   });
 });

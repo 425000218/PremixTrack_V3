@@ -393,56 +393,39 @@ describe('AC-DEL-03.17 → .18: ngày đã qua, nhãn PO, thẻ tuần gọn, l�
 describe('AC-DEL-03.19 → .21: thanh công cụ, tab chế độ xem, không khung bọc (client)', () => {
   const strip = (src: string) => src.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '').replace(/\/\/.*$/gm, '');
   const page = strip(fs.readFileSync(path.join(clientDir, 'DeliveryPlanPage.tsx'), 'utf8'));
-  const menu = strip(fs.readFileSync(path.resolve(clientDir, '../imports/RowMenu.tsx'), 'utf8'));
+  const toolbar = strip(fs.readFileSync(path.join(clientDir, 'PlanToolbar.tsx'), 'utf8'));
   const tabs = fs.readFileSync(path.resolve(clientDir, '../ui/Tabs.tsx'), 'utf8');
   const msgs = fs.readFileSync(path.resolve(clientDir, '../i18n/messages/deliveryPlans.ts'), 'utf8');
-  /** Phần `actions` của thanh lọc. */
-  const actions = page.slice(page.indexOf('actions={'), page.indexOf('<Field label={dp.filter.factory}'));
-  const items = page.slice(page.indexOf('const exportItems = ['), page.indexOf('const days = week?.days'));
+  /** Phần hành động của thanh. */
+  const actions = toolbar.slice(toolbar.indexOf('const actions = ('), toolbar.indexOf('const searchInput'));
 
-  it('AC-DEL-03.19: menu "Xuất" có đúng 2 mục Xuất Excel và Chụp lịch, giữ điều kiện khóa và số "đã gửi"', () => {
-    expect(items.match(/key: '/g)).toHaveLength(2);
-    expect(items).toMatch(/key: 'xlsx', label: dp\.xlsx\.button, title: dp\.xlsx\.title, disabled: excelDisabled, onSelect: \(\) => void exportExcel\(\)/);
-    expect(items).toMatch(/key: 'snapshot',\s+label: dp\.snap\.button,/);
-    expect(items).toContain('onSelect: () => setSnapshotOpen(true)');
-    expect(items).toContain('dp.snap.sentCount(fmt.int(snapSentCount))');
+  // Sửa 03/12/2026 (chủ dự án duyệt bản mẫu thanh một hàng): nút tách "Xuất ảnh ▾" thành hai nút biểu tượng; điều kiện khóa và số "đã gửi" giữ nguyên.
+  it('AC-DEL-03.19: Chụp lịch và Xuất Excel là hai nút biểu tượng riêng, giữ điều kiện khóa và số "đã gửi"', () => {
     expect(page).toMatch(/const excelDisabled = !week \|\| mode === 'month' \|\| exportTrips\.length === 0 \|\| exporting;/);
     expect(page).toMatch(/const snapDisabled = !week \|\| mode === 'month' \|\| \(week\.lines\.length === 0 && !factoryId && !materialId\);/);
-    expect(actions).toMatch(/<RowMenu\s+label=\{dp\.exportMenu\.label\}\s+disabled=\{excelDisabled && snapDisabled\}\s+items=\{exportItems\}\s+primary=\{\{/);
-    expect(msgs).toContain("button: 'Xuất ảnh', imageLabel:");
-    expect(msgs).toContain("button: 'Export image', imageLabel:");
+    expect(page).toContain('onSnapshot={() => setSnapshotOpen(true)}');
+    expect(page).toContain('onExcel={() => void exportExcel()}');
+    expect(actions).toMatch(/label=\{dp\.snap\.button\}[\s\S]*?disabled=\{p\.snapDisabled\}\s+onClick=\{p\.onSnapshot\}/);
+    expect(actions).toContain('label={dp.xlsx.button} description={dp.xlsx.title} icon={<FileSpreadsheet {...ICON} />} disabled={p.excelDisabled} onClick={p.onExcel}');
+    expect(toolbar).toContain('const sentBadge = p.snapSent > 0 ? `✓${fmt.int(p.snapSent)}` : undefined;');
+    expect(actions).toContain('dp.snap.sentCount(fmt.int(p.snapSent))'); // trình đọc màn hình đọc đủ
+    expect(toolbar).not.toContain('RowMenu');
+    expect(msgs).not.toContain('exportMenu');
   });
-  // Sửa 03/12/2026 (chủ dự án yêu cầu): nút tách, phần chính mở ngay Chụp lịch; trước đó là một nút mở menu.
-  it('AC-DEL-03.19: phần chính mở hộp Chụp lịch, khóa như mục Chụp lịch, mang số đã gửi; ▾ là nút riêng mở menu', () => {
-    expect(actions).toMatch(/primary=\{\{[\s\S]*?disabled: snapDisabled,\s+onClick: \(\) => setSnapshotOpen\(true\),/);
-    expect(actions).toContain('badge: snapSentCount > 0 ? `✓ ${fmt.int(snapSentCount)}` : undefined');
-    expect(actions).toContain('dp.snap.sentCount(fmt.int(snapSentCount))'); // trình đọc màn hình đọc đủ
-    expect(menu).toContain('<button type="button" aria-label={primary.label} title={primary.label} disabled={primary.disabled} onClick={primary.onClick}');
-    expect(menu).toContain('aria-label={label}');
-    expect(menu).toContain('aria-expanded={open}');
-    expect(menu).toContain('{trigger}');
-  });
-  it('AC-DEL-03.19: menu đóng bằng Esc (trả focus), đi bằng ↑ ↓ Home End, aria menu', () => {
-    expect(menu).toMatch(/e\.key === 'Escape'[\s\S]*?close\(true\)/);
-    expect(menu).toMatch(/e\.key === 'ArrowDown' \|\| e\.key === 'ArrowUp'/);
-    expect(menu).toMatch(/e\.key === 'Home' \|\| e\.key === 'End'/);
-    expect(menu).toContain('aria-haspopup="menu"');
-    expect(menu).toContain('role="menu"');
-    expect(menu).toContain('role="menuitem"');
-  });
-  it('AC-DEL-03.19: một nút chính duy nhất là Lưu, nhãn kèm số ô chưa lưu; Đề xuất, Thêm dòng là nút trơn; nút sửa chỉ khi có quyền và không ở Tháng', () => {
+  it('AC-DEL-03.19: một nút chính duy nhất là Lưu, nhãn kèm số ô chưa lưu; nút sửa chỉ khi có quyền và không ở Tháng', () => {
     expect(actions.match(/variant="primary"/g)).toHaveLength(1);
-    expect(actions).toMatch(/dirty \? dp\.saveWithCount\(fmt\.int\(changed\)\) : dp\.save/);
-    expect(msgs).toContain('saveWithCount: (n: string) => `Lưu kế hoạch (${n})`');
-    expect(actions.match(/variant="ghost"/g)).toHaveLength(2);
-    expect(actions.match(/canEdit && mode !== 'month' && \(/g)).toHaveLength(2);
-    expect(actions).not.toMatch(/<Button[^>]*>\s*\{dp\.(xlsx|snap)\.button\}/);
+    expect(toolbar).toContain('p.changed > 0 ? c.saveWithCount(fmt.int(p.changed)) : c.save');
+    expect(msgs).toContain('saveWithCount: (n: string) => `Lưu (${n})`');
+    expect(page).toContain("canWrite={canEdit && mode !== 'month'}");
+    expect(actions).toContain('{p.canWrite && (');
+    expect(actions).toContain('disabled={!p.editable || p.suggesting}');
+    expect(page).toContain('onSuggest={() => (view.summary.hidden > 0 ? setConfirmSuggest(true) : void suggest())}');
   });
   it('AC-DEL-03.20: Tuần / Tháng / Bảng dùng Tabs chung (role=tab, thanh trượt), giữ tham số URL `view`; vùng lịch là tabpanel của tab đang chọn', () => {
-    expect(page).toMatch(/<Tabs\s+idPrefix=\{VIEW_TABS\}\s+label=\{dp\.calendar\.modeGroup\}\s+tabs=\{\(\['week', 'month', 'table'\] as const\)/);
-    expect(page).toMatch(/leading=\{\s+<Tabs/); // hàng riêng ở màn hẹp, không ép ô chọn tuần
-    expect(fs.readFileSync(path.resolve(clientDir, '../ui/FilterCard.tsx'), 'utf8')).toMatch(/\{leading\}\s+<div className="flex items-end gap-2 sm:contents">/);
-    expect(page).toContain('onChange={(next) => next !== mode && setMode(next)}');
+    expect(toolbar).toMatch(/<Tabs\s+idPrefix=\{p\.tabsPrefix\}\s+label=\{dp\.calendar\.modeGroup\}\s+tone="solid"\s+tabs=\{\(\['week', 'month', 'table'\] as const\)/);
+    expect(toolbar).toContain('leading={tabs(false)}'); // điện thoại: hàng riêng, không ép ô chọn tuần
+    expect(page).toContain('tabsPrefix={VIEW_TABS}');
+    expect(toolbar).toContain('onChange={(next) => next !== p.mode && p.onMode(next)}');
     expect(page).toContain('<TabPanel idPrefix={VIEW_TABS} id={mode}>');
     expect(page).toContain('withViewParams(searchParams, next');
     expect(page).not.toContain('aria-pressed');
