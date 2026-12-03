@@ -71,17 +71,30 @@ describe('AC-ALL-04.9: một ô ngày dùng chung cho cả client', () => {
   });
 });
 
-describe('AC-DEL-03.30: tab Tuần thụt thẻ 4px dưới tên NCC, có vạch dọc mảnh', () => {
-  it('khung thẻ của nhóm: viền trái 1px cùng tông + đệm 3px; ẩn tiêu đề NCC thì không thụt', () => {
-    expect(read('delivery-plans/WeekView.tsx')).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[3px] pt-1'}`}");
+describe('AC-DEL-03.30: tab Tuần thụt thẻ 6px dưới tên NCC, có vạch dọc mảnh', () => {
+  it('khung thẻ của nhóm: viền trái 1px cùng tông + đệm 5px; ẩn tiêu đề NCC thì không thụt', () => {
+    expect(read('delivery-plans/WeekView.tsx')).toContain("data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[5px] pt-1'}`}");
   });
 });
 
 describe('AC-DEL-02.14: ảnh Chụp lịch thụt thẻ như tab Tuần', () => {
-  it('thụt 4px và vẽ vạch dọc chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
+  it('thụt 6px và vẽ vạch dọc chỉ khi ảnh có khối NCC; chữ trong thẻ ngắt theo bề rộng đã thụt', () => {
     const canvas = read('delivery-plans/snapshotCanvas.ts');
-    for (const s of ['const INDENT = 4;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'ctx.fillRect(x + 8, y - 4, 1.5, height + 4)', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
+    for (const s of ['const INDENT = 6;', 'layout.supplierBlocks ? INDENT : 0', 'const innerW = cardW - 24;', 'ctx.fillRect(x + 8, y - 4, 1.5, height + 4)', 'roundRect(ctx, cardX, y, cardW, h, 6)']) {
       expect(canvas, s).toContain(s);
     }
+  });
+  it('AC-DEL-02.14: chip, mã, tên, PO neo theo mép thẻ đã thụt (không tràn qua viền trái)', () => {
+    const canvas = read('delivery-plans/snapshotCanvas.ts');
+    for (const s of [
+      'roundRect(ctx, cardX + 8, y + 8, 38, 18, 4)',
+      'ctx.fillText(it.factoryCode, cardX + 27, y + 21)',
+      'fit(ctx, it.materialCode, cardW - 56 - tonsW - 8), cardX + 52, y + 21)',
+      'ctx.fillText(line, cardX + 8,',
+      'fit(ctx, it.poNumber ?? labels.noPo, cardW - 16), cardX + 8, y + h - 10)',
+    ]) {
+      expect(canvas, s).toContain(s);
+    }
+    expect(canvas).not.toContain('x + 16, y + h - 10');
   });
 });

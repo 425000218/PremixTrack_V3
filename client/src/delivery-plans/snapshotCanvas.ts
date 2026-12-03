@@ -62,7 +62,7 @@ const NAME_LINE_H = 15;
 const BLOCK_H = 26;
 const SCALE = 2;
 /** Thẻ chuyến thụt dưới tiêu đề khối NCC, như tab Tuần (AC-DEL-02.14). */
-const INDENT = 4;
+const INDENT = 6;
 
 /** Chờ Roboto tải xong (ba độ đậm, kèm ký tự tiếng Việt) rồi mới vẽ; lỗi tải font không chặn (canvas dùng font dự phòng). */
 export async function waitForSnapshotFonts(): Promise<void> {
@@ -309,14 +309,14 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
         ctx.strokeStyle = C.line;
         ctx.stroke();
         // Chip nhà máy nhận
-        roundRect(ctx, x + 16, y + 8, 38, 18, 4);
+        roundRect(ctx, cardX + 8, y + 8, 38, 18, 4);
         ctx.fillStyle = C.brand;
         ctx.fill();
         ctx.fillStyle = C.paper;
         ctx.font = `700 11px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.fillText(it.factoryCode, cardX + 27, y + 21);
-        // Số tấn (phải) rồi mã NL (giữa chip và số tấn)
+        // Số tấn (phải) rồi mã NL (giữa chip và số tấn). Mọi thứ trong thẻ neo theo cardX để không tràn khi thẻ thụt
         ctx.fillStyle = C.ink;
         ctx.font = `700 15px ${FONT}`;
         ctx.textAlign = 'right';
@@ -326,14 +326,14 @@ export function drawSnapshot(model: SnapshotModel, labels: SnapshotLabels, note:
         ctx.textAlign = 'left';
         ctx.fillStyle = C.muted;
         ctx.font = `400 11px ${MONO}`;
-        ctx.fillText(fit(ctx, it.materialCode, CW - 16 - 40 - 16 - tonsW - 8), x + 60, y + 21);
+        ctx.fillText(fit(ctx, it.materialCode, cardW - 56 - tonsW - 8), cardX + 52, y + 21);
         // Tên nguyên liệu (tối đa 2 dòng) và PO
         ctx.fillStyle = C.ink;
         ctx.font = `500 12px ${FONT}`;
-        nameLines.forEach((line, i) => ctx.fillText(line, x + 16, y + 26 + 8 + 12 + i * NAME_LINE_H - 4));
+        nameLines.forEach((line, i) => ctx.fillText(line, cardX + 8, y + 26 + 8 + 12 + i * NAME_LINE_H - 4));
         ctx.fillStyle = C.muted;
         ctx.font = `400 11px ${MONO}`;
-        ctx.fillText(fit(ctx, it.poNumber ?? labels.noPo, CW - 16 - 16), x + 16, y + h - 10);
+        ctx.fillText(fit(ctx, it.poNumber ?? labels.noPo, cardW - 16), cardX + 8, y + h - 10);
         y += h + 6;
       }
       y += 4;
