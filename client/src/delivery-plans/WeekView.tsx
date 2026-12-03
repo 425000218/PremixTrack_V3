@@ -115,8 +115,8 @@ export function WeekView({ trips, days, todayIso, canEdit, flashCells, hideSuppl
                           <span className="shrink-0 tabular-nums">{fmt.dec(g.tons, 3)}</span>
                         </div>
                       )}
-                      {/* Thẻ thụt 4px dưới tên NCC, kèm vạch dọc mảnh tới hết nhóm (AC-DEL-03.30); ẩn tiêu đề NCC thì không thụt. */}
-                      <div data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[3px] pt-1'}`}>
+                      {/* Thẻ thụt 10px so với mép tiêu đề NCC (vạch 1px + đệm 9px, như bản FE), vạch dọc mảnh tới hết nhóm (AC-DEL-03.30); ẩn tiêu đề NCC thì không thụt. */}
+                      <div data-supplier-cards className={`flex min-w-0 flex-col gap-1 ${hideSupplier ? '' : 'border-l border-primary/35 pl-[9px] pt-1'}`}>
                         {g.trips.map((trip) => (
                           <TripCard key={`${trip.lineKey}|${trip.day}`} trip={trip} warn={shortageByLine?.get(trip.lineKey)} saved={flashCells.has(`${trip.lineKey}:${trip.day}`)} canEdit={canEdit} onOpen={onOpen} onDragStart={() => (drag.current = { lineKey: trip.lineKey, day: trip.day })} onDragEnd={() => ((drag.current = null), setOver(null))} />
                         ))}
