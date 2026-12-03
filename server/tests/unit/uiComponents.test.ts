@@ -270,9 +270,9 @@ describe('cụm tiện ích và trang /home (AC-ALL-06.4, AC-ALL-07.14)', () => 
       expect(rawCount(read(f)), f).toBe(0);
       expect(strip(read(f)), f).not.toMatch(/border-slate|bg-sky|text-white/);
     }
-    // Sửa 02/12/2026: vòng focus của hai nút nằm ở hằng dùng chung ui/styles.ts (AC-LAY-06.2).
-    expect(read('ui/styles.ts')).toMatch(/UTILITY_BUTTON =\s*'[^']*focus-visible:outline/);
-    for (const f of ['i18n/LanguageSwitch.tsx', 'theme/ThemeToggle.tsx']) expect(read(f), f).toContain('className={UTILITY_BUTTON}');
+    // Sửa 03/12/2026: vòng focus của công tắc nằm ở hằng dùng chung ui/styles.ts (AC-ALL-07.27).
+    for (const name of ['SEGMENT', 'SEGMENT_COMPACT']) expect(read('ui/styles.ts')).toMatch(new RegExp(`${name} =\\s*'[^']*focus-visible:outline`));
+    for (const f of ['i18n/LanguageSwitch.tsx', 'theme/ThemeToggle.tsx']) expect(read(f), f).toContain('className={SEGMENT}');
   });
 
   it('AC-ALL-07.14: /home dùng Card phẳng (không rounded-lg, không shadow) và SectionTitle cho mọi thẻ (tài khoản, trạng thái hệ thống)', () => {

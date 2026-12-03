@@ -47,6 +47,23 @@ export function isGroupOpen(group: MenuGroupKey, collapsed: readonly string[]): 
   return !collapsed.includes(group);
 }
 
+/**
+ * Nút "thu gọn / mở tất cả" (AC-ALL-07.26). `current` = nhóm chứa trang đang xem (null: trang không thuộc nhóm nào).
+ * Còn nhóm KHÁC `current` đang mở → thu gọn; ngược lại (đã thu gọn hết) → mở tất cả.
+ */
+export function groupsAction(groups: readonly MenuGroupKey[], collapsed: readonly string[], current: MenuGroupKey | null): 'collapse' | 'expand' {
+  return groups.some((g) => g !== current && isGroupOpen(g, collapsed)) ? 'collapse' : 'expand';
+}
+
+/**
+ * Danh sách nhóm đang gập sau khi bấm nút. Thu gọn: gập mọi nhóm trừ nhóm chứa trang đang xem (nhóm đó mở). Mở: mở mọi nhóm đang vẽ.
+ * Khóa của nhóm không vẽ (người dùng không có quyền) giữ nguyên.
+ */
+export function toggleAllGroups(groups: readonly MenuGroupKey[], collapsed: readonly string[], current: MenuGroupKey | null): string[] {
+  const others = collapsed.filter((g) => !(groups as readonly string[]).includes(g));
+  return groupsAction(groups, collapsed, current) === 'collapse' ? [...others, ...groups.filter((g) => g !== current)] : others;
+}
+
 /** Các số đếm của mục trong nhóm, để tiêu đề nhóm đang gập vẫn báo (chip tổng + câu đầy đủ từng số cho trình đọc màn hình). */
 export function groupBadges(items: readonly MenuItem[], counts: NavCounts | null): NavBadge[] {
   return items.map((m) => navBadgeOf(m, counts)).filter((b): b is NavBadge => b !== null);

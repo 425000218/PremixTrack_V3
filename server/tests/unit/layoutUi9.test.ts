@@ -67,13 +67,12 @@ describe('AC-ALL-07.18: thanh lọc một hàng nhãn, một chiều cao điều
   });
 });
 
-describe('AC-ALL-07.19: thanh phân trang và chân thanh bên chung chiều cao, mép đáy, cỡ chữ', () => {
-  it('thanh đáy bảng dùng .table-footer: cùng --control-h, chữ 0.75rem như text-xs của hai nút chân thanh bên', () => {
+describe('AC-ALL-07.19: thanh phân trang và chân thanh bên chung mép đáy', () => {
+  it('thanh đáy bảng dùng .table-footer: --control-h, chữ 0.75rem như text-xs của công tắc chân thanh bên', () => {
     expect(read('ui/DataTable.tsx')).toContain('className="table-footer flex shrink-0');
     expect(css).toMatch(/\.table-footer :is\(button, select\):not\(\[role='dialog'\] \*\) \{\n {2}height: var\(--control-h\);\n {2}font-size: 0\.75rem;/);
-    const button = read('ui/styles.ts').match(/export const UTILITY_BUTTON =\s*'([^']+)'/)![1];
-    for (const cls of ['text-xs', 'h-10', 'md:h-9']) expect(button.split(' '), cls).toContain(cls);
-    for (const f of ['theme/ThemeToggle.tsx', 'i18n/LanguageSwitch.tsx']) expect(read(f), f).toContain('className={UTILITY_BUTTON}');
+    // Sửa 03/12/2026 (AC-ALL-07.27): chân thanh bên là công tắc mảnh nên không còn cùng chiều cao, chỉ giữ mép đáy và cỡ chữ.
+    expect(read('ui/styles.ts').match(/export const SEGMENT =\s*'([^']+)'/)![1].split(' ')).toContain('text-xs');
   });
 
   it('trang có bảng: đáy <main> cách 0.5rem, bằng khoảng p-2 quanh hai nút chân thanh bên', () => {
