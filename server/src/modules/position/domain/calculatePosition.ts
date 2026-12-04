@@ -136,9 +136,9 @@ export interface PositionResult {
   dailyKg: number;
   /** Tiêu hao/ngày chưa làm tròn: số đã chia ra DOI, dùng cho dự phóng tồn (TASK-031); giao diện hiện `dailyKg`. */
   dailyKgExact: number;
-  /** Làm tròn 1 chữ số; null khi NO_DEMAND. Mức cảnh báo xét trên số chưa làm tròn. */
+  /** Làm tròn 1 chữ số; null khi NO_DEMAND. Mức cảnh báo không xét trên số này mà trên DOI đã gom (cleanDoi, BR-09a). */
   doi: number | null;
-  /** DOI chưa làm tròn (null khi NO_DEMAND): chỉ để so mốc như cách xếp mức (gợi ý mua BR-25, TASK-029); giao diện hiện `doi`. */
+  /** DOI thô, chưa làm tròn (null khi NO_DEMAND): đầu vào của gợi ý mua (BR-25); nơi so mốc tự gom bằng cleanDoi (BR-09a). Giao diện hiện `doi`. */
   doiExact: number | null;
   stockoutDate: string | null;
   level: AlertLevel;
@@ -185,8 +185,14 @@ export const round = (value: number, digits: number) => {
   return Math.round(Number((value * f).toPrecision(12))) / f;
 };
 
-/** Phần nguyên theo cùng quy ước 12 chữ số có nghĩa: 1250 ÷ (5000/28) = 6,999999999999999 → 7 (TASK-031, khớp dự phóng). */
-const wholeDays = (value: number) => Math.floor(Number(value.toPrecision(12)));
+/**
+ * BR-09a: số ngày gom về 12 chữ số có nghĩa trước khi so ngưỡng (BR-10, BR-25) hoặc lấy phần nguyên:
+ * 1250 ÷ (5000/28) = 6,999999999999999 → 7. Không phải làm tròn hiển thị: 6,99 vẫn là 6,99.
+ */
+export const cleanDoi = (value: number) => Number(value.toPrecision(12));
+
+/** Phần nguyên sau khi gom theo BR-09a (TASK-031, khớp dự phóng). */
+const wholeDays = (value: number) => Math.floor(cleanDoi(value));
 
 /**
  * Ngày cạn của một số ngày tồn tính từ ngày chốt C: C + phần nguyên của số ngày chưa làm tròn; null khi không có số ngày (NO_DEMAND) hoặc quá
@@ -252,9 +258,10 @@ export function calculatePosition(input: PositionInput): PositionResult {
   } else {
     doi = availableKg / dailyKg; // BR-09
     coverDoi = (availableKg + supply.inTransitKg + poPendingKg) / dailyKg; // BR-16a
-    if (availableKg === 0 || doi < thresholds.criticalDays) level = 'CRITICAL';
-    else if (doi < thresholds.warningDays) level = 'WARNING';
-    else if (doi > thresholds.overstockDays) level = 'OVERSTOCK';
+    const levelDoi = cleanDoi(doi); // BR-09a
+    if (availableKg === 0 || levelDoi < thresholds.criticalDays) level = 'CRITICAL';
+    else if (levelDoi < thresholds.warningDays) level = 'WARNING';
+    else if (levelDoi > thresholds.overstockDays) level = 'OVERSTOCK';
     else level = 'BALANCED';
   }
 
