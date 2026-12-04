@@ -163,7 +163,7 @@ describe('AC-ALL-07.20: gập/mở nhóm ở thanh bên', () => {
 
   it('chỉ thanh bên mở đầy đủ mới gập: dải biểu tượng và ngăn kéo di động luôn hiện đủ mục', () => {
     expect(sidebar).toContain('if (!collapsed && groups) {');
-    expect(sidebar).toContain("<NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />");
+    expect(sidebar).toContain("<NavList id={navId} items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />");
     expect(sidebar).toContain('<NavList items={items} collapsed={false} counts={counts} />'); // ngăn kéo: không truyền groups
   });
 });

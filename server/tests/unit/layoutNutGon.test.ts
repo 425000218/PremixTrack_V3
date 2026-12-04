@@ -63,7 +63,7 @@ describe('AC-ALL-07.27: chân thanh là hai công tắc nhiều nấc', () => {
   });
   it('thanh bên và ngăn kéo dùng cụm, chân chừa cùng rãnh thanh cuộn với danh sách', () => {
     const sidebar = read('layout/Sidebar.tsx');
-    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} />");
+    expect(sidebar).toContain("<UtilityCluster vertical={mode !== 'full'} middle={mode === 'full' ? <ToggleAllButton");
     expect(sidebar).toContain('<UtilityCluster />');
     expect(sidebar).toContain("FOOTER_GUTTER = 'overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]'");
     expect(sidebar.match(/\$\{[^}]*FOOTER_GUTTER[^}]*\}/g)).toHaveLength(2);
