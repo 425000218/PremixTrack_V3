@@ -324,3 +324,50 @@ describe('BR-07 (Q-025), BR-06b (Q-031): tháng này dưới 3 ngày chạy máy
   });
 
 });
+
+// BR-09a (Q-135): so ngưỡng trên DOI gom 12 chữ số có nghĩa. Mỗi ca khẳng định cả số máy chia ra (doiExact) để chắc ca còn chạm đúng sai số.
+describe('Biên DOI khi xếp mức (BR-09a, BR-10)', () => {
+  // Không dự báo → tiêu hao/ngày = MTD ÷ số ngày chạy máy; DOI = khả dụng ÷ tiêu hao/ngày.
+  const byActual = (sohKg: number, mtdUsageKg: number, activeDays: number) =>
+    calculatePosition(input({ sohKg, forecastMonthKg: null, usage: { mtdUsageKg, activeDays } }));
+
+  it('AC-POS-01.93: 1.250 kg, dự báo 5.000 kg/tháng, 28 ngày → máy ra 6,999…9 → WARNING, DOI 7,0, hết hàng C+7', () => {
+    const r = calculatePosition(input({ sohKg: 1250, forecastMonthKg: 5000, usage: { mtdUsageKg: 0, activeDays: 0 } }));
+    expect(r.doiExact).toBe(6.999999999999999);
+    expect(r).toMatchObject({ level: 'WARNING', doi: 7, stockoutDate: '2026-10-17' });
+  });
+
+  it('AC-POS-01.93: DOI 6,99 thật (699 ÷ 100) vẫn CRITICAL', () => {
+    expect(calculatePosition(input({ sohKg: 699 }))).toMatchObject({ doiExact: 6.99, level: 'CRITICAL' });
+  });
+
+  it('AC-POS-01.93: mốc 15 — máy ra 14,999…8 (250 ÷ 50/3) và 15,000…2 (550 ÷ 110/3) đều BALANCED', () => {
+    const lo = byActual(250, 50, 3);
+    expect(lo.doiExact).toBe(14.999999999999998);
+    expect(lo.level).toBe('BALANCED');
+    const hi = byActual(550, 110, 3);
+    expect(hi.doiExact).toBe(15.000000000000002);
+    expect(hi.level).toBe('BALANCED');
+  });
+
+  it('AC-POS-01.93: mốc 15 — lệch thật vẫn tách hai phía: 14,99 WARNING, 15,01 BALANCED', () => {
+    expect(calculatePosition(input({ sohKg: 1499 })).level).toBe('WARNING');
+    expect(calculatePosition(input({ sohKg: 1501 })).level).toBe('BALANCED');
+  });
+
+  it('AC-POS-01.93: mốc 75 — máy ra 74,999…9 (4.810 ÷ 962/15) và 75,000…1 (4.865 ÷ 973/15) đều BALANCED', () => {
+    // Nhu cầu quy tháng 962/15 × 28 ≈ 1.796 kg ≥ 1.000 → ngưỡng Overstock 75, không phải 90.
+    const lo = byActual(4810, 962, 15);
+    expect(lo.doiExact).toBe(74.99999999999999);
+    expect(lo.level).toBe('BALANCED');
+    const hi = byActual(4865, 973, 15);
+    expect(hi.doiExact).toBe(75.00000000000001);
+    expect(hi.thresholds.overstockDays).toBe(75);
+    expect(hi.level).toBe('BALANCED');
+  });
+
+  it('AC-POS-01.93: mốc 75 — lệch thật vẫn tách hai phía: 74,99 BALANCED, 75,01 OVERSTOCK', () => {
+    expect(calculatePosition(input({ sohKg: 7499 })).level).toBe('BALANCED');
+    expect(calculatePosition(input({ sohKg: 7501 })).level).toBe('OVERSTOCK');
+  });
+});

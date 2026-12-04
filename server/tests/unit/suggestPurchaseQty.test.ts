@@ -73,3 +73,24 @@ describe('suggestPurchaseQty (BR-25)', () => {
     expect(suggest({ doiExact: 0 }).coverDays).toBe(10);
   });
 });
+
+// BR-09a (Q-135): gợi ý mua so mốc trên DOI gom 12 chữ số có nghĩa, cùng cách với xếp mức.
+describe('Biên DOI của gợi ý mua (BR-09a, BR-25)', () => {
+  it('AC-SUP-07.39: 1.250 kg, dự báo 5.000 kg/tháng, 28 ngày → máy ra 6,999…9 → 8 ngày (không phải 10)', () => {
+    const doiExact = 1250 / (5000 / 28);
+    expect(doiExact).toBe(6.999999999999999);
+    // 8 × 5.000/28 = 1.428,57 → 1.429 kg
+    expect(suggest({ doiExact, dailyKg: 5000 / 28 })).toEqual({ coverDays: 8, baseKg: 1429, suggestedKg: 1429 });
+  });
+
+  it('AC-SUP-07.39: máy ra 15,000…2 (550 ÷ 110/3) → vẫn 8 ngày (Q-038)', () => {
+    const doiExact = 550 / (110 / 3);
+    expect(doiExact).toBe(15.000000000000002);
+    expect(suggest({ doiExact }).coverDays).toBe(8);
+  });
+
+  it('AC-SUP-07.39: DOI 6,99 thật → 10 ngày; 15,01 thật → 0', () => {
+    expect(suggest({ doiExact: 699 / 100 }).coverDays).toBe(10);
+    expect(suggest({ doiExact: 1501 / 100 }).coverDays).toBe(0);
+  });
+});
