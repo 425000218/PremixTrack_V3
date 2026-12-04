@@ -4,6 +4,7 @@
 // Trạng thái chuyến lấy từ `tripStatus` (cùng nguồn với ảnh chụp lịch); giao diện không tính số mới (G3).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CalendarCheck } from 'lucide-react';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { getWeek, type PlanWeek } from '../delivery-plans/deliveryPlanApi';
 import type { TripStatus } from '../delivery-plans/planTrips';
@@ -17,6 +18,11 @@ import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { nearestTripDay, scheduleOfDay, type ScheduleTrip } from './deliverySchedule';
 
 const STATUS_TONE: Record<TripStatus, ChipTone> = { draft: 'neutral', done: 'success', partial: 'warning', late: 'danger', planned: 'info' };
+
+/** Nút của hàng đổi ngày: nhìn 28px (AC-VIE-01.19); dưới 768px vùng chạm vẫn 40px nhờ `::after` nới 6px mỗi phía (AC-ALL-07.6). */
+const NAV_BUTTON = 'relative h-7 shrink-0 py-0! max-md:min-h-0! max-md:min-w-0! max-md:after:absolute max-md:after:-inset-1.5';
+const NAV_ARROW = `${NAV_BUTTON} w-7 px-0!`;
+const NAV_TODAY = `${NAV_BUTTON} w-7 px-0! text-xs! @[20rem]:w-auto @[20rem]:px-2!`;
 
 export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: string; todayIso: string }) {
   const { t, fmt, date } = useDisplay();
@@ -62,20 +68,30 @@ export function DeliveryScheduleCard({ factoryId, todayIso }: { factoryId: strin
         // Từ lg: thẻ cao bằng hàng ba cột của Bảng điều khiển và cuộn trong thẻ; màn hẹp xếp chồng, giới hạn chiều cao để không kéo dài trang.
         bodyClassName="relative min-h-0 flex-1 overflow-y-auto p-4 max-lg:max-h-[26rem]"
         actions={
-          <div className="flex flex-wrap items-center gap-1">
-            <Button aria-label={s.prevDay} onClick={() => setDay(addDays(day, -1))}>
-              ‹
-            </Button>
-            {/* Độ rộng cố định: nhãn đổi ngày không làm các nút nhảy (AC-VIE-01.7). */}
-            <span className="w-32 text-center text-xs font-medium tabular-nums sm:w-44 sm:text-sm" data-testid="schedule-day" aria-live="polite">
-              {t.deliveryPlans.weekdaysLong[weekdayIndex(day)]} · {date(day)}
-            </span>
-            <Button aria-label={s.nextDay} onClick={() => setDay(addDays(day, 1))}>
-              ›
-            </Button>
-            <Button className="whitespace-nowrap" disabled={day === todayIso} onClick={() => setDay(todayIso)}>
-              {s.today}
-            </Button>
+          // Hàng đổi ngày KHÔNG BAO GIỜ xuống dòng (AC-VIE-01.19): co theo bề rộng chỗ nó được nhận (container query), không theo bề rộng màn hình.
+          // Hết chỗ cạnh tiêu đề thì cả hàng xuống dưới tiêu đề. Hẹp dần: "Hôm nay" còn biểu tượng, rồi nhãn bỏ thứ (trình đọc màn hình vẫn đọc).
+          <div className="@container min-w-[min(100%,15.75rem)] flex-1">
+            <div data-testid="schedule-nav" className="flex flex-nowrap items-center justify-end gap-1 max-md:px-1.5">
+              <Button className={NAV_ARROW} aria-label={s.prevDay} title={s.prevDay} onClick={() => setDay(addDays(day, -1))}>
+                ‹
+              </Button>
+              {/* Độ rộng cố định theo từng nấc: nhãn đổi ngày không làm các nút nhảy (AC-VIE-01.7). */}
+              <span
+                className="w-20 shrink-0 whitespace-nowrap text-center text-xs font-medium tabular-nums @[15.75rem]:w-36 @[20rem]:w-[10.5rem] @[20rem]:text-sm"
+                data-testid="schedule-day"
+                aria-live="polite"
+              >
+                <span className="sr-only @[15.75rem]:not-sr-only">{t.deliveryPlans.weekdaysLong[weekdayIndex(day)]} · </span>
+                {date(day)}
+              </span>
+              <Button className={NAV_ARROW} aria-label={s.nextDay} title={s.nextDay} onClick={() => setDay(addDays(day, 1))}>
+                ›
+              </Button>
+              <Button className={NAV_TODAY} aria-label={s.today} title={s.today} disabled={day === todayIso} onClick={() => setDay(todayIso)}>
+                <CalendarCheck aria-hidden="true" focusable="false" className="size-4 shrink-0 @[20rem]:hidden" />
+                <span className="hidden whitespace-nowrap @[20rem]:inline">{s.today}</span>
+              </Button>
+            </div>
           </div>
         }
       >

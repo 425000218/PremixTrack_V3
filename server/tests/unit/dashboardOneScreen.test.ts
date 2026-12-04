@@ -52,7 +52,6 @@ describe('AC-VIE-01.10: thẻ "Cặp cần xử lý ngay" (bảng gọn của UI
     expect(card).toContain('MAX_FLAG_CHIPS = 2');
     expect(card).toContain('+{hidden.length}');
     expect(card).toContain('table-fixed'); // cột cố định, cột nguyên liệu co giãn, không đẩy bảng tràn ngang
-    expect(read('dashboard/DeliveryScheduleCard.tsx')).toContain('flex flex-wrap items-center gap-1'); // nút đổi ngày xuống dòng khi cột hẹp
   });
 
   it('thẻ nhận dữ liệu từ summary.urgentPairs, không tự suy từ ma trận', () => {

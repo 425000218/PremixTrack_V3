@@ -40,13 +40,21 @@ describe('AC-ALL-07.26: thu gọn / mở tất cả nhóm', () => {
     expect(m.toggleAllGroups(['monitor', 'data'], ['admin'], 'monitor')).toEqual(['admin', 'data']);
     expect(m.toggleAllGroups(['monitor', 'data'], ['admin', 'data'], 'monitor')).toEqual(['admin']);
   });
+  it('chủ dự án đổi 04/12/2026: không còn dòng "MENU"; nút nằm giữa hai công tắc ở chân thanh', () => {
+    expect(sidebar).not.toMatch(/MenuHeading|menuHeading/);
+    expect(read('i18n/messages/layout.ts')).not.toContain('menuHeading');
+    expect(read('layout/UtilityCluster.tsx')).toMatch(/<ThemeToggle compact=\{vertical\} \/>\s*\{middle\}\s*<LanguageSwitch compact=\{vertical\} \/>/);
+  });
   it('nút: chỉ ở thanh bên đầy đủ, hai biểu tượng, aria-label + title + aria-controls, nhớ qua useGroupCollapse', () => {
-    expect(sidebar).toContain('{!collapsed && groups && sections.length > 1 && (');
+    expect(sidebar).toContain("middle={mode === 'full' ? <ToggleAllButton items={items} controls={navId} groups={groups} /> : null}");
+    expect(sidebar).toContain('if (sections.length < 2) return null;');
     expect(sidebar).toContain("action === 'collapse' ? ChevronsDownUp : ChevronsUpDown");
-    for (const attr of ['aria-label={label}', 'title={label}', 'aria-controls={controls}', 'size-[30px]', 'hover:bg-primary-tint']) expect(sidebar, attr).toContain(attr);
-    expect(sidebar).toContain('<nav id={navId}');
+    for (const attr of ['aria-label={label}', 'title={label}', 'aria-controls={controls}', 'size-7', 'hover:bg-primary-tint']) expect(sidebar, attr).toContain(attr);
+    expect(sidebar).toContain('<NavList id={navId} ');
+    expect(sidebar).toContain('<nav id={id} ');
     expect(sidebar).toContain('save(toggleAllGroups(all, saved.groups, current));');
     expect(sidebar).toContain('<NavList items={items} collapsed={false} counts={counts} />'); // ngăn kéo: không có nhóm gập được
+    expect(sidebar).toContain('<UtilityCluster />'); // chân ngăn kéo không có nút giữa
     const lay = read('i18n/messages/layout.ts');
     for (const s of ["collapseAll: 'Thu gọn tất cả nhóm'", "expandAll: 'Mở tất cả nhóm'", "collapseAll: 'Collapse all groups'", "expandAll: 'Expand all groups'"]) expect(lay).toContain(s);
   });

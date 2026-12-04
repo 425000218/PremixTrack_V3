@@ -109,44 +109,41 @@ function NavGroup({ title, open, current, badges, onToggle, children }: { title:
 }
 
 /**
- * Dòng đầu menu (AC-ALL-07.26): nhãn "Menu" như tiêu đề nhóm và nút biểu tượng thu gọn / mở tất cả nhóm. Biểu tượng, `aria-label`,
- * `title` nói việc SẼ xảy ra khi bấm.
+ * Nút biểu tượng thu gọn / mở tất cả nhóm (AC-ALL-07.26), nằm giữa hai công tắc ở chân thanh bên. Biểu tượng, `aria-label`,
+ * `title` nói việc SẼ xảy ra khi bấm. Cao 28px, không viền.
  */
-function MenuHeading({ action, controls, onToggle }: { action: 'collapse' | 'expand'; controls: string; onToggle: () => void }) {
+function ToggleAllButton({ items, controls, groups }: { items: MenuItem[]; controls: string; groups: ReturnType<typeof useGroupCollapse> }) {
   const { t } = useI18n();
+  const { pathname } = useLocation();
+  const sections = groupMenu(items);
+  // Dưới 2 nhóm thì không có gì để thu gọn.
+  if (sections.length < 2) return null;
+  const keys = sections.map((s) => s.group);
+  const currentGroup = sections.find((s) => s.items.some((m) => isActivePath(m.to, pathname)))?.group ?? null;
+  const action = groupsAction(keys, groups.collapsedGroups, currentGroup);
   const label = action === 'collapse' ? t.layout.sidebar.collapseAll : t.layout.sidebar.expandAll;
   const Glyph = action === 'collapse' ? ChevronsDownUp : ChevronsUpDown;
   return (
-    <div className="flex items-center justify-between gap-2 pl-3">
-      <span className="min-w-0 truncate text-[11px] font-bold uppercase tracking-widest text-fg-muted">{t.layout.sidebar.menuHeading}</span>
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        aria-controls={controls}
-        onClick={onToggle}
-        className={`flex size-[30px] shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-primary-tint hover:text-primary ${TRANSITION} ${FOCUS_RING}`}
-      >
-        <Glyph aria-hidden="true" focusable="false" className="size-4" />
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-controls={controls}
+      onClick={() => groups.onToggleAll(keys, currentGroup)}
+      className={`flex size-7 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-primary-tint hover:text-primary ${TRANSITION} ${FOCUS_RING}`}
+    >
+      <Glyph aria-hidden="true" focusable="false" className="size-4" />
+    </button>
   );
 }
 
 /** `groups` chỉ truyền ở thanh bên: dải biểu tượng và ngăn kéo di động luôn hiện đủ mọi mục, không gập. */
-function NavList({ items, collapsed, counts, onNavigate, groups }: { items: MenuItem[]; collapsed: boolean; counts: NavCounts | null; onNavigate?: () => void; groups?: ReturnType<typeof useGroupCollapse> }) {
+function NavList({ id, items, collapsed, counts, onNavigate, groups }: { id?: string; items: MenuItem[]; collapsed: boolean; counts: NavCounts | null; onNavigate?: () => void; groups?: ReturnType<typeof useGroupCollapse> }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const sections = groupMenu(items);
-  const navId = useId();
-  const keys = sections.map((s) => s.group);
-  const currentGroup = sections.find((s) => s.items.some((m) => isActivePath(m.to, pathname)))?.group ?? null;
   return (
-    <nav id={navId} aria-label={t.layout.mainMenu} className={`relative flex flex-col gap-1 py-2 ${collapsed ? 'px-1' : 'px-2'}`}>
-      {/* Chỉ ở thanh bên đầy đủ (dải biểu tượng, thanh ẩn, ngăn kéo không có nhóm gập được); dưới 2 nhóm thì không có gì để thu gọn. */}
-      {!collapsed && groups && sections.length > 1 && (
-        <MenuHeading action={groupsAction(keys, groups.collapsedGroups, currentGroup)} controls={navId} onToggle={() => groups.onToggleAll(keys, currentGroup)} />
-      )}
+    <nav id={id} aria-label={t.layout.mainMenu} className={`relative flex flex-col gap-1 py-2 ${collapsed ? 'px-1' : 'px-2'}`}>
       {sections.map((s, i) => {
         const title = t.layout.groups[s.group];
         const links = s.items.map((m) => {
@@ -265,6 +262,7 @@ export function SidebarToggle({ mode, onToggle, className }: { mode: SidebarMode
 export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mode: SidebarMode; counts?: NavCounts | null }) {
   const width = mode === 'full' ? 'w-64' : mode === 'rail' ? 'w-20' : 'w-0';
   const groups = useGroupCollapse();
+  const navId = useId();
   return (
     <aside
       id={SIDEBAR_ID}
@@ -279,11 +277,12 @@ export function Sidebar({ items, mode, counts = null }: { items: MenuItem[]; mod
       <div className={`flex h-full min-h-0 flex-col ${mode === 'full' ? 'w-64' : 'w-20'}`}>
         <SidebarBrand collapsed={mode !== 'full'} />
         <div className={`${SCROLL_AREA} ${mode === 'full' ? '[scrollbar-gutter:stable]' : '[scrollbar-gutter:stable_both-edges]'}`}>
-          <NavList items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />
+          <NavList id={navId} items={items} collapsed={mode !== 'full'} counts={counts} groups={groups} />
         </div>
-        {/* Chân thanh bên: một hàng hai công tắc giao diện và ngôn ngữ (AC-ALL-07.27). Dải biểu tượng chỉ rộng 80px nên hai nút xếp dọc. */}
+        {/* Chân thanh bên: một hàng hai công tắc giao diện và ngôn ngữ (AC-ALL-07.27), nút thu gọn / mở tất cả ở giữa (AC-ALL-07.26, chỉ khi đầy đủ).
+            Dải biểu tượng chỉ rộng 80px nên hai nút xếp dọc. */}
         <div className={`shrink-0 border-t border-line p-2 ${mode === 'full' ? FOOTER_GUTTER : 'flex justify-center'}`}>
-          <UtilityCluster vertical={mode !== 'full'} />
+          <UtilityCluster vertical={mode !== 'full'} middle={mode === 'full' ? <ToggleAllButton items={items} controls={navId} groups={groups} /> : null} />
         </div>
       </div>
     </aside>

@@ -154,7 +154,7 @@ describe('AC-VIE-01.7: lịch NCC giao của một ngày, gom theo nhà cung c�
     expect(card).toContain('s.prevDay');
     expect(card).toContain('s.nextDay');
     expect(card).toContain('disabled={day === todayIso}');
-    expect(card).toMatch(/w-32[^"]*sm:w-44/);
+    expect(card).toMatch(/w-20[^"]*@\[15\.75rem\]:w-36[^"]*@\[20rem\]:w-\[10\.5rem\]/);
     expect(card).toContain('getWeek({ weekStart, factoryId: factoryId || undefined }');
     expect(card).toContain('[weekStart, factoryId, reloadKey]');
     expect(card).toContain('setReloadKey');
@@ -249,5 +249,37 @@ describe('AC-VIE-01.14: lịch NCC giao ngày trống chỉ chuyến gần nhấ
     expect(card).not.toMatch(/getWeek\([^)]*addDays/); // không tải thêm tuần để tìm chuyến
     expect(dashVi.schedule.nearest('Thứ 5', '03/12/2026', 3)).toBe('Chuyến gần nhất trong tuần: Thứ 5 03/12/2026, 3 chuyến.');
     expect(dashEn.schedule.nearest('Thursday', '03/12/2026', 1)).toBe('Nearest delivery this week: Thursday 03/12/2026, 1 delivery.');
+  });
+});
+
+// Chủ dự án yêu cầu 04/12/2026: hàng đổi ngày bị tràn ở 1920 px khi thanh bên mở.
+describe('AC-VIE-01.19: hàng đổi ngày của thẻ Lịch NCC giao không xuống dòng, không tràn', () => {
+  const card = read('dashboard/DeliveryScheduleCard.tsx');
+
+  it('một hàng không wrap, khe 4px, đo theo bề rộng chỗ được nhận (container query)', () => {
+    expect(card).toContain('<div data-testid="schedule-nav" className="flex flex-nowrap items-center justify-end gap-1 max-md:px-1.5">');
+    expect(card).toContain('@container min-w-[min(100%,15.75rem)] flex-1');
+    expect(card).not.toContain('flex flex-wrap items-center gap-1">');
+  });
+
+  it('‹ › vuông 28px; "Hôm nay" thấp 28px, đệm px-2, chữ xs; dưới 768px vùng chạm nới thành 40px', () => {
+    expect(card).toContain("NAV_BUTTON = 'relative h-7 shrink-0 py-0!");
+    expect(card).toContain('max-md:after:-inset-1.5');
+    expect(card).toContain('NAV_ARROW = `${NAV_BUTTON} w-7 px-0!`');
+    expect(card).toContain('NAV_TODAY = `${NAV_BUTTON} w-7 px-0! text-xs! @[20rem]:w-auto @[20rem]:px-2!`');
+  });
+
+  it('nhãn ngày không xuống dòng, rộng cố định theo từng nấc; hẹp nhất bỏ thứ nhưng trình đọc màn hình vẫn đọc', () => {
+    expect(card).toContain('w-20 shrink-0 whitespace-nowrap');
+    expect(card).toContain('@[15.75rem]:w-36 @[20rem]:w-[10.5rem]');
+    expect(card).toContain('<span className="sr-only @[15.75rem]:not-sr-only">');
+  });
+
+  it('hẹp thì "Hôm nay" chỉ còn biểu tượng, vẫn có aria-label và title; hành vi nút giữ nguyên', () => {
+    expect(card).toContain('<CalendarCheck aria-hidden="true" focusable="false" className="size-4 shrink-0 @[20rem]:hidden" />');
+    expect(card).toContain('<span className="hidden whitespace-nowrap @[20rem]:inline">{s.today}</span>');
+    expect(card).toContain('aria-label={s.today} title={s.today} disabled={day === todayIso} onClick={() => setDay(todayIso)}');
+    expect(card).toContain('onClick={() => setDay(addDays(day, -1))}');
+    expect(card).toContain('onClick={() => setDay(addDays(day, 1))}');
   });
 });
