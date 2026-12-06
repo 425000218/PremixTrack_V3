@@ -240,6 +240,7 @@ Cả quyền lẫn phạm vi nhà máy đều **kiểm ở server mỗi request*
 | Cài và chạy hệ thống từ mã nguồn | [`README.md`](../README.md) |
 | Hiểu thư mục, các lớp, danh sách route API | [`CAU-TRUC-MA-NGUON.md`](CAU-TRUC-MA-NGUON.md) |
 | Hiểu bảng, cột, stored procedure | [`THIET-KE-CSDL.md`](THIET-KE-CSDL.md) |
+| Dữ liệu mẫu để dùng thử | [`database/sample/README.md`](../database/sample/README.md) |
 | Nghiệp vụ và quy tắc tính | `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md`, `docs/domain/business-rules.md` |
 | User Story, tiêu chí chấp nhận (AC), truy vết AC → test | `docs/chuyen-giao/USER-STORIES.md`, `docs/chuyen-giao/TRUY-VET-AC.md` |
 | Tiến độ và việc còn lại | `docs/tien-do.md` |
