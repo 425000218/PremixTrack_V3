@@ -21,6 +21,8 @@ INPUT/
 *.mdf
 *.ldf
 Week*Logistic constraints*.xlsx
+# Ngoại lệ: bộ dữ liệu mẫu tự tạo (chủ dự án xác nhận 06/12/2026), xem database/sample/README.md
+!database/sample/Week*Logistic constraints*.xlsx
 # File tạm, file khóa của Excel/Office
 ~$*
 

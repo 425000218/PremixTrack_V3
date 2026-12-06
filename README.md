@@ -154,7 +154,7 @@ Script dừng ngay khi một file lỗi (`-b`) và luôn dùng `-f 65001` (file 
 
 CSDL mới chưa có nhà máy, nguyên liệu hay số liệu tồn. Đăng nhập bằng ADMIN, vào **Nạp dữ liệu** và nạp theo thứ tự: (1) tab **Master Data** (file `Master Data.xlsx`), (2) tab **Bộ ngày chốt** (5 file ERP của một ngày: On Hand, Inventory Movement Report, PO Pending, PO receipt, TransferOrderInquiry), (3) tab **Forecast** (file RM Usage). Luôn **Xem trước** rồi mới **Ghi**. Định dạng cột và sheet của từng file: đặc tả mục 8.4.
 
-> **Dữ liệu mẫu:** repository **không kèm** file Excel mẫu (dữ liệu thử nghiệm của chủ dự án nằm ngoài repository vì chưa xác nhận hoàn toàn ẩn danh). Cần bộ dữ liệu để chấm, xin chủ dự án.
+> **Dữ liệu mẫu:** thư mục [`database/sample/`](database/sample/README.md) có bộ file Excel tự tạo (Master Data, một bộ 5 file ngày chốt 30/10/2026, một file Forecast; khoảng 169 KB) và hướng dẫn nạp theo đúng thứ tự trên, kèm số dòng mong đợi khi Xem trước.
 
 ## Kiểm tra chất lượng
 
