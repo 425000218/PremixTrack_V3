@@ -674,6 +674,8 @@ Các cờ dưới đây **không đổi mức cảnh báo**. Ngưỡng nằm tro
 
 ### 8.2. Bảng (23 bảng: 21 bảng gốc + 2 bảng phân quyền DM-27, đã chạy ở dự án cũ)
 
+> **Ghi chú 06/12/2026 (số liệu hiện tại, mục này giữ nguyên lịch sử bản 1.3):** bảng dưới là 23 bảng của baseline bản FE. Schema chuẩn của bản 3 là `database/schema/PremixTrack_V3_Schema.sql` với **28 bảng** (thêm `sys_Audit_Log`, `sys_Refresh_Token`, `fact_Purchase_Need`, `cfg_Forecast_Selection`, `fact_Transfer_Request`); từ điển từng cột và số liệu đếm tự động ở `docs/THIET-KE-CSDL.md`.
+
 | Nhóm | Bảng | Khóa nghiệp vụ | Ghi bởi |
 |---|---|---|---|
 | Danh mục | `dim_Factory` | `FactoryCode`, `WarehouseCode` | Nạp Master |
