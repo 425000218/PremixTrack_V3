@@ -289,7 +289,10 @@ function stats() {
 
 const blocks = { thong_ke: stats(), erd: erd(), dictionary: dictionary(), procedures: procedureList() };
 const tag = { thong_ke: 'thong-ke', erd: 'erd', dictionary: 'dictionary', procedures: 'procedures' };
-let doc = readFileSync(DOC, 'utf8');
+// Chuẩn hóa xuống dòng: file docs có thể là CRLF (Windows, core.autocrlf) hoặc LF. So sánh và sinh trên LF, ghi lại đúng kiểu gốc.
+const raw = readFileSync(DOC, 'utf8');
+const EOL = raw.includes('\r\n') ? '\r\n' : '\n';
+let doc = raw.replace(/\r\n/g, '\n');
 const before = doc;
 for (const [key, body] of Object.entries(blocks)) {
   const re = new RegExp(`(<!-- BEGIN:${tag[key]} -->)[\\s\\S]*?(<!-- END:${tag[key]} -->)`);
@@ -303,6 +306,6 @@ if (CHECK_ONLY) {
   }
   console.log('docs/THIET-KE-CSDL.md khớp schema và SP.');
 } else {
-  writeFileSync(DOC, doc, 'utf8');
+  writeFileSync(DOC, EOL === '\n' ? doc : doc.replace(/\n/g, EOL), 'utf8');
   console.log(`Đã ghi ${relative(ROOT, DOC)}: ${tables.length} bảng, ${procs.length} SP, ${types.length} kiểu bảng.`);
 }
