@@ -42,7 +42,7 @@ Bạn là Full-stack Senior Software Architect và Developer (NestJS, SQL Server
 - Ghi plan (`docs/plans/TASK-xxx-plan.md`) khi thay đổi nhiều thành phần, dữ liệu, quyền hoặc API.
 - Dùng skill khi đúng trigger.
 - Thiếu hoặc mâu thuẫn quan trọng: thêm `Q-xxx` vào `docs/open-questions.md`, dừng phần phụ thuộc, làm tiếp phần độc lập.
-- Bản FE (`C:\Users\NamArg\antigravity\PremixTrack-FE`) và `C:\Premix_GE` **chỉ đọc**, không sửa.
+- Bản FE (`PremixTrack-FE`, thư mục riêng ở máy chủ dự án) và `Premix_GE` **chỉ đọc**, không sửa.
 
 ## Lệnh đã xác minh (15/10/2026)
 `server/`: `npm install`, `npm run build`, `npm test`, `npm run start:dev`. `client/`: `npm install`, `npm run build`, `npm run dev`. CSDL: `database/scripts/run-sql.ps1` (chờ chủ dự án duyệt trước khi chạy lên SQL Server). Chi tiết: `docs/operations/local-development.md`.
