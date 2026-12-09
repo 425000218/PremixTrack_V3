@@ -158,9 +158,9 @@ describe('AC-SUP-04.20: thư mục nạp không đọc được → 424 FOLDER_U
 });
 
 describe('AC-SUP-04.24: cấu hình nguồn chấp nhận IP nội bộ và https có host thường', () => {
-  it('AC-SUP-04.24: IP LAN http://192.168.1.201:4100, https với host thường, https có đường dẫn gốc → hợp lệ', () => {
-    expect(normalizeErpBaseUrl('http://192.168.1.201:4100')).toBe('http://192.168.1.201:4100');
-    expect(normalizeErpBaseUrl('http://192.168.1.201:4100/')).toBe('http://192.168.1.201:4100');
+  it('AC-SUP-04.24: IP LAN http://192.0.2.10:4100, https với host thường, https có đường dẫn gốc → hợp lệ', () => {
+    expect(normalizeErpBaseUrl('http://192.0.2.10:4100')).toBe('http://192.0.2.10:4100');
+    expect(normalizeErpBaseUrl('http://192.0.2.10:4100/')).toBe('http://192.0.2.10:4100');
     expect(normalizeErpBaseUrl('https://erp.example.com')).toBe('https://erp.example.com');
     expect(normalizeErpBaseUrl('https://erp-mock.example.com:8443/')).toBe('https://erp-mock.example.com:8443');
     expect(normalizeErpBaseUrl('https://erp.example.com/gateway/')).toBe('https://erp.example.com/gateway');
@@ -171,14 +171,14 @@ describe('AC-SUP-04.24: cấu hình nguồn chấp nhận IP nội bộ và http
       ERP_SOURCES: 'erp-mock,erp-lan,erp-tunnel',
       ERP_SOURCE_ERP_MOCK_URL: 'http://erp-mock:4100',
       ERP_SOURCE_ERP_MOCK_KEY: 'k1',
-      ERP_SOURCE_ERP_LAN_URL: 'http://192.168.1.201:4100',
+      ERP_SOURCE_ERP_LAN_URL: 'http://192.0.2.10:4100',
       ERP_SOURCE_ERP_LAN_KEY: 'k2',
       ERP_SOURCE_ERP_TUNNEL_URL: 'https://erp.example.com',
       ERP_SOURCE_ERP_TUNNEL_KEY: 'k3',
     };
     expect(parseErpSources(env).map((s) => [s.id, s.baseUrl, s.apiKey])).toEqual([
       ['erp-mock', 'http://erp-mock:4100', 'k1'],
-      ['erp-lan', 'http://192.168.1.201:4100', 'k2'],
+      ['erp-lan', 'http://192.0.2.10:4100', 'k2'],
       ['erp-tunnel', 'https://erp.example.com', 'k3'],
     ]);
   });

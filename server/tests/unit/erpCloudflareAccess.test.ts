@@ -119,7 +119,7 @@ describe('AC-SUP-04.32: cấu hình token Cloudflare Access', () => {
   });
 
   it('AC-SUP-04.32: có hai biến mà URL là http:// → BỎ nguồn, lý do "chỉ gửi qua https", không giá trị', () => {
-    const r = parseErpSourcesDetailed({ ...base, ERP_SOURCE_CF_URL: 'http://192.168.1.201:4100', ERP_SOURCE_CF_CF_ACCESS_ID: CF_ID, ERP_SOURCE_CF_CF_ACCESS_SECRET: CF_SECRET });
+    const r = parseErpSourcesDetailed({ ...base, ERP_SOURCE_CF_URL: 'http://192.0.2.10:4100', ERP_SOURCE_CF_CF_ACCESS_ID: CF_ID, ERP_SOURCE_CF_CF_ACCESS_SECRET: CF_SECRET });
     expect(r.sources).toEqual([]);
     expect(r.issues).toEqual([{ id: 'cf', reason: 'token Cloudflare Access chỉ gửi qua https' }]);
     expect(JSON.stringify(r)).not.toMatch(/192\.168|CF-ID|CF-SECRET/); // cả URL lẫn token không vào lý do

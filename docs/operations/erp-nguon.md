@@ -41,7 +41,7 @@ Sau khi xem trước hoặc ghi từ ERP, tài khoản có `system-config.edit` 
 
 ## 6. Nguồn qua IP LAN hoặc Cloudflare Tunnel
 ```env
-ERP_SOURCE_ERP_LAN_URL=http://192.168.1.201:4100
+ERP_SOURCE_ERP_LAN_URL=http://192.0.2.10:4100
 ERP_SOURCE_ERP_TUNNEL_URL=https://<host-cua-tunnel>
 ```
 - IP nội bộ và `https://` có host thường đều qua kiểm cấu hình; mỗi nguồn khóa `X-API-Key` riêng.
@@ -49,7 +49,7 @@ ERP_SOURCE_ERP_TUNNEL_URL=https://<host-cua-tunnel>
 - Lỗi của nguồn là **424** (`ERP_UNREACHABLE`, `ERP_TIMEOUT`, `ERP_BAD_RESPONSE`, `ERP_AUTH_REJECTED`), không 502/504, để Cloudflare không thay bằng trang HTML.
 
 ## 7. Nguồn sau Cloudflare Access bằng Service Token (B3c)
-Dùng khi MOCK_SV được công bố qua Cloudflare Tunnel (ví dụ `https://erp.example.com` → tunnel → `http://192.168.1.201:4100`) và tên miền nằm sau Cloudflare Access (chính sách người dùng như `Only_Me`). Máy chủ V3 không đăng nhập được bằng trình duyệt, nên dùng **Service Token**.
+Dùng khi MOCK_SV được công bố qua Cloudflare Tunnel (ví dụ `https://erp.example.com` → tunnel → `http://192.0.2.10:4100`) và tên miền nằm sau Cloudflare Access (chính sách người dùng như `Only_Me`). Máy chủ V3 không đăng nhập được bằng trình duyệt, nên dùng **Service Token**.
 
 **Tạo Service Token và chính sách trên Cloudflare Zero Trust**
 1. Zero Trust → Access → Service Auth (hoặc Access → Service credentials) → **Create Service Token**; đặt tên (ví dụ `premixtrack-v3`), chọn thời hạn. **Sao chép ngay Client ID và Client Secret** (Client Secret chỉ hiện một lần).

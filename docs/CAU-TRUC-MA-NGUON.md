@@ -377,7 +377,7 @@ Quy ước trong mỗi thư mục màn hình: `XxxPage.tsx` là trang; `XxxDialo
 | `docs/features/` | Đặc tả chức năng F01 → F08 (viết từ bản FE) |
 | `docs/operations/` | Chạy máy dev, triển khai, nhật ký triển khai, ERP giả lập |
 | `docs/tien-do.md`, `docs/lich-su/`, `docs/open-questions.md`, `docs/plans/` | Tiến độ, lịch sử, câu hỏi chưa chốt, kế hoạch từng task |
-| `docs/references/` | Tài liệu gốc của giảng viên (PDF quy trình 6 bước, hướng dẫn dự án) |
+| `docs/references/` | Tài liệu gốc của giảng viên (hướng dẫn dự án). PDF quy trình 6 bước không đưa lên repo; xin bản gốc từ giảng viên |
 
 Các file `AGENTS.md`, `CLAUDE.md`, `.agent/`, `.skill/`, `.claude/` là quy trình làm việc với trợ lý lập trình AI và khung bắt buộc của giảng viên (`.skill/skill.md`, `.skill/Architechture.md`); người chỉ build và đọc mã không cần mở.
 

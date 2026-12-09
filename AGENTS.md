@@ -15,7 +15,7 @@ Bạn là Full-stack Senior Software Architect và Developer (NestJS, SQL Server
 
 ## Bản đồ
 - Đặc tả nghiệp vụ (bản 1.3, nguồn chính): `docs/chuyen-giao/DAC-TA-NGHIEP-VU-PREMIXTRACK.md` — Phụ lục A (CSDL), B (bẫy kỹ thuật), E (khung giảng viên, kiến trúc 3 lớp, thứ tự làm). User Story và AC (bước 3): `docs/chuyen-giao/USER-STORIES.md` (mã AC `AC-<US>-<n>`); truy vết AC → BR → test: `docs/chuyen-giao/TRUY-VET-AC.md`. User Flow (bước 4): `docs/flows/USER-FLOWS.md`. Gói module và I-P-O (bước 5): `docs/modules/` (`README.md` là danh mục và bảng phụ thuộc). Chỉ mục SRS: `docs/SRS.md`.
-- Khung giảng viên: `.skill/skill.md`, `.skill/Architechture.md`; các tài liệu gốc khác (PDF 6 bước, Hướng dẫn Dự Án Web-APP) trong `docs/references/`; bản gốc của hai file khung ở lịch sử git (`git show 6efc713:docs/references/skill.md`).
+- Khung giảng viên: `.skill/skill.md`, `.skill/Architechture.md`; các tài liệu gốc khác trong `docs/references/` (Hướng dẫn Dự Án Web-APP; PDF 6 bước chỉ có ở máy chủ dự án, không đưa lên repo); bản gốc của hai file khung ở lịch sử git (`git show 6efc713:docs/references/skill.md`).
 - Công nghệ được phép: `docs/chuyen-giao/DANH-SACH-CONG-NGHE-XIN-DUYET.md`.
 - Nghiệp vụ và quyền: `docs/domain/` (`business-rules.md` là nơi duy nhất ghi quy tắc `BR-xx`; BR-49 → BR-51, BR-48 ở mục 7.2b của đặc tả).
 - Đặc tả chức năng: `docs/features/FEATURE-0x-*.md` (viết cho bản FE: phần "tầng", "middleware Express" đọc theo E.0).
