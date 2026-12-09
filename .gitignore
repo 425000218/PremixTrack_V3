@@ -38,6 +38,8 @@ Thumbs.db
 
 # Tài liệu tham khảo của dự án khác: đã bỏ khỏi repo (17/10/2026), không commit lại
 docs/references/Swagger_OpenAPI_json.md
+# Tài liệu PDF của giảng viên: chỉ giữ ở máy, không đưa lên repo (bỏ khỏi repo 09/12/2026 trước khi public)
+docs/references/*.pdf
 
 # data mẫu, dữ liệu giả, dữ liệu thử nghiệm, dữ liệu mô phỏng
 docs/MOCK_DT/

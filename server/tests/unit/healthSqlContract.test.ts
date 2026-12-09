@@ -69,12 +69,12 @@ describe('SqlHealthRepository.checkDatabase', () => {
 
   it('DOWN khi chưa tạo SP (lỗi 2812): lý do chung, không lộ SQL, host, chuỗi kết nối', async () => {
     const { repo } = repoWith(async () => {
-      throw Object.assign(new Error("Could not find stored procedure 'dbo.usp_System_Health'. (192.168.1.5)"), { code: 'EREQUEST', number: 2812 });
+      throw Object.assign(new Error("Could not find stored procedure 'dbo.usp_System_Health'. (192.0.2.5)"), { code: 'EREQUEST', number: 2812 });
     });
     const r = await repo.checkDatabase();
     expect(r.status).toBe('DOWN');
     expect(r.reason).toContain('stored procedure');
-    expect(JSON.stringify(r)).not.toMatch(/192\.168|Could not find|dbo\./);
+    expect(JSON.stringify(r)).not.toMatch(/192\.0\.2|Could not find|dbo\./);
   });
 
   it('DOWN khi lỗi khác: chỉ kèm mã lỗi, không lộ thông điệp gốc', async () => {
