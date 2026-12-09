@@ -8,7 +8,7 @@ Trạng thái chung: các mục ghi `CONFIRMED` đã được chủ dự án ch�
 
 ## 0. Cách dùng file này
 
-- File này đóng vai **"file đặc tả đầu vào"** (thay file Word) theo *Hướng dẫn Dự Án Web-APP* mục 3–4: 16 mục đúng khung mẫu. Dự án mới cho agent đọc file này cùng 7 tài liệu của giảng viên (`docs/references/`) rồi tạo `docs/`, `AGENTS.md`, rules, skills, task theo *6 bước triển khai*.
+- File này đóng vai **"file đặc tả đầu vào"** (thay file Word) theo *Hướng dẫn Dự Án Web-APP* mục 3–4: 16 mục đúng khung mẫu. Dự án mới cho agent đọc file này cùng 7 tài liệu của giảng viên (hai file khung ở `.skill/`, các file còn lại không đưa lên repo) rồi tạo `docs/`, `AGENTS.md`, rules, skills, task theo *6 bước triển khai*.
 - Chỉ ghi **nghiệp vụ, dữ liệu, quyền, quyết định**. Không ghi cách cài đặt của stack cũ (Express, driver `mssql`). Phần kỹ thuật bắt buộc lấy từ `Architechture.md` và `skill.md` (mục 12).
 - Giữ nguyên mã `BR-xx`, `Q-xxx`, `DEC-xx`, `AC-xx` để truy vết về dự án cũ. Từ bản 1.3, User Story và AC của V3 nằm ở `USER-STORIES.md` (mã AC dạng `AC-<US>-<n>`, ví dụ `AC-LOC-01.3`); mã AC cũ trong file này giữ nguyên. Dự án mới đánh số lại thì ghi bảng ánh xạ.
 - Ký hiệu hay gặp: **C** = ngày chốt; **M** = tháng của C; **NM** = nhà máy; **NL** = nguyên liệu; **NCC** = nhà cung cấp; **cặp** = (NM, NL). Hằng số (28, 7, 15, 75, 90, 1.000, 3…) là **giá trị mặc định trong cấu hình**, không viết cứng.
@@ -969,7 +969,7 @@ Quyền `report.view` (ADMIN, PLANNER, FACTORY, VIEWER), phạm vi `ASSIGNED` á
 |---|---|---|
 | Thuyết minh M03 | 05/10/2026 | Mục tiêu, kết quả mong đợi `CONFIRMED` |
 | Dự án cũ `PremixTrack-FE` (`docs/`, `database/lean/`) | commit `f23a8ad`, 13/10/2026 (bản cuối, đã deploy) | Nghiệp vụ, quyết định trong file này |
-| 7 tài liệu của giảng viên | `docs/references/` | Quy trình, ràng buộc kỹ thuật |
+| 7 tài liệu của giảng viên | `.skill/` (hai file khung); các file khác chỉ có ở máy chủ dự án | Quy trình, ràng buộc kỹ thuật |
 
 ---
 

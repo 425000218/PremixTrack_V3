@@ -1,6 +1,6 @@
 # Nghiệm thu quy trình 6 bước — PremixTrack V3
 
-Phiên bản: 1.0 · Ngày: 26/10/2026 (WP8). **Đã duyệt ngày 26/10/2026 (chủ dự án).** · Chỉ tài liệu. Nguồn tiêu chí: PDF `docs/references/6 bước triển khai dự án phần mềm.pdf` (trang Nghiệm thu) (tài liệu giảng viên, chỉ có ở máy chủ dự án, không có trong repo), đặc tả Phụ lục E.4, `docs/references/Hướng dẫn Dự Án Web-APP.md` mục 5.4. Kết quả: PASS, FAIL, `NOT_RUN` (kèm lý do). Chủ dự án duyệt ở mục 5.
+Phiên bản: 1.0 · Ngày: 26/10/2026 (WP8). **Đã duyệt ngày 26/10/2026 (chủ dự án).** · Chỉ tài liệu. Nguồn tiêu chí: PDF `docs/references/6 bước triển khai dự án phần mềm.pdf` (trang Nghiệm thu) (tài liệu giảng viên, chỉ có ở máy chủ dự án, không có trong repo), đặc tả Phụ lục E.4, `Hướng dẫn Dự Án Web-APP.md` mục 5.4 (tài liệu giảng viên, không có trong repo). Kết quả: PASS, FAIL, `NOT_RUN` (kèm lý do). Chủ dự án duyệt ở mục 5.
 
 ## 1. Checklist 5 mục của PDF
 
