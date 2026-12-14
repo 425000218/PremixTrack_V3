@@ -1356,3 +1356,16 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (04/12/2026, giữ nguyên 
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (09/12/2026, giữ nguyên văn):
 
 | UI31 | 02–04/12/2026, chủ dự án yêu cầu từng việc, mỗi PR một phiên con, đều deploy: #297 màu mức tối đa 3 màu (1A) + Bảng điều khiển về bố cục trước UI-2 (2A); #298 bỏ khoảng trống thừa Bảng điều khiển (`sr-only` trong khung cuộn); #299 thẻ mức Dashboard dùng chung `LevelStrip`, bỏ icon mức, hover vòng cơ cấu; #300 ô ngày dd/mm/yyyy, nút Xuất ảnh, chân thanh bên; #301, #303 thẻ chuyến thụt 6 px, bỏ vạch dọc (tab Tuần và ảnh Chụp lịch, AC-DEL-03.30, AC-DEL-02.14); #302 dấu ✓ NCC đã gửi, hộp Chụp lịch hai cột (AC-DEL-02.15 → .20); #304 thanh Kế hoạch giao một hàng, thu gọn theo bậc đo bằng ResizeObserver (AC-DEL-03.19, .31 → .34); #305 ảnh Chụp lịch hiện dưới CSP (data URL thay `blob:`), lịch sử gửi thu gọn sẵn; #306 Tồn bị khóa mặc định Đang khóa (AC-LOC-02.13); #307 thanh bên mẫu B (⇕ thu gọn/mở tất cả nhóm, chân hai công tắc, rộng cố định 256/80/288 px, AC-ALL-07.25 → .28); #308 bỏ dòng MENU, ⇕ xuống chân thanh, hàng đổi ngày Lịch NCC giao không tràn (AC-VIE-01.19) | `DONE` (CI xanh từng PR; production `083b955` 04/12 run 47260289907, kiểm chỉ đọc ở 1707 px; `NOT_RUN`: tối/EN của thanh Kế hoạch giao và thanh bên trên production, cuộn ngang bậc 3 ở 1024 px trên dữ liệu thật) | #297 → #308 | L41 |
+
+## L43. 14/12/2026: PR #316 → #319, public repo, TO chờ xuất, xem trước khi chuyển hàng
+
+- Repo đã public, đã bật duyệt workflow cho PR từ fork. Còn chờ chủ dự án: quyền dùng logo LHU.
+- Câu hỏi gốc của chủ dự án: TO mới tạo hiện ở đâu để giải trình. Không trừ vào SOH hay DOI (tồn chỉ lấy từ file ERP), không cộng vào Đi đường của kho nhận khi chưa xuất; chỉ thêm thông tin tham khảo. Duyệt 14/12: Đ1 → Đ5 theo đề xuất (kế hoạch mục quyết định).
+- #317 tài liệu BR-81 → BR-83, 21 AC. #318 phần A: dòng phụ `−chờ xuất · +chờ về` ở ô Đi đường, "sau xuất" cạnh DOI, mục TO chờ ở chi tiết cặp, nhãn ngày TO ở dự phóng; tách hàm `stockDays` khỏi `calculatePosition` (G3). #319 phần B: `GET /transfer-requests/manual-preview` (chỉ đọc), khối so sánh hai kho ở bước xem lại.
+- Kiểm: 5501 ca (#318), 5525 ca (#319) PASS; chiều cao dòng Vị thế chênh 0 px ở 375 → 1536 px. Cột Đi đường 91 → 120 px với số mẫu lớn; DOI từ 1.000 ngày mà có chờ xuất thì cột rộng thêm khoảng 20 px (ước tính).
+- `NOT_RUN`: `test:db` (không đổi SP); chưa xem trên dữ liệu thật. Sau deploy kiểm: mã nhà máy bên kia ở chi tiết cặp (lấy qua `usp_Factory_List`), số "Hiện tại" của xem trước khớp bảng Vị thế.
+- Giới hạn đã biết, cố ý không đổi: gợi ý mua của kho cho chưa tính phần chờ xuất cho tới khi TO xuất.
+
+Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (14/12/2026, giữ nguyên văn):
+
+| D32 | 04–09/12/2026: #310 BR-09a mức cảnh báo so trên DOI gom 12 chữ số có nghĩa (Q-135 `RESOLVED`, AC-POS-01.93, AC-SUP-07.39; deploy 04/12 run 47362342370, production `98bcec0`); #311 bộ tài liệu bàn giao (README dựng 7 bước, `TONG-QUAN`, `CAU-TRUC-MA-NGUON`, `THIET-KE-CSDL`, `gen-data-dictionary --check`); #312 dữ liệu mẫu tự tạo `database/sample/`; #313 → #315 dọn trước khi public repo (IP LAN → `192.0.2.x`, bỏ 2 tài liệu giảng viên khỏi repo + `.gitignore`, bỏ đường dẫn thư mục cá nhân). #311 → #315 chỉ tài liệu, không cần deploy | `DONE` (CI xanh; quét lịch sử 896 commit + 312 nhánh PR: không có bí mật) | #310 → #315 | L42 |
