@@ -115,7 +115,7 @@ export class LoadPositionRowsService {
 
     const domainStarted = performance.now();
     const visible = snapshot.pairs.filter((p) => canAccessFactory(user, p.factoryId));
-    const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p).row);
+    const rows = visible.map((p) => buildPosition(snapshotDate, today, snapshot, p, snapshotDate === dates[0]).row);
     const lastSuppliers = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.lastSupplier] as const));
     const transferInbound = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), p.transferInboundKg] as const));
     const plannedTransferIn = new Map(visible.map((p) => [pairKey(p.factoryId, p.materialId), plannedTransferTotalKg(p.plannedTransfers, 'IN')] as const));

@@ -872,3 +872,21 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | DEL-03.31, .32 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts`; đo trên trình duyệt (bậc, bề rộng ô tìm, `scrollWidth`/`clientWidth`) ở mô tả PR | PASS (API giả; chưa xem trên dữ liệu thật) |
 | DEL-03.33 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts` AC-DEL-03.33; trình duyệt gõ "muoi" | PASS (API giả) |
 | DEL-03.34 | Chủ dự án duyệt 03/12/2026 | `unit/deliveryPlanToolbar.test.ts` AC-DEL-03.34; trình duyệt rê chuột | PASS (API giả) |
+
+## 14/12/2026: TO chờ xuất, chờ về ở Vị thế (phần A, BR-81, BR-82)
+
+| AC | Nguồn | Kiểm chứng | Trạng thái |
+|---|---|---|---|
+| POS-01.94 | BR-81 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts`, `e2e/position.e2e.test.ts` AC-POS-01.94 | PASS |
+| POS-01.95 | BR-81 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts` AC-POS-01.95 | PASS |
+| POS-01.96 | BR-82, G4 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts`, `e2e/position.e2e.test.ts` AC-POS-01.96; `unit/transferToDomain.test.ts` (số cũ không đổi) | PASS |
+| POS-01.97 | BR-82, BR-09a | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts` AC-POS-01.97 | PASS |
+| POS-01.98 | BR-20, BR-70, BR-81 | `unit/pendingTransfer.test.ts` AC-POS-01.98 | PASS (repository giả; chưa chạy trên DB) |
+| POS-01.99 | BR-81 | `e2e/position.e2e.test.ts` AC-POS-01.99 | PASS |
+| POS-01.100 | BR-81 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts`, `e2e/position.e2e.test.ts` AC-POS-01.100 | PASS |
+| POS-01.101 | BR-81 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts`, `e2e/position.e2e.test.ts` AC-POS-01.101 | PASS |
+| POS-01.102 | BR-11, BR-82 | `unit/pendingTransfer.test.ts` AC-POS-01.102 | PASS |
+| POS-01.103 | G5 | `e2e/position.e2e.test.ts` AC-POS-01.103 | PASS (repository giả) |
+| POS-01.104 | Bố cục | Đo trên trình duyệt với API giả, so bản `dev`: 375/768/1280/1536, VI/EN, sáng/tối; số đo ở mô tả PR | PASS (API giả; DOI từ 1.000 ngày trở lên thì cột DOI rộng thêm) |
+| POS-01.105 | G3, G2 | `unit/pendingTransferUi.test.ts` AC-POS-01.105; diff không có SQL, migration; `unit/architecture.test.ts` | PASS |
+| POS-01.106 | BR-69, G3, G4 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts` AC-POS-01.106 | PASS |

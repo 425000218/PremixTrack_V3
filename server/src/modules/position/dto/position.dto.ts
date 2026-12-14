@@ -120,6 +120,29 @@ export class UsageDeviationView {
   @ApiProperty({ description: 'Độ lệch tuyệt đối, %, làm tròn 1 chữ số (BR-51)' }) percent: number;
 }
 
+export class AfterShipView {
+  @ApiProperty({ description: 'max(0, tồn khả dụng − chờ xuất)' }) remainingKg: number;
+  @ApiProperty({ description: 'Số ngày sau xuất, 1 số lẻ (BR-82)' }) doi: number;
+  @ApiProperty({ enum: ALERT_LEVELS }) level: string;
+}
+
+export class PendingTransferView {
+  @ApiProperty({ description: 'Tổng kg TO Created đi từ cặp' }) outKg: number;
+  @ApiProperty() outCount: number;
+  @ApiProperty({ description: 'Tổng kg TO Created đến cặp' }) inKg: number;
+  @ApiProperty() inCount: number;
+  @ApiProperty({ type: AfterShipView, nullable: true, description: 'null khi không có chờ xuất, NO_DEMAND hoặc không có số tồn' }) afterShip: AfterShipView | null;
+}
+
+export class PendingTransferItemView {
+  @ApiProperty() transferNumber: string;
+  @ApiProperty({ enum: ['OUT', 'IN'] }) direction: string;
+  @ApiProperty({ description: 'Mã nhà máy bên kia' }) otherFactoryCode: string;
+  @ApiProperty() qtyKg: number;
+  @ApiProperty({ type: String, format: 'date', description: 'OUT: ngày xuất dự kiến; IN: ngày về dự kiến (ngày xuất + TransferLeadDays)' }) date: string;
+  @ApiProperty({ description: 'Ngày xuất dự kiến trước hôm nay' }) overdue: boolean;
+}
+
 /** Một dòng bảng vị thế: mọi đại lượng của đặc tả 5.4 (trừ dự phóng 28 ngày: bước 13). */
 export class PositionRowView {
   @ApiProperty() factoryId: number;
@@ -159,6 +182,7 @@ export class PositionRowView {
   @ApiProperty({ enum: POSITION_FLAGS, isArray: true }) dataWarnings: string[];
   @ApiProperty({ type: UsageDeviationView, nullable: true, description: 'BR-51: có khi cặp mang cờ USAGE_DEVIATION' }) usageDeviation: UsageDeviationView | null;
   @ApiProperty({ enum: ['ABOVE', 'ON_PACE', 'BELOW'], nullable: true, description: 'BR-37: Ngưỡng % so với nhịp ngày lịch của ngày chốt; ABOVE = cao hơn nhịp quá 10 điểm (giao diện tô đỏ); null khi không có Ngưỡng %' }) usagePaceStatus: 'ABOVE' | 'ON_PACE' | 'BELOW' | null;
+  @ApiProperty({ type: PendingTransferView, nullable: true, description: 'BR-81, BR-82: TO chờ xuất, chờ về; null khi không có hoặc ngày chốt không phải mới nhất' }) pendingTransfer: PendingTransferView | null;
 }
 
 /** Dòng của GET /position: thêm hai mốc dự phóng (BR-34a) để bảng hiện mà không gọi chi tiết từng cặp. */
@@ -227,6 +251,7 @@ export class PositionLinesView {
   @ApiProperty({ type: [TransitLineView] }) inTransit: TransitLineView[];
   @ApiProperty({ type: [BlockLineView] }) blocks: BlockLineView[];
   @ApiProperty({ type: [ReceiptAfterLineView] }) receiptsAfter: ReceiptAfterLineView[];
+  @ApiProperty({ type: [PendingTransferItemView], description: 'BR-81: TO chờ xuất, chờ về theo ngày xuất dự kiến; rỗng ở ngày chốt cũ' }) pendingTransfers: PendingTransferItemView[];
 }
 
 export class DefaultSupplierView {

@@ -6,6 +6,7 @@ import { ForbiddenError, NotFoundError } from '../../../common/errors.js';
 import { AppClock } from '../../../common/time/app-clock.js';
 import { canAccessFactory, factoryScope, type AuthUser } from '../../auth/domain/AuthUser.js';
 import type { PoAgeReference } from '../../master-data/domain/thresholds.js';
+import { pendingTransferItems, type PendingTransferItem } from '../domain/pendingTransfer.js';
 import { isPoLateReceipt, lineAge, poAgeRefDate, type PoAge } from '../domain/poAge.js';
 import { projectStock, type ProjectionResult } from '../domain/projectStock.js';
 import { POSITION_REPOSITORY, type BlockLine, type PoLine, type PositionRepository, type ReceiptAfterLine, type TransitLine } from '../ports.js';
@@ -54,6 +55,8 @@ export interface PositionDetail {
     inTransit: TransitLine[];
     blocks: BlockLine[];
     receiptsAfter: ReceiptAfterLine[];
+    /** BR-81: TO chờ xuất, chờ về của cặp; rỗng ở ngày chốt không phải mới nhất. */
+    pendingTransfers: PendingTransferItem[];
   };
   /**
    * NCC mặc định của cặp (BR-27d) cho hộp "Thêm lịch giao" và "Tạo đề nghị mua" ở chi tiết cặp (chủ dự án duyệt 02/12/2026): hiện là MỨC ĐẦU
@@ -81,7 +84,9 @@ export class GetPositionDetailService {
     const { user } = input;
     if (!canAccessFactory(user, input.factoryId)) throw new ForbiddenError(FACTORY_OUT_OF_SCOPE);
 
-    const snapshotDate = resolveSnapshotDate(await this.positions.listSnapshotDates(), input.snapshotDate);
+    const dates = await this.positions.listSnapshotDates();
+    const snapshotDate = resolveSnapshotDate(dates, input.snapshotDate);
+    const isLatest = snapshotDate === dates[0];
     const scope = factoryScope(user);
     const snapshot = await this.positions.loadSnapshot(snapshotDate, {
       factoryId: input.factoryId,
@@ -92,7 +97,7 @@ export class GetPositionDetailService {
     if (!pair) throw new NotFoundError(PAIR_NOT_FOUND);
 
     const today = this.clock.today();
-    const { row, demandOverride } = buildPosition(snapshotDate, today, snapshot, pair);
+    const { row, demandOverride } = buildPosition(snapshotDate, today, snapshot, pair, isLatest);
     const { config } = snapshot;
     const refDate = poAgeRefDate(config, snapshotDate, today);
     return {
@@ -116,6 +121,7 @@ export class GetPositionDetailService {
         inTransit: pair.transit,
         blocks: pair.blocks,
         receiptsAfter: pair.receiptsAfter,
+        pendingTransfers: isLatest ? pendingTransferItems(today, pair.plannedTransfers) : [],
       },
       defaultSupplier: pair.lastSupplier && {
         supplierId: pair.lastSupplier.supplierId,

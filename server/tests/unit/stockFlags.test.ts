@@ -113,7 +113,7 @@ describe('AC-POS-02.4: ba cờ gắn vào bảng vị thế (buildPosition), kh�
   const pairs = fixturePairs();
   const pairOf = (factory: string, material: string) => pairs.find((p) => p.factoryCode === factory && p.materialCode === material)!;
   const ctx = (flags = FAKE_STOCK_FLAGS) => ({ config: FAKE_CONFIG, poPendingLoaded: true, stockFlags: flags });
-  const build = (factory: string, material: string, flags = FAKE_STOCK_FLAGS) => buildPosition(FAKE_C, FAKE_C, ctx(flags), pairOf(factory, material)).row;
+  const build = (factory: string, material: string, flags = FAKE_STOCK_FLAGS) => buildPosition(FAKE_C, FAKE_C, ctx(flags), pairOf(factory, material), true).row;
 
   it('HG/3400225: thực tế 123,2 so với chuẩn 83,71 kg/ngày → tăng 47,2 %; bảo vệ 28,4 ngày ≥ 20 → không cần đặt hàng', () => {
     const r = build('HG', '3400225');
@@ -151,8 +151,8 @@ describe('AC-POS-02.4: ba cờ gắn vào bảng vị thế (buildPosition), kh�
     const nothing = { config: { unusedStockDays: 30, reorderCoverDays: 0.1, usageDeviationPct: 9999.9 }, movementFirstDate: null };
     let flagged = 0;
     for (const p of pairs) {
-      const withFlags = buildPosition(FAKE_C, FAKE_C, ctx(everything), p).row;
-      const without = buildPosition(FAKE_C, FAKE_C, ctx(nothing), p).row;
+      const withFlags = buildPosition(FAKE_C, FAKE_C, ctx(everything), p, true).row;
+      const without = buildPosition(FAKE_C, FAKE_C, ctx(nothing), p, true).row;
       flagged += withFlags.dataWarnings.length - without.dataWarnings.length;
       expect({ level: withFlags.level, doi: withFlags.doi, availableKg: withFlags.availableKg, dailyKg: withFlags.dailyKg }).toEqual({
         level: without.level,

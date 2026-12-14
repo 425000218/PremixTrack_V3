@@ -202,6 +202,32 @@ export function daysToDate(snapshotDate: string, days: number | null): string | 
   return days === null || days > MAX_STOCKOUT_DAYS ? null : addDays(snapshotDate, wholeDays(days));
 }
 
+export interface StockDays {
+  /** Số ngày chưa làm tròn; null khi NO_DEMAND. */
+  doiExact: number | null;
+  /** Làm tròn 1 chữ số (chỉ để hiển thị); null khi NO_DEMAND. */
+  doi: number | null;
+  stockoutDate: string | null;
+  level: AlertLevel;
+}
+
+/**
+ * Từ một lượng kg: số ngày (BR-09), ngày hết hàng và mức (BR-10, BR-09a, BR-11) theo tiêu hao/ngày chưa làm tròn và ngưỡng hiệu lực của cặp.
+ * Một quy tắc cho tồn khả dụng ở bảng vị thế và cho "sau xuất" (BR-82), xem trước khi chuyển (BR-83).
+ */
+export function stockDays(snapshotDate: string, kg: number, dailyKg: number, thresholds: Thresholds): StockDays {
+  if (dailyKg === 0) return { doiExact: null, doi: null, stockoutDate: null, level: 'NO_DEMAND' }; // BR-11
+  const doi = kg / dailyKg; // BR-09
+  const levelDoi = cleanDoi(doi); // BR-09a
+  let level: AlertLevel;
+  if (kg === 0 || levelDoi < thresholds.criticalDays) level = 'CRITICAL';
+  else if (levelDoi < thresholds.warningDays) level = 'WARNING';
+  else if (levelDoi > thresholds.overstockDays) level = 'OVERSTOCK';
+  else level = 'BALANCED';
+  // Ngày hết hàng = C + phần nguyên của DOI (tạm); DOI quá 100 năm thì không ghi ngày.
+  return { doiExact: doi, doi: round(doi, 1), stockoutDate: daysToDate(snapshotDate, doi), level };
+}
+
 export function calculatePosition(input: PositionInput): PositionResult {
   const { config, usage, supply } = input;
   const warnings: DataWarning[] = [];
@@ -250,20 +276,8 @@ export function calculatePosition(input: PositionInput): PositionResult {
   const monthlyUsageKg = demandMonthKg ?? actualDailyKg * config.standardMonthDays;
   const thresholds = resolveThresholds(config, input.override, monthlyUsageKg);
 
-  let level: AlertLevel;
-  let doi: number | null = null;
-  let coverDoi: number | null = null;
-  if (dailyKg === 0) {
-    level = 'NO_DEMAND'; // BR-11
-  } else {
-    doi = availableKg / dailyKg; // BR-09
-    coverDoi = (availableKg + supply.inTransitKg + poPendingKg) / dailyKg; // BR-16a
-    const levelDoi = cleanDoi(doi); // BR-09a
-    if (availableKg === 0 || levelDoi < thresholds.criticalDays) level = 'CRITICAL';
-    else if (levelDoi < thresholds.warningDays) level = 'WARNING';
-    else if (levelDoi > thresholds.overstockDays) level = 'OVERSTOCK';
-    else level = 'BALANCED';
-  }
+  const stock = stockDays(input.snapshotDate, availableKg, dailyKg, thresholds);
+  const coverDoi = dailyKg === 0 ? null : (availableKg + supply.inTransitKg + poPendingKg) / dailyKg; // BR-16a
 
   return {
     sohKg,
@@ -283,11 +297,10 @@ export function calculatePosition(input: PositionInput): PositionResult {
     actualDailyKg: round(actualDailyKg, 2),
     dailyKg: round(dailyKg, 2),
     dailyKgExact: dailyKg,
-    doi: doi === null ? null : round(doi, 1),
-    doiExact: doi,
-    // Ngày hết hàng = C + phần nguyên của DOI (tạm); DOI quá 100 năm thì không ghi ngày.
-    stockoutDate: daysToDate(input.snapshotDate, doi),
-    level,
+    doi: stock.doi,
+    doiExact: stock.doiExact,
+    stockoutDate: stock.stockoutDate,
+    level: stock.level,
     thresholds,
     inTransitKg: supply.inTransitKg,
     poPendingKg,

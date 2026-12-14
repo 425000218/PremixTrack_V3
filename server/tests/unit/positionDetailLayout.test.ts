@@ -13,7 +13,7 @@ const read = (file: string) => readFileSync(path.join(client, file), 'utf8').rep
 const q = (query: string) => new URLSearchParams(query);
 
 const OK = 'OK';
-const day = (over: Partial<ProjectionDayLike> = {}): ProjectionDayLike => ({ plannedKg: 0, inTransitKg: 0, suggestedKg: 0, state1: OK, state2: OK, ...over });
+const day = (over: Partial<ProjectionDayLike> = {}): ProjectionDayLike => ({ plannedKg: 0, inTransitKg: 0, plannedOutKg: 0, plannedInKg: 0, suggestedKg: 0, state1: OK, state2: OK, ...over });
 
 describe('AC-POS-01.25: chọn ngày có sự kiện của bảng dự phóng (đáp án tính tay)', () => {
   it('ngày đầu, ngày cuối, ngày có kế hoạch giao, ngày đổi trạng thái tồn; ngày yên lặng bị ẩn', () => {

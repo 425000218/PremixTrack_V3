@@ -55,6 +55,11 @@ export interface LastSupplier {
   leadTimeDays: number | null;
 }
 
+/** Dòng TO chờ kèm mã nhà máy bên kia cho danh sách ở chi tiết cặp (BR-81); nhà máy đó có thể ngoài phạm vi người xem, chỉ lộ mã. */
+export interface PlannedTransferRecord extends PlannedTransferLine {
+  otherFactoryCode: string;
+}
+
 /** Một cặp (nhà máy, NL) đang theo dõi kèm mọi dữ liệu thô của cặp tại ngày chốt C. */
 export interface PositionPairData {
   factoryId: number;
@@ -89,7 +94,7 @@ export interface PositionPairData {
   /** Tổng đề nghị điều chuyển đang SENT đến cặp (BR-62, tập 16 của usp_Position_LoadSnapshot); 0 khi không có. */
   transferInboundKg: number;
   /** TO Created có ngày xuất dự kiến của cặp, cả chiều đi và chiều đến (BR-69, tập 17 của usp_Position_LoadSnapshot). */
-  plannedTransfers: PlannedTransferLine[];
+  plannedTransfers: PlannedTransferRecord[];
 }
 
 /** Dữ liệu thô cho ba cờ BR-49 → BR-51 (domain/stockFlags.ts tính). */

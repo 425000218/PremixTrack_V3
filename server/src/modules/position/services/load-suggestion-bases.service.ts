@@ -54,7 +54,8 @@ export class LoadSuggestionBasesService {
     const pairs = snapshot.pairs
       .filter((p) => canAccessFactory(user, p.factoryId))
       .map((p): PairSuggestionBase => {
-        const { row } = buildPosition(snapshotDate, today, snapshot, p);
+        // snapshotDate = dates[0]: luôn là ngày chốt mới nhất.
+        const { row } = buildPosition(snapshotDate, today, snapshot, p, true);
         return {
           factoryId: p.factoryId,
           factoryCode: p.factoryCode,

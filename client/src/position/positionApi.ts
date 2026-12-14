@@ -40,6 +40,25 @@ export interface UsageDeviation {
   percent: number;
 }
 
+/** BR-81, BR-82: TO chờ xuất, chờ về của cặp và "sau xuất". Server tính; chỉ ở ngày chốt mới nhất. */
+export interface PendingTransfer {
+  outKg: number;
+  outCount: number;
+  inKg: number;
+  inCount: number;
+  afterShip: { remainingKg: number; doi: number; level: AlertLevel } | null;
+}
+
+/** Một TO chờ ở chi tiết cặp; `date` = ngày xuất dự kiến (OUT) hoặc ngày về dự kiến (IN). */
+export interface PendingTransferItem {
+  transferNumber: string;
+  direction: 'OUT' | 'IN';
+  otherFactoryCode: string;
+  qtyKg: number;
+  date: string;
+  overdue: boolean;
+}
+
 /** Một dòng bảng vị thế (đặc tả 5.4; dự phóng 28 ngày thêm ở bước 13). */
 export interface PositionRow {
   factoryId: number;
@@ -85,6 +104,8 @@ export interface PositionRow {
   usageDeviation: UsageDeviation | null;
   /** BR-37: Ngưỡng % so với nhịp ngày lịch; ABOVE (vượt nhịp quá 10 điểm) thì tô đỏ. Server tính, giao diện chỉ tô (G3). */
   usagePaceStatus: UsagePaceStatus | null;
+  /** BR-81: null khi cặp không có TO chờ hoặc ngày chốt không phải mới nhất. */
+  pendingTransfer: PendingTransfer | null;
 }
 
 /** Dòng của GET /position: dòng vị thế + hai mốc dự phóng (BR-34a, Q-065). */
@@ -126,6 +147,7 @@ export interface PositionDetail {
     inTransit: { transferNumber: string; fromFactoryCode: string; status: string; shippedDate: string | null; shippedKg: number }[];
     blocks: { blockId: number; blockedKg: number; reason: string | null; startDate: string; endDate: string | null }[];
     receiptsAfter: { receiptNumber: string; poNumber: string; inventoryDate: string; receivedKg: number }[];
+    pendingTransfers: PendingTransferItem[];
   };
   /** NCC mặc định của cặp (BR-27d, mức đầu; server trả, AC-POS-01.91); null = cặp chưa có PO. Điền sẵn "PO bổ sung sau" và đề nghị mua. */
   defaultSupplier: DefaultSupplier | null;
@@ -195,6 +217,9 @@ export interface ProjectionDay {
   date: string;
   plannedKg: number;
   inTransitKg: number;
+  /** TO chờ xuất / chờ về ngày này (BR-69), kg không dấu, tách hai chiều. */
+  plannedOutKg: number;
+  plannedInKg: number;
   suggestedKg: number;
   stock1Kg: number;
   stock2Kg: number;
