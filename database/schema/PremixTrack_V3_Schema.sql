@@ -15,7 +15,7 @@
 --          kế hoạch giao hàng. KHÔNG có dữ liệu giá.
 -- Nguồn dữ liệu (DEC-10, BR-15): Master Data.xlsx + 5 file ERP mỗi ngày chốt
 --   (On Hand, Inventory Movement Report, PO Pending, PO receipt, TransferOrderInquiry)
---   + file Forecast (RM Usage). Không dùng Combined_Position.
+--   + file Forecast (RM Usage).
 --
 -- Nguyên tắc thiết kế:
 --   1. Khóa số (INT/BIGINT IDENTITY) làm PK; mã nghiệp vụ là UNIQUE.

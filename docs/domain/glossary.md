@@ -3,13 +3,13 @@
 | Thuật ngữ | Nghĩa trong dự án | Tên trong code, CSDL |
 |---|---|---|
 | Nhà máy | Đơn vị sản xuất. 6 nhà máy trong phạm vi | `Factory`, `dim_Factory.FactoryCode` |
-| Warehouse | Mã kho trong file D365. Trùng mã nhà máy, trừ PBD có warehouse PBQ. Bộ nạp tra nhà máy theo mã này | `WarehouseCode` |
+| Warehouse | Mã kho trong file D365. Thường trùng mã nhà máy; bộ nạp tra nhà máy theo mã này | `WarehouseCode` |
 | Nguyên liệu (NL) | Mã hàng D365, kiểu chuỗi (giữ số 0 đầu, có mã 4 ký tự) | `Material`, `MaterialCode` |
 | Nhóm nguyên liệu | Hai cách phân nhóm (BR-32): Category (Vitamin, Khoáng vi lượng, Enzyme...) và Nhóm (Premix, Ngoài premix) | `Category`, `MaterialGroup` |
 | PIC | Người phụ trách nguyên liệu | `PIC` |
 | NCC | Nhà cung cấp | `Supplier` |
 | Ngày chốt (C) | Ngày mà dữ liệu snapshot bao phủ; mọi phép tính lấy tham số này, không dùng ngày hiện tại của máy | `SnapshotDate` |
-| Snapshot | Bộ dữ liệu của một ngày chốt (file Combined_Position) | |
+| Snapshot | Bộ dữ liệu của một ngày chốt (5 file ERP, BR-15) | |
 | SOH | Stock on hand: tồn kho thực tế tại ngày chốt | `SohQtyKg` |
 | Chặn tồn | Lượng hàng đang bị giữ (chờ kiểm nghiệm...), trừ khỏi tồn khả dụng | `fact_Inventory_Block`, `BlockedQtyKg` |
 | Tồn khả dụng | SOH trừ chặn tồn hiệu lực tại C (BR-03) | `AvailableKg` (chỉ tính, không lưu) |
@@ -31,10 +31,10 @@
 | Đề nghị mua | Đề xuất số lượng cần mua gửi bộ phận mua hàng | `fact_Purchase_Request` |
 
 ## Nhà máy `CONFIRMED`
-Bản thật: DBD, DDN, DVM, DHG, DBQ, PBD; warehouse trùng mã, riêng PBD là PBQ. Danh sách và vùng (SOUTH, CENTRAL, NORTH…) lấy từ sheet Plants của Master Data (BR-02, BR-31). Bộ mock dùng mã ảo DN, BD, VL2, HG, BD1, BD2.
+Danh sách và vùng (SOUTH, CENTRAL, NORTH…) lấy từ sheet Plants của Master Data (BR-02, BR-31). Bộ dữ liệu mô phỏng dùng mã DN, BD, VL2, HG, BD1, BD2.
 
-## 10 nguyên liệu dùng thử với dữ liệu thật `CONFIRMED` (mã và tên chỉ là mẫu; danh mục chính thức lấy từ Master Data)
-3205010 L-ARGININE; 4602040 CALCIUM FORMATE; 1703010 DEXTROSE; 6101150 LIME FINE Ca; 3813200 HALQUINOL; 3015020 CHOLIN CHLORID; 2302010 MONO CALCIUM PHOSPHATE; 2302020 DICALCIUM PHOSPHATE; 3207020 L-ISOLEUCIN; 2403150 JELUVET.
+## Nguyên liệu `CONFIRMED`
+Danh mục lấy từ Master Data. Bộ dữ liệu mô phỏng có 26 nguyên liệu do `MOCK_SV` sinh; mã và tên chỉ là mẫu.
 
 ## Đơn vị và số `CONFIRMED`
 - Mọi lượng lưu bằng kg, số nguyên `DECIMAL(18,0)` (BR-01a); tên cột kết thúc bằng `QtyKg`.

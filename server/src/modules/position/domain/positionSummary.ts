@@ -1,4 +1,4 @@
-// Hàng tổng của bảng Vị thế (AC-POS-01.69 → .70, chủ dự án duyệt 27/11/2026 theo mẫu row 16 của file Combined Position South & North):
+// Hàng tổng của bảng Vị thế (AC-POS-01.69 → .70, chủ dự án duyệt 27/11/2026 theo mẫu hàng tổng của bảng Excel theo dõi vị thế):
 // tính trên MỌI dòng đang lọc/tìm (không chỉ trang đang hiện), như SUBTOTAL(9, …) của Excel. Cột kg cộng thẳng; tỷ lệ và số ngày
 // TÍNH LẠI từ các tổng (không lấy trung bình các dòng), như K16/L16 và I16/(L16/28) của Excel. Hàm thuần, một nơi (G3).
 import { daysToDate, round } from './calculatePosition.js';

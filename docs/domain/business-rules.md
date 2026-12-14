@@ -12,7 +12,7 @@ Ký hiệu: C = ngày chốt; M = tháng của C. Các hằng số (28, 7, 15, 7
 |---|---|---|---|
 | BR-01 | Mọi lượng tính và lưu bằng kg. Hệ thống không lưu và không hiển thị giá; cột giá trong file bị bỏ qua | HO 2, M03 | CONFIRMED |
 | BR-01a | Lượng kg lưu **số nguyên**, không lấy số thập phân; số lẻ trong file được làm tròn thường (0,5 lên) khi nạp; kiểm chéo BR-15d chấp nhận lệch tối đa (số cột cộng trừ × 0,5 kg) (Q-023) | Chủ dự án (08/10), DM-18 | CONFIRMED |
-| BR-02 | Phạm vi nhà máy là các nhà máy có trong Master Data (bản thật: 6 nhà máy; mock dùng mã khác). Bộ nạp tra nhà máy theo mã kho (Org code, Warehouse, WH) → `WarehouseCode` | HO 2, DEC-10 | CONFIRMED (một nhà máy một kho, Q-019 08/10; WarehouseCode = "Org codes": PROPOSED) |
+| BR-02 | Phạm vi nhà máy là các nhà máy có trong Master Data (bộ dữ liệu mô phỏng: 6 nhà máy). Bộ nạp tra nhà máy theo mã kho (Org code, Warehouse, WH) → `WarehouseCode` | HO 2, DEC-10 | CONFIRMED (một nhà máy một kho, Q-019 08/10; WarehouseCode = "Org codes": PROPOSED) |
 | BR-13 | Không lưu giá trị tính được (tồn khả dụng, DOI, ngày hết hàng, mức cảnh báo, thiếu hụt); luôn tính lại từ dữ liệu gốc | HO 4, SQL | CONFIRMED |
 
 ## 2. Tính vị thế tồn kho
@@ -58,7 +58,7 @@ Ký hiệu: C = ngày chốt; M = tháng của C. Các hằng số (28, 7, 15, 7
 
 | Mã | Quy tắc | Nguồn | Trạng thái |
 |---|---|---|---|
-| BR-15 | Nguồn dữ liệu là **Master Data** và **5 file ERP** mỗi ngày chốt: On Hand, Inventory Movement Report, PO Pending, PO receipt, TransferOrderInquiry (không dùng Combined_Position) | DEC-10 (08/10) | CONFIRMED |
+| BR-15 | Nguồn dữ liệu là **Master Data** và **5 file ERP** mỗi ngày chốt: On Hand, Inventory Movement Report, PO Pending, PO receipt, TransferOrderInquiry; không dùng file tổng hợp vị thế | DEC-10 (08/10) | CONFIRMED |
 | BR-15e | File "Cut off 06h D" là số cuối ngày D−1. Ngày chốt C = D−1 dùng cho mọi phép tính và hiển thị; lần nạp lưu thêm ngày cut-off D | DEC-14 | CONFIRMED |
 | BR-15a | Inventory Movement là **lũy kế từ ngày 1 của tháng đến C**. Số phát sinh một ngày = MTD tại C − MTD tại ngày chốt liền trước cùng tháng; ngày chốt đầu tiên của tháng = chính số MTD | MOCK README | CONFIRMED (đối chiếu lại với ERP thật) |
 | BR-15c | On Hand bỏ các mã tồn 0: cặp nhà máy–NL có trong Plant Items mà không có dòng On Hand thì SOH = 0. Chỉ dòng `SUB INV = RAW` là tồn kho; dòng TRANSIT là hàng đã xuất chưa tới nơi | MOCK README | CONFIRMED |
