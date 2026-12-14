@@ -9,6 +9,8 @@ SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25
 
 **Bổ sung bản 1.2 (chủ dự án duyệt 19/11/2026):** SUP-15 "Chuyển hàng". AC: `AC-SUP-15.1 → .25`. Quy tắc: BR-71 → BR-73; ghi chú sửa ở BR-60, BR-61, BR-63. Câu hỏi: Q-120 → Q-123 đã chốt.
 
+**Bổ sung 14/12/2026 (chủ dự án duyệt 14/12/2026, chưa code):** bước xem lại của "Chuyển hàng" hiện tồn và số ngày của hai kho trước và sau khi chuyển (`GET /transfer-requests/manual-preview`, chỉ đọc, quyền như `manual-options`). AC: `AC-SUP-15.30 → .37`. Quy tắc: BR-83.
+
 ## 2. Flow
 UF-17 (`docs/flows/USER-FLOWS.md` mục 12); TO thật đi tiếp UF-05.
 
