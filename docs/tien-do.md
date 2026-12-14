@@ -1,6 +1,6 @@
 # Tiến độ PremixTrack bản 3
 
-Cập nhật: 09/12/2026 (lịch sử mục 3z8, L1 → L42: PR #76 → #315; dòng bảng `DONE` cũ đã chuyển sang L19, L25, L26, L28, L30 → L36, L39, L40, L41; module Báo cáo F10 đủ 5 báo cáo; tên viết tắt NCC, Danh sách TO tick sẵn đi đường, R4 làm lại, bảng lấp màn hình 25/11, nhóm A, nhóm B giao diện 26/11, thu gọn khối Báo cáo, toàn màn hình nhường chỗ cho bảng, dọn worktree và nhánh, hàng tổng Vị thế, rà nợ kỹ thuật, hàng tổng lên trên tiêu đề 27/11, lọc nhiều mức 28/11, thiếu nguồn 28 ngày ở Gợi ý mua, hàng tổng Biến động dự báo, Chụp lịch như FE 29/11, thanh Kế hoạch giao một hàng và thanh bên mẫu B 03–04/12, BR-09a, tài liệu bàn giao, dọn trước khi public 04–09/12; deploy tới `98bcec0`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn (chủ dự án duyệt 18/11/2026): đóng băng code 27/11/2026, nghiệm thu 28/11, nộp 29/11/2026.
+Cập nhật: 14/12/2026 (lịch sử mục 3z8, L1 → L42: PR #76 → #315; dòng bảng `DONE` cũ đã chuyển sang L19, L25, L26, L28, L30 → L36, L39, L40, L41; module Báo cáo F10 đủ 5 báo cáo; tên viết tắt NCC, Danh sách TO tick sẵn đi đường, R4 làm lại, bảng lấp màn hình 25/11, nhóm A, nhóm B giao diện 26/11, thu gọn khối Báo cáo, toàn màn hình nhường chỗ cho bảng, dọn worktree và nhánh, hàng tổng Vị thế, rà nợ kỹ thuật, hàng tổng lên trên tiêu đề 27/11, lọc nhiều mức 28/11, thiếu nguồn 28 ngày ở Gợi ý mua, hàng tổng Biến động dự báo, Chụp lịch như FE 29/11, thanh Kế hoạch giao một hàng và thanh bên mẫu B 03–04/12, BR-09a, tài liệu bàn giao, dọn trước khi public 04–09/12; deploy tới `98bcec0`) · Nhánh chính `dev` · Mỗi task một nhánh con + PR (GitHub `425000218/PremixTrack_V3`) · Hạn (chủ dự án duyệt 18/11/2026): đóng băng code 27/11/2026, nghiệm thu 28/11, nộp 29/11/2026.
 
 Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/tien-do-lich-su.md` (không nạp tự động; chỉ phiên điều phối sửa file này và file lịch sử, xem `AGENTS.md`).
 
@@ -31,6 +31,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | GV | Chốt câu hỏi giảng viên (phương án nhóm 28/10) | Chờ giảng viên xác nhận | #47 | 3z (mục 28/10) |
 | Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `daf5ae3` từ 18/11) | #65, #69, #120, #125, #127, #129, #131, #132 | 3z6, L6, L8, L9, L10, L11, L14, L15, L16, L18 |
 | D32 | 04–09/12/2026: #310 BR-09a mức cảnh báo so trên DOI gom 12 chữ số có nghĩa (Q-135 `RESOLVED`, AC-POS-01.93, AC-SUP-07.39; deploy 04/12 run 47362342370, production `98bcec0`); #311 bộ tài liệu bàn giao (README dựng 7 bước, `TONG-QUAN`, `CAU-TRUC-MA-NGUON`, `THIET-KE-CSDL`, `gen-data-dictionary --check`); #312 dữ liệu mẫu tự tạo `database/sample/`; #313 → #315 dọn trước khi public repo (IP LAN → `192.0.2.x`, bỏ 2 tài liệu giảng viên khỏi repo + `.gitignore`, bỏ đường dẫn thư mục cá nhân). #311 → #315 chỉ tài liệu, không cần deploy | `DONE` (CI xanh; quét lịch sử 896 commit + 312 nhánh PR: không có bí mật) | #310 → #315 | L42 |
+| TOCX | TO chờ xuất ở Vị thế (phần A), xem trước khi chuyển hàng (phần B): `docs/plans/TASK-to-cho-xuat-plan.md` | Đã duyệt 14/12, đang làm phần A | PR tài liệu | — |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
@@ -67,4 +68,4 @@ Chỉ giữ mục chưa xong (các mục đã gạch nằm trong file lịch s�
 5. Giao diện LHU: còn `ui-de-nghi-mua` (chờ xác nhận); tự chạy ca BR-59 còn lại: đăng nhập `FULL`, tạo tài khoản vai trò VIEWER, phải bị 403.
 7. Đổi mật khẩu admin (gửi qua trò chuyện 20/11). Trang Báo cáo đã kiểm trên production 20/11; file dự báo tuần 50 nạp nhầm đã gỡ (L28).
 6. Nhập lead time NCC nhập khẩu nếu cần (4 NCC IMPORT đang để trống; lịch sử mục 3z8).
-8. Trước khi chuyển repo sang public (09/12/2026): bật Settings → Actions → General "Require approval for all external contributors" hoặc gỡ runner tự host `premixtrack-v3` (PR từ fork có thể chạy code trên LXC 101); rà quyền dùng logo LHU (`client/public/brand/`, 8 ảnh chụp). Repo public thì không chặn được fork.
+8. Repo đã public (13/12/2026), workflow của PR từ fork phải được duyệt mới chạy (`all_external_contributors`). Còn: rà quyền dùng logo LHU (`client/public/brand/`, 8 ảnh chụp). Repo public thì không chặn được fork.

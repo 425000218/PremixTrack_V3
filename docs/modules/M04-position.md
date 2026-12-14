@@ -5,6 +5,8 @@ Gói module v1.0 (26/10/2026). **Đã duyệt ngày 26/10/2026 (chủ dự án).
 ## 1. Story và AC
 POS-01, POS-02 (phần BR-48 đã có, xem M11), LOC-03, VIE-02. AC: `AC-POS-01.1 → .5`, `AC-POS-02.3, .4`, `AC-LOC-03.1 → .5`, `AC-VIE-02.1, .2`. Chia theo E.3: bước 6 (F04a bảng, chi tiết), bước 12 (F04b sửa tay, PO trễ, cờ BR-49 → BR-51), bước 13 (F04c dự phóng 28 ngày, đề xuất lịch).
 
+**Bổ sung 14/12/2026 (chủ dự án duyệt 14/12/2026, chưa code):** hiện TO chờ xuất, chờ về và "sau xuất". AC: `AC-POS-01.94 → .106`. Quy tắc: BR-81, BR-82. Kế hoạch: `docs/plans/TASK-to-cho-xuat-plan.md`.
+
 ## 2. Flow
 UF-09 (vị thế → chi tiết → sửa nhu cầu), UF-11a (thanh dữ liệu cũ).
 
