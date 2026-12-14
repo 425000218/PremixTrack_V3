@@ -42,9 +42,10 @@ describe('AC-POS-01.77: số 0 mờ, SOH = 0 đỏ đậm', () => {
 
   it('AC-POS-01.77.5: dòng và hàng tổng Σ cùng quy tắc; token có ở sáng và tối, không mã màu mới', () => {
     const page = read('position/PositionPage.tsx');
-    for (const k of ['inTransitKg', 'poPendingKg']) {
-      expect(page).toContain(`render: (r) => <SupplyKgCell value={r.${k}} />, summary: S ? <SupplyKgCell value={S.${k}} />`);
-    }
+    // AC-POS-01.94: dòng của cột Đi đường dùng InTransitCell (bọc SupplyKgCell, thêm dòng phụ TO chờ); số chính và hàng tổng giữ quy tắc cũ.
+    expect(page).toContain('render: (r) => <InTransitCell value={r.inTransitKg} pending={r.pendingTransfer} />, summary: S ? <SupplyKgCell value={S.inTransitKg} />');
+    expect(page).toContain('render: (r) => <SupplyKgCell value={r.poPendingKg} />, summary: S ? <SupplyKgCell value={S.poPendingKg} />');
+    expect(read('position/positionUi.tsx')).toContain('if (pending === null) return <SupplyKgCell value={value} />;');
     expect(page).toContain('summary: S ? <Delivery7dCell deliveryKg={S.delivery7dKg} />');
     expect(page).toContain('summary: S ? <SohCell soh={S.sohKg}');
     const src = read('position/zeroTone.ts');

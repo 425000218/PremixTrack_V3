@@ -33,7 +33,7 @@ import { FACTORY_REPOSITORY } from '../../src/modules/master-data/ports.js';
 import { POSITION_REPOSITORY } from '../../src/modules/position/ports.js';
 import { POSITION_CONTROLLERS, POSITION_SERVICES } from '../../src/modules/position/position.module.js';
 import { FakeAuthUserRepository, fakeUser, FakeClock, RecordingAuditWriter } from '../support/authFakes.js';
-import { FAKE_C, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
+import { FAKE_C, FAKE_CONFIG, FAKE_FACTORY_IDS, fixturePairs, FakePositionRepository } from '../support/positionFakes.js';
 import { fakeFactories, FakeFactoryRepository } from '../support/userAdminFakes.js';
 
 const SECRET = 'khoa-e2e-chi-dung-trong-test-0123456789-pos-abcdef';
@@ -295,7 +295,7 @@ describe('GET /position/detail (US-POS-01)', () => {
     expect(res.body.data.snapshotDate).toBe(FAKE_C);
     expect(res.body.data.position).toMatchObject({ factoryCode: 'BD2', level: 'CRITICAL', doi: 4.2 });
     expect(res.body.data.position.thresholds).toEqual({ criticalDays: 7, warningDays: 15, overstockDays: 90, source: 'LOW_USAGE' });
-    expect(Object.keys(res.body.data.lines).sort()).toEqual(['blocks', 'inTransit', 'purchaseOrders', 'receiptsAfter']);
+    expect(Object.keys(res.body.data.lines).sort()).toEqual(['blocks', 'inTransit', 'pendingTransfers', 'purchaseOrders', 'receiptsAfter']);
     expect(res.body.data.lines.purchaseOrders[0]).toMatchObject({ remainingKg: 120, lateReceipt: false });
     expect(res.body.data.poAgeBasis).toMatchObject({ reference: 'SNAPSHOT', lateMonths: 3 });
   });
@@ -493,5 +493,96 @@ describe('Server-Timing và cache vị thế qua HTTP (AC-POS-01.83 → .85)', (
     const res = await http().get('/api/v1/position?pageSize=all').set(bearer(tok.factory)).expect(200);
     expect((res.body.data as Row[]).every((r) => r.factoryCode === 'HG')).toBe(true);
     expect(res.headers['server-timing']).toMatch(/pos-cache;desc="(miss|hit)"/);
+  });
+});
+
+// TO chờ xuất, chờ về (BR-81, BR-82): hai cặp tạm D (DN) và X (HG) cùng nguyên liệu, thêm vào repository giả rồi gỡ ra.
+// Tồn D 5.000 kg, 100 kg/ngày (dự báo = 100 × StandardMonthDays); TO Created 200 kg D → X xuất 04/10 (trước hôm nay = ngày chốt 05/10) và 800 kg xuất 07/10.
+describe('TO chờ xuất, chờ về (AC-POS-01.94 → .103)', () => {
+  const MATERIAL = 999;
+  const pair = (factoryCode: 'DN' | 'HG', sohKg: number, plannedTransfers: ReturnType<typeof fixturePairs>[number]['plannedTransfers']) => ({
+    ...fixturePairs()[0],
+    factoryId: FAKE_FACTORY_IDS[factoryCode],
+    factoryCode,
+    materialId: MATERIAL,
+    materialCode: 'TOCHO',
+    sohKg,
+    forecastMonthKg: 100 * FAKE_CONFIG.standardMonthDays,
+    forecastSource: 'DEFAULT' as const,
+    demandOverrides: [],
+    override: { warningDays: 15, overstockDays: 75 },
+    wipIssueHistory: [],
+    blocks: [],
+    transit: [],
+    purchaseOrders: [],
+    deliveryPlans: [],
+    plannedTransfers,
+  });
+  const to = (direction: 'OUT' | 'IN', qtyKg: number, plannedShipDate: string, transferNumber: string) => ({
+    transferNumber,
+    direction,
+    plannedShipDate,
+    qtyKg,
+    leadDays: 2,
+    otherFactoryCode: direction === 'OUT' ? 'HG' : 'DN',
+  });
+  beforeAll(() => {
+    repoPairs.push(
+      pair('DN', 5000, [to('OUT', 200, '2026-10-04', 'TO-A'), to('OUT', 800, '2026-10-07', 'TO-B')]),
+      pair('HG', 500, [to('IN', 200, '2026-10-04', 'TO-A'), to('IN', 800, '2026-10-07', 'TO-B')]),
+    );
+    app.get(ReadCacheRegistry).invalidateAll();
+  });
+  afterAll(() => {
+    repoPairs.splice(-2, 2);
+    app.get(ReadCacheRegistry).invalidateAll();
+  });
+
+  const rows = async (who: Who, query = '') => {
+    const res = await http().get(`/api/v1/position?search=TOCHO${query}`).set(bearer(tok[who])).expect(200);
+    return res.body.data as (Row & { pendingTransfer: unknown; inTransitKg: number })[];
+  };
+  const detail = (who: Who, factory: 'DN' | 'HG', query = '') =>
+    http().get(`/api/v1/position/detail?factoryId=${FAKE_FACTORY_IDS[factory]}&materialId=${MATERIAL}${query}`).set(bearer(tok[who]));
+
+  it('AC-POS-01.94, AC-POS-01.96: bảng trả chờ xuất của D, chờ về của X; DOI và đi đường giữ nguyên, "sau xuất" 40,0 chỉ ở D', async () => {
+    const list = await rows('admin');
+    const d = list.find((r) => r.factoryCode === 'DN')!;
+    const x = list.find((r) => r.factoryCode === 'HG')!;
+    expect(d).toMatchObject({ doi: 50, inTransitKg: 0, level: 'BALANCED' });
+    expect(d.pendingTransfer).toEqual({ outKg: 1000, outCount: 2, inKg: 0, inCount: 0, afterShip: { remainingKg: 4000, doi: 40, level: 'BALANCED' } });
+    expect(x).toMatchObject({ doi: 5, inTransitKg: 0 });
+    expect(x.pendingTransfer).toEqual({ outKg: 0, outCount: 0, inKg: 1000, inCount: 2, afterShip: null });
+  });
+
+  it('AC-POS-01.99: ngày chốt cũ: chờ xuất, chờ về, "sau xuất" trống ở bảng và chi tiết', async () => {
+    const list = await rows('admin', '&snapshotDate=2026-10-04');
+    expect(list.map((r) => r.pendingTransfer)).toEqual([null, null]);
+    const res = await detail('admin', 'DN', '&snapshotDate=2026-10-04').expect(200);
+    expect(res.body.data.position.pendingTransfer).toBeNull();
+    expect(res.body.data.lines.pendingTransfers).toEqual([]);
+  });
+
+  it('AC-POS-01.100, AC-POS-01.101: chi tiết liệt kê TO, mã kho bên kia, ngày xuất hoặc ngày về, cờ quá ngày', async () => {
+    const d = await detail('admin', 'DN').expect(200);
+    expect(d.body.data.lines.pendingTransfers).toEqual([
+      { transferNumber: 'TO-A', direction: 'OUT', otherFactoryCode: 'HG', qtyKg: 200, date: '2026-10-04', overdue: true },
+      { transferNumber: 'TO-B', direction: 'OUT', otherFactoryCode: 'HG', qtyKg: 800, date: '2026-10-07', overdue: false },
+    ]);
+    const x = await detail('admin', 'HG').expect(200);
+    expect(x.body.data.lines.pendingTransfers.map((t: { otherFactoryCode: string; date: string }) => [t.otherFactoryCode, t.date])).toEqual([
+      ['DN', '2026-10-06'],
+      ['DN', '2026-10-09'],
+    ]);
+  });
+
+  it('AC-POS-01.103: người ASSIGNED chỉ có HG thấy chờ về của mình và mã DN, không thấy số của DN; chi tiết DN → 403', async () => {
+    const list = await rows('factory');
+    expect(list.map((r) => r.factoryCode)).toEqual(['HG']);
+    expect(list[0].pendingTransfer).toEqual({ outKg: 0, outCount: 0, inKg: 1000, inCount: 2, afterShip: null });
+    const own = await detail('factory', 'HG').expect(200);
+    expect(own.body.data.lines.pendingTransfers[0].otherFactoryCode).toBe('DN');
+    expect(JSON.stringify(own.body.data)).not.toContain('remainingKg":4000');
+    await detail('factory', 'DN').expect(403);
   });
 });

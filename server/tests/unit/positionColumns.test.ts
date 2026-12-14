@@ -310,7 +310,7 @@ describe('AC-POS-01.66: ngày hết hàng cùng màu nhãn mức ở dòng Nguy 
     expect(cell).toContain('if (tone !== null && stockoutDate !== null)');
     expect(cell).toContain('let sub: ReactNode = shown;');
     expect(cell).not.toMatch(/Date\.parse|new Date|daysBetween|snapshotDate/);
-    expect(page).toContain('<DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />');
+    expect(page).toContain('<DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} afterShip={r.pendingTransfer?.afterShip} />');
   });
   it('chip dùng đúng token của nhãn mức (LEVEL_BADGE: mc-*), cao một dòng chữ (không đệm dọc, leading 14 px), `relative` cho sr-only', () => {
     expect(cell).toContain('${LEVEL_BADGE[level]}');

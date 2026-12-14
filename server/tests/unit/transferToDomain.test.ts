@@ -92,9 +92,11 @@ describe('BR-69: dự phóng theo TO Created có ngày xuất dự kiến', () =
   it('AC-SUP-14.20: TO Created không đổi tồn khả dụng, DOI, mức, đi đường của cặp', async () => {
     const snapshot = await new FakePositionRepository().loadSnapshot(FAKE_C, { onlyUserId: null });
     const pair = fixturePairs()[0];
-    const before = buildPosition(FAKE_C, FAKE_C, snapshot, pair).row;
-    const after = buildPosition(FAKE_C, FAKE_C, snapshot, { ...pair, plannedTransfers: [line('IN')] }).row;
-    expect(after).toEqual(before);
+    const before = buildPosition(FAKE_C, FAKE_C, snapshot, pair, true).row;
+    const after = buildPosition(FAKE_C, FAKE_C, snapshot, { ...pair, plannedTransfers: [line('IN')] }, true).row;
+    // AC-POS-01.96: chỉ thêm trường tham khảo pendingTransfer (BR-81); mọi số còn lại giữ nguyên.
+    expect(after.pendingTransfer).toEqual({ outKg: 0, outCount: 0, inKg: 600, inCount: 1, afterShip: null });
+    expect({ ...after, pendingTransfer: null }).toEqual(before);
     expect(FAKE_CONFIG.criticalDays).toBeGreaterThan(0);
   });
 
@@ -104,9 +106,10 @@ describe('BR-69: dự phóng theo TO Created có ngày xuất dự kiến', () =
     sets[0] = [{ StandardMonthDays: 26 }];
     sets[1] = [pair(1), pair(2)];
     sets[16] = [{ TransferNumber: 'HQ/TO/99000001', FromFactoryID: 1, ToFactoryID: 2, MaterialID: 9, TransferQtyKg: 600, PlannedShipDate: new Date('2026-11-23T00:00:00Z') }];
-    const [d, r] = toSnapshot(sets, C, 2).pairs;
-    expect(d.plannedTransfers).toEqual([line('OUT')]);
-    expect(r.plannedTransfers).toEqual([line('IN')]);
+    // AC-POS-01.103: dòng tập 17 kèm mã nhà máy bên kia (cho danh sách ở chi tiết cặp).
+    const [d, r] = toSnapshot(sets, C, 2, new Map([[1, 'F1'], [2, 'F2']])).pairs;
+    expect(d.plannedTransfers).toEqual([{ ...line('OUT'), otherFactoryCode: 'F2' }]);
+    expect(r.plannedTransfers).toEqual([{ ...line('IN'), otherFactoryCode: 'F1' }]);
     expect(plannedTransferTotalKg(d.plannedTransfers, 'OUT')).toBe(600);
     expect(plannedTransferTotalKg(d.plannedTransfers, 'IN')).toBe(0);
   });

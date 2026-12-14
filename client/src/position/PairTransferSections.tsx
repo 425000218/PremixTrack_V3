@@ -1,6 +1,7 @@
 // Hai mục Đề nghị điều chuyển ở chi tiết một cặp (F09, US-SUP-13, AC-SUP-13.9, .10), dùng chung cho khung trượt và trang đầy đủ (PositionDetailBody):
 //  - "Nguồn điều chuyển": nhà máy cho, số kg dư, số kg đề xuất, nút "Đề nghị điều chuyển" từng dòng. Chỉ khi có `transfer-request.create` VÀ phạm vi ALL.
 //  - "Đề nghị điều chuyển đang gửi": đề nghị SENT của cặp (chiều đi và đến) cho người có `transfer-request.view`; liên kết sang tab danh sách đã lọc.
+// Mục "TO chờ xuất, chờ về" (BR-81, AC-POS-01.100 → .102) là khối riêng cạnh nhóm này, dữ liệu đi kèm chi tiết cặp (quyền position.view).
 // Thiếu quyền thì hook KHÔNG gọi API tương ứng. Mục rỗng không thành khối: chi tiết cặp gom thành một dòng (AC-POS-01.27); có dữ liệu thì là khối gập/mở
 // (AC-POS-01.80), bên trong dùng dòng chồng ô, không bảng nên không cuộn ngang ở 375 px. Số dư, đề xuất, ngày cần do server tính (G3). Server kiểm quyền và phạm vi (G5): đây chỉ ẩn hiện nút.
 import { useEffect, useState } from 'react';
@@ -10,6 +11,7 @@ import { Button } from '../ui/Button';
 import { BUTTON, FOCUS_RING } from '../ui/styles';
 import { listTransferRequests, listTransferSources, type TransferRequest, type TransferSource } from '../transfers/transferRequestApi';
 import { pairRequestsPath, pairSentQuery, requestDirection } from '../transfers/transferRequestLogic';
+import type { PendingTransfer, PendingTransferItem } from './positionApi';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import { useDisplay } from './positionUi';
 
@@ -107,6 +109,43 @@ export function SentRequestsSection({ requests, factoryId, materialId, ...fold }
           </li>
         ))}
       </ul>
+    </FoldBlock>
+  );
+}
+
+/**
+ * TO chờ xuất, chờ về của cặp (AC-POS-01.100 → .102): số TO, kho bên kia, kg có dấu, ngày dự kiến ("quá ngày" khi ERP chưa báo xuất).
+ * Câu "Sau khi xuất" chỉ khi server trả `afterShip` (không có ở cặp không nhu cầu hoặc thiếu số tồn). Mọi số do server tính (G3).
+ */
+export function PendingTransferSection({ items, afterShip, ...fold }: Fold & { items: PendingTransferItem[]; afterShip: PendingTransfer['afterShip'] }) {
+  const { t, kg, doi, date } = useDisplay();
+  const p = t.position.pending;
+  const level = afterShip && (afterShip.level === 'CRITICAL' || afterShip.level === 'WARNING') ? t.position.level[afterShip.level] : null;
+  return (
+    <FoldBlock title={p.title(items.length)} {...fold}>
+      <ul className="flex flex-col divide-y divide-line" aria-label={p.title(items.length)}>
+        {items.map((x) => (
+          <li key={`${x.transferNumber}-${x.direction}`} className="py-1 first:pt-0 last:pb-0">
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <Link className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(x.transferNumber)}`}>
+                  {x.transferNumber}
+                </Link>{' '}
+                <span className="text-fg-muted">· {x.direction === 'OUT' ? p.out(x.otherFactoryCode) : p.in(x.otherFactoryCode)}</span>
+              </span>
+              <span className={`shrink-0 font-semibold tabular-nums ${x.direction === 'OUT' ? 'text-fg' : 'text-primary'}`}>
+                {x.direction === 'OUT' ? '−' : '+'}
+                {kg(x.qtyKg)} kg
+              </span>
+            </div>
+            <div className="text-xs text-fg-muted">
+              {p.date}: {date(x.date)}
+              {x.overdue && <span className="ml-2 rounded-chip border border-warning/40 bg-warning-soft px-1 text-warning-soft-fg">{p.overdue}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {afterShip && <p className="text-sm">{p.afterShip(kg(afterShip.remainingKg), doi(afterShip.doi), level)}</p>}
     </FoldBlock>
   );
 }

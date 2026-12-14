@@ -15,7 +15,7 @@ import type {
   TransferRequestRepository,
 } from '../../src/modules/transfer-request/ports.js';
 import type { PositionPairData, PositionRepository, PositionSnapshot, PositionSnapshotFilter } from '../../src/modules/position/ports.js';
-import type { PlannedTransferLine } from '../../src/modules/position/domain/projectStock.js';
+import type { PlannedTransferRecord } from '../../src/modules/position/ports.js';
 import { FailedDependencyError } from '../../src/common/errors.js';
 import type { ErpFailureLog, ErpTransferGateway, ErpTransferReceipt, TransferRequestTimelineData } from '../../src/modules/transfer-request/ports.js';
 import type { TimelineAuditRow, TimelineTransferFacts } from '../../src/modules/transfer-request/domain/timeline.js';
@@ -109,14 +109,14 @@ export class FakeTransferRequestRepository implements TransferRequestRepository 
   }
 
   /** Tập 17: TO Created của đề nghị MATCHED có ngày xuất dự kiến, theo cặp. */
-  plannedLines(factoryId: number, materialId: number): PlannedTransferLine[] {
-    const lines: PlannedTransferLine[] = [];
+  plannedLines(factoryId: number, materialId: number): PlannedTransferRecord[] {
+    const lines: PlannedTransferRecord[] = [];
     for (const r of this.requests) {
       const to = this.erpTransfers.get(r.transferRequestId);
       if (r.requestStatus !== 'MATCHED' || r.plannedShipDate === null || !to || to.shippedDate !== null || r.materialId !== materialId) continue;
       const line = { transferNumber: to.transferNumber, plannedShipDate: r.plannedShipDate, qtyKg: r.requestedQtyKg, leadDays: this.transferLeadDays };
-      if (r.fromFactoryId === factoryId) lines.push({ ...line, direction: 'OUT' });
-      if (r.toFactoryId === factoryId) lines.push({ ...line, direction: 'IN' });
+      if (r.fromFactoryId === factoryId) lines.push({ ...line, direction: 'OUT', otherFactoryCode: `F${r.toFactoryId}` });
+      if (r.toFactoryId === factoryId) lines.push({ ...line, direction: 'IN', otherFactoryCode: `F${r.fromFactoryId}` });
     }
     return lines;
   }

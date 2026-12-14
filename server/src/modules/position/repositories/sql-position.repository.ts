@@ -2,16 +2,17 @@
 // Chỉ ghép các tập kết quả theo cặp (nhà máy, NL) và đổi cột SQL sang trường của ports.ts; không cộng dồn, không tính DOI hay mức.
 // Dự báo của cặp chọn bằng domain/forecastSelection.ts (BR-55) từ 3 tập thô (13 → 15); tập 16 là tổng đề nghị điều chuyển SENT đến cặp, không chọn trong SQL;
 // tập 17 là TO Created có ngày xuất dự kiến (BR-69), mỗi dòng gắn vào cặp nhà máy cho và cặp nhà máy nhận. Ngày về P + L tính ở domain/projectStock.ts (G3).
+// Mã nhà máy bên kia của TO lấy từ usp_Factory_List: tập 2 chỉ có nhà máy trong phạm vi người xem (AC-POS-01.103: chỉ lộ mã).
 // Thứ tự 17 tập kết quả khớp phần đầu file database/procedures/position/usp_Position_LoadSnapshot.sql.
 import { Inject, Injectable } from '@nestjs/common';
 import sql from 'mssql';
 import { ProcedureService, type ProcParams } from '../../../database/procedure.service.js';
 import type { SystemConfig } from '../../master-data/domain/thresholds.js';
 import { selectForecast } from '../domain/forecastSelection.js';
-import type { PlannedTransferLine } from '../domain/projectStock.js';
 import {
   type DemandOverrideRecord,
   type LastSupplier,
+  type PlannedTransferRecord,
   type PositionPairData,
   type PositionRepository,
   type PositionSnapshot,
@@ -63,9 +64,9 @@ function toConfig(row: Row | undefined): SystemConfig {
 
 /**
  * Ghép 17 tập kết quả của usp_Position_LoadSnapshot thành snapshot (hàm thuần, test không cần CSDL). `snapshotDate` = ngày chốt C.
- * `transferLeadDays` = L hiện hành của cfg_System (Q-117 c), chỉ dùng cho dòng tập 17.
+ * `transferLeadDays` = L hiện hành của cfg_System (Q-117 c) và `factoryCodes` (FactoryID → mã), chỉ dùng cho dòng tập 17.
  */
-export function toSnapshot(sets: Row[][], snapshotDate: string, transferLeadDays = 0): PositionSnapshot {
+export function toSnapshot(sets: Row[][], snapshotDate: string, transferLeadDays = 0, factoryCodes: ReadonlyMap<number, string> = new Map()): PositionSnapshot {
   const [config, pairs, movement, overrides, blocks, transit, poLines, receipts, poBatch, plans, suppliers, movementCoverage, fcVersions, fcRows, fcSelections, transferInbound, plannedTransfers] = sets;
 
   const forecastVersions = (fcVersions ?? []).map((r) => ({ factoryId: Number(r.FactoryID), versionDate: requiredDate(r.VersionDate) }));
@@ -131,10 +132,11 @@ export function toSnapshot(sets: Row[][], snapshotDate: string, transferLeadDays
   const inboundKg = new Map<string, number>();
   for (const r of transferInbound ?? []) inboundKg.set(pairKey(r.FactoryID, r.MaterialID), Number(r.SentQtyKg));
   // Tập 17 (BR-69): một TO thuộc về hai cặp, cặp nhà máy cho (OUT) và cặp nhà máy nhận (IN).
-  const plannedLines = new Map<string, PlannedTransferLine[]>();
-  const addPlanned = (factoryId: unknown, r: Row, direction: PlannedTransferLine['direction']) => {
+  const plannedLines = new Map<string, PlannedTransferRecord[]>();
+  const addPlanned = (factoryId: unknown, r: Row, direction: PlannedTransferRecord['direction']) => {
     const k = pairKey(factoryId, r.MaterialID);
-    const line: PlannedTransferLine = { transferNumber: String(r.TransferNumber), direction, plannedShipDate: requiredDate(r.PlannedShipDate), qtyKg: Number(r.TransferQtyKg), leadDays: transferLeadDays };
+    const other = Number(direction === 'OUT' ? r.ToFactoryID : r.FromFactoryID);
+    const line: PlannedTransferRecord = { transferNumber: String(r.TransferNumber), direction, plannedShipDate: requiredDate(r.PlannedShipDate), qtyKg: Number(r.TransferQtyKg), leadDays: transferLeadDays, otherFactoryCode: factoryCodes.get(other) ?? '' };
     plannedLines.set(k, [...(plannedLines.get(k) ?? []), line]);
   };
   for (const r of plannedTransfers ?? []) {
@@ -217,7 +219,12 @@ export class SqlPositionRepository implements PositionRepository {
     const sets = (await this.procedures.queryMulti('usp_Position_LoadSnapshot', params)) as unknown as Row[][];
     // Tập 1 của SP không có TransferLeadDays và SP đã chốt ở T2: đọc riêng, chỉ khi thật sự có TO Created cần tính ngày về.
     const hasPlanned = (sets[16]?.length ?? 0) > 0;
-    const config = hasPlanned ? await this.procedures.query<{ TransferLeadDays: number }>('usp_Config_Get') : [];
-    return toSnapshot(sets, snapshotDate, Number(config[0]?.TransferLeadDays ?? 0));
+    if (!hasPlanned) return toSnapshot(sets, snapshotDate);
+    const [config, factories] = await Promise.all([
+      this.procedures.query<{ TransferLeadDays: number }>('usp_Config_Get'),
+      this.procedures.queryMulti('usp_Factory_List', { OnlyUserID: { type: sql.Int, value: null } }),
+    ]);
+    const factoryCodes = new Map(((factories[1] ?? []) as unknown as Row[]).map((r) => [Number(r.FactoryID), String(r.FactoryCode)] as const));
+    return toSnapshot(sets, snapshotDate, Number(config[0]?.TransferLeadDays ?? 0), factoryCodes);
   }
 }

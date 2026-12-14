@@ -4,6 +4,7 @@
 import { actualUsage } from '../domain/actualUsage.js';
 import { calculatePosition, type DataWarning, type PositionResult, type SupplyAtC } from '../domain/calculatePosition.js';
 import { pickDemandOverride } from '../domain/demandOverride.js';
+import { pendingTransferOf, type PendingTransfer } from '../domain/pendingTransfer.js';
 import { isReorderNeeded, isUnusedStock, usageDeviation, type UsageDeviation } from '../domain/stockFlags.js';
 import { usageVsForecast, type UsagePaceStatus } from '../domain/usageVsForecast.js';
 import type { DemandOverrideRecord, PositionPairData, PositionSnapshot } from '../ports.js';
@@ -21,6 +22,8 @@ export interface PositionRow extends PositionResult {
   usageDeviation: UsageDeviation | null;
   /** BR-37: Ngưỡng % so với nhịp ngày lịch của C (ABOVE = dùng nhanh hơn dự báo quá 10 điểm); null khi không có Ngưỡng %. Chỉ hiển thị. */
   usagePaceStatus: UsagePaceStatus | null;
+  /** BR-81, BR-82: TO chờ xuất, chờ về và "sau xuất"; null khi không có TO chờ hoặc ngày chốt không phải mới nhất. Chỉ tham khảo. */
+  pendingTransfer: PendingTransfer | null;
 }
 
 const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
@@ -45,7 +48,8 @@ export interface BuiltPosition {
 /** Phần của snapshot dùng để tính một cặp: cấu hình, đã nạp PO Pending chưa, dữ liệu cho cờ BR-49 → BR-51. */
 export type PositionContext = Pick<PositionSnapshot, 'config' | 'poPendingLoaded' | 'stockFlags'>;
 
-export function buildPosition(snapshotDate: string, today: string, context: PositionContext, pair: PositionPairData): BuiltPosition {
+/** `isLatestSnapshot`: ngày chốt đang xem là ngày mới nhất đã nạp; ngày cũ không trả TO chờ (BR-81, AC-POS-01.99). */
+export function buildPosition(snapshotDate: string, today: string, context: PositionContext, pair: PositionPairData, isLatestSnapshot: boolean): BuiltPosition {
   const { config, poPendingLoaded, stockFlags } = context;
   const demandOverride = pickDemandOverride(pair.demandOverrides, snapshotDate);
   const result = calculatePosition({
@@ -91,6 +95,12 @@ export function buildPosition(snapshotDate: string, today: string, context: Posi
       dataWarnings: [...result.dataWarnings, ...extra],
       usageDeviation: deviation,
       usagePaceStatus: usageVsForecast(result.mtdUsageKg, result.demandMonthKg, snapshotDate).status,
+      pendingTransfer: isLatestSnapshot
+        ? pendingTransferOf(
+            { snapshotDate, hasStock: pair.sohKg !== null, availableKg: result.availableKg, dailyKg: result.dailyKgExact, thresholds: result.thresholds },
+            pair.plannedTransfers,
+          )
+        : null,
     },
   };
 }

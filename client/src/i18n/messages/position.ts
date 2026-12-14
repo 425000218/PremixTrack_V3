@@ -118,7 +118,7 @@ export const vi = {
         forecast: { h1: 'Dự báo', h2: '(kg)' },
         daily: { h1: 'Tiêu hao/ngày', h2: '(kg)' },
         doi: { h1: 'DOI (ngày)', h2: 'Ngày hết hàng' },
-        inTransit: { h1: 'Đi đường', h2: '(kg)' },
+        inTransit: { h1: 'Đi đường (kg)', h2: 'Chờ xuất · về' },
         delivery7d: { h1: 'Giao 7 ngày', h2: '(kg, chỉ xem)' },
         poPending: { h1: 'PO chưa', h2: 'giao (kg)' },
         cover: { h1: 'Ngày được bảo vệ', h2: 'Hết hàng (tính cả PO)' },
@@ -135,6 +135,11 @@ export const vi = {
       progressLine: (v: string) => `Ngưỡng ${v}`,
       dailyActualShort: 'TT',
       dailyPlanShort: 'KH',
+      // AC-POS-01.94 → .97: TO chờ xuất, chờ về (BR-81) và "sau xuất" (BR-82).
+      pendingOutLabel: (kg: string, n: string) => `Chờ xuất ${kg} kg (${n} TO)`,
+      pendingInLabel: (kg: string, n: string) => `Chờ về ${kg} kg (${n} TO)`,
+      afterShip: (days: string) => `sau xuất ${days}`,
+      afterShipLabel: (days: string, level: string) => `Sau khi xuất còn ${days} ngày (${level})`,
     },
   },
 
@@ -273,8 +278,22 @@ export const vi = {
     },
   },
 
+  // AC-POS-01.100 → .102: mục TO chờ ở chi tiết cặp.
+  pending: {
+    title: (n: number) => `TO chờ xuất, chờ về (${n})`,
+    toNumber: 'Số TO',
+    out: (factory: string) => `Xuất sang ${factory}`,
+    in: (factory: string) => `Về từ ${factory}`,
+    kg: 'Kg',
+    date: 'Ngày dự kiến',
+    overdue: 'quá ngày',
+    afterShip: (kg: string, days: string, level: string | null) => `Sau khi xuất: còn ${kg} kg · ${days} ngày${level ? ` (${level})` : ''}`,
+  },
+
   projection: {
     title: 'Dự phóng tồn 28 ngày',
+    pendingOut: 'Chờ xuất',
+    pendingIn: 'Chờ về',
     noDemand: 'Không có nhu cầu (tiêu hao/ngày bằng 0) nên không dự phóng.',
     note: (safetyKg: string) =>
       `Chỉ để xem, không dùng xếp mức. Tầng 1 "đã lên lịch": kế hoạch giao + TO đi đường. Tầng 2 "theo đề xuất": thêm các lần giao đề xuất từ PO còn lại. Mức an toàn ${safetyKg} kg.`,
@@ -548,7 +567,7 @@ export const en: typeof vi = {
         forecast: { h1: 'Forecast', h2: '(kg)' },
         daily: { h1: 'Usage/day', h2: '(kg)' },
         doi: { h1: 'DOI (days)', h2: 'Stockout date' },
-        inTransit: { h1: 'In transit', h2: '(kg)' },
+        inTransit: { h1: 'In transit (kg)', h2: 'To ship · due' },
         delivery7d: { h1: '7-day deliv.', h2: '(kg, view only)' },
         poPending: { h1: 'Undeliv.', h2: 'PO (kg)' },
         cover: { h1: 'Days covered', h2: 'Stockout incl. PO' },
@@ -564,6 +583,10 @@ export const en: typeof vi = {
       progressLine: (v: string) => `Usage ${v}`,
       dailyActualShort: 'Act',
       dailyPlanShort: 'Plan',
+      pendingOutLabel: (kg: string, n: string) => `To ship ${kg} kg (${n} TO)`,
+      pendingInLabel: (kg: string, n: string) => `Due in ${kg} kg (${n} TO)`,
+      afterShip: (days: string) => `after ship ${days}`,
+      afterShipLabel: (days: string, level: string) => `${days} days left after shipping (${level})`,
     },
   },
 
@@ -698,7 +721,20 @@ export const en: typeof vi = {
     },
   },
 
+  pending: {
+    title: (n: number) => `TOs waiting to ship or arrive (${n})`,
+    toNumber: 'TO number',
+    out: (factory: string) => `Ship to ${factory}`,
+    in: (factory: string) => `From ${factory}`,
+    kg: 'Kg',
+    date: 'Planned date',
+    overdue: 'overdue',
+    afterShip: (kg: string, days: string, level: string | null) => `After shipping: ${kg} kg left · ${days} days${level ? ` (${level})` : ''}`,
+  },
+
   projection: {
+    pendingOut: 'To ship',
+    pendingIn: 'Due in',
     title: '28-day stock projection',
     noDemand: 'No demand (usage/day is 0), so there is no projection.',
     note: (safetyKg: string) =>

@@ -105,6 +105,9 @@ export interface ProjectionDay {
   inTransitKg: number;
   /** Luồng TO Created ngày này (BR-69), kg có dấu: âm ở nhà máy cho, dương ở nhà máy nhận. */
   plannedTransferKg: number;
+  /** Hai chiều tách riêng, kg không dấu, để bảng ghi "Chờ xuất" và "Chờ về" không bù trừ nhau (AC-POS-01.106, BR-81). */
+  plannedOutKg: number;
+  plannedInKg: number;
   /** Lượng giao đề xuất ngày này (chỉ tầng 2, BR-36). */
   suggestedKg: number;
   /** Tồn cuối ngày tầng 1 (lịch giao + TO); không chặn ở 0. */
@@ -178,8 +181,12 @@ export function projectStock(input: ProjectionInput): ProjectionResult | null {
     purchaseOrders: input.purchaseOrders,
     deliveryPlans: input.deliveryPlans,
   });
-  const transferByDate = new Map<string, number>();
-  for (const f of plannedTransferFlows(c, input.plannedTransfers)) transferByDate.set(f.date, (transferByDate.get(f.date) ?? 0) + f.kg);
+  const outByDate = new Map<string, number>();
+  const inByDate = new Map<string, number>();
+  for (const f of plannedTransferFlows(c, input.plannedTransfers)) {
+    const side = f.kg < 0 ? outByDate : inByDate;
+    side.set(f.date, (side.get(f.date) ?? 0) + Math.abs(f.kg));
+  }
   const suggestedByDate = new Map<string, number>();
   for (const x of suggestion.deliveries) suggestedByDate.set(x.date, (suggestedByDate.get(x.date) ?? 0) + x.kg);
 
@@ -191,14 +198,16 @@ export function projectStock(input: ProjectionInput): ProjectionResult | null {
     const date = addDays(c, t);
     const plannedKg = plannedByDate.get(date) ?? 0;
     const inTransitKg = date === firstDay ? input.inTransitKg : 0;
-    const plannedTransferKg = transferByDate.get(date) ?? 0;
+    const plannedOutKg = outByDate.get(date) ?? 0;
+    const plannedInKg = inByDate.get(date) ?? 0;
+    const plannedTransferKg = plannedInKg - plannedOutKg;
     const suggestedKg = suggestedByDate.get(date) ?? 0;
     in1 += plannedKg + inTransitKg + plannedTransferKg;
     in2 += plannedKg + inTransitKg + plannedTransferKg + suggestedKg;
     // tồn(t) = tồn(C) + về cộng dồn − t·d (BR-34), không chặn ở 0
     const stock1Kg = kg6(input.availableKg + in1 - t * d);
     const stock2Kg = kg6(input.availableKg + in2 - t * d);
-    days.push({ date, plannedKg, inTransitKg, plannedTransferKg, suggestedKg, stock1Kg, stock2Kg, state1: state(stock1Kg), state2: state(stock2Kg) });
+    days.push({ date, plannedKg, inTransitKg, plannedTransferKg, plannedOutKg, plannedInKg, suggestedKg, stock1Kg, stock2Kg, state1: state(stock1Kg), state2: state(stock2Kg) });
   }
 
   const tier = (stocks: number[]): TierMilestones => ({

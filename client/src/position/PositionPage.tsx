@@ -31,7 +31,7 @@ import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
 import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
 import { snapshotMonths, levelStripeClass } from './positionColumns';
-import { CoverCell, DailyCell, Delivery7dCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, SupplyKgCell, useDisplay } from './positionUi';
+import { CoverCell, DailyCell, Delivery7dCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, InTransitCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, SupplyKgCell, useDisplay } from './positionUi';
 
 interface Filters {
   snapshotDate: string;
@@ -364,14 +364,14 @@ export function PositionPage() {
       label2: h.doi.h2,
       sortKey: 'doi',
       altSorts: [{ sortKey: 'stockoutDate', label: p.col.stockoutDate }],
-      render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} />,
+      render: (r) => <DoiCell doiDays={r.doi} stockoutDate={r.stockoutDate} level={r.level} afterShip={r.pendingTransfer?.afterShip} />,
       // DOI gộp = Σ khả dụng ÷ Σ tiêu hao/ngày (server); không tô theo mức vì không phải một cặp.
       summary: S ? <OrderByCell orderBy={doi(S.doi)} needBy={date(S.stockoutDate)} /> : noSum,
       className: right,
     },
     // AC-POS-01.77: số 0 của Đi đường, Giao 7 ngày, PO chưa giao hiện mờ (vẫn "0"), hàng tổng cùng quy tắc (zeroTone).
     // Thứ tự đi đường → giao 7 ngày → PO chưa giao → ngày được bảo vệ → đặt muộn nhất: theo trình tự kiểm hàng bù (AC-POS-01.53).
-    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => <SupplyKgCell value={r.inTransitKg} />, summary: S ? <SupplyKgCell value={S.inTransitKg} /> : noSum, className: right },
+    { key: 'inTransitKg', label: h.inTransit.h1, label2: h.inTransit.h2, sortKey: 'inTransitKg', render: (r) => <InTransitCell value={r.inTransitKg} pending={r.pendingTransfer} />, summary: S ? <SupplyKgCell value={S.inTransitKg} /> : noSum, className: right },
     // AC-POS-01.76: số khác 0 chữ xanh lá + tooltip; tiêu đề ghi "chỉ xem" và có title (không cộng vào DOI hay ngày được bảo vệ, BR-16a).
     {
       key: 'delivery7dKg',

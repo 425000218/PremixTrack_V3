@@ -25,7 +25,7 @@ import { CreateTransferRequestDialog } from '../transfers/TransferRequestDialogs
 import { canCreateTransferRequest, canViewTransferRequests, pairCreatedPath } from '../transfers/transferRequestLogic';
 import type { TransferSource } from '../transfers/transferRequestApi';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
-import { ManualTransferButton, ManualTransferInline, SentRequestsSection, SourcesSection, usePairTransfer } from './PairTransferSections';
+import { ManualTransferButton, ManualTransferInline, PendingTransferSection, SentRequestsSection, SourcesSection, usePairTransfer } from './PairTransferSections';
 import { ProjectionSection } from './ProjectionSection';
 import { getPositionDetail, type PositionDetail } from './positionApi';
 import { BlockedKg, FlagChips, formatAge, LevelBadge, useDisplay } from './positionUi';
@@ -160,6 +160,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [requestsOpen, setRequestsOpen] = useState(false);
   // TO đang đi đường và Phiếu nhận sau ngày chốt đóng mặc định, ở cả khung trượt và trang đầy đủ (AC-POS-01.27, sửa 30/11/2026, UI-5).
+  const [pendingOpen, setPendingOpen] = useState(false);
   const [transitOpen, setTransitOpen] = useState(false);
   const [receiptsOpen, setReceiptsOpen] = useState(false);
   // Hộp "Thêm lịch giao" ngay tại chỗ (AC-POS-01.88): po = dòng PO đã bấm, null = nút chung "PO bổ sung sau".
@@ -181,6 +182,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
     setBlockChoice({});
     setSourcesOpen(false);
     setRequestsOpen(false);
+    setPendingOpen(false);
     setTransitOpen(false);
     setReceiptsOpen(false);
   }, [factoryId, materialId, snapshotDate]);
@@ -330,6 +332,8 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const transitEmpty = transitAll.length === 0;
   const receiptsAll = detail?.lines.receiptsAfter ?? [];
   const receiptsEmpty = receiptsAll.length === 0;
+  // TO chờ xuất, chờ về (BR-81): server trả rỗng ở ngày chốt không phải mới nhất; không dữ liệu thì không có mục (AC-POS-01.100).
+  const pendingList = detail?.lines.pendingTransfers ?? [];
   // Nhóm điều chuyển có khối để nhảy tới khi một trong bốn mục có dữ liệu.
   const showTransferBlocks = hasTransferSection || !transitEmpty || !receiptsEmpty;
   const jumpKeys = jumpKeysFor(showTransferBlocks);
@@ -695,6 +699,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 <p className="text-xs text-fg-muted">{d.po.basis(detail.poAgeBasis.reference, date(detail.poAgeBasis.refDate), detail.poAgeBasis.lateMonths)}</p>
               </Section>
             </JumpTarget>
+
+            {/* AC-POS-01.100: TO chờ xuất, chờ về là khối riêng, đóng mặc định, chỉ khi có dữ liệu (ngày chốt mới nhất). */}
+            {pendingList.length > 0 && (
+              <PendingTransferSection items={pendingList} afterShip={p.pendingTransfer?.afterShip ?? null} compact={drawer} open={pendingOpen} onToggle={() => setPendingOpen((o) => !o)} />
+            )}
 
             {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}
             {transitEmpty && receiptsEmpty && emptyLine([d.transit.title(0), d.receipts.title(0), ...transferEmptyParts].join(' · '))}

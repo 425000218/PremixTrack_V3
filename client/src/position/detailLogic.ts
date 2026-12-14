@@ -59,13 +59,15 @@ export const canShowCreatePurchase = (user: Actor | null, factoryId: number): bo
 export interface ProjectionDayLike {
   plannedKg: number;
   inTransitKg: number;
+  plannedOutKg: number;
+  plannedInKg: number;
   suggestedKg: number;
   state1: string;
   state2: string;
 }
 
 /**
- * Chỉ số các ngày có sự kiện của bảng dự phóng (AC-POS-01.25), theo thứ tự ngày: ngày đầu, ngày cuối, ngày có kế hoạch giao, TO hoặc
+ * Chỉ số các ngày có sự kiện của bảng dự phóng (AC-POS-01.25, .106), theo thứ tự ngày: ngày đầu, ngày cuối, ngày có kế hoạch giao, TO (kể cả TO chờ xuất, chờ về) hoặc
  * đề xuất khác 0, và ngày mà trạng thái tồn (theo lịch hoặc theo đề xuất) khác ngày liền trước. Chỉ so giá trị và trạng thái server đã trả.
  */
 export function projectionEventIndexes(days: readonly ProjectionDayLike[]): number[] {
@@ -77,6 +79,8 @@ export function projectionEventIndexes(days: readonly ProjectionDayLike[]): numb
       i === days.length - 1 ||
       d.plannedKg !== 0 ||
       d.inTransitKg !== 0 ||
+      d.plannedOutKg !== 0 ||
+      d.plannedInKg !== 0 ||
       d.suggestedKg !== 0 ||
       (prev !== null && (d.state1 !== prev.state1 || d.state2 !== prev.state2));
     if (isEvent) out.push(i);

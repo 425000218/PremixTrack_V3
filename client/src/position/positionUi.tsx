@@ -7,7 +7,7 @@ import { LevelBadge } from '../ui/LevelBadge';
 import { SummarySub } from '../ui/summary/SummaryRow';
 import { LEVEL_BADGE, LEVEL_SURFACE } from '../ui/levelStyle';
 import { boldDailySource } from './positionColumns';
-import { FLAGS, type AlertLevel, type PoAge, type PositionFlag, type UsageDeviation, type UsagePaceStatus } from './positionApi';
+import { FLAGS, type AlertLevel, type PendingTransfer, type PoAge, type PositionFlag, type UsageDeviation, type UsagePaceStatus } from './positionApi';
 import { zeroTone } from './zeroTone';
 
 /** Màu khối theo mức (ô tổng quan, bản đồ nhiệt, chú giải): dùng chung bảng màu ba màu thương hiệu + xám của ui/levelStyle (AC-ALL-06.10). */
@@ -208,6 +208,38 @@ export function SupplyKgCell({ value }: { value: number }) {
   return <span className={zeroTone('supply', value) || undefined}>{kg(value)}</span>;
 }
 
+/**
+ * Ô "Đi đường" (AC-POS-01.94, .95): số chính giữ như cũ; cặp có TO chờ thêm một dòng phụ "−chờ xuất · +chờ về", không bù trừ hai chiều.
+ * Chờ xuất chữ đậm màu chữ thường (không đỏ), chờ về màu primary. Số kg và số TO từng chiều ở `title` và chữ cho trình đọc màn hình.
+ */
+export function InTransitCell({ value, pending }: { value: number; pending: PendingTransfer | null }) {
+  const { t, fmt, kg } = useDisplay();
+  if (pending === null) return <SupplyKgCell value={value} />;
+  const c = t.position.page.col;
+  const full = [
+    pending.outCount > 0 ? c.pendingOutLabel(kg(pending.outKg), fmt.int(pending.outCount)) : null,
+    pending.inCount > 0 ? c.pendingInLabel(kg(pending.inKg), fmt.int(pending.inCount)) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <TwoLine
+      main={<SupplyKgCell value={value} />}
+      title={full}
+      sub={
+        <span data-testid="pending-transfer" className="relative whitespace-nowrap">
+          <span aria-hidden="true">
+            {pending.outCount > 0 && <span className="font-semibold text-fg">−{kg(pending.outKg)}</span>}
+            {pending.outCount > 0 && pending.inCount > 0 && ' · '}
+            {pending.inCount > 0 && <span className="text-primary">+{kg(pending.inKg)}</span>}
+          </span>
+          <span className="sr-only">{full}</span>
+        </span>
+      }
+    />
+  );
+}
+
 /** Ô "Mã NL" gộp tên NL và nhà máy: dòng đầu chip mã nhà máy rồi mã (link), tên chữ nhỏ màu phụ dưới (1 dòng, cắt bằng …, đủ tên ở title) nên ô cao đúng 2 dòng chữ (AC-POS-01.7, AC-POS-01.10, AC-POS-01.11). */
 export const MATERIAL_CELL_WIDTH = 248;
 export function MaterialCell({ code, name, factory, factoryLabel }: { code: ReactNode; name: string; factory: string; factoryLabel: string }) {
@@ -332,7 +364,7 @@ export function DailyCell({ dailyKg, actualDailyKg, stdDailyKg, wrapSub = false 
  * (token `mc-*`, như STOCKOUT_PILL của FE), cao một dòng chữ (không đệm dọc); không chỉ dựa vào màu: `title` + chữ `sr-only` "Ngày hết hàng … (Nguy cấp)".
  * Mức khác: ngày chữ thường màu phụ. Không thêm số "còn n ngày" tự tính, không so ngày (G3).
  */
-export function DoiCell({ doiDays, stockoutDate, level }: { doiDays: number | null; stockoutDate: string | null; level: AlertLevel }) {
+export function DoiCell({ doiDays, stockoutDate, level, afterShip = null }: { doiDays: number | null; stockoutDate: string | null; level: AlertLevel; /** BR-82: số ngày sau khi TO chờ xuất đi, do server trả (AC-POS-01.96, .97). */ afterShip?: PendingTransfer['afterShip'] }) {
   const { t, doi, date } = useDisplay();
   const tone = level === 'CRITICAL' ? 'font-bold' : level === 'WARNING' ? 'font-semibold' : null;
   const shown = date(stockoutDate);
@@ -346,7 +378,27 @@ export function DoiCell({ doiDays, stockoutDate, level }: { doiDays: number | nu
       </span>
     );
   }
-  return <TwoLine main={<strong className="font-semibold">{doi(doiDays)}</strong>} sub={sub} />;
+  const main = <strong className="font-semibold">{doi(doiDays)}</strong>;
+  if (afterShip === null) return <TwoLine main={main} sub={sub} />;
+  // Số "sau xuất" nằm bên TRÁI số DOI, cùng dòng, để dòng bảng không cao thêm; mức Nguy cấp, Cảnh báo tô theo token nhãn mức.
+  // -ml-2: lấn 8 px vào đệm trái của ô để cột DOI không rộng thêm khi số ngày tới 999,9 (AC-POS-01.104).
+  const alert = afterShip.level === 'CRITICAL' || afterShip.level === 'WARNING';
+  const shownDays = doi(afterShip.doi);
+  const full = t.position.page.col.afterShipLabel(shownDays, levelLabel(t, afterShip.level));
+  return (
+    <TwoLine
+      main={
+        <span className="-ml-2 inline-flex items-center justify-end gap-1 whitespace-nowrap align-top">
+          <span data-testid="after-ship" title={full} className={`relative text-xs ${alert ? `rounded-chip border px-0.5 leading-[14px] ${LEVEL_BADGE[afterShip.level]}` : 'text-fg-muted'}`}>
+            <span aria-hidden="true">{t.position.page.col.afterShip(shownDays)}</span>
+            <span className="sr-only">{full}</span>
+          </span>
+          {main}
+        </span>
+      }
+      sub={sub}
+    />
+  );
 }
 
 /**

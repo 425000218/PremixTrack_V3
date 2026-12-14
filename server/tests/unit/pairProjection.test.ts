@@ -10,7 +10,7 @@ import { addDays } from '../../src/modules/import/domain/dates.js';
 
 const context = { config: FAKE_CONFIG, poPendingLoaded: true, stockFlags: FAKE_STOCK_FLAGS };
 const critical = fixturePairs().find((p) => p.factoryCode === 'BD2' && p.materialCode === '3300801')!;
-const rowOf = (pair: typeof critical) => buildPosition(FAKE_C, FAKE_C, context, pair).row;
+const rowOf = (pair: typeof critical) => buildPosition(FAKE_C, FAKE_C, context, pair, true).row;
 
 describe('projectionInputOf (BR-35, BR-36a, BR-34a)', () => {
   it('số ngày an toàn: để trống → CriticalDays chung; có số riêng → dùng số riêng', () => {

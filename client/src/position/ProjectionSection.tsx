@@ -138,7 +138,7 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
               <tr key={d.date} className="border-t border-line align-top even:bg-primary-soft">
                 <td className="px-2 py-1 text-left">{date(d.date)}</td>
                 <td className="px-2 py-1">
-                  {(d.plannedKg !== 0 || d.inTransitKg !== 0 || d.suggestedKg !== 0) && (
+                  {(d.plannedKg !== 0 || d.plannedOutKg !== 0 || d.plannedInKg !== 0 || d.inTransitKg !== 0 || d.suggestedKg !== 0) && (
                     <>
                       <div className="min-h-5">
                         {d.plannedKg !== 0 && (
@@ -146,6 +146,19 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
                             <span className="sr-only">{pj.col.planned}: </span>
                             {fmt.kg(d.plannedKg)}
                           </>
+                        )}
+                        {/* AC-POS-01.106: TO chờ xuất, chờ về ghi rõ, tách hai chiều (BR-81), số do server trả. */}
+                        {d.plannedOutKg !== 0 && (
+                          <span className="whitespace-nowrap">
+                            {d.plannedKg !== 0 && ' · '}
+                            {pj.pendingOut} <strong className="font-semibold">−{fmt.kg(d.plannedOutKg)}</strong>
+                          </span>
+                        )}
+                        {d.plannedInKg !== 0 && (
+                          <span className="whitespace-nowrap">
+                            {(d.plannedKg !== 0 || d.plannedOutKg !== 0) && ' · '}
+                            {pj.pendingIn} <strong className="font-semibold text-primary">+{fmt.kg(d.plannedInKg)}</strong>
+                          </span>
                         )}
                       </div>
                       <div className="min-h-5">
