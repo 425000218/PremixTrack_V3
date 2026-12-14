@@ -9,7 +9,7 @@ SUP-13. AC: `AC-SUP-13.1 → .11`. Quy tắc: BR-60 → BR-66 (BR-62 sửa BR-25
 
 **Bổ sung bản 1.2 (chủ dự án duyệt 19/11/2026):** SUP-15 "Chuyển hàng". AC: `AC-SUP-15.1 → .25`. Quy tắc: BR-71 → BR-73; ghi chú sửa ở BR-60, BR-61, BR-63. Câu hỏi: Q-120 → Q-123 đã chốt.
 
-**Bổ sung 14/12/2026 (chủ dự án duyệt 14/12/2026, chưa code):** bước xem lại của "Chuyển hàng" hiện tồn và số ngày của hai kho trước và sau khi chuyển (`GET /transfer-requests/manual-preview`, chỉ đọc, quyền như `manual-options`). AC: `AC-SUP-15.30 → .37`. Quy tắc: BR-83.
+**Bổ sung 14/12/2026 (chủ dự án duyệt 14/12/2026; đã code cùng ngày, chờ kiểm trên production):** bước xem lại của "Chuyển hàng" hiện tồn và số ngày của hai kho trước và sau khi chuyển (`GET /transfer-requests/manual-preview`, chỉ đọc, quyền như `manual-options`). AC: `AC-SUP-15.30 → .37`. Quy tắc: BR-83.
 
 ## 2. Flow
 UF-17 (`docs/flows/USER-FLOWS.md` mục 12); TO thật đi tiếp UF-05.
@@ -48,6 +48,7 @@ Ghi chú T3: tập 1 của `usp_Position_LoadSnapshot` không có `TransferLeadD
 | Chức năng | Input | Processing | Output (HTTP) |
 |---|---|---|---|
 | Dữ liệu hộp Chuyển hàng (`GET /transfer-requests/manual-options`) | `factoryId` (nhà máy đang xem), `materialId` | Guard `transfer-request.create`, phạm vi ALL; dùng lại `LoadPositionRowsService` và `usp_TransferRequest_LoadSuggestionData` ở ngày chốt mới nhất; domain tính trần (BR-72), dư, mức giữ | 200: ngày chốt, ngày cần mặc định, dòng nhà máy đang xem và các nhà máy còn lại (mã, tên, mức, tồn khả dụng, SENT đi, TO Created đi, trần, dư, mức giữ); 400; 401; 403; 404 cặp không theo dõi |
+| Xem trước (`GET /transfer-requests/manual-preview`, BR-83) | `factoryId`, `partnerFactoryId`, `direction`, `materialId`, `requestedQtyKg` | Guard `transfer-request.create`, phạm vi ALL; cùng dữ liệu với `manual-options`; kiểm trần BR-72; domain `manualPreview.ts` dùng `remainingAfterKg` (kho cho) và `stockDays` (số ngày, ngày hết hàng, mức). Không ghi, không nhật ký, không giữ chỗ | 200: kho cho, kho nhận, mỗi kho có hiện tại (null nếu chưa có số tồn) và sau khi chuyển; kho cho thêm SENT đi, TO Created đi, tổng đã hứa; 400 (dữ liệu sai; vượt trần kèm `maxKg`); 401; 403; 404 |
 | Tạo (`POST /transfer-requests/manual`) | `factoryId`, `partnerFactoryId`, `direction` (`OUT`, `IN`), `materialId`, `requestedQtyKg`, `needByDate` tùy chọn, `confirmBelowWarning` tùy chọn | Thứ tự kiểm: quyền, phạm vi, dữ liệu vào, cặp đang xem, nhà máy còn lại, trần, xác nhận dưới mức Cảnh báo; server suy ra nhà máy cho và nhận từ `direction`; `usp_TransferRequest_Create` ghi trong transaction | 201 đề nghị SENT; 400 (vượt trần kèm kg tối đa; thiếu xác nhận: `details` có trường `confirmBelowWarning` và các số); 401; 403; 404; 409 số liệu vừa đổi (Q-120) |
 
 Luồng "Tạo TO" (`POST /transfer-requests`) giữ nguyên trần BR-60 và thông báo, chỉ thêm truyền tổng SENT đi đã kiểm cho SP (Q-120), lệch thì 409. Vượt trần trả số tối đa ở `details` trường `maxKg`. Luồng Chuyển hàng luôn truyền ngữ cảnh nhật ký, cờ `belowWarningConfirmed` cho biết có xác nhận dưới mức Cảnh báo hay không. Danh sách nhà máy không phân trang vì mỗi nhà máy một dòng, như đề xuất nguồn. Lỗi vẫn theo gói `{ code, message, details }`, không thêm mã lỗi HTTP mới.

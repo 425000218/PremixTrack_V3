@@ -108,6 +108,25 @@ export class ManualTransferOptionsQueryDto {
   materialId: number;
 }
 
+/** Tham số của GET /transfer-requests/manual-preview (BR-83). Quy tắc nghiệp vụ (kg nguyên > 0, hai nhà máy khác nhau) domain kiểm như lúc tạo. */
+export class ManualTransferPreviewQueryDto extends ManualTransferOptionsQueryDto {
+  @ApiProperty({ minimum: 1, description: 'Nhà máy còn lại, đang theo dõi nguyên liệu và khác nhà máy đang xem (BR-71)' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  partnerFactoryId: number;
+
+  @ApiProperty({ enum: MANUAL_DIRECTIONS, description: 'OUT: nhà máy đang xem là bên cho; IN: nhà máy đang xem là bên nhận' })
+  @IsIn(MANUAL_DIRECTIONS)
+  direction: string;
+
+  @ApiProperty({ minimum: 1, description: 'Số kg nguyên > 0, không vượt trần của nhà máy cho (BR-72)' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  requestedQtyKg: number;
+}
+
 export class CreateManualTransferRequestDto {
   @ApiProperty({ minimum: 1, description: 'Nhà máy đang xem' }) @IsNumber({}, num) factoryId: number;
   @ApiProperty({ minimum: 1, description: 'Nhà máy còn lại, đang theo dõi nguyên liệu và khác nhà máy đang xem (BR-71)' }) @IsNumber({}, num) partnerFactoryId: number;
@@ -263,6 +282,39 @@ export class ManualTransferOptionsView {
   @ApiProperty({ type: String, format: 'date', description: 'Ngày cần mặc định = hôm nay + TransferLeadDays (BR-64)' }) needByDate: string;
   @ApiProperty({ type: ManualTransferFactoryView, description: 'Nhà máy đang xem: là bên cho ở chiều OUT' }) viewed: ManualTransferFactoryView;
   @ApiProperty({ type: [ManualTransferFactoryView], description: 'Nhà máy còn dùng đang theo dõi nguyên liệu, khác nhà máy đang xem: là bên cho ở chiều IN' }) partners: ManualTransferFactoryView[];
+}
+
+export class ManualPreviewStockView {
+  @ApiProperty({ description: 'Tồn khả dụng hoặc lượng còn lại / nhận đủ, kg' }) kg: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'Số ngày dùng được, 1 chữ số lẻ (BR-09); null khi không nhu cầu' }) doi: number | null;
+  @ApiProperty({ type: String, format: 'date', nullable: true, description: 'Ngày hết hàng (BR-09)' }) stockoutDate: string | null;
+  @ApiProperty({ enum: ALERT_LEVELS, description: 'Mức theo ngưỡng hiệu lực của cặp (BR-10, BR-11)' }) level: string;
+}
+
+export class ManualPreviewFactoryView {
+  @ApiProperty() factoryId: number;
+  @ApiProperty() factoryCode: string;
+  @ApiProperty({ type: String, nullable: true }) factoryName: string | null;
+  @ApiProperty({ type: ManualPreviewStockView, nullable: true, description: 'null: chưa có số tồn ở ngày chốt' }) current: ManualPreviewStockView | null;
+  @ApiProperty({ type: ManualPreviewStockView, description: 'Sau khi chuyển' }) after: ManualPreviewStockView;
+}
+
+export class ManualPreviewDonorView extends ManualPreviewFactoryView {
+  @ApiProperty({ description: 'Tổng đề nghị SENT đi từ cặp' }) sentOutKg: number;
+  @ApiProperty({ description: 'Tổng TO Created có ngày xuất dự kiến đi từ cặp' }) plannedOutKg: number;
+  @ApiProperty({ description: 'Lượng đã hứa chuyển trước đó = hai số trên, đã trừ trong after' }) committedKg: number;
+}
+
+/** Xem trước hai kho trước và sau khi chuyển (BR-83); chỉ đọc, không giữ chỗ. */
+export class ManualTransferPreviewView {
+  @ApiProperty({ type: String, format: 'date', description: 'Ngày chốt mới nhất đã dùng để tính' }) snapshotDate: string;
+  @ApiProperty() factoryId: number;
+  @ApiProperty() partnerFactoryId: number;
+  @ApiProperty({ enum: MANUAL_DIRECTIONS }) direction: string;
+  @ApiProperty() materialId: number;
+  @ApiProperty() requestedQtyKg: number;
+  @ApiProperty({ type: ManualPreviewDonorView }) donor: ManualPreviewDonorView;
+  @ApiProperty({ type: ManualPreviewFactoryView }) receiver: ManualPreviewFactoryView;
 }
 
 /** Một dòng TO gợi ý khớp (BR-65). */

@@ -1,7 +1,7 @@
 // Gọi API Đề nghị điều chuyển (F09, M14): GET /transfer-requests/suggestions, GET /transfer-requests, POST /transfer-requests,
 // GET /transfer-requests/:id/match-candidates, PUT /transfer-requests/:id/status, POST /transfer-requests/export,
 // POST /transfer-requests/:id/approve, GET /transfer-requests/:id/timeline (US-SUP-14),
-// GET /transfer-requests/manual-options, POST /transfer-requests/manual (US-SUP-15).
+// GET /transfer-requests/manual-options, GET /transfer-requests/manual-preview, POST /transfer-requests/manual (US-SUP-15).
 // Kiểu dữ liệu khớp DTO ở server (server/src/modules/transfer-request/dto). Số kg dư, kg đề xuất, ngày cần mặc định, ứng viên TO khớp
 // đều do server tính (G3, BR-60 → BR-65): giao diện chỉ hiện và gửi lại số người dùng nhập, không tự tính.
 import { apiDownload, apiGet, apiRequest, type ApiSuccess, type PageMeta } from '../api/client';
@@ -173,6 +173,49 @@ export interface NewManualTransferRequest {
 export async function getManualTransferOptions(params: { factoryId: number; materialId: number }, signal?: AbortSignal): Promise<ManualTransferOptions> {
   const q = new URLSearchParams({ factoryId: String(params.factoryId), materialId: String(params.materialId) });
   return (await apiGet<ManualTransferOptions>(`/transfer-requests/manual-options?${q.toString()}`, signal)).data;
+}
+
+/** Tham số xem trước khi chuyển (GET /transfer-requests/manual-preview, BR-83). */
+export interface ManualPreviewParams {
+  factoryId: number;
+  partnerFactoryId: number;
+  direction: ManualDirection;
+  materialId: number;
+  requestedQtyKg: number;
+}
+
+/** Một trạng thái tồn do server tính; doi, stockoutDate null khi không nhu cầu. */
+export interface ManualPreviewStock {
+  kg: number;
+  doi: number | null;
+  stockoutDate: string | null;
+  level: AlertLevel;
+}
+
+export interface ManualPreviewFactory {
+  factoryId: number;
+  factoryCode: string;
+  factoryName: string | null;
+  /** null: chưa có số tồn ở ngày chốt. */
+  current: ManualPreviewStock | null;
+  after: ManualPreviewStock;
+}
+
+export interface ManualPreviewDonor extends ManualPreviewFactory {
+  sentOutKg: number;
+  plannedOutKg: number;
+  committedKg: number;
+}
+
+export interface ManualTransferPreview extends ManualPreviewParams {
+  snapshotDate: string;
+  donor: ManualPreviewDonor;
+  receiver: ManualPreviewFactory;
+}
+
+export async function getManualTransferPreview(params: ManualPreviewParams, signal?: AbortSignal): Promise<ManualTransferPreview> {
+  const q = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+  return (await apiGet<ManualTransferPreview>(`/transfer-requests/manual-preview?${q.toString()}`, signal)).data;
 }
 
 export async function createManualTransferRequest(body: NewManualTransferRequest): Promise<TransferRequest> {

@@ -6,7 +6,7 @@ import { NotFoundError } from '../../../common/errors.js';
 import type { AuthUser } from '../../auth/domain/AuthUser.js';
 import { LoadPositionRowsService, pairKey } from '../../position/services/load-position-rows.service.js';
 import { NO_SNAPSHOT_YET } from '../../position/services/resolve-snapshot-date.js';
-import type { DonorFacts } from '../domain/transferSuggestion.js';
+import type { PreviewFacts } from '../domain/manualPreview.js';
 import { TRANSFER_REQUEST_REPOSITORY, type TransferRequestRepository } from '../ports.js';
 
 export const RECEIVER_PAIR_NOT_FOUND = 'Cặp nhà máy – nguyên liệu không được theo dõi hoặc không có ở ngày chốt này';
@@ -22,7 +22,8 @@ export interface LoadDonorFactsInput {
 
 export interface LoadedDonorFacts {
   snapshotDate: string;
-  donors: DonorFacts[];
+  /** Kèm ngưỡng hiệu lực từng kho để xem trước (BR-83). */
+  donors: PreviewFacts[];
 }
 
 @Injectable()
@@ -41,7 +42,7 @@ export class LoadDonorFactsService {
     const data = await this.requests.loadSuggestionData(loaded.snapshotDate, materialId);
     const hasStock = new Map(data.pairs.map((p) => [p.factoryId, p.sohKg !== null] as const));
     const sentOut = new Map(data.sentOut.map((s) => [s.factoryId, s.sentKg] as const));
-    const donors: DonorFacts[] = loaded.rows.map((r) => ({
+    const donors: PreviewFacts[] = loaded.rows.map((r) => ({
       factoryId: r.factoryId,
       factoryCode: r.factoryCode,
       factoryName: r.factoryName,
@@ -50,6 +51,7 @@ export class LoadDonorFactsService {
       availableKg: r.availableKg,
       dailyKgExact: r.dailyKgExact,
       warningDays: r.thresholds.warningDays,
+      thresholds: r.thresholds,
       sentOutKg: sentOut.get(r.factoryId) ?? 0,
       plannedOutKg: loaded.plannedTransferOut.get(pairKey(r.factoryId, r.materialId)) ?? 0,
     }));

@@ -20,6 +20,7 @@ import { CreateTransferRequestService } from './services/create-transfer-request
 import { ExportTransferRequestsService } from './services/export-transfer-requests.service.js';
 import { GetTransferRequestTimelineService } from './services/get-transfer-request-timeline.service.js';
 import { ListManualTransferOptionsService } from './services/list-manual-transfer-options.service.js';
+import { PreviewManualTransferService } from './services/preview-manual-transfer.service.js';
 import { ListMatchCandidatesService } from './services/list-match-candidates.service.js';
 import { ListTransferRequestsService } from './services/list-transfer-requests.service.js';
 import { ListTransferSourcesService } from './services/list-transfer-sources.service.js';
@@ -30,6 +31,7 @@ export const TRANSFER_REQUEST_SERVICES: Provider[] = [
   LoadDonorFactsService,
   LoadTransferSourcesService,
   ListManualTransferOptionsService,
+  PreviewManualTransferService,
   CreateManualTransferRequestService,
   ListTransferSourcesService,
   ListTransferRequestsService,

@@ -20,6 +20,8 @@ import {
   ListTransferRequestsQueryDto,
   ManualTransferOptionsQueryDto,
   ManualTransferOptionsView,
+  ManualTransferPreviewQueryDto,
+  ManualTransferPreviewView,
   MatchCandidateView,
   TransferRequestTimelineView,
   TransferRequestView,
@@ -36,6 +38,7 @@ import { ListManualTransferOptionsService, type ManualTransferOptions } from '..
 import { ListMatchCandidatesService } from '../services/list-match-candidates.service.js';
 import { ListTransferRequestsService, type TransferRequestListItem } from '../services/list-transfer-requests.service.js';
 import { ListTransferSourcesService, type TransferSourceRow } from '../services/list-transfer-sources.service.js';
+import { PreviewManualTransferService, type ManualTransferPreviewResult } from '../services/preview-manual-transfer.service.js';
 
 @ApiTags('Đề nghị điều chuyển')
 @ApiBearerAuth()
@@ -44,6 +47,7 @@ import { ListTransferSourcesService, type TransferSourceRow } from '../services/
 export class TransferRequestsController {
   constructor(
     @Inject(ListTransferSourcesService) private readonly listSources: ListTransferSourcesService,
+    @Inject(PreviewManualTransferService) private readonly previewManual: PreviewManualTransferService,
     @Inject(ListTransferRequestsService) private readonly listRequests: ListTransferRequestsService,
     @Inject(CreateTransferRequestService) private readonly createRequest: CreateTransferRequestService,
     @Inject(ListMatchCandidatesService) private readonly listCandidates: ListMatchCandidatesService,
@@ -126,6 +130,21 @@ export class TransferRequestsController {
   @ApiError(404, 'Cặp đang xem không được theo dõi, hoặc chưa nạp ngày chốt', 'NOT_FOUND')
   async manualOptions(@CurrentUser() user: SessionUser, @Query() query: ManualTransferOptionsQueryDto): Promise<ApiResult<ManualTransferOptions>> {
     return ok(await this.listManualOptions.execute({ user: toAuthUser(user), factoryId: query.factoryId, materialId: query.materialId }));
+  }
+
+  @Get('manual-preview')
+  @RequirePermission('transfer-request.create')
+  @ApiOperation({
+    summary: 'Xem trước hai kho trước và sau khi chuyển hàng',
+    description:
+      'Quyền transfer-request.create (ADMIN, PLANNER) và phạm vi mọi nhà máy (BR-66: trả tồn của nhà máy khác). Tính ở ngày chốt mới nhất (BR-83): kho cho còn lại như BR-73, kho nhận = tồn khả dụng + số kg chuyển; mỗi trạng thái kèm số ngày, ngày hết hàng và mức. Chỉ đọc: không ghi, không giữ chỗ; lúc tạo server kiểm lại (BR-72, BR-73). Không phân trang.',
+  })
+  @ApiEnvelope(200, 'Kho cho và kho nhận, hiện tại và sau khi chuyển', ManualTransferPreviewView)
+  @ApiError(400, 'Tham số không hợp lệ, nhà máy còn lại không theo dõi nguyên liệu, hoặc vượt trần (details.maxKg)', 'VALIDATION_ERROR')
+  @ApiError(403, 'Thiếu quyền transfer-request.create hoặc phạm vi không phải mọi nhà máy', 'FORBIDDEN')
+  @ApiError(404, 'Cặp đang xem không được theo dõi, hoặc chưa nạp ngày chốt', 'NOT_FOUND')
+  async manualPreview(@CurrentUser() user: SessionUser, @Query() query: ManualTransferPreviewQueryDto): Promise<ApiResult<ManualTransferPreviewResult>> {
+    return ok(await this.previewManual.execute({ user: toAuthUser(user), ...query }));
   }
 
   @Post('manual')

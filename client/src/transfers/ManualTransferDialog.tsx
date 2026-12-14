@@ -10,9 +10,10 @@ import { Dialog } from '../ui/Dialog';
 import { Field, Input, Select } from '../ui/Field';
 import { ALERT_ERROR, ALERT_INFO, ALERT_WARN, FOCUS_RING } from '../ui/styles';
 import { createManualTransferRequest, getManualTransferOptions, type ManualDirection, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
-import { classifyManualFailure, manualBlock, manualRoute, manualTrackingHint, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
+import { classifyManualFailure, manualBlock, manualPreviewKey, manualRoute, manualTrackingHint, parseNeedByDate, parseRequestedKg, type ManualFailure, type ManualWarning } from './transferRequestLogic';
 import { HelpToggle } from '../ui/help/HelpToggle';
 import { DateInput } from '../ui/DateInput';
+import { ManualTransferPreviewPanel } from './ManualTransferPreviewPanel';
 
 export interface ManualTransferPair {
   factoryId: number;
@@ -195,10 +196,12 @@ export function ManualTransferDialog({ pair, onClose, onCreated }: { pair: Manua
   }
 
   if (step === 'review' && route && kg !== null && needBy !== undefined) {
+    const preview = { factoryId: pair.factoryId, partnerFactoryId: Number(partnerId), direction, materialId: pair.materialId, requestedQtyKg: kg };
     return (
       <Dialog title={m.reviewTitle} onClose={safeClose} wide>
         <div className="flex flex-col gap-3 text-sm">
           <p className="[overflow-wrap:anywhere]">{m.summary(route.donor.factoryCode, route.receiver.factoryCode, material, fmt.int(kg), needBy ? date(needBy) : date(options.needByDate))}</p>
+          <ManualTransferPreviewPanel key={manualPreviewKey(preview)} params={preview} />
           <p className="text-xs text-fg-muted">{m.note}</p>
           {failureBox}
           <div className="flex flex-wrap justify-end gap-2">
