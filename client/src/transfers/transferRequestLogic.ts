@@ -3,7 +3,7 @@
 // ở đây chỉ quyết định hiện hay ẩn nút và thanh tab.
 import { ApiError, localizeApiMessage } from '../api/client';
 import { idOrEmpty } from '../position/pairLinks';
-import { TRANSFER_REQUEST_STATUSES, type ManualDirection, type ManualTransferFactory, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
+import { TRANSFER_REQUEST_STATUSES, type ManualDirection, type ManualPreviewParams, type ManualTransferFactory, type ManualTransferOptions, type TransferRequest } from './transferRequestApi';
 
 interface Actor {
   permissions: readonly string[];
@@ -151,6 +151,9 @@ export function manualRoute(options: ManualTransferOptions, direction: ManualDir
   if (!partner) return null;
   return direction === 'OUT' ? { donor: options.viewed, receiver: partner } : { donor: partner, receiver: options.viewed };
 }
+
+/** Khóa của khối xem trước: đổi chiều, nhà máy, nguyên liệu hoặc số kg là khối khác, kết quả cũ về muộn không còn chỗ hiện (BR-83). */
+export const manualPreviewKey = (p: ManualPreviewParams): string => [p.factoryId, p.partnerFactoryId, p.direction, p.materialId, p.requestedQtyKg].join('|');
 
 export type ManualBlock = { kind: 'NO_PARTNER' } | { kind: 'ZERO_CAP'; factoryCode: string | null };
 

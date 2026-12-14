@@ -1,6 +1,6 @@
 # TASK-to-cho-xuat — Hiện TO chờ xuất ở Vị thế và tồn còn lại khi chuyển hàng
 
-Lập ngày 14/12/2026. **Trạng thái: phần A đã code (14/12/2026), phần B chưa code** (chủ dự án duyệt 14/12/2026: BR-81 → BR-83, phần A và phần B, Đ1 → Đ5 theo đề xuất). Nguồn chính của BR là `docs/domain/business-rules.md`, của AC là `docs/chuyen-giao/USER-STORIES.md`.
+Lập ngày 14/12/2026. **Trạng thái: phần A và phần B đã code (14/12/2026)** (chủ dự án duyệt 14/12/2026: BR-81 → BR-83, phần A và phần B, Đ1 → Đ5 theo đề xuất). Nguồn chính của BR là `docs/domain/business-rules.md`, của AC là `docs/chuyen-giao/USER-STORIES.md`.
 Mẫu giao diện phần A: artifact "Luồng TO chờ xuất" (chủ dự án giữ link). Phần B chưa có mẫu.
 
 ## 1. Mục tiêu và phạm vi

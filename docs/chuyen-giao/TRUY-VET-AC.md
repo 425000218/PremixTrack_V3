@@ -186,6 +186,14 @@ Ghi chú nguồn: các mã `AC-0x.xx`, `AC-T..`, `AC-TO-..`, `AC-03a.xx`, `AC-01
 | SUP-15.27 | BR-71, BR-72, Q-133 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.27" (201 tới nhà máy không có số tồn; 501 kg → 400 tối đa 500) | Đạt |
 | SUP-15.28 | BR-71, BR-31, Q-133 | `unit/manualTransferUi.test.ts` "AC-SUP-15.28" (3 ca: chiều Chuyển đi luôn hiện, danh sách rỗng hiện cả hai chiều, nội dung VI/EN) | Đạt |
 | SUP-15.29 | G5, Q-133 | `unit/manualTransferUi.test.ts` "AC-SUP-15.29" (link chỉ khi có `factory-material.edit` + `catalog.view`) | Đạt |
+| SUP-15.30 | BR-83, G4 | `unit/manualTransferPreviewDomain.test.ts`, `e2e/transfer-request.e2e.test.ts`, `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.30"; trình duyệt với API giả: 600 kg hiện đúng bảng số và câu đã trừ 500 kg | Đạt (chờ kiểm trên production) |
+| SUP-15.31 | BR-73, BR-83, G4 | `unit/manualTransferPreviewDomain.test.ts`, `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.31"; trình duyệt với API giả: 3.001 kg hiện mức Cảnh báo, bước xác nhận BR-73 vẫn mở; 4.500 kg | Đạt (chờ kiểm trên production) |
+| SUP-15.32 | BR-71, BR-83 | `e2e/transfer-request.e2e.test.ts`, `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.32"; trình duyệt với API giả: chiều Nhận về; đổi nhà máy khi request chậm chưa về không hiện kết quả cũ | Đạt (chờ kiểm trên production) |
+| SUP-15.33 | BR-72 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.33" (400 tối đa 4.500; số liệu đổi thì lúc tạo kiểm lại; tham số sai, 404); trình duyệt với API giả: 400 ở xem trước hiện số tối đa | Đạt (chờ kiểm trên production). Nhánh 409 lúc tạo dùng lại "AC-SUP-15.12" |
+| SUP-15.34 | BR-11 | `unit/manualTransferPreviewDomain.test.ts`, `e2e/transfer-request.e2e.test.ts`, `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.34"; trình duyệt với API giả: Không nhu cầu, chưa có tồn | Đạt (chờ kiểm trên production) |
+| SUP-15.35 | US-ALL-05 | `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.35"; trình duyệt với API giả: đang tải, 500 rồi Thử lại; nút tạo vẫn bấm được | Đạt (chờ kiểm trên production) |
+| SUP-15.36 | BR-66, G5 | `e2e/transfer-request.e2e.test.ts` "AC-SUP-15.36" | Đạt |
+| SUP-15.37 | G3, BR-83 | `unit/manualTransferPreviewDomain.test.ts`, `e2e/transfer-request.e2e.test.ts`, `unit/manualTransferPreviewUi.test.ts` "AC-SUP-15.37" | Đạt |
 | LOC-04.1 | BR-45, BR-46 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.01, AC-TO-04.01 | |
 | LOC-04.2 | BR-45 (phạm vi nhà máy) | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-03.04 | |
 | LOC-04.3 | BR-44 | Test thật: `e2e/transfer.e2e.test.ts` AC-TO-01.02; Domain: `unit/transferStatus.test.ts` | |

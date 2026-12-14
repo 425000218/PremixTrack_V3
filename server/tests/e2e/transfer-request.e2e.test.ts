@@ -821,6 +821,78 @@ describe('Chuyển hàng từ chi tiết cặp (US-SUP-15; BR-71 → BR-73)', ()
     });
   });
 
+  // Ngày chốt = hôm nay = 05/10/2026. M.P: BD 5.000 kg (đã hứa 300 SENT + 200 TO Created), DN 500 kg, tiêu hao 100 kg/ngày.
+  describe('GET /transfer-requests/manual-preview (BR-83)', () => {
+    type Stock = { kg: number; doi: number | null; stockoutDate: string | null; level: string };
+    type Preview = { snapshotDate: string; donor: { factoryCode: string; current: Stock | null; after: Stock; sentOutKg: number; plannedOutKg: number; committedKg: number }; receiver: { factoryCode: string; current: Stock | null; after: Stock } };
+    const query = (params: Record<string, unknown>) => `/api/v1/transfer-requests/manual-preview?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString()}`;
+    const preview = (who: Who, params: Record<string, unknown>) => http().get(query(params)).set(bearer(tok[who]));
+
+    it('AC-SUP-15.30: chuyển đi 600 kg → tồn, số ngày, ngày hết hàng, mức của hai kho trước và sau, kèm lượng đã hứa', async () => {
+      const res = await preview('planner', out(M.P, 600)).expect(200);
+      const data = res.body.data as Preview;
+      expect(data.snapshotDate).toBe('2026-10-05');
+      expect(data.donor).toMatchObject({ factoryCode: 'BD', sentOutKg: 300, plannedOutKg: 200, committedKg: 500 });
+      expect(data.donor.current).toMatchObject({ kg: 5000, doi: 50, stockoutDate: '2026-11-24' });
+      expect(data.donor.after).toMatchObject({ kg: 3900, doi: 39, stockoutDate: '2026-11-13', level: 'BALANCED' });
+      expect(data.receiver.current).toEqual({ kg: 500, doi: 5, stockoutDate: '2026-10-10', level: 'CRITICAL' });
+      expect(data.receiver.after).toEqual({ kg: 1100, doi: 11, stockoutDate: '2026-10-16', level: 'WARNING' });
+    });
+
+    it('AC-SUP-15.32: chiều Nhận về: đang xem DN, kho cho vẫn là BD và kho nhận là DN', async () => {
+      const inbound = (await preview('planner', { factoryId: DN, partnerFactoryId: BD, direction: 'IN', materialId: M.P, requestedQtyKg: 600 }).expect(200)).body.data as Preview;
+      const outbound = (await preview('planner', out(M.P, 600)).expect(200)).body.data as Preview;
+      expect([inbound.donor.factoryCode, inbound.receiver.factoryCode]).toEqual(['BD', 'DN']);
+      expect(inbound.donor).toEqual(outbound.donor);
+      expect(inbound.receiver).toEqual(outbound.receiver);
+    });
+
+    it('AC-SUP-15.33: 4.501 kg → 400 nêu tối đa 4.500 kg', async () => {
+      const res = await preview('planner', out(M.P, 4501)).expect(400);
+      expect(detail(res).maxKg).toBe('4500');
+      expect(res.body.data).toBeUndefined();
+    });
+
+    it('AC-SUP-15.33: số liệu đổi giữa lúc xem trước và lúc tạo → lúc tạo kiểm lại theo số mới', async () => {
+      await preview('planner', out(M.LB, 2000)).expect(200);
+      transfers.seed(pairOf('BD', M.LB), pairOf('DN', M.LB), { requestCode: 'TR261005-900', requestDate: '2026-10-05', requestedQtyKg: 500 });
+      const res = await manual('planner', out(M.LB, 2000, { confirmBelowWarning: true })).expect(400);
+      expect(detail(res).maxKg).toBe('1500');
+    });
+
+    it('AC-SUP-15.34: kho cho không nhu cầu; kho nhận chưa có số tồn', async () => {
+      const noDemand = (await preview('planner', out(M.LN, 100)).expect(200)).body.data as Preview;
+      expect(noDemand.donor.after).toEqual({ kg: 700, doi: null, stockoutDate: null, level: 'NO_DEMAND' });
+      const noStock = (await preview('planner', { factoryId: DN, partnerFactoryId: BD, direction: 'OUT', materialId: M.ZERO, requestedQtyKg: 100 }).expect(200)).body.data as Preview;
+      expect(noStock.receiver.current).toBeNull();
+      expect(noStock.receiver.after).toMatchObject({ kg: 100, doi: 1 });
+    });
+
+    it('AC-SUP-15.36: không token → 401; FACTORY, VIEWER, phạm vi ASSIGNED (kể cả đúng nhà máy được gán) → 403, không trả số tồn', async () => {
+      await http().get(query(out(M.P, 10))).expect(401);
+      for (const who of ['factory', 'viewer'] as const) await preview(who, out(M.P, 10)).expect(403);
+      const res = await preview('scoped', { factoryId: HG, partnerFactoryId: BD, direction: 'OUT', materialId: M.N, requestedQtyKg: 1 }).expect(403);
+      expect(res.body.data).toBeUndefined();
+    });
+
+    it('AC-SUP-15.33: tham số sai → 400; cặp đang xem không được theo dõi → 404', async () => {
+      for (const kg of [0, -1, 10.5, 'abc']) await preview('planner', out(M.P, 10, { requestedQtyKg: kg })).expect(400);
+      await preview('planner', out(M.P, 10, { partnerFactoryId: BD })).expect(400);
+      await preview('planner', out(M.P, 10, { partnerFactoryId: HG })).expect(400);
+      await preview('planner', out(M.P, 10, { direction: 'SIDE' })).expect(400);
+      await preview('planner', out(M.P, 10, { snapshotDate: '2026-10-01' })).expect(400);
+      await preview('planner', out(M.P, 10, { factoryId: HG })).expect(404);
+    });
+
+    it('AC-SUP-15.37: xem trước không ghi CSDL, không ghi nhật ký, không giữ chỗ', async () => {
+      const before = { calls: transfers.createCalls, requests: transfers.requests.length, audit: transfers.audit.length, appAudit: audit.entries.length };
+      const first = (await preview('planner', out(M.P, 3000)).expect(200)).body.data;
+      const second = (await preview('planner', out(M.P, 3000)).expect(200)).body.data;
+      expect(second).toEqual(first);
+      expect({ calls: transfers.createCalls, requests: transfers.requests.length, audit: transfers.audit.length, appAudit: audit.entries.length }).toEqual(before);
+    });
+  });
+
   describe('POST /transfer-requests/manual', () => {
     it('AC-SUP-15.1: Chuyển đi 600 kg từ BD sang DN → 201, SENT, ngày cần mặc định, luôn truyền tổng SENT đã kiểm', async () => {
       const res = await manual('planner', out(M.Q, 600)).expect(201);
