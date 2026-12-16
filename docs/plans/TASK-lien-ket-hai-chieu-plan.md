@@ -33,3 +33,8 @@ Ghi chú cho phiên code:
 - Unit: hàm dựng và đọc URL (đúng, sai định dạng, `jump` ngoài danh sách, `weekStart` thứ 2), quyết định ngày nào bấm được, gỡ `jump` một lần.
 - Trình duyệt (dữ liệu mô phỏng): đi và về cả hai trang, F5, Back, người thiếu `transfer.view` hoặc `delivery-plan.view`; VI và EN, sáng và tối, 375 / 768 / 1280 / 1536 px.
 - `test:db`: `NOT_RUN` hợp lệ (không đổi SP).
+
+
+## 4. Bổ sung 16/12/2026: đánh dấu ngày có lịch giao (AC-POS-01.117 → .119)
+
+Sau khi deploy, chủ dự án thấy phải rê chuột từng ngày mới biết ngày nào bấm được. Thêm dấu ▲ trên đường "Đã lên lịch" ở ngày `plannedKg ≠ 0` (dấu riêng trong `ProjectionChart.tsx`, chỉ khi có `onDayClick`) và dòng liên kết ngày dưới biểu đồ trong `ProjectionSection.tsx`, dùng lại `deliveryPlanDayPath`. Dòng ngày cũng là chỗ bấm chính trên điện thoại và bằng bàn phím.

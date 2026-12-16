@@ -32,6 +32,7 @@ Chi tiết từng task, kết quả kiểm tra, quyết định: `docs/lich-su/t
 | Deploy | Triển khai LXC 101: nhật ký, tiến độ | `DONE` (chạy `daf5ae3` từ 18/11) | #65, #69, #120, #125, #127, #129, #131, #132 | 3z6, L6, L8, L9, L10, L11, L14, L15, L16, L18 |
 | TOCX | TO chờ xuất ở Vị thế (phần A #318: BR-81, BR-82, AC-POS-01.94 → .106), xem trước hai kho khi chuyển hàng (phần B #319: BR-83, AC-SUP-15.30 → .37); kế hoạch `docs/plans/TASK-to-cho-xuat-plan.md` | `DONE` (deploy `dc8de38` 14/12, đã kiểm trên production 14/12; còn EN, tối, điện thoại) | #317 → #320 | L43 |
 | LK2C | Đi hai chiều từ chi tiết cặp: ngày có lịch giao ở dự phóng → Kế hoạch giao đúng tuần; số TO → Danh sách TO; nút "← Quay lại Vị thế" về đúng mục (AC-POS-01.107 → .116, chỉ giao diện); kế hoạch `docs/plans/TASK-lien-ket-hai-chieu-plan.md` | `DONE` (deploy `998e756` 16/12, đã kiểm đi về trên production; còn EN, tối, điện thoại, bấm biểu đồ) | #322 → #324 | L44 |
+| LK2D | Dấu ▲ ngày có lịch giao trên biểu đồ dự phóng và dòng "Lịch giao: 02/12 · 05/12" dưới biểu đồ (AC-POS-01.117 → .119, chỉ giao diện); chủ dự án duyệt 16/12 sau khi thấy phải rê chuột từng ngày | AC đã duyệt; chờ phiên code | — | — |
 
 ## 3l. Việc nhỏ chờ gộp vào PR task kế tiếp
 
