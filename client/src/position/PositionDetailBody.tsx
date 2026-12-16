@@ -17,7 +17,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { blockOpenByDefault, canShowCreateBlock, canShowCreatePurchase, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey, type MainBlockKey } from './detailLogic';
-import { deliveryPlanDayPath, transfersFromPairPath, type JumpParam } from './pairLinks';
+import { deliveryPlanDayPath, transferDetailFromPairPath, transfersFromPairPath, type JumpParam } from './pairLinks';
 import { CreatePurchaseDialog, QuickScheduleDialog, type DialogPo } from './PairActionDialogs';
 import { planWeekPath, purchaseRequestCreatedPath } from './scheduleDraft';
 import { listSuggestions, type Suggestion } from '../purchase-requests/purchaseRequestApi';
@@ -290,7 +290,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const showTransferLink = canShowTransferLink(user);
   // Liên kết đi mang theo cặp, ngày chốt và mục đang bấm để quay về đúng chỗ (AC-POS-01.107 → .109). Thiếu quyền thì không có liên kết (AC-POS-01.114).
   const planHref = p && can(user, 'delivery-plan.view') ? (day: string) => deliveryPlanDayPath(p, day, detail?.snapshotDate) : undefined;
-  const transferHref = (search: string, from: 'pending' | 'transit' | 'transfer') => transfersFromPairPath(search, p!, detail?.snapshotDate, from); // chỉ gọi trong phần vẽ đã có p
+  const toHref = (no: string, from: 'pending' | 'transit') => transferDetailFromPairPath(no, p!, detail?.snapshotDate, from); // chỉ gọi trong phần vẽ đã có p
   const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
   const transitAll = detail?.lines.inTransit ?? [];
@@ -427,7 +427,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 <tr key={tr.transferNumber} className={ROW}>
                   <td className={TD}>
                     {showTransferLink ? (
-                      <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={transferHref(tr.transferNumber, 'transit')}>
+                      <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={toHref(tr.transferNumber, 'transit')}>
                         {tr.transferNumber}
                       </Link>
                     ) : (
@@ -622,7 +622,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       {pairSuggestion && purchaseButton}
                       {/* AC-POS-01.36: cùng dòng với nút lịch giao nên không thêm hàng; hiện cả khi không có TO đang đi đường; dưới 640 px nhãn ngắn, tên đầy đủ là nhãn cho trình đọc màn hình. */}
                       {showTransferLink && (
-                        <Link className={planButton} to={transferHref(p.materialCode, 'transfer')} aria-label={d.po.allTransfers}>
+                        <Link className={planButton} to={transfersFromPairPath(p.materialCode, p, detail.snapshotDate)} aria-label={d.po.allTransfers}>
                           {drawer ? (
                             // Khung trượt: nhãn ngắn ở mọi bề rộng (không theo breakpoint 640 px của viewport, vì khung rộng tối đa 48rem); nhãn đầy đủ nằm ở aria-label.
                             d.po.allTransfersShort
@@ -743,7 +743,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                 <PendingTransferSection
                   items={pendingList}
                   afterShip={p.pendingTransfer?.afterShip ?? null}
-                  listHref={showTransferLink ? (no) => transferHref(no, 'pending') : undefined}
+                  toHref={showTransferLink ? (no) => toHref(no, 'pending') : undefined}
                   compact={drawer}
                   open={pendingOpen}
                   onToggle={() => setPendingOpen((o) => !o)}

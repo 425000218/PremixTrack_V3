@@ -9,6 +9,7 @@ import {
   originParamsOf,
   parseDeliveryPlanLink,
   positionOpenPath,
+  transferDetailFromPairPath,
   transfersFromPairPath,
   withoutJump,
 } from '../../../client/src/position/pairLinks.js';
@@ -50,19 +51,32 @@ describe('AC-POS-01.107, .108: đi sang Kế hoạch giao đúng cặp và tuầ
   });
 });
 
-describe('AC-POS-01.109: số TO → Danh sách TO đã tìm sẵn, mang ngữ cảnh cặp', () => {
-  it('số TO có dấu / được mã hóa; jump là mục chứa TO', () => {
-    expect(transfersFromPairPath('HQ/TO/99000003', pair, '2026-11-28', 'pending')).toBe(
-      '/transfers?search=HQ%2FTO%2F99000003&factoryId=1&materialId=5&from=position&snapshotDate=2026-11-28&jump=pending',
-    );
-    expect(transfersFromPairPath('2300401', pair, '2026-11-28', 'transfer')).toContain('search=2300401&');
+describe('AC-POS-01.109: số TO → trang chi tiết TO, "Xem tất cả TO" → danh sách đã lọc', () => {
+  it('AC-POS-01.109: số TO có dấu / được mã hóa trong đường dẫn; mang cặp và mục chứa TO', () => {
+    const url = transferDetailFromPairPath('HQ/TO/99000003', pair, '2026-11-28', 'pending');
+    expect(url).toBe('/transfers/HQ%2FTO%2F99000003?factoryId=1&materialId=5&from=position&snapshotDate=2026-11-28&jump=pending');
+    expect(parseDeliveryPlanLink(query(url))).toMatchObject({ fromPosition: true, factoryId: '1', materialId: '5', jump: 'pending' });
   });
 
-  it('thiếu transfer.view thì số TO là chữ thường (cả hai nơi)', () => {
+  it('AC-POS-01.109: "Xem tất cả TO" vẫn tới Danh sách TO, jump=transfer', () => {
+    expect(transfersFromPairPath('2300401', pair, '2026-11-28')).toBe('/transfers?search=2300401&factoryId=1&materialId=5&from=position&snapshotDate=2026-11-28&jump=transfer');
+    expect(read('position/PositionDetailBody.tsx')).toContain('to={transfersFromPairPath(p.materialCode, p, detail.snapshotDate)}');
+  });
+
+  it('AC-POS-01.109: thiếu transfer.view thì số TO là chữ thường (cả hai nơi)', () => {
     const body = read('position/PositionDetailBody.tsx');
-    expect(body).toContain("listHref={showTransferLink ? (no) => transferHref(no, 'pending') : undefined}");
+    expect(body).toContain("toHref={showTransferLink ? (no) => toHref(no, 'pending') : undefined}");
     expect(body).toContain('{showTransferLink ? (');
-    expect(read('position/PairTransferSections.tsx')).toContain('{listHref ? (');
+    expect(read('position/PairTransferSections.tsx')).toContain('{toHref ? (');
+  });
+
+  it('AC-POS-01.111: trang chi tiết TO và Danh sách TO dùng chung một nút quay lại; chi tiết TO giữ liên kết về danh sách', () => {
+    const detail = read('transfers/TransferDetailPage.tsx');
+    expect(detail).toContain('<BackToPosition params={params} />');
+    expect(detail).toContain('<Link to="/transfers"');
+    expect(read('transfers/TransferListPage.tsx')).toContain('<BackToPosition params={params} />');
+    expect(read('transfers/BackToPosition.tsx')).toContain('positionOpenPath(link.snapshotDate, link.factoryId, link.materialId, link.jump)');
+    expect(read('transfers/BackToPosition.tsx')).toContain('if (!pairId || pair?.id !== pairId) return null;');
   });
 });
 
@@ -73,7 +87,7 @@ describe('AC-POS-01.110 → .112: quay về đúng mục', () => {
   });
 
   it('AC-POS-01.111: đổi tab giữ ngữ cảnh quay về, không giữ search; vào từ menu thì không thêm gì', () => {
-    expect(originParamsOf(query(transfersFromPairPath('X', pair, '2026-11-28', 'transit')))).toEqual({
+    expect(originParamsOf(query(transferDetailFromPairPath('X', pair, '2026-11-28', 'transit')))).toEqual({
       from: 'position',
       factoryId: '1',
       materialId: '5',

@@ -51,7 +51,7 @@ describe('AC-POS-01.36: liên kết "Xem tất cả TO của nguyên liệu này
     const src = read('position/PositionDetailBody.tsx');
     expect(src).toContain('const showTransferLink = canShowTransferLink(user);');
     expect(src).toContain('(showPlanButtons || showTransferLink || (pairSuggestion && purchaseButton)) && ('); // thêm nút Tạo đề nghị mua cùng dòng (AC-POS-01.92, 02/12/2026)
-    expect(src).toContain("to={transferHref(p.materialCode, 'transfer')} aria-label={d.po.allTransfers}"); // AC-POS-01.109: mang ngữ cảnh cặp
+    expect(src).toContain('to={transfersFromPairPath(p.materialCode, p, detail.snapshotDate)} aria-label={d.po.allTransfers}'); // AC-POS-01.109: mang ngữ cảnh cặp
     // liên kết nằm trong thẻ PO (luôn vẽ), không nằm trong nhánh `!transitEmpty` hay `drawer`
     const link = src.indexOf('{showTransferLink && (');
     expect(link).toBeGreaterThan(src.indexOf('title={d.po.title('));

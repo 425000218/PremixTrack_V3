@@ -91,16 +91,23 @@ export function deliveryPlanDayPath(pair: { factoryId: number | string; material
   return `/delivery-plans?${q.toString()}`;
 }
 
-/** Số TO hoặc "Xem tất cả TO" → Danh sách TO đã tìm sẵn, mang ngữ cảnh cặp để quay về (AC-POS-01.109). */
-export function transfersFromPairPath(
-  search: string,
+/** "Xem tất cả TO" → Danh sách TO đã tìm sẵn mã nguyên liệu, mang ngữ cảnh cặp để quay về (AC-POS-01.109). */
+export function transfersFromPairPath(search: string, pair: { factoryId: number | string; materialId: number | string }, snapshotDate: string | null | undefined): string {
+  const q = new URLSearchParams({ search });
+  originParams(q, pair, snapshotDate, 'transfer');
+  return `/transfers?${q.toString()}`;
+}
+
+/** Số TO ở chi tiết cặp → trang chi tiết TO đó (chủ dự án chọn 16/12/2026), mang ngữ cảnh cặp để quay về đúng mục (AC-POS-01.109, .111). */
+export function transferDetailFromPairPath(
+  transferNumber: string,
   pair: { factoryId: number | string; materialId: number | string },
   snapshotDate: string | null | undefined,
-  jump: Extract<JumpParam, 'pending' | 'transit' | 'transfer'>,
+  jump: Extract<JumpParam, 'pending' | 'transit'>,
 ): string {
-  const q = new URLSearchParams({ search });
+  const q = new URLSearchParams();
   originParams(q, pair, snapshotDate, jump);
-  return `/transfers?${q.toString()}`;
+  return `/transfers/${encodeURIComponent(transferNumber)}?${q.toString()}`;
 }
 
 /** Tham số ngữ cảnh đi về cần giữ khi đổi tab ở màn Điều chuyển (AC-POS-01.111). Không vào từ Vị thế thì rỗng. */
