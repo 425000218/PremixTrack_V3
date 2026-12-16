@@ -1380,3 +1380,17 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (14/12/2026, giữ nguyên 
 - Kiểm: `npm test` 5540 ca PASS, CI xanh; trình duyệt với API giả ở 375 và 1536 px. Liên kết "Lịch giao" đặt ở ô Ngày vì ở ô sự kiện làm dòng cao 49 → 69 px ở 375 px.
 - `NOT_RUN`: `test:db` (không đổi SP); cảm ứng trên máy thật (một chạm vào ngày có lịch giao chuyển trang ngay); EN, giao diện tối, điện thoại; bấm điểm trên biểu đồ ở production.
 - Deploy 16/12 `998e756` (#324): run 49832096402 lỗi ở bước lấy mã vì truyền commit rút gọn (checkout chỉ nhận mã đầy đủ 40 ký tự; chưa build, bản cũ vẫn chạy); run 49832362106 với mã đầy đủ thì đạt, health UP, RAM 156,6 MiB. Kiểm trên production (chỉ xem, VI sáng, ngày chốt 28/11): số TO chờ của BD · 2300401 → trang chi tiết TO, có cả "← Danh sách TO" và nút quay lại, về đúng mục TO chờ; ngày 05/12 ở bảng dự phóng của VL2 · 2300401 → Kế hoạch giao tuần 30/11, lọc đúng cặp, không mở hộp Thêm dòng, về đúng mục Dự phóng; `jump` được gỡ khỏi URL.
+
+## L45. 16/12/2026: PR #326, #327, dấu ngày có lịch giao trên dự phóng
+
+- Sau deploy `998e756`, chủ dự án thấy phải rê chuột từng ngày trên biểu đồ mới biết ngày nào có lịch giao để bấm. Duyệt 16/12 phương án "Dấu và dòng ngày".
+- #326 tài liệu: AC-POS-01.117 → .119, mục 4 của `TASK-lien-ket-hai-chieu-plan.md`.
+- #327 (chỉ giao diện): dấu ▲ trên đường "Đã lên lịch" ở ngày `plannedKg ≠ 0`, tô theo màu mức khi ngày đó có rủi ro, lớp `ReferenceDot` nằm trên chấm đang rê; chú thích "▲ có lịch giao, bấm để mở"; dòng "Lịch giao: 02/12 · 05/12" cạnh nút "Cách tính", quá 5 ngày có "+N". Thiếu `delivery-plan.view` thì không có cả ba.
+- Kiểm: `npm test` 5544 ca PASS, CI xanh; trình duyệt với API giả ở 375 / 768 / 1280 / 1536 px. Ở 375 px dòng ngày xuống hàng (hàng nút 40 → 88 px), từ 768 px cùng hàng.
+- Deploy 16/12 `f6e720c` run 49838984024: health UP, RAM 154,1 MiB. Kiểm trên production (chỉ xem, VL2 · 2300401, VI sáng): 2 dấu ▲ (02/12 cam vì dưới mức an toàn, 05/12 xanh), chú thích, dòng ngày cùng hàng nút; bấm ▲ 05/12 mở Kế hoạch giao tuần 30/11 đúng cặp.
+- `NOT_RUN`: `test:db` (không đổi SP); EN, giao diện tối từ 768 px, 375 px trên dữ liệu thật, cảm ứng trên máy thật.
+
+Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (16/12/2026, giữ nguyên văn):
+
+| TOCX | TO chờ xuất ở Vị thế (phần A #318: BR-81, BR-82, AC-POS-01.94 → .106), xem trước hai kho khi chuyển hàng (phần B #319: BR-83, AC-SUP-15.30 → .37); kế hoạch `docs/plans/TASK-to-cho-xuat-plan.md` | `DONE` (deploy `dc8de38` 14/12, đã kiểm trên production 14/12; còn EN, tối, điện thoại) | #317 → #320 | L43 |
+| LK2C | Đi hai chiều từ chi tiết cặp: ngày có lịch giao ở dự phóng → Kế hoạch giao đúng tuần; số TO → Danh sách TO; nút "← Quay lại Vị thế" về đúng mục (AC-POS-01.107 → .116, chỉ giao diện); kế hoạch `docs/plans/TASK-lien-ket-hai-chieu-plan.md` | `DONE` (deploy `998e756` 16/12, đã kiểm đi về trên production; còn EN, tối, điện thoại, bấm biểu đồ) | #322 → #324 | L44 |
