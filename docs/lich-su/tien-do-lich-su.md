@@ -1370,3 +1370,12 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (09/12/2026, giữ nguyên 
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (14/12/2026, giữ nguyên văn):
 
 | D32 | 04–09/12/2026: #310 BR-09a mức cảnh báo so trên DOI gom 12 chữ số có nghĩa (Q-135 `RESOLVED`, AC-POS-01.93, AC-SUP-07.39; deploy 04/12 run 47362342370, production `98bcec0`); #311 bộ tài liệu bàn giao (README dựng 7 bước, `TONG-QUAN`, `CAU-TRUC-MA-NGUON`, `THIET-KE-CSDL`, `gen-data-dictionary --check`); #312 dữ liệu mẫu tự tạo `database/sample/`; #313 → #315 dọn trước khi public repo (IP LAN → `192.0.2.x`, bỏ 2 tài liệu giảng viên khỏi repo + `.gitignore`, bỏ đường dẫn thư mục cá nhân). #311 → #315 chỉ tài liệu, không cần deploy | `DONE` (CI xanh; quét lịch sử 896 commit + 312 nhánh PR: không có bí mật) | #310 → #315 | L42 |
+
+## L44. 16/12/2026: PR #322, #323, đi hai chiều từ chi tiết cặp
+
+- Chủ dự án hỏi có thể bấm một mốc ở dự phóng để tới lịch giao rồi quay về chi tiết cặp không, áp dụng cho cả TO. Duyệt 16/12: cả Lịch giao và TO.
+- #322 tài liệu: AC-POS-01.107 → .116, kế hoạch `TASK-lien-ket-hai-chieu-plan.md`; tiến độ ghi production `dc8de38`.
+- #323 (chỉ giao diện): ngày có lịch giao trên biểu đồ hoặc bảng dự phóng mở Kế hoạch giao đúng cặp và tuần (không mở hộp Thêm dòng); số TO mở trang chi tiết TO; "Xem tất cả TO" mở Danh sách TO đã lọc. Kế hoạch giao, Danh sách TO, chi tiết TO có nút "← Quay lại Vị thế" về đúng mục (`jump=`, gỡ khỏi URL sau khi cuộn).
+- Lúc xem PR phát hiện AC-POS-01.109 ban đầu bỏ sót trang chi tiết TO đang có; chủ dự án chọn giữ trang chi tiết, đã sửa trên cùng PR. Sửa lời AC .109, .111, .112, .115; Q-136 `RESOLVED`.
+- Kiểm: `npm test` 5540 ca PASS, CI xanh; trình duyệt với API giả ở 375 và 1536 px. Liên kết "Lịch giao" đặt ở ô Ngày vì ở ô sự kiện làm dòng cao 49 → 69 px ở 375 px.
+- `NOT_RUN`: `test:db` (không đổi SP); chưa kiểm trên production; cảm ứng trên máy thật (một chạm vào ngày có lịch giao chuyển trang ngay).
