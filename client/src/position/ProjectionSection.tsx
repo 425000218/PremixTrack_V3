@@ -9,6 +9,7 @@ import { projectionEventIndexes } from './detailLogic';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { Projection, ProjectionCellState } from './positionApi';
 import { useDisplay } from './positionUi';
+import { PLAN_DAY_LIMIT, plannedDates, shortDate } from './projectionChartData';
 import { HelpButton, HelpPanel, useHelp } from '../ui/help/HelpToggle';
 
 const STATE_CLASS: Record<ProjectionCellState, string> = {
@@ -52,6 +53,9 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
   }
   const { tier1, tier2 } = projection;
   const eventIdx = projectionEventIndexes(projection.days);
+  const planDays = planHref ? plannedDates(projection.days) : [];
+  const morePlanDays = planDays.length - PLAN_DAY_LIMIT;
+  const dayTap = `inline-flex min-h-8 items-center justify-center rounded px-1 text-primary hover:underline max-md:min-h-10 max-md:min-w-10 ${FOCUS_RING}`;
   const rows = showAll ? projection.days : eventIdx.map((i) => projection.days[i]);
   const hidden = projection.days.length - eventIdx.length;
   const mile = (iso: string | null) => (iso === null ? pj.neverWithin : date(iso));
@@ -108,6 +112,25 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
             {tableOpen ? pj.closeTable : pj.openTable}
           </Button>
           <HelpButton help={help} kind="calc" />
+          {/* AC-POS-01.118, .119: ngày có lịch giao bấm được ngay (điện thoại, bàn phím), cùng hàng nút; chỉ xuống hàng khi không đủ chỗ. */}
+          {planHref && planDays.length > 0 && (
+            <div role="group" aria-label={pj.planLink} className="flex flex-wrap items-center text-sm">
+              <span className="mr-1 text-fg-muted">{pj.planDays}:</span>
+              {planDays.slice(0, PLAN_DAY_LIMIT).map((day, i) => (
+                <span key={day} className="inline-flex items-center">
+                  {i > 0 && <span aria-hidden="true" className="text-fg-muted">·</span>}
+                  <Link className={dayTap} to={planHref(day)} aria-label={pj.planLinkAria(date(day))}>
+                    {shortDate(day)}
+                  </Link>
+                </span>
+              ))}
+              {morePlanDays > 0 && (
+                <Button variant="ghost" size="sm" className="max-md:min-w-10" aria-controls={sectionId} aria-expanded={tableOpen} aria-label={pj.planMoreAria(morePlanDays)} onClick={() => setTableOpen(true)}>
+                  +{morePlanDays}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         <HelpPanel help={help} lines={[pj.note(kg(projection.safetyKg))]} className="mt-1" />
       </div>

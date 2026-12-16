@@ -1,7 +1,7 @@
 // Biểu đồ đường dự phóng tồn 28 ngày của một cặp (AC-POS-01.67, .68). Chỉ vẽ `projection` server đã tính (G3): hai đường tồn cuối ngày,
 // vạch mức an toàn (khi server có ngưỡng), điểm / vùng tồn âm hoặc dưới mức an toàn theo `state1`, `state2` của server.
 // Nằm trong reports/charts/ vì Recharts chỉ được import ở thư mục này (AC-RPT-00.11, rollback một chỗ). Tải riêng bằng React.lazy từ ProjectionSection để Recharts không vào gói chính. Màu chỉ từ token brand.css (--chart-*, --danger, --warning).
-import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
 import { CHART_AXIS, CHART_GRID, CHART_LINE, CHART_SURFACE, CHART_TEXT } from './chartColors';
 import type { Projection, ProjectionCellState } from '../../position/positionApi';
 import { hasEvent, plannedDayOf, projectionChartStats, riskRuns, safetyLineValue, shortDate, toProjectionChartRows, type ProjectionChartRow } from '../../position/projectionChartData';
@@ -29,6 +29,15 @@ function riskDot(pick: (r: ProjectionChartRow) => ProjectionCellState, size: num
   };
 }
 const dot1 = riskDot((r) => r.state1, 4);
+
+/** Dấu ▲ ngày có lịch giao (AC-POS-01.117): khác hình với chấm tròn mức; ngày có rủi ro tô theo màu mức. */
+const MARKER_COLOR: Record<ProjectionCellState, string> = { OK: COLOR_SCHEDULED, BELOW_SAFETY: COLOR_BELOW, NEGATIVE: COLOR_NEGATIVE };
+function planMarker(state: ProjectionCellState) {
+  return function PlanMarker({ cx, cy }: { cx?: number; cy?: number }) {
+    if (cx === undefined || cy === undefined) return <g />;
+    return <polygon data-plan-marker points={`${cx},${cy - 7} ${cx + 7},${cy + 5} ${cx - 7},${cy + 5}`} fill={MARKER_COLOR[state]} stroke={CHART_SURFACE} strokeWidth={1.5} style={{ cursor: 'pointer' }} />;
+  };
+}
 const dot2 = riskDot((r) => r.state2, 3);
 
 function useTooltipContent(clickable: boolean) {
@@ -81,6 +90,8 @@ export default function ProjectionChart({ projection, compact, onDayClick }: { p
     safety: safety === null ? null : kg(safety),
   });
   const runs1 = riskRuns(rows, 1);
+  // Chỉ chi tiết cặp truyền `onDayClick`; nơi khác không có dấu và không có mục chú thích (AC-POS-01.117, .118).
+  const markers = onDayClick ? rows.filter((r) => r.plannedKg !== 0) : [];
   return (
     <figure className="m-0 flex min-w-0 flex-col gap-1">
       <div role="img" aria-label={alt} className="w-full min-w-0" style={{ height: compact ? 160 : 240 }} data-testid="projection-chart">
@@ -108,6 +119,10 @@ export default function ProjectionChart({ projection, compact, onDayClick }: { p
             <Tooltip content={Content} cursor={{ stroke: CHART_AXIS, strokeDasharray: '3 3' }} isAnimationActive={false} />
             <Line type="monotone" dataKey="stock1" name={c.scheduled} stroke={COLOR_SCHEDULED} strokeWidth={2} dot={dot1} activeDot={{ r: 5 }} isAnimationActive={false} />
             <Line type="monotone" dataKey="stock2" name={c.suggested} stroke={COLOR_SUGGESTED} strokeWidth={2} strokeDasharray="6 4" dot={dot2} activeDot={{ r: 5 }} isAnimationActive={false} />
+            {/* Lớp riêng nằm trên mọi đường và chấm đang rê (activeDot 1200): không thì đường "Theo đề xuất" trùng điểm sẽ che dấu, rê không ra bàn tay. */}
+            {markers.map((r) => (
+              <ReferenceDot key={r.date} x={r.date} y={r.stock1} zIndex={1300} shape={planMarker(r.state1)} />
+            ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -119,6 +134,11 @@ export default function ProjectionChart({ projection, compact, onDayClick }: { p
           <li>
             <span style={{ color: COLOR_SUGGESTED }} aria-hidden="true">┅</span> {c.suggested}
           </li>
+          {markers.length > 0 && (
+            <li>
+              <span style={{ color: COLOR_SCHEDULED }} aria-hidden="true">▲</span> {c.planMarker}
+            </li>
+          )}
           {safety !== null && (
             <li>
               <span style={{ color: COLOR_BELOW }} aria-hidden="true">┅</span> {c.safety(kg(safety))}

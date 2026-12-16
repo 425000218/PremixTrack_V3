@@ -908,3 +908,6 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | POS-01.114 | G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.109; diff không có mã quyền mới; trình duyệt: thiếu hai quyền xem thì không có liên kết. 403 ngoài phạm vi là hành vi server không đổi (không chạy lại) | PASS |
 | POS-01.115 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.115; trình duyệt: VI / EN, sáng / tối, 375 / 768 / 1280 / 1536 không tràn ngang. Trang Báo cáo hiện không dùng biểu đồ này | PASS |
 | POS-01.116 | G3 | `unit/positionRoundTrip.test.ts` AC-POS-01.107; diff không có server/src, SQL, migration; `unit/architecture.test.ts` | PASS |
+| POS-01.117 | G3, G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.117; trình duyệt (API giả): ▲ đúng ngày, màu theo mức, con trỏ bàn tay, chú thích; không lịch giao hoặc thiếu quyền thì không có | PASS |
+| POS-01.118 | G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.118; trình duyệt: Tab, Enter, "+N" mở bảng, vùng bấm 40 px ở 375 px, thiếu quyền không có dòng | PASS |
+| POS-01.119 | G3 | `unit/positionRoundTrip.test.ts` AC-POS-01.119; trình duyệt: VI / EN, 375 / 768 / 1280 / 1536 không tràn ngang (sáng; tối kiểm ở 375); từ 768 px nằm cùng hàng nút, ở 375 px xuống hàng (hàng 40 → 88 px); diff không có server/src, SQL | PASS |
