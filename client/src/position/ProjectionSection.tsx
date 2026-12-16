@@ -1,8 +1,10 @@
 // Dự phóng tồn 28 ngày của một cặp (F04c, BR-34, BR-34a; AC-POS-01.3, AC-LOC-01.1): hai tầng, "đã lên lịch" (kế hoạch giao + TO đi đường)
 // và "theo đề xuất" (thêm các lần giao đề xuất BR-36). Mọi số do server tính ở domain (G3); đây chỉ hiển thị, không dùng xếp mức (BR-10).
 import { lazy, Suspense, useId, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { Skeleton } from '../ui/Skeleton';
+import { FOCUS_RING } from '../ui/styles';
 import { projectionEventIndexes } from './detailLogic';
 import { FoldBlock, type FoldBlockProps } from './FoldBlock';
 import type { Projection, ProjectionCellState } from './positionApi';
@@ -29,7 +31,8 @@ function Milestone({ label, value, hint }: { label: string; value: string; hint?
   );
 }
 
-export function ProjectionSection({ projection, compact = false, open, onToggle, shortageAction = null }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null; /** Nút đặt cạnh mốc "Thiếu nguồn" (AC-POS-01.92: "Tạo đề nghị mua"); null = không có. */ shortageAction?: ReactNode }) {
+export function ProjectionSection({ projection, compact = false, open, onToggle, shortageAction = null, planHref }: Pick<FoldBlockProps, 'open' | 'onToggle' | 'compact'> & { projection: Projection | null; /** Nút đặt cạnh mốc "Thiếu nguồn" (AC-POS-01.92: "Tạo đề nghị mua"); null = không có. */ shortageAction?: ReactNode; /** Đích Kế hoạch giao của một ngày có lịch giao (AC-POS-01.107, .108); không truyền khi thiếu `delivery-plan.view`. */ planHref?: (date: string) => string }) {
+  const navigate = useNavigate();
   const { t, fmt, kg, date } = useDisplay();
   const help = useHelp('position.projection');
   const tableId = useId();
@@ -74,7 +77,7 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
           </div>
         }
       >
-        <ProjectionChart projection={projection} compact={compact} />
+        <ProjectionChart projection={projection} compact={compact} onDayClick={planHref && ((day) => navigate(planHref(day)))} />
       </Suspense>
       {projection.deliveries.length > 0 && (
         <div>
@@ -136,7 +139,17 @@ export function ProjectionSection({ projection, compact = false, open, onToggle,
           <tbody>
             {rows.map((d) => (
               <tr key={d.date} className="border-t border-line align-top even:bg-primary-soft">
-                <td className="px-2 py-1 text-left">{date(d.date)}</td>
+                <td className="px-2 py-1 text-left">
+                  {date(d.date)}
+                  {/* AC-POS-01.108: dòng thứ hai của ô ngày (ô "Hàng về" đã cao hai dòng); vùng chạm mở bằng lớp phủ, nên dòng không cao thêm. */}
+                  {planHref && d.plannedKg !== 0 && (
+                    <div className="h-5">
+                      <Link className={`relative inline-block whitespace-nowrap rounded text-primary hover:underline max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-2.5 ${FOCUS_RING}`} to={planHref(d.date)} aria-label={pj.planLinkAria(date(d.date))}>
+                        {pj.planLink}
+                      </Link>
+                    </div>
+                  )}
+                </td>
                 <td className="px-2 py-1">
                   {(d.plannedKg !== 0 || d.plannedOutKg !== 0 || d.plannedInKg !== 0 || d.inTransitKg !== 0 || d.suggestedKg !== 0) && (
                     <>

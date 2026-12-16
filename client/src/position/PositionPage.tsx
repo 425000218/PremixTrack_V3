@@ -28,7 +28,7 @@ import { Field, Select } from '../ui/Field';
 import { ALERT_ERROR, BUTTON, FOCUS_RING } from '../ui/styles';
 import { SummarySub } from '../ui/summary/SummaryRow';
 import { PositionDetailBody } from './PositionDetailBody';
-import { dateOrEmpty, idOrEmpty, openParamOf, parseOpenParam } from './pairLinks';
+import { dateOrEmpty, idOrEmpty, jumpOrNull, openParamOf, parseOpenParam, withoutJump } from './pairLinks';
 import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
 import { snapshotMonths, levelStripeClass } from './positionColumns';
 import { CoverCell, DailyCell, Delivery7dCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, InTransitCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, SupplyKgCell, useDisplay } from './positionUi';
@@ -218,6 +218,7 @@ export function PositionPage() {
     const next = new URLSearchParams(params);
     if (id) next.set('open', id);
     else next.delete('open');
+    next.delete('jump'); // `jump` chỉ thuộc cặp vừa quay về, không theo sang cặp khác
     setParams(next, { replace: true });
   };
   /** Alt+↑/↓ hoặc nút trước/sau trong panel: đổi sang dòng kế trong trang đang hiện (không tự đổi trang). Cặp ngoài trang thì không có dòng kế. */
@@ -669,6 +670,11 @@ export function PositionPage() {
             layout="drawer"
             onChanged={() => setReloadKey((k) => k + 1)}
             onLoaded={(info) => setLoadedTitle({ id: selectedId, title: `${info.factoryCode} · ${info.materialCode} — ${info.materialName}` })}
+            jump={jumpOrNull(params.get('jump'))}
+            onJumped={() => {
+              const next = withoutJump(params);
+              if (next) setParams(next, { replace: true });
+            }}
           />
         </Drawer>
       )}

@@ -3,6 +3,8 @@
 // Hàm thuần, không gọi API, không tính số nghiệp vụ (G3). Mọi tham số URL đều là dữ liệu không tin cậy: sai định dạng thì bỏ qua
 // (không báo lỗi, không trắng trang). Quyền và phạm vi nhà máy do server kiểm (G5); ở đây chỉ quyết định hiện hay ẩn nút.
 
+import { mondayOf } from '../delivery-plans/weekLink';
+
 export interface PairIds {
   factoryId: number;
   materialId: number;
@@ -28,12 +30,27 @@ export function parseOpenParam(value: string | null | undefined): PairIds | null
 
 export const openParamOf = (factoryId: number | string, materialId: number | string): string => `${factoryId}-${materialId}`;
 
-/** Ô cặp ở Bảng điều khiển (AC-VIE-01.5) và nút "Quay lại Vị thế" (AC-SUP-06.13): `/position?snapshotDate=…&open=…`. */
-export function positionOpenPath(snapshotDate: string | null | undefined, factoryId: number | string, materialId: number | string): string {
+/** Mục của chi tiết cặp mà URL được phép yêu cầu cuộn tới (`jump=`, AC-POS-01.110, .113): danh sách cho phép, ngoài danh sách thì bỏ. */
+export const JUMP_PARAMS = ['stock', 'demand', 'projection', 'po', 'block', 'transfer', 'pending', 'transit'] as const;
+export type JumpParam = (typeof JUMP_PARAMS)[number];
+
+export const jumpOrNull = (v: string | null | undefined): JumpParam | null => (JUMP_PARAMS as readonly string[]).includes(v ?? '') ? (v as JumpParam) : null;
+
+/** URL Vị thế sau khi đã cuộn tới mục: gỡ `jump` (dùng một lần, AC-POS-01.112), giữ các tham số khác. Null khi không có gì để gỡ. */
+export function withoutJump(params: URLSearchParams): URLSearchParams | null {
+  if (!params.has('jump')) return null;
+  const next = new URLSearchParams(params);
+  next.delete('jump');
+  return next;
+}
+
+/** Ô cặp ở Bảng điều khiển (AC-VIE-01.5) và nút "Quay lại Vị thế" (AC-SUP-06.13, AC-POS-01.110): `/position?snapshotDate=…&open=…&jump=…`. */
+export function positionOpenPath(snapshotDate: string | null | undefined, factoryId: number | string, materialId: number | string, jump?: JumpParam | null): string {
   const q = new URLSearchParams();
   const date = dateOrEmpty(snapshotDate);
   if (date) q.set('snapshotDate', date);
   q.set('open', openParamOf(factoryId, materialId));
+  if (jump) q.set('jump', jump);
   return `/position?${q.toString()}`;
 }
 
@@ -53,6 +70,52 @@ export function deliveryPlanPath(pair: { factoryId: number | string; materialId:
   return `/delivery-plans?${q.toString()}`;
 }
 
+/** Ngữ cảnh đi về mang theo từ chi tiết cặp (AC-POS-01.107, .109): cặp, ngày chốt đang xem, mục đã bấm đi. */
+function originParams(q: URLSearchParams, pair: { factoryId: number | string; materialId: number | string }, snapshotDate: string | null | undefined, jump: JumpParam): void {
+  q.set('factoryId', String(pair.factoryId));
+  q.set('materialId', String(pair.materialId));
+  q.set('from', 'position');
+  const date = dateOrEmpty(snapshotDate);
+  if (date) q.set('snapshotDate', date);
+  q.set('jump', jump);
+}
+
+/**
+ * Ngày có lịch giao trên biểu đồ hoặc bảng dự phóng → Kế hoạch giao lọc theo cặp, mở tuần chứa ngày đó (AC-POS-01.107, .108).
+ * Không có `add=1`: chỉ lọc, không mở hộp "Thêm dòng", không tô dòng (AC-SUP-06.15).
+ */
+export function deliveryPlanDayPath(pair: { factoryId: number | string; materialId: number | string }, dayIso: string, snapshotDate: string | null | undefined): string {
+  const q = new URLSearchParams();
+  q.set('weekStart', mondayOf(dayIso));
+  originParams(q, pair, snapshotDate, 'projection');
+  return `/delivery-plans?${q.toString()}`;
+}
+
+/** Số TO hoặc "Xem tất cả TO" → Danh sách TO đã tìm sẵn, mang ngữ cảnh cặp để quay về (AC-POS-01.109). */
+export function transfersFromPairPath(
+  search: string,
+  pair: { factoryId: number | string; materialId: number | string },
+  snapshotDate: string | null | undefined,
+  jump: Extract<JumpParam, 'pending' | 'transit' | 'transfer'>,
+): string {
+  const q = new URLSearchParams({ search });
+  originParams(q, pair, snapshotDate, jump);
+  return `/transfers?${q.toString()}`;
+}
+
+/** Tham số ngữ cảnh đi về cần giữ khi đổi tab ở màn Điều chuyển (AC-POS-01.111). Không vào từ Vị thế thì rỗng. */
+export function originParamsOf(params: URLSearchParams): Record<string, string> {
+  const link = parseDeliveryPlanLink(params);
+  if (!link.fromPosition) return {};
+  return {
+    from: 'position',
+    factoryId: link.factoryId,
+    materialId: link.materialId,
+    ...(link.snapshotDate ? { snapshotDate: link.snapshotDate } : {}),
+    ...(link.jump ? { jump: link.jump } : {}),
+  };
+}
+
 /** Tham số URL của Kế hoạch giao sau khi lọc định dạng (AC-SUP-06.11, .12). Chưa kiểm cặp có được theo dõi hay không (cần dữ liệu từ server). */
 export interface DeliveryPlanLink {
   factoryId: string;
@@ -63,6 +126,8 @@ export interface DeliveryPlanLink {
   snapshotDate: string;
   /** `add=1`: được phép tự mở hộp "Thêm dòng" hoặc tô dòng một lần (AC-SUP-06.15). Không có thì chỉ lọc. */
   add: boolean;
+  /** Mục chi tiết cặp để quay về (`jump=`); null khi không vào từ Vị thế hoặc giá trị ngoài danh sách. */
+  jump: JumpParam | null;
 }
 
 /** Đọc tham số URL. Thiếu một trong `factoryId`, `materialId` hợp lệ thì cả cặp bị bỏ (không lọc nửa chừng); `po` sai thì coi như không có. */
@@ -78,6 +143,7 @@ export function parseDeliveryPlanLink(params: URLSearchParams): DeliveryPlanLink
     fromPosition: hasPair && params.get('from') === 'position',
     snapshotDate: dateOrEmpty(params.get('snapshotDate')),
     add: hasPair && params.get('add') === '1',
+    jump: hasPair && params.get('from') === 'position' ? jumpOrNull(params.get('jump')) : null,
   };
 }
 

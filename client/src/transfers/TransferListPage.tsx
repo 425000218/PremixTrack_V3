@@ -1,10 +1,10 @@
 // Màn hình "Điều chuyển (TO)" (plan TASK-TO, US-TO-01, US-TO-02): danh sách theo dòng (số TO, nguyên liệu), lọc, tìm,
 // sắp xếp, phân trang Tất cả / 50 / 20 / 10. Chỉ đọc. Lọc, cắt trang và phạm vi nhà máy đều do API xử lý.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, type PageMeta , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
-import { listFactoryOptions } from '../catalog/catalogApi';
+import { listCatalogOptions, listFactoryOptions } from '../catalog/catalogApi';
 import type { Factory } from '../catalog/catalogApi';
 import { useI18n } from '../i18n';
 import { PageHeader } from '../layout/PageHeader';
@@ -18,7 +18,7 @@ import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { TransferRequestsTab } from './TransferRequestsTab';
-import { searchFromUrl } from '../position/pairLinks';
+import { originParamsOf, parseDeliveryPlanLink, positionOpenPath, searchFromUrl } from '../position/pairLinks';
 import { canViewTransferRequests, defaultInTransitOnly, tabFromUrl, type TransferTab } from './transferRequestLogic';
 import { DateInput } from '../ui/DateInput';
 
@@ -266,6 +266,42 @@ function TransferOrdersTab({ initialSearch = '' }: { initialSearch?: string }) {
 }
 
 /**
+ * Nút "← Quay lại Vị thế" khi vào từ chi tiết cặp (AC-POS-01.111), cùng cách kiểm cặp như Kế hoạch giao (AC-SUP-06.11, .12): nhà máy trong
+ * phạm vi và cặp đang theo dõi; sai thì không có nút, trang như vào từ menu. Ngữ cảnh chỉ nằm trên URL nên F5 và đổi tab vẫn còn.
+ */
+function BackToPosition({ params }: { params: URLSearchParams }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const link = parseDeliveryPlanLink(params);
+  const pairId = link.fromPosition ? `${link.factoryId}-${link.materialId}` : '';
+  const [pair, setPair] = useState<{ id: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (!pairId) return;
+    const [factoryId, materialId] = pairId.split('-');
+    let alive = true;
+    Promise.all([listFactoryOptions(), listCatalogOptions('/factory-materials', `factoryId=${factoryId}&pageSize=all&sort=materialCode`)])
+      .then(([fs, fm]) => {
+        const factory = fs.find((f) => String(f.factoryId) === factoryId);
+        const material = fm.data.find((m) => String(m.materialId) === materialId && m.isActive);
+        if (alive && factory && material) setPair({ id: pairId, label: `${factory.factoryCode} · ${material.materialCode}` });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [pairId]);
+
+  if (!pairId || pair?.id !== pairId) return null;
+  const label = t.deliveryPlans.fromPosition.back(pair.label);
+  return (
+    <Button aria-label={label} title={label} className="shrink-0 whitespace-nowrap" onClick={() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId, link.jump))}>
+      {label}
+    </Button>
+  );
+}
+
+/**
  * Màn "Điều chuyển" (US-TO-01, US-SUP-13): tab "Danh sách TO" (tra cứu) và tab "Đề nghị điều chuyển" (F09). Tab đang mở ghi vào URL (?tab=requests,
  * AC-SUP-13.9). Người không có `transfer-request.view` không thấy tab và trang không gọi API đề nghị (AC-SUP-13.10).
  */
@@ -280,12 +316,12 @@ export function TransferListPage() {
   const urlSearch = searchFromUrl(params);
 
   function openTab(key: TransferTab) {
-    setParams(key === 'orders' ? {} : { tab: key }, { replace: true });
+    setParams({ ...(key === 'orders' ? {} : { tab: key }), ...originParamsOf(params) }, { replace: true });
   }
 
   return (
     <section className="flex flex-col gap-2">
-      <PageHeader title={t.transfers.list.title} subtitle={tab === 'requests' ? tr.page.subtitle : t.transfers.list.subtitle} />
+      <PageHeader title={t.transfers.list.title} subtitle={tab === 'requests' ? tr.page.subtitle : t.transfers.list.subtitle} actions={<BackToPosition params={params} />} />
       {canRequests && (
         <Tabs
           label={tr.tabs.label}

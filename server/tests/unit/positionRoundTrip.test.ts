@@ -1,0 +1,117 @@
+// Đi hai chiều giữa chi tiết cặp và Kế hoạch giao, Điều chuyển (US-POS-01, AC-POS-01.107 → .116, plan TASK-lien-ket-hai-chieu).
+// Cùng thông lệ với positionTransferLink.test.ts: hàm thuần import thẳng từ client/src (đáp án tính tay); phần React kiểm bằng quét mã nguồn.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  deliveryPlanDayPath,
+  jumpOrNull,
+  originParamsOf,
+  parseDeliveryPlanLink,
+  positionOpenPath,
+  transfersFromPairPath,
+  withoutJump,
+} from '../../../client/src/position/pairLinks.js';
+import { plannedDayOf } from '../../../client/src/position/projectionChartData.js';
+import { requestFiltersFromUrl } from '../../../client/src/transfers/transferRequestLogic.js';
+import { en, vi } from '../../../client/src/i18n/messages/position.js';
+
+const client = path.resolve(__dirname, '../../../client/src');
+const read = (file: string) => readFileSync(path.join(client, file), 'utf8').replace(/\r\n/g, '\n');
+const q = (query: string) => new URLSearchParams(query);
+const pair = { factoryId: 1, materialId: 5 };
+const query = (url: string) => q(url.slice(url.indexOf('?') + 1));
+
+describe('AC-POS-01.107, .108: đi sang Kế hoạch giao đúng cặp và tuần', () => {
+  it('05/12/2026 (thứ 7) → tuần bắt đầu thứ 2 30/11, không có add=1', () => {
+    const url = deliveryPlanDayPath(pair, '2026-12-05', '2026-11-28');
+    expect(url).toBe('/delivery-plans?weekStart=2026-11-30&factoryId=1&materialId=5&from=position&snapshotDate=2026-11-28&jump=projection');
+    const link = parseDeliveryPlanLink(query(url));
+    expect(link).toMatchObject({ factoryId: '1', materialId: '5', fromPosition: true, snapshotDate: '2026-11-28', jump: 'projection', add: false, po: '' });
+  });
+
+  it('AC-POS-01.107: chỉ ngày server trả plannedKg ≠ 0 mới bấm được', () => {
+    const rows = [
+      { date: '2026-12-04', plannedKg: 0 },
+      { date: '2026-12-05', plannedKg: 800 },
+    ];
+    expect(plannedDayOf(rows, '2026-12-05')).toBe('2026-12-05');
+    expect(plannedDayOf(rows, '2026-12-04')).toBeNull();
+    expect(plannedDayOf(rows, '2026-12-06')).toBeNull();
+    expect(plannedDayOf(rows, undefined)).toBeNull();
+  });
+
+  it('AC-POS-01.108: bảng dự phóng có liên kết thật (<Link>) chỉ ở dòng có lịch giao; quyền delivery-plan.view', () => {
+    expect(read('position/ProjectionSection.tsx')).toContain('{planHref && d.plannedKg !== 0 && (');
+    expect(read('position/PositionDetailBody.tsx')).toContain("p && can(user, 'delivery-plan.view') ?");
+    expect([vi.projection.planLink, en.projection.planLink]).toEqual(['Lịch giao', 'Delivery plan']);
+    expect(vi.projection.chart.openPlanHint('30/11')).toBe('Bấm để mở lịch giao tuần 30/11');
+    expect(en.projection.chart.openPlanHint('30/11')).toContain('30/11');
+  });
+});
+
+describe('AC-POS-01.109: số TO → Danh sách TO đã tìm sẵn, mang ngữ cảnh cặp', () => {
+  it('số TO có dấu / được mã hóa; jump là mục chứa TO', () => {
+    expect(transfersFromPairPath('HQ/TO/99000003', pair, '2026-11-28', 'pending')).toBe(
+      '/transfers?search=HQ%2FTO%2F99000003&factoryId=1&materialId=5&from=position&snapshotDate=2026-11-28&jump=pending',
+    );
+    expect(transfersFromPairPath('2300401', pair, '2026-11-28', 'transfer')).toContain('search=2300401&');
+  });
+
+  it('thiếu transfer.view thì số TO là chữ thường (cả hai nơi)', () => {
+    const body = read('position/PositionDetailBody.tsx');
+    expect(body).toContain("listHref={showTransferLink ? (no) => transferHref(no, 'pending') : undefined}");
+    expect(body).toContain('{showTransferLink ? (');
+    expect(read('position/PairTransferSections.tsx')).toContain('{listHref ? (');
+  });
+});
+
+describe('AC-POS-01.110 → .112: quay về đúng mục', () => {
+  it('đường về mang jump; không có jump thì như cũ', () => {
+    expect(positionOpenPath('2026-11-28', 1, 5, 'pending')).toBe('/position?snapshotDate=2026-11-28&open=1-5&jump=pending');
+    expect(positionOpenPath('2026-11-28', 1, 5, null)).toBe('/position?snapshotDate=2026-11-28&open=1-5');
+  });
+
+  it('AC-POS-01.111: đổi tab giữ ngữ cảnh quay về, không giữ search; vào từ menu thì không thêm gì', () => {
+    expect(originParamsOf(query(transfersFromPairPath('X', pair, '2026-11-28', 'transit')))).toEqual({
+      from: 'position',
+      factoryId: '1',
+      materialId: '5',
+      snapshotDate: '2026-11-28',
+      jump: 'transit',
+    });
+    expect(originParamsOf(q('search=X'))).toEqual({});
+    expect(originParamsOf(q('from=position&factoryId=1'))).toEqual({});
+  });
+
+  it('AC-POS-01.111: ngữ cảnh quay về không biến thành bộ lọc của tab Đề nghị; liên kết "đang gửi" (không from) vẫn lọc như cũ', () => {
+    expect(requestFiltersFromUrl(q('tab=requests&from=position&factoryId=1&materialId=5'))).toEqual({ status: '', factoryId: '', materialId: '' });
+    expect(requestFiltersFromUrl(q('tab=requests&status=SENT&factoryId=1&materialId=5'))).toEqual({ status: 'SENT', factoryId: '1', materialId: '5' });
+  });
+
+  it('AC-POS-01.112: jump dùng một lần, gỡ xong giữ open và snapshotDate', () => {
+    expect(withoutJump(q('snapshotDate=2026-11-28&open=1-5&jump=po'))?.toString()).toBe('snapshotDate=2026-11-28&open=1-5');
+    expect(withoutJump(q('open=1-5'))).toBeNull();
+    expect(read('position/PositionPage.tsx')).toContain('if (next) setParams(next, { replace: true });');
+  });
+});
+
+describe('AC-POS-01.113, .114: tham số là dữ liệu không tin cậy', () => {
+  it('jump ngoài danh sách bị bỏ riêng', () => {
+    for (const v of ['stock', 'demand', 'projection', 'po', 'block', 'transfer', 'pending', 'transit']) expect(jumpOrNull(v)).toBe(v);
+    for (const v of ['orders', 'blocks', 'PO', '"]', '', null, undefined]) expect(jumpOrNull(v)).toBeNull();
+    expect(parseDeliveryPlanLink(q('factoryId=1&materialId=5&from=position&jump=x'))).toMatchObject({ fromPosition: true, jump: null });
+  });
+
+  it('jump chỉ có nghĩa khi from=position và cặp hợp lệ', () => {
+    expect(parseDeliveryPlanLink(q('factoryId=1&materialId=5&jump=po')).jump).toBeNull();
+    expect(parseDeliveryPlanLink(q('factoryId=a&materialId=5&from=position&jump=po'))).toMatchObject({ fromPosition: false, jump: null });
+  });
+});
+
+describe('AC-POS-01.115, .116: chỉ chi tiết cặp truyền hàm bấm; không số mới', () => {
+  it('trang Báo cáo không truyền onDayClick', () => {
+    expect(read('reports/charts/ProjectionChart.tsx')).toContain('onDayClick?: (date: string) => void');
+    expect(read('reports/charts/ReportCharts.tsx')).not.toContain('onDayClick');
+  });
+});

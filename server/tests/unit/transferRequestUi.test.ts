@@ -211,7 +211,7 @@ describe('AC-SUP-13.9: mục "đang gửi" của cặp, tab danh sách trên URL
 
   it('mã nguồn: màn Điều chuyển có tab trên URL (?tab=), bảng đủ phân trang, sắp xếp, lọc, tìm, chọn cột và chọn dòng để xuất', () => {
     const page = read('transfers/TransferListPage.tsx');
-    expect(page).toContain("setParams(key === 'orders' ? {} : { tab: key }, { replace: true })");
+    expect(page).toContain("setParams({ ...(key === 'orders' ? {} : { tab: key }), ...originParamsOf(params) }, { replace: true })"); // AC-POS-01.111: giữ ngữ cảnh quay về
     expect(page).toContain('tabs.requests');
     const tab = read('transfers/TransferRequestsTab.tsx');
     expect(tab).toContain('<DataTable');

@@ -4,8 +4,9 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
 import { CHART_AXIS, CHART_GRID, CHART_LINE, CHART_SURFACE, CHART_TEXT } from './chartColors';
 import type { Projection, ProjectionCellState } from '../../position/positionApi';
-import { hasEvent, projectionChartStats, riskRuns, safetyLineValue, toProjectionChartRows, type ProjectionChartRow } from '../../position/projectionChartData';
+import { hasEvent, plannedDayOf, projectionChartStats, riskRuns, safetyLineValue, shortDate, toProjectionChartRows, type ProjectionChartRow } from '../../position/projectionChartData';
 import { useDisplay } from '../../position/positionUi';
+import { mondayOf } from '../../delivery-plans/weekLink';
 
 const COLOR_SCHEDULED = 'var(--chart-1)';
 const COLOR_SUGGESTED = 'var(--chart-3)';
@@ -30,7 +31,7 @@ function riskDot(pick: (r: ProjectionChartRow) => ProjectionCellState, size: num
 const dot1 = riskDot((r) => r.state1, 4);
 const dot2 = riskDot((r) => r.state2, 3);
 
-function useTooltipContent() {
+function useTooltipContent(clickable: boolean) {
   const { t, kg, date } = useDisplay();
   const c = t.position.projection.chart;
   return function ProjectionTooltip({ active, payload }: TooltipContentProps) {
@@ -54,18 +55,20 @@ function useTooltipContent() {
             {row.suggestedKg !== 0 && <li>{c.eventSuggested(kg(row.suggestedKg))}</li>}
           </ul>
         )}
+        {clickable && row.plannedKg !== 0 && <div className="mt-1 font-medium">{c.openPlanHint(shortDate(mondayOf(row.date)))}</div>}
       </div>
     );
   };
 }
 
-export default function ProjectionChart({ projection, compact }: { projection: Projection; compact: boolean }) {
+/** `onDayClick` (chỉ chi tiết cặp truyền, AC-POS-01.107, .115): bấm ngày có kế hoạch giao. Bàn phím đi bằng liên kết ở bảng dự phóng. */
+export default function ProjectionChart({ projection, compact, onDayClick }: { projection: Projection; compact: boolean; onDayClick?: (date: string) => void }) {
   const { t, fmt, kg, date } = useDisplay();
   const c = t.position.projection.chart;
   const rows = toProjectionChartRows(projection.days);
   const safety = safetyLineValue(projection.safetyKg);
   const stats = projectionChartStats(rows);
-  const Content = useTooltipContent();
+  const Content = useTooltipContent(onDayClick !== undefined);
   const alt = c.alt({
     days: stats.days,
     from: rows.length > 0 ? date(rows[0].date) : '',
@@ -82,7 +85,18 @@ export default function ProjectionChart({ projection, compact }: { projection: P
     <figure className="m-0 flex min-w-0 flex-col gap-1">
       <div role="img" aria-label={alt} className="w-full min-w-0" style={{ height: compact ? 160 : 240 }} data-testid="projection-chart">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} accessibilityLayer margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <LineChart
+            data={rows}
+            accessibilityLayer
+            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            onClick={
+              onDayClick &&
+              ((state) => {
+                const day = plannedDayOf(rows, state.activeLabel);
+                if (day) onDayClick(day);
+              })
+            }
+          >
             <CartesianGrid stroke={CHART_GRID} vertical={false} />
             {runs1.map((r) => (
               <ReferenceArea key={`${r.from}-${r.state}`} x1={r.from} x2={r.to} fill={r.state === 'NEGATIVE' ? COLOR_NEGATIVE : COLOR_BELOW} fillOpacity={0.12} stroke="none" ifOverflow="hidden" />

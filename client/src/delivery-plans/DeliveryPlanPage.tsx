@@ -645,7 +645,7 @@ export function DeliveryPlanPage() {
                 label: dp.fromPosition.back(
                   [factories.find((f) => String(f.factoryId) === link.factoryId)?.factoryCode, materials.find((m) => String(m.materialId) === link.materialId)?.materialCode].filter(Boolean).join(' · '),
                 ),
-                onClick: () => guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId))),
+                onClick: () => guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId, link.jump))),
               }
             : undefined
         }

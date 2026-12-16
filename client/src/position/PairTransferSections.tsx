@@ -117,7 +117,7 @@ export function SentRequestsSection({ requests, factoryId, materialId, ...fold }
  * TO chờ xuất, chờ về của cặp (AC-POS-01.100 → .102): số TO, kho bên kia, kg có dấu, ngày dự kiến ("quá ngày" khi ERP chưa báo xuất).
  * Câu "Sau khi xuất" chỉ khi server trả `afterShip` (không có ở cặp không nhu cầu hoặc thiếu số tồn). Mọi số do server tính (G3).
  */
-export function PendingTransferSection({ items, afterShip, ...fold }: Fold & { items: PendingTransferItem[]; afterShip: PendingTransfer['afterShip'] }) {
+export function PendingTransferSection({ items, afterShip, listHref, ...fold }: Fold & { items: PendingTransferItem[]; afterShip: PendingTransfer['afterShip']; /** Đích Danh sách TO của một số TO (AC-POS-01.109); không truyền khi thiếu `transfer.view`: số TO là chữ thường. */ listHref?: (transferNumber: string) => string }) {
   const { t, kg, doi, date } = useDisplay();
   const p = t.position.pending;
   const level = afterShip && (afterShip.level === 'CRITICAL' || afterShip.level === 'WARNING') ? t.position.level[afterShip.level] : null;
@@ -128,9 +128,13 @@ export function PendingTransferSection({ items, afterShip, ...fold }: Fold & { i
           <li key={`${x.transferNumber}-${x.direction}`} className="py-1 first:pt-0 last:pb-0">
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                <Link className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(x.transferNumber)}`}>
-                  {x.transferNumber}
-                </Link>{' '}
+                {listHref ? (
+                  <Link className={`rounded font-medium text-primary hover:underline ${FOCUS_RING}`} to={listHref(x.transferNumber)}>
+                    {x.transferNumber}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{x.transferNumber}</span>
+                )}{' '}
                 <span className="text-fg-muted">· {x.direction === 'OUT' ? p.out(x.otherFactoryCode) : p.in(x.otherFactoryCode)}</span>
               </span>
               <span className={`shrink-0 font-semibold tabular-nums ${x.direction === 'OUT' ? 'text-fg' : 'text-primary'}`}>
