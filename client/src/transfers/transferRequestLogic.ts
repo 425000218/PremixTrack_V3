@@ -66,7 +66,8 @@ export function requestFiltersFromUrl(params: URLSearchParams): RequestUrlFilter
   const status = params.get('status') ?? '';
   const factoryId = idOrEmpty(params.get('factoryId'));
   const materialId = idOrEmpty(params.get('materialId'));
-  const hasPair = factoryId !== '' && materialId !== '';
+  // `from=position`: cặp trên URL chỉ là ngữ cảnh quay về Vị thế (AC-POS-01.111), không phải bộ lọc của danh sách đề nghị.
+  const hasPair = factoryId !== '' && materialId !== '' && params.get('from') !== 'position';
   return {
     status: (TRANSFER_REQUEST_STATUSES as readonly string[]).includes(status) ? status : '',
     factoryId: hasPair ? factoryId : '',

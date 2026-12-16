@@ -51,7 +51,7 @@ describe('AC-POS-01.36: liên kết "Xem tất cả TO của nguyên liệu này
     const src = read('position/PositionDetailBody.tsx');
     expect(src).toContain('const showTransferLink = canShowTransferLink(user);');
     expect(src).toContain('(showPlanButtons || showTransferLink || (pairSuggestion && purchaseButton)) && ('); // thêm nút Tạo đề nghị mua cùng dòng (AC-POS-01.92, 02/12/2026)
-    expect(src).toContain('to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}');
+    expect(src).toContain('to={transfersFromPairPath(p.materialCode, p, detail.snapshotDate)} aria-label={d.po.allTransfers}'); // AC-POS-01.109: mang ngữ cảnh cặp
     // liên kết nằm trong thẻ PO (luôn vẽ), không nằm trong nhánh `!transitEmpty` hay `drawer`
     const link = src.indexOf('{showTransferLink && (');
     expect(link).toBeGreaterThan(src.indexOf('title={d.po.title('));
@@ -80,7 +80,7 @@ describe('AC-POS-01.37: màn Điều chuyển đọc ?search= (đáp án tính t
     expect(src).toContain('const urlSearch = searchFromUrl(params);');
     expect(src).toContain('<TransferOrdersTab key={urlSearch} initialSearch={urlSearch} />');
     expect(src).toContain('<TransferRequestsTab />'); // tab Đề nghị không nhận initialSearch
-    expect(src).toContain("setParams(key === 'orders' ? {} : { tab: key }, { replace: true });"); // đổi tab gỡ search khỏi URL
+    expect(src).toContain("setParams({ ...(key === 'orders' ? {} : { tab: key }), ...originParamsOf(params) }, { replace: true });"); // đổi tab gỡ search, giữ ngữ cảnh quay về (AC-POS-01.111)
   });
 
   it('chuỗi chỉ đi vào tham số search của GET /transfers đã có (không thêm API, SP, quyền)', () => {

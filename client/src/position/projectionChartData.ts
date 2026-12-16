@@ -35,6 +35,11 @@ export function toProjectionChartRows(days: readonly ProjectionDay[]): Projectio
   }));
 }
 
+/** Ngày bấm được trên biểu đồ (AC-POS-01.107): chỉ ngày server trả có kế hoạch giao (`plannedKg` ≠ 0); nhãn lạ hoặc ngày khác → null. */
+export function plannedDayOf(rows: readonly Pick<ProjectionChartRow, 'date' | 'plannedKg'>[], label: unknown): string | null {
+  return rows.find((r) => r.date === label && r.plannedKg !== 0)?.date ?? null;
+}
+
 /** Vạch "mức an toàn" chỉ vẽ khi server trả một số hữu hạn; không có thì null (không tự suy ra ngưỡng). */
 export function safetyLineValue(safetyKg: number | null | undefined): number | null {
   return typeof safetyKg === 'number' && Number.isFinite(safetyKg) ? safetyKg : null;

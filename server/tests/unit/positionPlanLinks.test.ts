@@ -136,6 +136,7 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
       fromPosition: true,
       snapshotDate: '2026-11-14',
       add: true,
+      jump: null, // AC-POS-01.110: URL không có jump
     });
   });
 
@@ -195,7 +196,7 @@ describe('AC-SUP-06.11: Kế hoạch giao đọc cặp và PO từ URL', () => {
 });
 
 describe('AC-SUP-06.12: tham số URL sai thì bỏ qua, PO không còn thì nêu số PO', () => {
-  const none = { factoryId: '', materialId: '', po: '', fromPosition: false, snapshotDate: '', add: false };
+  const none = { factoryId: '', materialId: '', po: '', fromPosition: false, snapshotDate: '', add: false, jump: null };
 
   it('không phải số, âm, bằng 0, quá dài → bỏ cả cặp (và po, from đi kèm)', () => {
     for (const bad of ['factoryId=abc&materialId=17&po=1&from=position', 'factoryId=3&materialId=-1&po=1', 'factoryId=0&materialId=1', 'factoryId=3', 'materialId=17', 'factoryId=3.5&materialId=2', 'factoryId=99999999999&materialId=1']) {
@@ -252,7 +253,7 @@ describe('AC-SUP-06.13: nút "← Quay lại Vị thế · <nhà máy> · <nguy�
 
   it('mã nguồn: bấm qua guard() (hộp hỏi bỏ thay đổi hiện có), đích dựng bằng positionOpenPath', () => {
     const src = read('delivery-plans/DeliveryPlanPage.tsx');
-    expect(src).toContain('guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId)))');
+    expect(src).toContain('guard(() => navigate(positionOpenPath(link.snapshotDate, link.factoryId, link.materialId, link.jump)))');
     expect(src).toMatch(/back=\{\s*link\.fromPosition && linkValid\s*\?/);
     expect(src).toContain('window.confirm(dp.unsavedConfirm)');
   });

@@ -4,10 +4,11 @@
 // Mỗi mục là một khối gập/mở trong một danh sách (FoldBlock, AC-POS-01.80, UI-5): tồn kho, dự phóng, PO chưa giao mở sẵn; còn lại đóng.
 // 403 là cặp ngoài phạm vi nhà máy được gán; 404 là ngày chưa nạp hoặc cặp không theo dõi. Chữ qua t, số và ngày qua fmt (US-ALL-04);
 // thông báo lỗi do server trả giữ nguyên (AC-ALL-04.4). Công thức ở server (G3), đây chỉ hiển thị.
-import { createContext, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
+import { can } from '../auth/authApi';
 import { useToast } from '../notifications/NotificationProvider';
 import { CreateBlockDialog, ReleaseBlockDialog, type ReleasableBlock } from '../blocks/BlockDialogs';
 import { Button } from '../ui/Button';
@@ -16,7 +17,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { ALERT_ERROR, ALERT_OK, BUTTON, FOCUS_RING } from '../ui/styles';
 import { DemandOverrideSection } from './DemandOverrideSection';
 import { blockOpenByDefault, canShowCreateBlock, canShowCreatePurchase, canShowPlanButtons, canShowTransferLink, canShowReleaseBlock, foldToOpenOnJump, jumpKeysFor, showJumpBar, showPoLineStatus, type JumpKey, type MainBlockKey } from './detailLogic';
-import { transfersSearchPath } from './pairLinks';
+import { deliveryPlanDayPath, transferDetailFromPairPath, transfersFromPairPath, type JumpParam } from './pairLinks';
 import { CreatePurchaseDialog, QuickScheduleDialog, type DialogPo } from './PairActionDialogs';
 import { planWeekPath, purchaseRequestCreatedPath } from './scheduleDraft';
 import { listSuggestions, type Suggestion } from '../purchase-requests/purchaseRequestApi';
@@ -44,8 +45,13 @@ function Section(props: Omit<FoldBlockProps, 'compact'>) {
   return <FoldBlock compact={compact} {...props} />;
 }
 
+/** Vùng đích trong DOM: các mục của thanh nhảy, thêm hai khối TO mà URL quay về gọi tên được (AC-POS-01.110). */
+type JumpDom = JumpKey | 'pending' | 'transit';
+/** `jump=` trên URL → vùng đích: URL gọi "po", "block"; thanh nhảy gọi "orders", "blocks". */
+const JUMP_DOM: Record<JumpParam, JumpDom> = { stock: 'stock', demand: 'demand', projection: 'projection', po: 'orders', block: 'blocks', transfer: 'transfer', pending: 'pending', transit: 'transit' };
+
 /** Vùng đích của thanh nhảy mục (AC-POS-01.28): chừa chỗ dưới thanh dính khi cuộn tới. */
-function JumpTarget({ id, children }: { id: JumpKey; children: ReactNode }) {
+function JumpTarget({ id, children }: { id: JumpDom; children: ReactNode }) {
   return (
     <div data-jump={id} className="scroll-mt-14">
       {children}
@@ -133,9 +139,13 @@ export interface PositionDetailBodyProps {
   onChanged?(): void;
   /** Gọi khi tải xong chi tiết: khung trượt dùng để đặt tiêu đề khi cặp không nằm trong trang đang hiện của bảng (AC-POS-01.22). */
   onLoaded?(info: { factoryCode: string; materialCode: string; materialName: string }): void;
+  /** Mục cần cuộn tới khi tải xong (`jump=` của URL, AC-POS-01.110); chỉ làm một lần. */
+  jump?: JumpParam | null;
+  /** Đã xử lý `jump` (kể cả khi không tải được): màn chứa gỡ tham số khỏi URL (AC-POS-01.112). */
+  onJumped?(): void;
 }
 
-export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged, onLoaded }: PositionDetailBodyProps) {
+export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout, onChanged, onLoaded, jump, onJumped }: PositionDetailBodyProps) {
   const { t, kg, doi, date } = useDisplay();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -278,6 +288,9 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       </Button>
     ) : null;
   const showTransferLink = canShowTransferLink(user);
+  // Liên kết đi mang theo cặp, ngày chốt và mục đang bấm để quay về đúng chỗ (AC-POS-01.107 → .109). Thiếu quyền thì không có liên kết (AC-POS-01.114).
+  const planHref = p && can(user, 'delivery-plan.view') ? (day: string) => deliveryPlanDayPath(p, day, detail?.snapshotDate) : undefined;
+  const toHref = (no: string, from: 'pending' | 'transit') => transferDetailFromPairPath(no, p!, detail?.snapshotDate, from); // chỉ gọi trong phần vẽ đã có p
   const anyRelease = p ? (detail?.lines.blocks ?? []).some((b) => canShowReleaseBlock(user, p.factoryId, b.endDate)) : false;
   // Ô chọn chỉ liệt kê kho đi có trong dữ liệu server trả về (phạm vi nhà máy do server kiểm, G5).
   const transitAll = detail?.lines.inTransit ?? [];
@@ -289,10 +302,17 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   const isOpen = (key: MainBlockKey) => blockChoice[key] ?? blockOpenByDefault(key, forecastNewer);
   const setBlock = (key: MainBlockKey, open: boolean) => setBlockChoice((c) => ({ ...c, [key]: open }));
   const fold = (key: MainBlockKey) => ({ open: isOpen(key), onToggle: () => setBlock(key, !isOpen(key)) });
-  const jumpTo = (key: JumpKey) => (e: MouseEvent<HTMLButtonElement>) => {
+  const jumpTo = (key: JumpDom, restoreRoot?: Element | null) => (e?: MouseEvent<HTMLButtonElement>) => {
     // Đích đang đóng thì mở ra rồi mới cuộn (AC-POS-01.28).
     let opened = false;
-    if (key !== 'transfer') {
+    if (key === 'pending') {
+      opened = !pendingOpen;
+      setPendingOpen(true);
+    } else if (key === 'transit') {
+      if (transitEmpty) return; // cặp không còn TO đang đi đường: chỉ mở khung ở đầu (AC-POS-01.113)
+      opened = !transitOpen;
+      setTransitOpen(true);
+    } else if (key !== 'transfer') {
       opened = !isOpen(key);
       setBlock(key, true);
     } else {
@@ -306,10 +326,11 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       else if (open === 'sources') setSourcesOpen(true);
       else if (open === 'requests') setRequestsOpen(true);
     }
-    const target = e.currentTarget.closest('[data-drawer-body]')?.querySelector<HTMLElement>(`[data-jump="${key}"]`);
+    const root = e ? e.currentTarget.closest('[data-drawer-body]') : restoreRoot;
+    const target = root?.querySelector<HTMLElement>(`[data-jump="${key === 'transit' ? 'transfer' : key}"]`); // khối TO đang đi đường đứng đầu nhóm "Chuyển"
     if (!target) return;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    target.scrollIntoView({ block: 'start', behavior: reduce || !e ? 'auto' : 'smooth' });
     // Khối vừa mở dài dần trong 200ms: cuộn lại khi trượt xong để đích nằm sát thanh nhảy.
     if (opened) window.setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'auto' }), 260);
     const heading = target.querySelector<HTMLElement>('h2, h3, [data-jump-title]');
@@ -318,6 +339,18 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
       heading.focus({ preventScroll: true });
     }
   };
+  // Quay về từ Kế hoạch giao hoặc Điều chuyển (AC-POS-01.110): đợi chi tiết tải xong rồi mới cuộn. Mục không có ở cặp này thì không cuộn (AC-POS-01.113).
+  // "Chuyển" còn đợi hai danh sách của cặp, vì khi không có TO đang đi đường và phiếu nhận thì khối chỉ có nhờ chúng.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const jumped = useRef(false);
+  const pairListPending = (allowed: boolean, state: string) => allowed && (state === 'loading' || state === 'off');
+  useEffect(() => {
+    if (!jump || jumped.current || loading) return;
+    if (p && jump === 'transfer' && (pairListPending(canSources, sources.state) || pairListPending(canRequests, requests.state))) return;
+    jumped.current = true;
+    if (p) jumpTo(JUMP_DOM[jump], bodyRef.current)();
+    onJumped?.();
+  });
   const forecastNote = p?.forecastVersionDate
     ? p.forecastSource
       ? d.usage.forecastSource[p.forecastSource](date(p.forecastVersionDate))
@@ -393,9 +426,13 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
               {transitRows.map((tr) => (
                 <tr key={tr.transferNumber} className={ROW}>
                   <td className={TD}>
-                    <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={`/transfers/${encodeURIComponent(tr.transferNumber)}`}>
-                      {tr.transferNumber}
-                    </Link>
+                    {showTransferLink ? (
+                      <Link className={`inline-flex items-center rounded text-primary hover:underline max-md:-my-2.5 max-md:min-h-10 ${FOCUS_RING}`} to={toHref(tr.transferNumber, 'transit')}>
+                        {tr.transferNumber}
+                      </Link>
+                    ) : (
+                      tr.transferNumber
+                    )}
                   </td>
                   <td className={TD}>{tr.fromFactoryCode}</td>
                   <td className={TD}>{date(tr.shippedDate)}</td>
@@ -437,7 +474,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
   );
   return (
     <CompactContext.Provider value={drawer}>
-    <div aria-busy={loading || undefined} className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
+    <div aria-busy={loading || undefined} ref={bodyRef} className={`flex flex-col ${drawer ? 'gap-3' : 'gap-4'} max-sm:gap-2`}>
       {loading && detail && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
       {/* Lần tải đầu (AC-POS-01.79): khung chờ đúng dáng khung chi tiết (bốn ô số chính, vài khối). */}
       {loading && !detail && (
@@ -551,7 +588,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
           <Group title={d.group.projection}>
             <JumpTarget id="projection">
               {/* AC-POS-01.92: "Tạo đề nghị mua" đứng cạnh "Thiếu nguồn từ …" khi dự phóng báo thiếu nguồn. */}
-              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} shortageAction={shortage ? purchaseButton : null} {...fold('projection')} />
+              <ProjectionSection key={`${p.factoryId}-${p.materialId}`} projection={detail.projection} compact={drawer} shortageAction={shortage ? purchaseButton : null} planHref={planHref} {...fold('projection')} />
             </JumpTarget>
           </Group>
 
@@ -585,7 +622,7 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
                       {pairSuggestion && purchaseButton}
                       {/* AC-POS-01.36: cùng dòng với nút lịch giao nên không thêm hàng; hiện cả khi không có TO đang đi đường; dưới 640 px nhãn ngắn, tên đầy đủ là nhãn cho trình đọc màn hình. */}
                       {showTransferLink && (
-                        <Link className={planButton} to={transfersSearchPath(p.materialCode)} aria-label={d.po.allTransfers}>
+                        <Link className={planButton} to={transfersFromPairPath(p.materialCode, p, detail.snapshotDate)} aria-label={d.po.allTransfers}>
                           {drawer ? (
                             // Khung trượt: nhãn ngắn ở mọi bề rộng (không theo breakpoint 640 px của viewport, vì khung rộng tối đa 48rem); nhãn đầy đủ nằm ở aria-label.
                             d.po.allTransfersShort
@@ -702,7 +739,16 @@ export function PositionDetailBody({ factoryId, materialId, snapshotDate, layout
 
             {/* AC-POS-01.100: TO chờ xuất, chờ về là khối riêng, đóng mặc định, chỉ khi có dữ liệu (ngày chốt mới nhất). */}
             {pendingList.length > 0 && (
-              <PendingTransferSection items={pendingList} afterShip={p.pendingTransfer?.afterShip ?? null} compact={drawer} open={pendingOpen} onToggle={() => setPendingOpen((o) => !o)} />
+              <JumpTarget id="pending">
+                <PendingTransferSection
+                  items={pendingList}
+                  afterShip={p.pendingTransfer?.afterShip ?? null}
+                  toHref={showTransferLink ? (no) => toHref(no, 'pending') : undefined}
+                  compact={drawer}
+                  open={pendingOpen}
+                  onToggle={() => setPendingOpen((o) => !o)}
+                />
+              </JumpTarget>
             )}
 
             {/* AC-POS-01.27: mục rỗng thu thành một dòng (TO và Phiếu nhận rỗng chung một dòng), không vẽ thẻ và bảng trống. */}

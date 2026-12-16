@@ -898,3 +898,13 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | POS-01.104 | Bố cục | Đo trên trình duyệt với API giả, so bản `dev`: 375/768/1280/1536, VI/EN, sáng/tối; số đo ở mô tả PR | PASS (API giả; DOI từ 1.000 ngày trở lên thì cột DOI rộng thêm) |
 | POS-01.105 | G3, G2 | `unit/pendingTransferUi.test.ts` AC-POS-01.105; diff không có SQL, migration; `unit/architecture.test.ts` | PASS |
 | POS-01.106 | BR-69, G3, G4 | `unit/pendingTransfer.test.ts`, `unit/pendingTransferUi.test.ts` AC-POS-01.106 | PASS |
+| POS-01.107 | G3 | `unit/positionRoundTrip.test.ts` AC-POS-01.107; trình duyệt (dữ liệu mô phỏng): ngày không lịch bấm không chuyển, tooltip có dòng gợi ý, ngày 05/12 sang đúng URL, không mở hộp | PASS |
+| POS-01.108 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.108; trình duyệt: Enter trên liên kết, chiều cao dòng 49 px có và không có liên kết (375 / 768 / 1536) | PASS |
+| POS-01.109 | G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.109, `unit/positionTransferLink.test.ts`; trình duyệt: số TO (chờ, đi đường) mở trang chi tiết TO (chủ dự án chọn 16/12/2026, khác lời AC), "Xem tất cả TO" mở danh sách đã lọc; không có `transfer.view` thì chữ thường | PASS |
+| POS-01.110 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.110; trình duyệt: về `projection`, `pending`, `transit`: mở mục, focus tiêu đề | PASS |
+| POS-01.111 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.111; trình duyệt: nút ở Danh sách TO và trang chi tiết TO, F5, đổi tab giữ nút, vào từ chỗ khác hoặc cặp sai không có nút | PASS |
+| POS-01.112 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.112; trình duyệt: F5 ở Kế hoạch giao còn nút, `jump` được gỡ, Back về đúng trang. F5 sau khi gỡ `jump` chỉ mở lại cặp, không nhớ mục (Q-136) | PASS (xem Q-136) |
+| POS-01.113 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.113; trình duyệt: `jump` sai, mục không còn | PASS |
+| POS-01.114 | G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.109; diff không có mã quyền mới; trình duyệt: thiếu hai quyền xem thì không có liên kết. 403 ngoài phạm vi là hành vi server không đổi (không chạy lại) | PASS |
+| POS-01.115 | — | `unit/positionRoundTrip.test.ts` AC-POS-01.115; trình duyệt: VI / EN, sáng / tối, 375 / 768 / 1280 / 1536 không tràn ngang. Trang Báo cáo hiện không dùng biểu đồ này | PASS |
+| POS-01.116 | G3 | `unit/positionRoundTrip.test.ts` AC-POS-01.107; diff không có server/src, SQL, migration; `unit/architecture.test.ts` | PASS |

@@ -14,11 +14,12 @@ import { countActiveFilters } from '../ui/filterCount';
 import { MaterialCell } from '../ui/MaterialCell';
 import { listTransfers, type TransferLine } from './transferApi';
 import { TransferStatus } from './TransferStatus';
+import { BackToPosition } from './BackToPosition';
 import { Button } from '../ui/Button';
 import { Field, Select } from '../ui/Field';
 import { TabPanel, Tabs } from '../ui/Tabs';
 import { TransferRequestsTab } from './TransferRequestsTab';
-import { searchFromUrl } from '../position/pairLinks';
+import { originParamsOf, searchFromUrl } from '../position/pairLinks';
 import { canViewTransferRequests, defaultInTransitOnly, tabFromUrl, type TransferTab } from './transferRequestLogic';
 import { DateInput } from '../ui/DateInput';
 
@@ -280,12 +281,12 @@ export function TransferListPage() {
   const urlSearch = searchFromUrl(params);
 
   function openTab(key: TransferTab) {
-    setParams(key === 'orders' ? {} : { tab: key }, { replace: true });
+    setParams({ ...(key === 'orders' ? {} : { tab: key }), ...originParamsOf(params) }, { replace: true });
   }
 
   return (
     <section className="flex flex-col gap-2">
-      <PageHeader title={t.transfers.list.title} subtitle={tab === 'requests' ? tr.page.subtitle : t.transfers.list.subtitle} />
+      <PageHeader title={t.transfers.list.title} subtitle={tab === 'requests' ? tr.page.subtitle : t.transfers.list.subtitle} actions={<BackToPosition params={params} />} />
       {canRequests && (
         <Tabs
           label={tr.tabs.label}

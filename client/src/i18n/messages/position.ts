@@ -292,6 +292,8 @@ export const vi = {
 
   projection: {
     title: 'Dự phóng tồn 28 ngày',
+    planLink: 'Lịch giao',
+    planLinkAria: (date: string) => `Lịch giao ngày ${date}`,
     pendingOut: 'Chờ xuất',
     pendingIn: 'Chờ về',
     noDemand: 'Không có nhu cầu (tiêu hao/ngày bằng 0) nên không dự phóng.',
@@ -309,6 +311,7 @@ export const vi = {
       eventPlanned: (kg: string) => `Kế hoạch giao về: +${kg} kg`,
       eventInTransit: (kg: string) => `TO đi đường đến: +${kg} kg`,
       eventSuggested: (kg: string) => `Lần giao đề xuất: +${kg} kg`,
+      openPlanHint: (week: string) => `Bấm để mở lịch giao tuần ${week}`,
       alt: (p: { days: number; from: string; to: string; negative1: number; below1: number; negative2: number; below2: number; lowest: { date: string; kg: string } | null; safety: string | null }) =>
         `Biểu đồ đường tồn dự phóng ${p.days} ngày, từ ${p.from} đến ${p.to}, hai đường: đã lên lịch và theo đề xuất${p.safety ? `, mức an toàn ${p.safety} kg` : ''}. ` +
         `Đã lên lịch: ${p.negative1} ngày tồn âm, ${p.below1} ngày dưới mức an toàn${p.lowest ? `, thấp nhất ${p.lowest.kg} kg ngày ${p.lowest.date}` : ''}. ` +
@@ -733,6 +736,8 @@ export const en: typeof vi = {
   },
 
   projection: {
+    planLink: 'Delivery plan',
+    planLinkAria: (date: string) => `Delivery plan on ${date}`,
     pendingOut: 'To ship',
     pendingIn: 'Due in',
     title: '28-day stock projection',
@@ -751,6 +756,7 @@ export const en: typeof vi = {
       eventPlanned: (kg: string) => `Planned delivery arrives: +${kg} kg`,
       eventInTransit: (kg: string) => `Transfer order arrives: +${kg} kg`,
       eventSuggested: (kg: string) => `Suggested delivery: +${kg} kg`,
+      openPlanHint: (week: string) => `Click to open the delivery plan, week of ${week}`,
       alt: (p: { days: number; from: string; to: string; negative1: number; below1: number; negative2: number; below2: number; lowest: { date: string; kg: string } | null; safety: string | null }) =>
         `${p.days}-day projected stock line chart, ${p.from} to ${p.to}, two lines: scheduled and suggested${p.safety ? `, safety level ${p.safety} kg` : ''}. ` +
         `Scheduled: ${p.negative1} days of negative stock, ${p.below1} days below safety level${p.lowest ? `, lowest ${p.lowest.kg} kg on ${p.lowest.date}` : ''}. ` +

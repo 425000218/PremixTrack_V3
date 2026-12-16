@@ -2,7 +2,7 @@
 // nguyên liệu. Chỉ đọc. 404 và 403 báo rõ; 403 là TO ngoài phạm vi nhà máy được gán (BR-45).
 import { StickyTableFrame } from '../ui/StickyTableFrame';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError , localizeApiMessage } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useI18n } from '../i18n';
@@ -13,6 +13,7 @@ import { MaterialCell } from '../ui/MaterialCell';
 import { ALERT_ERROR, FOCUS_RING } from '../ui/styles';
 import { getTransfer, type TransferDetail } from './transferApi';
 import { TransferStatus } from './TransferStatus';
+import { BackToPosition } from './BackToPosition';
 
 function errorText(err: unknown, t: Messages): string {
   if (err instanceof ApiError && err.status === 404) return t.transfers.detail.notFound;
@@ -28,6 +29,7 @@ export function TransferDetailPage() {
   const { user } = useAuth();
   const date = (iso: string | null) => fmt.date(iso, user?.timeZone ?? '');
   const { transferNumber = '' } = useParams();
+  const [params] = useSearchParams();
   const [detail, setDetail] = useState<TransferDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,9 +54,13 @@ export function TransferDetailPage() {
 
   return (
     <section className="flex flex-col gap-2">
-      <Link to="/transfers" className={`inline-flex items-center self-start rounded text-sm font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
-        {t.transfers.detail.back}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/transfers" className={`inline-flex items-center self-start rounded text-sm font-medium text-primary hover:underline max-md:min-h-10 ${FOCUS_RING}`}>
+          {t.transfers.detail.back}
+        </Link>
+        {/* AC-POS-01.111: chỉ hiện khi vào từ chi tiết cặp (from=position, cặp hợp lệ). */}
+        <BackToPosition params={params} />
+      </div>
 
       {loading && <p className="text-sm text-fg-muted">{t.common.loading}</p>}
 
