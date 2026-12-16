@@ -1365,6 +1365,7 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (09/12/2026, giữ nguyên 
 - Kiểm: 5501 ca (#318), 5525 ca (#319) PASS; chiều cao dòng Vị thế chênh 0 px ở 375 → 1536 px. Cột Đi đường 91 → 120 px với số mẫu lớn; DOI từ 1.000 ngày mà có chờ xuất thì cột rộng thêm khoảng 20 px (ước tính).
 - `NOT_RUN`: `test:db` (không đổi SP); chưa xem trên dữ liệu thật. Sau deploy kiểm: mã nhà máy bên kia ở chi tiết cặp (lấy qua `usp_Factory_List`), số "Hiện tại" của xem trước khớp bảng Vị thế.
 - Giới hạn đã biết, cố ý không đổi: gợi ý mua của kho cho chưa tính phần chờ xuất cho tới khi TO xuất.
+- Deploy 14/12 (#320, `dc8de38`): lần chạy 1 của run 49326409892 lỗi ở bước dựng container vì `npm ci` hết giờ khi tải gói `xlsx` từ CDN của SheetJS, container cũ vẫn chạy; chạy lại lần 2 thì đạt, health UP, CSDL UP. Kiểm trên production (chỉ đọc, VI sáng 1707 px): dòng phụ chờ xuất, "sau xuất", mục TO chờ ở chi tiết cặp, xem trước khi chuyển hàng khớp số bảng Vị thế; không tạo đề nghị.
 
 Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (14/12/2026, giữ nguyên văn):
 

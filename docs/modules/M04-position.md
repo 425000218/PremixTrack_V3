@@ -7,6 +7,8 @@ POS-01, POS-02 (phần BR-48 đã có, xem M11), LOC-03, VIE-02. AC: `AC-POS-01.
 
 **Bổ sung 14/12/2026 (chủ dự án duyệt và code 14/12/2026, phần A):** hiện TO chờ xuất, chờ về và "sau xuất". AC: `AC-POS-01.94 → .106`. Quy tắc: BR-81, BR-82. Kế hoạch: `docs/plans/TASK-to-cho-xuat-plan.md`.
 
+**Bổ sung 16/12/2026 (chủ dự án duyệt, chưa code):** đi hai chiều từ chi tiết cặp sang Kế hoạch giao (ngày có lịch giao ở dự phóng) và Danh sách TO (số TO), nút quay lại về đúng mục. Chỉ giao diện. AC: `AC-POS-01.107 → .116`. Kế hoạch: `docs/plans/TASK-lien-ket-hai-chieu-plan.md`.
+
 - `domain/pendingTransfer.ts` tính chờ xuất, chờ về, "sau xuất" và danh sách TO; `stockDays` (tách từ `calculatePosition`) là đường tính chung của số ngày, ngày hết hàng, mức.
 - `GET /position`, `GET /position/detail` trả thêm `pendingTransfer` mỗi dòng (null khi không có TO chờ hoặc ngày chốt cũ); chi tiết trả thêm `lines.pendingTransfers`; mỗi ngày dự phóng thêm `plannedOutKg`, `plannedInKg`.
 - Không SP mới hay sửa: tập TO chờ lấy từ `usp_Position_LoadSnapshot`, mã nhà máy bên kia lấy từ `usp_Factory_List` (chỉ trả mã ra ngoài, kể cả với người phạm vi ASSIGNED).
