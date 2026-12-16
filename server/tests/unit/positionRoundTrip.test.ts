@@ -13,7 +13,7 @@ import {
   transfersFromPairPath,
   withoutJump,
 } from '../../../client/src/position/pairLinks.js';
-import { plannedDayOf } from '../../../client/src/position/projectionChartData.js';
+import { PLAN_DAY_LIMIT, plannedDates, plannedDayOf } from '../../../client/src/position/projectionChartData.js';
 import { requestFiltersFromUrl } from '../../../client/src/transfers/transferRequestLogic.js';
 import { en, vi } from '../../../client/src/i18n/messages/position.js';
 
@@ -127,5 +127,48 @@ describe('AC-POS-01.115, .116: chỉ chi tiết cặp truyền hàm bấm; khôn
   it('trang Báo cáo không truyền onDayClick', () => {
     expect(read('reports/charts/ProjectionChart.tsx')).toContain('onDayClick?: (date: string) => void');
     expect(read('reports/charts/ReportCharts.tsx')).not.toContain('onDayClick');
+  });
+});
+
+describe('AC-POS-01.117: dấu ▲ ở ngày có lịch giao', () => {
+  const chart = read('reports/charts/ProjectionChart.tsx');
+
+  it('AC-POS-01.117: chỉ ngày plannedKg ≠ 0, theo thứ tự ngày (đáp án tính tay)', () => {
+    const days = [
+      { date: '2026-12-01', plannedKg: 0 },
+      { date: '2026-12-02', plannedKg: 800 },
+      { date: '2026-12-05', plannedKg: 2000 },
+    ];
+    expect(plannedDates(days)).toEqual(['2026-12-02', '2026-12-05']);
+    expect(plannedDates(days.slice(0, 1))).toEqual([]);
+  });
+
+  it('AC-POS-01.117: chỉ khi có onDayClick; nằm trên chấm đang rê; tô theo mức; con trỏ bàn tay; chú thích chỉ khi có dấu', () => {
+    expect(chart).toContain('const markers = onDayClick ? rows.filter((r) => r.plannedKg !== 0) : [];');
+    expect(chart).toContain('zIndex={1300}');
+    expect(chart).toContain('BELOW_SAFETY: COLOR_BELOW, NEGATIVE: COLOR_NEGATIVE');
+    expect(chart).toContain("style={{ cursor: 'pointer' }}");
+    expect(chart).toContain('{markers.length > 0 && (');
+    expect([vi.projection.chart.planMarker, en.projection.chart.planMarker]).toEqual(['có lịch giao, bấm để mở', 'delivery planned, click to open']);
+  });
+});
+
+describe('AC-POS-01.118, .119: dòng "Lịch giao: …" cùng hàng nút bảng', () => {
+  const section = read('position/ProjectionSection.tsx');
+
+  it('AC-POS-01.118: tối đa 5 ngày, còn lại "+N" mở bảng; thiếu quyền (không có planHref) thì không có dòng', () => {
+    expect(PLAN_DAY_LIMIT).toBe(5);
+    expect(section).toContain('const planDays = planHref ? plannedDates(projection.days) : [];');
+    expect(section).toContain('{planHref && planDays.length > 0 && (');
+    expect(section).toContain('planDays.slice(0, PLAN_DAY_LIMIT)');
+    expect(section).toContain('onClick={() => setTableOpen(true)}');
+    expect(section).toContain('max-md:min-h-10 max-md:min-w-10');
+    expect([vi.projection.planDays, en.projection.planDays]).toEqual(['Lịch giao', 'Deliveries']);
+  });
+
+  it('AC-POS-01.119: cùng khối flex-wrap với nút "Xem bảng dự phóng" (không thêm hàng khi đủ chỗ)', () => {
+    const row = section.slice(section.indexOf('<div className="flex flex-wrap items-center gap-2">'), section.indexOf('<HelpPanel'));
+    expect(row).toContain('pj.openTable');
+    expect(row).toContain('pj.planDays');
   });
 });

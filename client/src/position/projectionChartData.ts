@@ -40,6 +40,14 @@ export function plannedDayOf(rows: readonly Pick<ProjectionChartRow, 'date' | 'p
   return rows.find((r) => r.date === label && r.plannedKg !== 0)?.date ?? null;
 }
 
+/** Các ngày có lịch giao theo thứ tự ngày (AC-POS-01.117, .118): dấu ▲ trên biểu đồ và dòng liên kết ngày. Chỉ chọn theo `plannedKg` server trả (G3). */
+export function plannedDates(days: readonly { date: string; plannedKg: number }[]): string[] {
+  return days.filter((d) => d.plannedKg !== 0).map((d) => d.date);
+}
+
+/** Số ngày hiện trực tiếp trên dòng "Lịch giao"; phần còn lại gộp thành "+N" (AC-POS-01.118). */
+export const PLAN_DAY_LIMIT = 5;
+
 /** Vạch "mức an toàn" chỉ vẽ khi server trả một số hữu hạn; không có thì null (không tự suy ra ngưỡng). */
 export function safetyLineValue(safetyKg: number | null | undefined): number | null {
   return typeof safetyKg === 'number' && Number.isFinite(safetyKg) ? safetyKg : null;
