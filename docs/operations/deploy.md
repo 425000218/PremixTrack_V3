@@ -2,6 +2,8 @@
 
 Trạng thái: **kế hoạch** (02/11/2026); workflow `deploy.yml` đã viết (04/11/2026), chưa chạy lần nào. Nguồn tham khảo (chỉ đọc): `PremixTrack-FE/.github/workflows/deploy.yml`, `Dockerfile`, `docker-compose.yml`, `DEPLOYMENT.md`, `deploy_lxc101.sh`. Trả lời Q-058 ở mục 3. Không ghi IP nội bộ, tên tài khoản CSDL, mật khẩu, JWT secret vào file này hay vào repo.
 
+Dự phòng khi NUC mất điện (dựng tạm trên VPS thuê theo giờ, tên miền `premixv3backup.dangbacnam.site`): `docs/operations/du-phong-vps.md`.
+
 ## 1. FE đang làm thế nào (đáp án để bám theo)
 - GitHub Actions chạy trên **runner tự host** đặt ngay trên LXC 101. Khi push `main`, `dev`, `refactor` (hoặc chạy tay): checkout, `rsync` mã sang `/opt/premixtrack` (giữ `.env` của máy chủ; nếu secret `ENV_FILE` có giá trị thì ghi đè `.env`), `docker compose up -d --build`, rồi kiểm `GET /api/health` và trang chủ có `<div id="root"`.
 - Một container `premixtrack-app` (Node 22 alpine, user không root uid 1001, giới hạn RAM 1,5 GB, log xoay vòng 10 MB × 3), cổng 3000, phục vụ cả giao diện (thư mục `dist`) và API. File nạp lưu ở volume trên máy chủ (`/opt/DataImport_premixtrack`).
