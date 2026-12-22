@@ -1394,3 +1394,17 @@ Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (16/12/2026, giữ nguyên 
 
 | TOCX | TO chờ xuất ở Vị thế (phần A #318: BR-81, BR-82, AC-POS-01.94 → .106), xem trước hai kho khi chuyển hàng (phần B #319: BR-83, AC-SUP-15.30 → .37); kế hoạch `docs/plans/TASK-to-cho-xuat-plan.md` | `DONE` (deploy `dc8de38` 14/12, đã kiểm trên production 14/12; còn EN, tối, điện thoại) | #317 → #320 | L43 |
 | LK2C | Đi hai chiều từ chi tiết cặp: ngày có lịch giao ở dự phóng → Kế hoạch giao đúng tuần; số TO → Danh sách TO; nút "← Quay lại Vị thế" về đúng mục (AC-POS-01.107 → .116, chỉ giao diện); kế hoạch `docs/plans/TASK-lien-ket-hai-chieu-plan.md` | `DONE` (deploy `998e756` 16/12, đã kiểm đi về trên production; còn EN, tối, điện thoại, bấm biểu đồ) | #322 → #324 | L44 |
+
+## L46. 22/12/2026: PR #329, #330, hiển thị nhu cầu sửa tay ở Vị thế
+
+- #329 (21/12, chỉ tài liệu): `docs/operations/du-phong-vps.md`, phương án A dự phòng khi NUC mất điện.
+- Chủ dự án sửa tay nhu cầu tháng 12 của BD · 3400601 trên production. Lần 1.000 kg: DOI không đổi vì kế hoạch/ngày (35,71) thấp hơn thực tế (38,21), đúng BR-08. Lần 1.500 kg: DOI đổi thành 64,7, nhưng cột "Dự báo" vẫn hiện số của file (1.102) nên tưởng chưa nhận. Duyệt 22/12 sửa phần hiển thị.
+- #330: cột "Dự báo" hiện nhu cầu tháng đang dùng, có nhãn "Sửa tay" và dòng "File: …"; hàng Σ, sắp xếp theo cùng số, thêm khóa sắp xếp "Dự báo của file"; Excel thêm cột "Nhu cầu tháng đang dùng (kg)". AC-POS-01.120 → .126. Không đổi công thức, SP, schema, thư viện.
+- Kiểm: `npm test` 5554 ca PASS, CI xanh.
+- Deploy 22/12 `cb5db27` run 51054773846: health UP, CSDL UP, RAM 169,7 MiB, không chạy SQL. Kiểm trên production (chỉ xem, VI sáng, 1707 px, ngày chốt 17/12): BD · 3400601 hiện "Sửa tay 1,500", "File: 1,102", "Ngưỡng 35.7%", tiêu hao/ngày 53.57, DOI 64.7; menu sắp xếp đủ 3 khóa; không có lỗi JavaScript.
+- `NOT_RUN`: `test:db` (không đổi SP); mở file Excel thật; EN, giao diện tối, 375 / 768 / 1280 px trên dữ liệu thật; lưu một số sửa tay mới sau khi deploy.
+- Sửa kèm: tiêu đề mục 5.10 của đặc tả (F09 đã làm, không còn "chưa làm"); bản MOCK_SV đang chạy là `981e7bc`.
+
+Dòng bảng mục 1 chuyển từ `docs/tien-do.md` (22/12/2026, giữ nguyên văn):
+
+| LK2D | Dấu ▲ ngày có lịch giao trên biểu đồ dự phóng và dòng "Lịch giao: 02/12 · 05/12" dưới biểu đồ (AC-POS-01.117 → .119, chỉ giao diện); LK2C đi hai chiều chi tiết cặp ↔ Kế hoạch giao, chi tiết TO (AC-POS-01.107 → .116) chuyển sang L44 | `DONE` (deploy `f6e720c` 16/12, đã kiểm trên production; còn EN, tối, 375 px, điện thoại) | #322 → #327 | L44, L45 |

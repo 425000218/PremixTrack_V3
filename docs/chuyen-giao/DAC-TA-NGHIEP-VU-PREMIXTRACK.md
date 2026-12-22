@@ -418,7 +418,7 @@ Nguồn: PLAN-003 D10, D11 (PT-6). Mục đích: khi nút "Đề xuất" (mục 
 
 Chi tiết cột, tên bảng, AC: `PROPOSED`, soạn khi làm task ở dự án mới.
 
-### 5.10. F09 Đề nghị điều chuyển (bổ sung 16/11/2026, **chưa làm**)
+### 5.10. F09 Đề nghị điều chuyển (bổ sung 16/11/2026, đã làm)
 
 Chủ dự án quyết bổ sung ngày 16/11/2026, ngoài phạm vi bản 1.3 ban đầu. Không vi phạm mục 2.3: không điều xe, không tối ưu tải, không chia lượng tối ưu giữa nhiều nguồn; mỗi nhà máy cho là một đề xuất độc lập.
 
