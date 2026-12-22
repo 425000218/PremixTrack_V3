@@ -17,7 +17,7 @@ VPS (Ubuntu x86_64, Docker Compose, project premixtrack-v3-vps)
 ```
 
 - **Một máy, không mở cổng nào ra Internet** ngoài SSH: SQL Server và app chỉ nghe trong mạng Docker; cloudflared tự kết nối ra Cloudflare.
-- Code giống hệt production: clone repo này ở **đúng SHA đang chạy production** (đọc ở dòng trạng thái của `docs/tien-do.md`; lúc viết là `f6e720c3336e4242025cbb81b94801fd98a49d21`).
+- Code giống hệt production: clone repo này ở **đúng SHA đang chạy production** (đọc ở dòng trạng thái của `docs/tien-do.md`; lúc viết là `cb5db27229fd2bd611a125710f6f72542b3d3a44`).
 - Dữ liệu là **bản chụp** của `PremixTrack_V3` lúc sao lưu. Ghi trên VPS (tạo TO, nạp file khi demo) không chảy ngược về NUC; khi NUC chạy lại thì bỏ dữ liệu VPS.
 - Không dùng workflow `deploy.yml` và không đăng ký runner trên VPS: workflow gắn với runner ở LXC 101. VPS dựng tay theo mục 4.
 
