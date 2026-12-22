@@ -87,3 +87,11 @@ Bước 12 đã có: `stockFlags` (BR-49 → BR-51, đáp án tính tay), `deman
 - I-P-O: không thêm API. Vào: `GET /position/detail` như hiện có. Xử lý ở giao diện: đổi bố cục theo bề rộng, làm tròn khi hiển thị (không đổi giá trị, G3). Ra: không ghi gì.
 - Chỉ giao diện: `client/src/position/PositionDetailBody.tsx`, `ProjectionSection.tsx`, `PositionPage.tsx` (chân khung), `ui/Drawer.tsx` nếu cần, chuỗi i18n. SP, migration, quyền, audit: không.
 - Test phải có (tên ca chứa mã AC): nhãn ngắn và nút rút gọn có trong VI và EN; số dự phóng làm tròn; đo trình duyệt ở 375 × 812 px cho `.30`, `.32`, `.33` (ghi số đo thật) và kiểm lại 1536 px không đổi (AC-POS-01.29).
+
+## Cột "Dự báo" hiện nhu cầu đang dùng (chủ dự án duyệt 22/12/2026)
+
+- Story, AC: US-POS-01, `AC-POS-01.120` → `.126`.
+- I-P-O: không thêm API. `GET /position` đã trả `demandOverrideKg`, `demandMonthKg`, `forecastMonthKg`; `GET /position/summary` thêm `demandMonthKg` (Σ ở `domain/positionSummary.ts`); `GET /position/export` thêm cột `demandMonthKg`.
+- Hiển thị: số chính = `demandMonthKg`; cặp sửa tay thêm nhãn "Sửa tay" và dòng "File: …" (`manualFileText` ở `client/src/position/positionColumns.ts`). Sắp xếp chính `demandMonthKg`, phụ `usageProgressPct`, `forecastMonthKg`.
+- SP, migration, bảng, công thức, mã quyền: không đổi.
+- Test: `server/tests/unit/positionDemandShown.test.ts`.

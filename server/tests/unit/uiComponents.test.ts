@@ -1015,8 +1015,9 @@ describe('Drawer và bảng bấm-dòng (AC-ALL-06.14, AC-POS-01.3)', () => {
     // AC-POS-01.55: Ngày được bảo vệ, Đặt muộn nhất thuộc bộ Gọn (không minor, không defaultHidden).
     expect(pos.slice(pos.indexOf("key: 'orderByDate'"), pos.indexOf("key: 'level'")), 'orderByDate không minor').not.toMatch(/minor|defaultHidden/);
     expect(pos, 'coverDoi').not.toMatch(/key: 'coverDoi'[^\n]*(minor|defaultHidden)/);
+    // AC-POS-01.124 (22/12/2026): cột Dự báo giữ mã forecastMonthKg nhưng khóa sắp xếp chính là nhu cầu đang dùng.
     for (const key of ['prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg']) {
-      expect(pos, key).toMatch(new RegExp(`key: '${key}',[\\s\\S]{0,500}sortKey: '${key}'[\\s\\S]{0,500}defaultHidden: true`));
+      expect(pos, key).toMatch(new RegExp(`key: '${key}',[\\s\\S]{0,500}sortKey: '${key === 'forecastMonthKg' ? 'demandMonthKg' : key}'[\\s\\S]{0,500}defaultHidden: true`));
     }
     const msg = read('i18n/messages/position.ts');
     for (const label of ["cover: 'Ngày được bảo vệ'", "needBy: 'Cần hàng về trước'", "orderBy: 'Đặt muộn nhất'", "prevMonth: 'Tiêu hao tháng trước (kg)'", "mtd: 'Tiêu hao MTD (kg)'", "forecast: 'Dự báo tháng (kg)'", "cover: 'Days covered'", "needBy: 'Needed by'", "forecast: 'Monthly forecast (kg)'"]) {

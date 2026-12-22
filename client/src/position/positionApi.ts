@@ -172,6 +172,8 @@ export interface PositionSummary {
   prevMonthUsageKg: number;
   mtdUsageKg: number;
   forecastMonthKg: number;
+  /** AC-POS-01.120: Σ nhu cầu tháng đang dùng (server). */
+  demandMonthKg: number;
   dailyKg: number;
   actualDailyKg: number;
   stdDailyKg: number;
@@ -258,7 +260,7 @@ const EXPORT_KEYS_OF_COLUMN: Record<string, string[]> = {
   materialCode: ['factoryCode', 'materialCode', 'materialName'],
   sohKg: ['sohKg', 'blockedKg', 'availableKg'],
   // AC-POS-01.54: cột gộp mới vẫn xuất từng trường riêng (file Excel có đủ các cột này).
-  forecastMonthKg: ['forecastMonthKg', 'usageProgressPct'],
+  forecastMonthKg: ['forecastMonthKg', 'demandMonthKg', 'usageProgressPct'],
   orderByDate: ['orderByDate', 'needByDate'],
   // AC-POS-01.45: cột gộp xuất từng trường riêng mà file Excel có (server chưa xuất actualDailyKg, stdDailyKg, activeDays: không thêm ở bước này).
   doi: ['doi', 'stockoutDate'],
@@ -275,7 +277,7 @@ export function exportColumnsOf(visibleKeys: readonly string[]): string[] {
 }
 const EXPORT_COLUMN_KEYS = new Set([
   'factoryCode', 'materialCode', 'materialName', 'level', 'doi', 'stockoutDate', 'coverDoi', 'coverStockoutDate', 'needByDate', 'orderByDate', 'sohKg', 'blockedKg', 'availableKg',
-  'dailyKg', 'inTransitKg', 'poPendingKg', 'usageProgressPct', 'delivery7dKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'dataWarnings',
+  'dailyKg', 'inTransitKg', 'poPendingKg', 'usageProgressPct', 'delivery7dKg', 'prevMonthUsageKg', 'mtdUsageKg', 'forecastMonthKg', 'demandMonthKg', 'dataWarnings',
 ]);
 
 /**

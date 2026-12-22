@@ -80,7 +80,7 @@ describe('AC-POS-01.70: summarizePositions, đáp án tính tay', () => {
   it('cộng cột kg trên mọi dòng; tỷ lệ, DOI tính lại từ tổng (không trung bình các dòng)', () => {
     expect(summarizePositions([A, B, NO_DEMAND], '2026-11-25')).toEqual({
       rowCount: 3,
-      sohKg: 1350, blockedKg: 100, availableKg: 1250, prevMonthUsageKg: 600, mtdUsageKg: 600, forecastMonthKg: 1000,
+      sohKg: 1350, blockedKg: 100, availableKg: 1250, prevMonthUsageKg: 600, mtdUsageKg: 600, forecastMonthKg: 1000, demandMonthKg: 1000,
       dailyKg: 30, actualDailyKg: 23, stdDailyKg: 35.72, inTransitKg: 50, delivery7dKg: 30, poPendingKg: 200,
       // (500 + 100) ÷ (600 + 400) = 60,0%; trung bình hai dòng (83,3% và 25%) sẽ ra 54,2% — sai
       usagePct: 60, pacePct: 83.3, usagePaceStatus: 'BELOW',

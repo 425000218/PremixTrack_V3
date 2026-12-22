@@ -268,6 +268,7 @@ export function ForecastCell({
   versionDate,
   progress,
   paceStatus = null,
+  manualFileKg,
 }: {
   kg: string;
   source: 'DEFAULT' | 'SELECTED' | null;
@@ -275,14 +276,27 @@ export function ForecastCell({
   progress?: string;
   /** AC-POS-01.69: trạng thái nhịp do server trả (BR-37); chỉ ABOVE (vượt nhịp quá 10 điểm) tô đỏ kèm ▲, còn lại màu thường. */
   paceStatus?: UsagePaceStatus | null;
+  /** AC-POS-01.121: chỉ truyền khi cặp có số sửa tay (`kg` là số sửa tay): số dự báo của file đã định dạng, "—" khi file không có. */
+  manualFileKg?: string;
 }) {
   const { t, date } = useDisplay();
   const text = source === null || versionDate === null ? undefined : t.position.detail.usage.forecastSource[source](date(versionDate));
-  if (text === undefined && progress === undefined) return <>{kg}</>;
+  const manual = manualFileKg !== undefined;
+  if (!manual && text === undefined && progress === undefined) return <>{kg}</>;
   const above = paceStatus === 'ABOVE';
   return (
     <div className="flex flex-col items-end leading-tight" title={text}>
-      <span>{kg}</span>
+      {manual ? (
+        <>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className={`rounded-chip px-1.5 text-xs ${flagChipClass('DEMAND_OVERRIDE')}`}>{t.position.page.col.manualTag}</span>
+            {kg}
+          </span>
+          <span className="text-xs text-fg-muted">{t.position.page.col.fileForecastLine(manualFileKg)}</span>
+        </>
+      ) : (
+        <span>{kg}</span>
+      )}
       {/* AC-POS-01.51: dòng phụ "Ngưỡng 78.3%" (usageProgressPct do API trả, "—" khi không có). */}
       {progress !== undefined && (
         <SummarySub>

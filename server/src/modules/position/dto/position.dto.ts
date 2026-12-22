@@ -305,6 +305,7 @@ export class PositionSummaryView {
   @ApiProperty() prevMonthUsageKg: number;
   @ApiProperty() mtdUsageKg: number;
   @ApiProperty() forecastMonthKg: number;
+  @ApiProperty({ description: 'Σ nhu cầu tháng dùng để tính (sửa tay, không có thì dự báo)' }) demandMonthKg: number;
   @ApiProperty() dailyKg: number;
   @ApiProperty() actualDailyKg: number;
   @ApiProperty() stdDailyKg: number;

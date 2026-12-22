@@ -426,6 +426,15 @@ TO chờ xuất, chờ về (chủ dự án duyệt 14/12/2026; BR-81, BR-82). S
 - **AC-POS-01.118 (Happy, dòng ngày, bàn phím, cảm ứng):** Given như AC-POS-01.117; Then dưới biểu đồ, cùng hàng với nút "Xem bảng dự phóng", có dòng "Lịch giao: 02/12 · 05/12" (EN "Deliveries: …"); mỗi ngày là liên kết (`<a>`, Tab và Enter đi được, vùng bấm đủ lớn trên điện thoại) cùng đích với AC-POS-01.107. Hơn 5 ngày thì hiện 5 ngày đầu kèm "+N" (bấm "+N" mở bảng dự phóng). Không có lịch giao, hoặc thiếu `delivery-plan.view`: không có dòng này; thiếu quyền thì cũng không có ▲ và mục chú thích.
 - **AC-POS-01.119 (Happy, bố cục, G3):** Then không thêm hàng mới khi dòng ngày vừa trên hàng nút; VI và EN, sáng và tối, 375 / 768 / 1280 / 1536 px không tràn ngang. Ngày lấy từ `plannedKg` server trả, giao diện không tính số; không đổi API, SP, CSDL, mã quyền.
 
+Cột "Dự báo" hiện nhu cầu tháng đang dùng để tính (chủ dự án duyệt 22/12/2026; BR-05a, BR-08, BR-54). Chỉ đổi hiển thị, không đổi công thức, SP, CSDL, mã quyền. Số liệu mẫu: file 1.102 kg, sửa tay 1.500 kg, MTD 535 kg.
+- **AC-POS-01.120 (Happy, hàng tổng, G3):** Then số chính của cột ở hàng tổng Σ là tổng `demandMonthKg` của mọi dòng khớp bộ lọc (dòng sửa tay lấy số sửa tay, dòng khác lấy dự báo), do server trả (`demandMonthKg` của `GET /position/summary`; `forecastMonthKg` giữ nguyên nghĩa); giao diện không cộng.
+- **AC-POS-01.121 (Happy, BR-05a):** Given cặp như số liệu mẫu; Then ô hiện số chính **1,500** kèm nhãn "Sửa tay" (EN "Manual"), dòng phụ "File: 1,102", vẫn có "Ngưỡng 35.7%" (535 ÷ 1.500) và cách tô của AC-POS-01.69, giữ tooltip và nhãn nguồn file (BR-55).
+- **AC-POS-01.122 (Edge):** Given sửa tay bằng 0; Then số chính **0**, vẫn có nhãn "Sửa tay" và dòng "File:". Given cặp sửa tay mà file không có dự báo; Then "File: —". File ghi 0 hiện "File: 0".
+- **AC-POS-01.123 (Edge):** Given cặp không sửa tay; Then ô giữ như AC-POS-01.51: không nhãn "Sửa tay", không dòng "File:".
+- **AC-POS-01.124 (Happy, sắp xếp):** Then bấm tiêu đề cột sắp theo `demandMonthKg`; menu ▾ có khóa phụ "Ngưỡng %" và "Dự báo của file" (EN "File forecast"). Mã cột giữ `forecastMonthKg` nên cài đặt cột đã lưu không đổi; tham số `sort=forecastMonthKg` vẫn chạy.
+- **AC-POS-01.125 (Edge, xuất Excel; bổ sung AC-POS-01.54):** Given cột "Dự báo" đang hiện; When xuất; Then file có "Dự báo tháng (kg)", "Nhu cầu tháng đang dùng (kg)" (EN "Monthly demand used (kg)") và "Ngưỡng %" cạnh nhau.
+- **AC-POS-01.126 (Happy, làm mới):** Given mở khung chi tiết cặp từ bảng; When lưu hoặc bỏ sửa tay; Then dòng và hàng tổng phía sau nạp lại, số và nhãn đúng mà không cần tải lại trang. VI và EN, sáng và tối, màn hẹp không tràn ngang trang; hàng tổng thu gọn vẫn đúng.
+
 Nguồn: đặc tả 5.4; BR-03 → BR-16a, BR-34 → BR-36a; AC-04.01 → AC-04.03.
 
 #### US-POS-02: Cảnh báo dữ liệu cũ và cờ dữ liệu (BR-48 → BR-51, BR-19c) · `ĐÃ CÓ` (BR-48 ở bước 6; BR-19c, BR-49 → BR-51 ở bước 12, 27/10/2026)

@@ -39,6 +39,7 @@ const COLUMNS = {
   prevMonthUsageKg: { source: 'number', vi: 'Tiêu hao tháng trước (kg)', en: 'Last month usage (kg)' },
   mtdUsageKg: { source: 'number', vi: 'Tiêu hao MTD (kg)', en: 'MTD usage (kg)' },
   forecastMonthKg: { source: 'number', vi: 'Dự báo tháng (kg)', en: 'Monthly forecast (kg)' },
+  demandMonthKg: { source: 'number', vi: 'Nhu cầu tháng đang dùng (kg)', en: 'Monthly demand used (kg)' },
   dataWarnings: { source: 'flags', vi: 'Cờ dữ liệu', en: 'Data flags' },
 } as const satisfies Record<string, ColumnDef>;
 
@@ -133,6 +134,7 @@ export interface ExportableRow {
   prevMonthUsageKg: number | null;
   mtdUsageKg: number | null;
   forecastMonthKg: number | null;
+  demandMonthKg: number | null;
   dataWarnings: DataWarning[];
   poLateAge: { months: number; days: number } | null;
   usageDeviation: { direction: 'UP' | 'DOWN'; percent: number } | null;

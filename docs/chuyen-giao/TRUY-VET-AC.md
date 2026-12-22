@@ -911,3 +911,10 @@ Không có BR mới; quyền theo Q-078 (`position.view`, `delivery-plan.view`).
 | POS-01.117 | G3, G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.117; trình duyệt (API giả): ▲ đúng ngày, màu theo mức, con trỏ bàn tay, chú thích; không lịch giao hoặc thiếu quyền thì không có | PASS |
 | POS-01.118 | G5 | `unit/positionRoundTrip.test.ts` AC-POS-01.118; trình duyệt: Tab, Enter, "+N" mở bảng, vùng bấm 40 px ở 375 px, thiếu quyền không có dòng | PASS |
 | POS-01.119 | G3 | `unit/positionRoundTrip.test.ts` AC-POS-01.119; trình duyệt: VI / EN, 375 / 768 / 1280 / 1536 không tràn ngang (sáng; tối kiểm ở 375); từ 768 px nằm cùng hàng nút, ở 375 px xuống hàng (hàng 40 → 88 px); diff không có server/src, SQL | PASS |
+| POS-01.120 | BR-05a, G3, G4 | `unit/positionDemandShown.test.ts` AC-POS-01.120 (tổng tính tay), `unit/positionSummary.test.ts` | PASS |
+| POS-01.121 | BR-05a, BR-54 | `unit/positionDemandShown.test.ts` AC-POS-01.121; trình duyệt (API giả) | PASS |
+| POS-01.122 | BR-05a | `unit/positionDemandShown.test.ts` AC-POS-01.122 | PASS |
+| POS-01.123 | BR-55 | `unit/positionDemandShown.test.ts` AC-POS-01.123 | PASS |
+| POS-01.124 | — | `unit/positionDemandShown.test.ts` AC-POS-01.124 | PASS |
+| POS-01.125 | G3 | `unit/positionDemandShown.test.ts` AC-POS-01.125 | PASS |
+| POS-01.126 | — | `unit/positionDemandShown.test.ts` AC-POS-01.126; trình duyệt (API giả) | PASS |
