@@ -31,6 +31,8 @@ export interface PositionSummary {
   prevMonthUsageKg: number;
   mtdUsageKg: number;
   forecastMonthKg: number;
+  /** AC-POS-01.120: Σ nhu cầu tháng đang dùng (số sửa tay nếu có, không thì dự báo) trên mọi dòng; số chính của cột "Dự báo" ở hàng tổng. */
+  demandMonthKg: number;
   dailyKg: number;
   actualDailyKg: number;
   stdDailyKg: number;
@@ -79,6 +81,7 @@ export function summarizePositions(rows: readonly SummarizableRow[], snapshotDat
     prevMonthUsageKg: kg(sumOf(rows, (r) => r.prevMonthUsageKg)),
     mtdUsageKg: kg(sumOf(rows, (r) => r.mtdUsageKg)),
     forecastMonthKg: kg(sumOf(rows, (r) => r.forecastMonthKg)),
+    demandMonthKg: kg(sumOf(rows, (r) => r.demandMonthKg)),
     dailyKg: kg(sumOf(rows, (r) => r.dailyKgExact)),
     actualDailyKg: kg(sumOf(rows, (r) => r.actualDailyKg)),
     stdDailyKg: kg(sumOf(rows, (r) => r.stdDailyKg)),

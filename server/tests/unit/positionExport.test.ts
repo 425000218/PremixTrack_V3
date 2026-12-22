@@ -28,6 +28,7 @@ const row = (over: Partial<ExportableRow> = {}): ExportableRow => ({
   prevMonthUsageKg: null,
   mtdUsageKg: null,
   forecastMonthKg: null,
+  demandMonthKg: null,
   dataWarnings: [],
   poLateAge: null,
   usageDeviation: null,

@@ -30,7 +30,7 @@ import { SummarySub } from '../ui/summary/SummaryRow';
 import { PositionDetailBody } from './PositionDetailBody';
 import { dateOrEmpty, idOrEmpty, jumpOrNull, openParamOf, parseOpenParam, withoutJump } from './pairLinks';
 import { exportColumnsOf, exportPosition, getPositionSummary, listPosition, listSnapshotDates, type PositionListRow as PositionRow, type PositionSummary } from './positionApi';
-import { snapshotMonths, levelStripeClass } from './positionColumns';
+import { snapshotMonths, levelStripeClass, manualFileText } from './positionColumns';
 import { CoverCell, DailyCell, Delivery7dCell, DoiCell, FLAG_OPTIONS, flagLabel, ForecastCell, InTransitCell, levelLabel, LevelFlagsCell, MATERIAL_CELL_WIDTH, MaterialCell, MATERIAL_GROUPS, MtdCell, OrderByCell, SohCell, SupplyKgCell, useDisplay } from './positionUi';
 
 interface Filters {
@@ -316,27 +316,29 @@ export function PositionPage() {
       className: right,
       defaultHidden: true,
     },
+    // AC-POS-01.120 → .124: ô hiện nhu cầu tháng đang dùng để tính; mã cột giữ `forecastMonthKg` để không mất cài đặt cột đã lưu.
     {
       key: 'forecastMonthKg',
       label: h.forecast.h1,
       label2: kgOf(mo?.month, mo?.year),
-      sortKey: 'forecastMonthKg',
-      altSorts: [{ sortKey: 'usageProgressPct', label: p.col.progress }],
+      sortKey: 'demandMonthKg',
+      altSorts: [{ sortKey: 'usageProgressPct', label: p.col.progress }, { sortKey: 'forecastMonthKg', label: p.col.fileForecast }],
+      defaultHidden: true,
       render: (r) => (
         <ForecastCell
-          kg={kg(r.forecastMonthKg)}
+          kg={kg(r.demandMonthKg)}
           source={r.forecastSource}
           versionDate={r.forecastVersionDate}
           progress={p.col.progressLine(r.usageProgressPct === null ? t.position.dash : `${doi(r.usageProgressPct)}%`)}
           paceStatus={r.usagePaceStatus}
+          manualFileKg={manualFileText(r.demandOverrideKg, r.forecastMonthKg, kg, t.position.dash)}
         />
       ),
       className: right,
-      defaultHidden: true,
       // Ngưỡng % gộp = Σ MTD ÷ Σ nhu cầu tháng (server), tô đỏ khi vượt nhịp chuẩn quá 10 điểm như từng dòng (AC-POS-01.69).
       summary: S ? (
         <ForecastCell
-          kg={kg(S.forecastMonthKg)}
+          kg={kg(S.demandMonthKg)}
           source={null}
           versionDate={null}
           progress={p.col.progressLine(S.usagePct === null ? t.position.dash : `${doi(S.usagePct)}%`)}

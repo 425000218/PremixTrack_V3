@@ -274,7 +274,7 @@ describe('AC-POS-01.45, AC-POS-01.54: khóa sắp xếp phụ được server ch
   it('cột gộp xuất từng trường: SOH + Khóa + Khả dụng, Dự báo + Ngưỡng %, Đặt muộn nhất + Cần hàng về trước, DOI + Ngày hết hàng, Mức + Cờ', () => {
     const api = read('position/positionApi.ts');
     expect(api).toContain("sohKg: ['sohKg', 'blockedKg', 'availableKg']");
-    expect(api).toContain("forecastMonthKg: ['forecastMonthKg', 'usageProgressPct']");
+    expect(api).toContain("forecastMonthKg: ['forecastMonthKg', 'demandMonthKg', 'usageProgressPct']"); // AC-POS-01.125 thêm demandMonthKg
     expect(api).toContain("orderByDate: ['orderByDate', 'needByDate']");
     expect(api).toContain("doi: ['doi', 'stockoutDate']");
     expect(api).toContain("level: ['level', 'dataWarnings']");

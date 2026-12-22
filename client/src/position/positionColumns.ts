@@ -27,6 +27,15 @@ export function boldDailySource(dailyKg: number, actualDailyKg: number, stdDaily
   return null;
 }
 
+/**
+ * AC-POS-01.121 → .123: dòng "File: …" của cột "Dự báo". Chỉ cặp có số sửa tay (kể cả 0) mới có dòng này; không có số thì undefined.
+ * File không có dự báo cho cặp → dấu gạch. Chỉ định dạng số server trả, không tính (G3).
+ */
+export function manualFileText(demandOverrideKg: number | null, forecastMonthKg: number | null, format: (v: number) => string, dash: string): string | undefined {
+  if (demandOverrideKg === null) return undefined;
+  return forecastMonthKg === null ? dash : format(forecastMonthKg);
+}
+
 /** Nền dòng và rê chuột theo mức (AC-POS-01.64; không vạch mép trái, AC-POS-01.40 sửa 01/12/2026): chỉ Nguy cấp, Cảnh báo (như FE); màu theo token `mr-*` (ui/levelStyle.ts LEVEL_ROW). Mức khác: không lớp. */
 export function levelStripeClass(level: AlertLevel): string {
   return LEVEL_ROW[level] ?? '';
